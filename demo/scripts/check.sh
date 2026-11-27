@@ -152,11 +152,22 @@ device_tests() {
     return $status
 }
 
-# skipped_tests DIR: how many tests of a kept run were skipped (an assumption that failed, as on a phone that refuses
-# the test a permission, F150)
+# skipped_tests DIR...: how many tests of the kept runs were skipped (an assumption that failed, as on a phone that
+# refuses the test a permission, F150). A skip that names its counterpart ("... : sendAnImage runs instead") is not
+# counted when that test passed in the same runs: the device drove the story the other way, so nothing is missing
 skipped_tests() {
-    cat "$1"/*.xml 2>/dev/null | grep -o '<testsuite [^>]*' | sed -n 's/.* skipped="\([0-9][0-9]*\)".*/\1/p' |
-        awk '{ n += $1 } END { print n + 0 }'
+    python3 - "$@" <<'PY'
+import glob, re, sys, xml.etree.ElementTree as ET
+cases = [c for d in sys.argv[1:] for f in glob.glob(d + "/*.xml") for c in ET.parse(f).iter("testcase")]
+passed = {c.get("name") for c in cases if not any(x.tag in ("failure", "error", "skipped") for x in c)}
+def counted(case):
+    skip = case.find("skipped")
+    if skip is None:
+        return False
+    other = re.search(r"(\w+) runs instead", (skip.get("message") or "") + (skip.text or ""))
+    return not (other and other.group(1) in passed)
+print(sum(counted(c) for c in cases))
+PY
 }
 
 journey_tests() {
@@ -170,7 +181,8 @@ journey_tests() {
     keep_coverage journeys || return 1
     [ $status -eq 0 ] || return $status
     # a journey this device can't drive is skipped, and says why: the step is partial, not a plain pass
-    local skips=$(( $(skipped_tests "$logs/results/denied") + $(skipped_tests "$logs/results/journeys") ))
+    local skips
+    skips="$(skipped_tests "$logs/results/denied" "$logs/results/journeys")"
     if [ "$skips" -gt 0 ]; then
         echo "$skips journey(s) skipped on this device (see the results in $logs/results)"
         return 77
