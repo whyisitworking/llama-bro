@@ -135,11 +135,7 @@ private fun DialogButtons(
         }
     }
     val dismiss: @Composable (Modifier) -> Unit = { m ->
-        if (dismissLabel !=
-            null
-        ) {
-            QuietButton(dismissLabel, onDismiss, m, QuietButtonStyle.Outlined, maxLines = Int.MAX_VALUE)
-        }
+        dismissLabel?.let { QuietButton(it, onDismiss, m, QuietButtonStyle.Outlined, maxLines = Int.MAX_VALUE) }
     }
     if (isLargeText()) {
         Column(

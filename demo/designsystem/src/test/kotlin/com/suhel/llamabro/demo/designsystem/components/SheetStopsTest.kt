@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.designsystem.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -14,12 +15,19 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -148,12 +156,80 @@ class SheetStopsTest {
         assertTrue("a scroll after compact grows it again", scroll.getBoundsInRoot().height > compact)
     }
 
+    @Test
+    fun aDragBesideTheHandleFromFullReturnsToCompactNotHidden() {
+        val compact = openGrownSheet()
+        // a tenth of the way across the window, level with the handle: Material's own drag would hide the sheet here
+        val handleLeft = handle.getBoundsInRoot().left
+        handle.performTouchInput {
+            val start = Offset((41.dp - handleLeft).toPx(), center.y)
+            down(start)
+            moveBy(Offset(0f, 120f), delayMillis = 16)
+            moveBy(Offset(0f, 120f), delayMillis = 16)
+            moveBy(Offset(0f, 120f), delayMillis = 16)
+            up()
+        }
+        rule.waitForIdle()
+        assertAtCompact(compact)
+        assertFalse("a drag beside the handle dismissed the sheet", dismissed)
+    }
+
+    @Test
+    fun aScrollGrowsTheSheetAgainAfterTheHandleTookItToCompactWithThePageStillScrolled() {
+        val compact = openGrownSheet(TALL_PAGE)
+        handle.performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        assertAtCompact(compact)
+        scroll.performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        assertTrue("it grew again", scroll.getBoundsInRoot().height > compact)
+    }
+
+    @Test
+    fun aRecompositionDoesNotMoveASheetHeldPartWay() {
+        val stops = SheetStops(CoroutineScope(Job()), { true }, 100f)
+        stops.update(100f, 300f, 125f)
+        runBlocking { stops.grow() }
+        stops.drag(50f)
+        assertEquals(250f, stops.heightPx.floatValue, 0f)
+        stops.update(100f, 300f, 125f)
+        assertEquals("a recomposition moved the held sheet", 250f, stops.heightPx.floatValue, 0f)
+        stops.drag(-50f)
+        stops.update(100f, 400f, 125f)
+        assertEquals("a changed full height is followed at rest", 400f, stops.heightPx.floatValue, 0f)
+    }
+
+    @Test
+    fun aSettleCancelledBeforeItReturnedLeavesNoStaleFlingFlag() {
+        val idle =
+            object : MonotonicFrameClock {
+                override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = awaitCancellation()
+            }
+        var still = true
+        val scope = CoroutineScope(Job() + idle + Dispatchers.Unconfined)
+        val stops = SheetStops(scope, { still }, 100f)
+        stops.update(100f, 300f, 125f)
+        runBlocking {
+            stops.grow()
+            stops.drag(30f) // part-way, near full: a slow release settles back to full and animates
+            still = false
+            val first = launch(Dispatchers.Unconfined) { stops.connection.onPreFling(Velocity.Zero) }
+            first.cancel()
+            first.join()
+            still = true
+            stops.drag(-30f) // a new gesture, at full again
+            stops.connection.onPreFling(Velocity.Zero)
+            val left = stops.connection.onPostFling(Velocity.Zero, Velocity(0f, 500f))
+            assertEquals("the sheet settled and kept the velocity from Material", 500f, left.y, 0f)
+        }
+    }
+
     private fun assertAtCompact(compact: Dp) {
         assertEquals("back at compact", compact.value, scroll.getBoundsInRoot().height.value, 1f)
     }
 
     /** An expandable sheet whose page is a little taller than the compact scroll, so it grows when pulled up. */
-    private fun open() {
+    private fun open(page: Dp = PAGE) {
         dismissed = false
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
@@ -162,7 +238,7 @@ class SheetStopsTest {
                     expandable = true,
                     pinned = { Box(Modifier.fillMaxWidth().height(DemoSize.button)) },
                 ) {
-                    Box(Modifier.fillMaxWidth().height(PAGE).testTag("page"))
+                    Box(Modifier.fillMaxWidth().height(page).testTag("page"))
                 }
             }
         }
@@ -170,8 +246,8 @@ class SheetStopsTest {
     }
 
     /** Opens the sheet, pulls it up to full, and returns the scroll's compact height. */
-    private fun openGrownSheet(): Dp {
-        open()
+    private fun openGrownSheet(page: Dp = PAGE): Dp {
+        open(page)
         val compact = scroll.getBoundsInRoot().height
         scroll.performTouchInput { swipeUp() }
         rule.waitForIdle()
@@ -180,7 +256,10 @@ class SheetStopsTest {
     }
 
     private companion object {
-        /** Taller than the compact scroll (560 less the foot), shorter than the full one: it fits once the sheet is full. */
+        /** Taller than the compact scroll (560 less the foot), shorter than the full one: it fits at full. */
         val PAGE = 620.dp
+
+        /** Taller than the full scroll too: the page stays scrolled when the sheet returns to compact. */
+        val TALL_PAGE = 1500.dp
     }
 }

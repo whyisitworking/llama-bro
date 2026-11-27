@@ -79,9 +79,11 @@ import kotlinx.coroutines.launch
  *
  * An [expandable] sheet (a model's card, with its page) has one owner of its height (D119): it opens at
  * [DemoSize.sheetCompactHeight] (or the screen's height, if less) from its first frame, so it rises straight to its
- * top and content that lands later scrolls in room already there. Scrolled or pulled up,
- * it grows to the status bar's edge over [DemoMotion.ENTER_MILLIS], never in one frame; pulled down from there it
- * returns to the compact height first, and only a drag from compact closes it (D186). [pinned] (its
+ * top and content that lands later scrolls in room already there. A scroll of its page starts it growing to the
+ * status bar's edge over [DemoMotion.ENTER_MILLIS], never in one frame, and a finger on the page takes the growth over
+ * and the height follows it. At full the sheet's own gestures (the page, the handle, the foot) are the only ones:
+ * Material's are off, so a drag anywhere on the sheet pulls it down to the compact height first, and only a drag from
+ * compact closes it (D186). [pinned] (its
  * action) sits in a [DemoSize.sheetFoot] foot outside the scroll, in either height.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,6 +131,9 @@ fun DemoSheet(
                 )
             },
         sheetState = sheetState,
+        // at full the sheet's own stops take every gesture, wherever on the sheet it starts; at compact Material's
+        // drag dismisses as before
+        sheetGesturesEnabled = stops?.full?.value != true,
         shape = DemoShapes.sheet,
         containerColor = if (glass != null) Color.Transparent else colors.surface,
         contentColor = colors.ink,
@@ -156,11 +161,12 @@ fun DemoSheet(
         // part of the sheet by its tag
         Box(Modifier.semantics { testTagsAsResourceId = true }) {
             if (glass != null) SheetGlass(glass.first, glass.second, Modifier.matchParentSize())
-            Column {
+            // at full, the drag that returns the sheet to compact is on the whole sheet: the page's scroll takes its
+            // own drags first, so this one gets what is left, the handle's row and its sides, the foot, the padding
+            Column(if (stops != null) Modifier.sheetDrag(stops) else Modifier) {
                 GrabHandle(
                     Modifier.align(Alignment.CenterHorizontally),
                     onDismiss = { scope.launch { state.hideThenDismiss(onDismissRequest) } },
-                    stops = stops,
                 )
                 if (stops != null) {
                     ExpandableBody(content, pinned, stops)
@@ -240,11 +246,10 @@ fun rememberDemoSheetState(): DemoSheetState {
  * The sheet's handle: Material's 32 x 4 dp bar centred in a 48 dp box with a label; tapped, it closes the sheet, as
  * Material's does. It shows no tooltip, and takes focus only from a keyboard, ringed in the accent then: a sheet
  * opened without touch focused it, with a tooltip and a grey box. [onDismiss] null draws it inert
- * (previews). An expandable sheet's [stops] make it a drag too while the sheet is full: down to the compact height,
- * never to dismissal (D186); at compact Material's drag takes it.
+ * (previews).
  */
 @Composable
-internal fun GrabHandle(modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null, stops: SheetStops? = null) {
+internal fun GrabHandle(modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null) {
     val colors = LocalDemoColors.current
     val description = stringResource(R.string.ds_drag_handle)
     val dismissLabel = stringResource(R.string.ds_dismiss)
@@ -253,7 +258,6 @@ internal fun GrabHandle(modifier: Modifier = Modifier, onDismiss: (() -> Unit)? 
     Box(
         modifier
             .size(DemoSize.target)
-            .then(if (stops != null) Modifier.sheetDrag(stops) else Modifier)
             .then(
                 if (onDismiss != null) {
                     Modifier

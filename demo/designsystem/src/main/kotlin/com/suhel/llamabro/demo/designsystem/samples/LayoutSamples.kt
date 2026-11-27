@@ -48,7 +48,10 @@ internal fun LayoutSamples() {
         )
         TopBar(
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
+                ) {
                     InitialAvatar("W", size = 32.dp)
                     TopBarTitle("Portfolio bio", subtitle = "Gemma 3 4B", onClick = {})
                 }

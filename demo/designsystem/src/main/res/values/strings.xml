@@ -59,6 +59,7 @@
     <string name="ds_resume">Resume</string>
     <string name="ds_try_again">Try again</string>
     <string name="ds_cancel">Cancel</string>
+    <string name="ds_back">Back</string>
     <string name="ds_clear">Clear</string>
     <string name="ds_download_downloading">Downloading</string>
     <string name="ds_download_waiting">Waiting</string>

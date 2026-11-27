@@ -85,6 +85,13 @@ internal val DemoColors.scrim: Color get() =
  */
 internal val DemoColors.subtleFill: Color get() = lerp(canvas, ink, if (isDark) 0.02f else 0.035f)
 
+/** A table's shaded row (D181): translucent ink, a step off whatever ground it sits on; see [DemoAlpha.ZEBRA_LIGHT]. */
+internal val DemoColors.zebraFill: Color get() =
+    ink.copy(alpha = if (isDark) DemoAlpha.ZEBRA_DARK else DemoAlpha.ZEBRA_LIGHT)
+
+/** Inline code's tint (D181): see [DemoAlpha.CODE_TINT]. */
+internal val DemoColors.codeTint: Color get() = ink.copy(alpha = DemoAlpha.CODE_TINT)
+
 /** A control drawn on a photo (the ✕ on an attached picture): a dark scrim and a white glyph read on any picture. */
 internal val DemoColors.photoScrim: Color get() = Color.Black.copy(alpha = DemoAlpha.PHOTO_SCRIM)
 internal val DemoColors.onPhotoScrim: Color get() = Color.White

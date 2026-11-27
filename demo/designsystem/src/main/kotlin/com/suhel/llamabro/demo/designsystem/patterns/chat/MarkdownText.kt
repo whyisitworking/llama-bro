@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -65,7 +66,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.foundation.subtleFill
+import com.suhel.llamabro.demo.designsystem.foundation.codeTint
+import com.suhel.llamabro.demo.designsystem.foundation.zebraFill
 import com.suhel.llamabro.demo.designsystem.layout.vertical
 import com.suhel.llamabro.demo.designsystem.patterns.models.ink
 
@@ -309,7 +311,7 @@ private fun MarkdownListItem(item: MarkdownBlock.ListItem, onCopyCode: (String) 
 }
 
 /**
- * A table, GitHub's (D181): a bold header over one hairline, every second body row on a fill one step off the canvas,
+ * A table, GitHub's (D181): a bold header over one hairline, every second body row on a faint ink tint over its ground,
  * all inside a hairline frame, each column as wide as its widest cell and aligned as the delimiter row says. Cells
  * don't wrap; a wide table scrolls sideways, like code. On a page a narrower table spans the width, its columns
  * sharing what is left.
@@ -403,7 +405,7 @@ private fun MarkdownCell(
         rememberSpans(spans, colors, LocalPage.current, strongOf(colors, ink)),
         Modifier
             .fillMaxWidth()
-            .then(if (zebra) Modifier.background(colors.subtleFill).testTag(ZEBRA_ROW) else Modifier)
+            .then(if (zebra) Modifier.background(colors.zebraFill).testTag(ZEBRA_ROW) else Modifier)
             .drawBehind {
                 if (ruled) {
                     val y = size.height - DemoSize.hairline.toPx() / 2
@@ -436,9 +438,13 @@ private fun textInk(colors: DemoColors, muted: Boolean): Color =
 /** Bold in a reply's body stays the ink, a step over the reply ink around it; elsewhere it keeps its text's colour. */
 private fun strongOf(colors: DemoColors, ink: Color): Color = if (ink == colors.reply) colors.ink else Color.Unspecified
 
-/** A paragraph's text with the ranges of its inline code, which [RunText] tints. */
+/**
+ * A paragraph's text with the ranges of its inline code, which [RunText] tints. [text] is what is drawn, with a hair
+ * space beside each code run; [plain] is the same text without them (links and styles alike), which a screen reader
+ * is given.
+ */
 @Immutable
-private class Runs(val text: AnnotatedString, val code: List<IntRange>)
+private class Runs(val text: AnnotatedString, val code: List<IntRange>, val plain: AnnotatedString)
 
 /** A hair space on each side of inline code: the room its tint takes beside the glyphs. */
 private const val HAIR_SPACE = '\u200A'
@@ -456,18 +462,13 @@ private fun rememberSpans(
     val handled = onLink != null
     return remember(spans, colors, page, strong, handled) {
         val code = mutableListOf<IntRange>()
-        val text =
+
+        fun build(pad: Boolean) =
             buildAnnotatedString {
                 for (span in spans) {
-                    val style =
-                        SpanStyle(
-                            fontWeight = if (span.bold) FontWeight.SemiBold else null,
-                            color = if (span.bold) strong else Color.Unspecified,
-                            fontStyle = if (span.italic) FontStyle.Italic else null,
-                            textDecoration = if (span.strike) TextDecoration.LineThrough else null,
-                        ).merge(if (span.code) DemoType.replyInlineCode else SpanStyle())
+                    val style = spanStyle(span, strong)
                     val start = length
-                    if (span.code) append(HAIR_SPACE)
+                    if (span.code && pad) append(HAIR_SPACE)
                     if (span.link != null) {
                         val linkStyle =
                             // on a page a link reads but doesn't call: muted, with its underline (D123)
@@ -485,15 +486,24 @@ private fun rememberSpans(
                     } else {
                         withStyle(style) { append(span.text) }
                     }
-                    if (span.code) {
+                    if (span.code && pad) {
                         append(HAIR_SPACE)
                         code += start until length
                     }
                 }
             }
-        Runs(text, code)
+        Runs(build(pad = true), code, build(pad = false))
     }
 }
+
+/** A run's own marks: bold in [strong] and SemiBold, italic, struck through, inline code's monospace. */
+private fun spanStyle(span: MarkdownSpan, strong: Color): SpanStyle =
+    SpanStyle(
+        fontWeight = if (span.bold) FontWeight.SemiBold else null,
+        color = if (span.bold) strong else Color.Unspecified,
+        fontStyle = if (span.italic) FontStyle.Italic else null,
+        textDecoration = if (span.strike) TextDecoration.LineThrough else null,
+    ).merge(if (span.code) DemoType.replyInlineCode else SpanStyle())
 
 /**
  * [Text] for a run of markdown: inline code sits on a rounded tint behind its glyphs (GitHub's `code`), drawn from the
@@ -510,14 +520,19 @@ private fun RunText(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val tint = LocalDemoColors.current.subtleFill
+    val tint = LocalDemoColors.current.codeTint
     Text(
         runs.text,
         modifier.then(
             if (runs.code.isEmpty()) {
                 Modifier
             } else {
-                Modifier.drawBehind { layout?.let { drawInlineCode(runs.code, it, tint) } }
+                // the hair spaces are for the eye: a screen reader reads the text without them, its links as they are.
+                // The text layout it is given is still the drawn one, so stepping by character lands two characters off
+                // after each code span; links and whole-paragraph reading are unaffected
+                Modifier
+                    .semantics { text = runs.plain }
+                    .drawBehind { layout?.let { drawInlineCode(runs.code, it, tint) } }
             },
         ),
         color = color,
@@ -531,7 +546,9 @@ private fun RunText(
 
 /**
  * Fills each line's part of every [code] range with a rounded [tint]: the glyphs' width, and the line's height less
- * [DemoSpacing.inline] above and below, so the tint stands about as tall as the monospace.
+ * [DemoSpacing.inline] above and below, so the tint stands about as tall as the monospace. A line that mixes
+ * directions can split a range into pieces with other text between them: each piece, its glyph boxes that touch, gets
+ * its own tint, so only the code's glyphs are marked.
  */
 private fun DrawScope.drawInlineCode(code: List<IntRange>, layout: TextLayoutResult, tint: Color) {
     val inset = DemoSpacing.inline.toPx()
@@ -543,23 +560,35 @@ private fun DrawScope.drawInlineCode(code: List<IntRange>, layout: TextLayoutRes
             val from = maxOf(first, layout.getLineStart(line))
             val to = minOf(end, layout.getLineEnd(line, visibleEnd = true) - 1)
             if (to < from) continue
-            val a = layout.getBoundingBox(from)
-            val b = layout.getBoundingBox(to)
-            val left = minOf(a.left, b.left)
-            val right = maxOf(a.right, b.right)
             val top = layout.getLineTop(line)
             val bottom = layout.getLineBottom(line)
             val room = if (bottom - top > inset * 2) inset else 0f
-            translate(left, top + room) {
-                drawOutline(
-                    DemoShapes.inlineCode.createOutline(
-                        Size(right - left, bottom - top - room * 2),
-                        layoutDirection,
-                        this,
-                    ),
-                    tint,
-                )
+            for ((left, right) in contiguousSpans((from..to).map { layout.getBoundingBox(it) })) {
+                translate(left, top + room) {
+                    drawOutline(
+                        DemoShapes.inlineCode.createOutline(
+                            Size(right - left, bottom - top - room * 2),
+                            layoutDirection,
+                            this,
+                        ),
+                        tint,
+                    )
+                }
             }
         }
     }
+}
+
+/** The x extents of [boxes] that touch or overlap, left to right: one for a line of a single direction. */
+private fun contiguousSpans(boxes: List<Rect>): List<Pair<Float, Float>> {
+    val spans = mutableListOf<Pair<Float, Float>>()
+    for (box in boxes.sortedBy { it.left }) {
+        val open = spans.lastOrNull()
+        if (open != null && box.left <= open.second + 0.5f) {
+            spans[spans.lastIndex] = open.first to maxOf(open.second, box.right)
+        } else {
+            spans += box.left to box.right
+        }
+    }
+    return spans
 }

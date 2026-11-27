@@ -83,12 +83,17 @@ internal class SheetStops(private val scope: CoroutineScope, private val stillNo
     private var animation: Job? = null
     private var flung = false
 
-    /** The current measures; a full sheet follows a full height that changes (a rotation) once it is at rest. */
+    /**
+     * The current measures. A sheet resting at full follows a full height that changes (a rotation); a height held
+     * anywhere else, by a finger or an animation, is never moved by a recomposition that changes nothing.
+     */
     fun update(compactPx: Float, fullPx: Float, thresholdPx: Float) {
+        val oldFull = this.fullPx
         this.compactPx = compactPx
         this.fullPx = fullPx.coerceAtLeast(compactPx)
         this.thresholdPx = thresholdPx
-        if (full.value && animation?.isActive != true) heightPx.floatValue = this.fullPx
+        val restingAtOldFull = animation?.isActive != true && abs(heightPx.floatValue - oldFull) < SETTLED_PX
+        if (full.value && this.fullPx != oldFull && restingAtOldFull) heightPx.floatValue = this.fullPx
     }
 
     /** Takes the sheet to full over [DemoMotion.ENTER_MILLIS]; returns once it stands there, or a finger took it. */
@@ -172,6 +177,8 @@ internal class SheetStops(private val scope: CoroutineScope, private val stillNo
                 }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
+                // a settle cancelled before it returned must not leave the flag for this gesture's post-fling
+                flung = false
                 if (!full.value || heightPx.floatValue >= fullPx - SETTLED_PX) return Velocity.Zero
                 flung = true
                 settle(available.y)
@@ -190,7 +197,7 @@ internal class SheetStops(private val scope: CoroutineScope, private val stillNo
 
 private const val SETTLED_PX = 0.5f
 
-/** The drag that takes a full sheet down to compact: on the handle and the foot, where the page doesn't scroll. */
+/** The drag that takes a full sheet down to compact, for the whole sheet: the page's scroll takes its own first. */
 @Composable
 internal fun Modifier.sheetDrag(stops: SheetStops): Modifier {
     val state = rememberDraggableState { stops.drag(it) }

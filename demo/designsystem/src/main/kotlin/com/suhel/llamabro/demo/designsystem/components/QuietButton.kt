@@ -31,9 +31,9 @@ enum class QuietButtonStyle { Link, Outlined, Danger }
 /**
  * A quiet text action in the ink ("Unload", "Reset to the model's defaults"). With no hue to tell it from body text
  * (D69) the [QuietButtonStyle.Link] is underlined; [QuietButtonStyle.Outlined] gives it the small hairline outline of
- * the download controls, and [QuietButtonStyle.Danger] its own colour (D184). Whatever the style it is [DemoSize.button]
- * tall, the primary's height, and a label too long for its width ellipsises rather than clipping, unless it may wrap
- * ([maxLines]: a dialog's buttons at large font, whose labels are never cut).
+ * the download controls, and [QuietButtonStyle.Danger] its own colour (D184). Whatever the style it is
+ * [DemoSize.button] tall, the primary's height, and a label too long for its width ellipsises rather than clipping,
+ * unless it may wrap ([maxLines]: a dialog's buttons at large font, whose labels are never cut).
  */
 @Composable
 fun QuietButton(

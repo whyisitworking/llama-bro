@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +41,7 @@ enum class TopBarTitleSize { Page, Compact }
  * The title of a [TopBar]: [title] ("Qwen3.5 0.8B", "Portfolio bio") with an optional [subtitle] ("On this phone",
  * "Gemma 3 4B"). [onClick] makes it tappable and shows the ⌄ that says it opens something (the model switcher): such a
  * title fills the space its bar gives it, its text at the start and the ⌄ at the end, whatever the name's length
- * (D187). A plain page title is just its text.
+ * (D187), inside a pill: glass on a floating bar, a tonal fill elsewhere. A plain page title is just its text.
  */
 @Composable
 fun TopBarTitle(
@@ -63,43 +64,59 @@ fun TopBarTitle(
     val backdrop = LocalBackdrop.current.takeIf { onClick != null && LocalGlassChips.current }
     val chip = backdrop != null
     val chevron = onClick != null
+    // a title that opens something is a pill either way: on glass the raised chip, off it (the light tier, the fill
+    // fallback) the tonal fill, so the ⌄ sits inside a container with the name and never floats at the bar's end
+    val pill = onClick != null
     val presses = if (chip) remember { MutableInteractionSource() } else null
     Column(
         modifier
             .then(if (onClick != null) Modifier.fillMaxWidth() else Modifier)
             .chipGlass(backdrop, LocalGlass.current.chip, presses)
-            .clip(if (chip) CircleShape else DemoShapes.card)
+            .clip(if (pill) CircleShape else DemoShapes.card)
+            .then(if (pill && !chip) Modifier.background(colors.accentSoft) else Modifier)
             .then(if (onClick != null) Modifier.glassClickable(presses, glass = chip, onClick = onClick) else Modifier)
             .heightIn(min = DemoSize.target)
             .padding(vertical = DemoSpacing.inline)
-            .then(if (chip) Modifier.padding(horizontal = DemoSpacing.item) else Modifier),
+            .then(if (pill) Modifier.padding(horizontal = DemoSpacing.item) else Modifier),
         verticalArrangement = Arrangement.Center,
     ) {
-        val chevronOnTitle = chevron && subtitle == null
-        Row(
-            if (onClick != null) Modifier.fillMaxWidth() else Modifier,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // a model's name wraps rather than lose its end (always where [lines] allows, at large font anywhere): the
-            // name is never what gets cut first
-            Text(
-                title,
-                Modifier.weight(1f, fill = onClick != null),
-                color = colors.ink,
-                style = if (compact) DemoType.label else DemoType.screenTitle,
-                maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (chevronOnTitle) {
-                Icon(
-                    DemoIcons.ChevronDown,
-                    contentDescription = null,
-                    tint = colors.ink,
-                    modifier = Modifier.size(DemoSize.iconSmall),
-                )
-            }
-        }
+        TopBarTitleLine(title, chevron, chevronOnTitle = chevron && subtitle == null, lines, compact)
         if (subtitle != null) TopBarSubtitle(subtitle, chevron, compact)
+    }
+}
+
+/**
+ * A [TopBarTitle]'s first line: the [title], filling the line when it is [tappable], with the ⌄ after it when
+ * [chevronOnTitle] (no subtitle to carry it); [lines] and [compact] as there.
+ */
+@Composable
+private fun TopBarTitleLine(
+    title: String,
+    tappable: Boolean,
+    chevronOnTitle: Boolean,
+    lines: Int,
+    compact: Boolean,
+) {
+    val colors = LocalDemoColors.current
+    Row(if (tappable) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
+        // a model's name wraps rather than lose its end (always where [lines] allows, at large font anywhere): the
+        // name is never what gets cut first
+        Text(
+            title,
+            Modifier.weight(1f, fill = tappable),
+            color = colors.ink,
+            style = if (compact) DemoType.label else DemoType.screenTitle,
+            maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (chevronOnTitle) {
+            Icon(
+                DemoIcons.ChevronDown,
+                contentDescription = null,
+                tint = colors.ink,
+                modifier = Modifier.size(DemoSize.iconSmall),
+            )
+        }
     }
 }
 

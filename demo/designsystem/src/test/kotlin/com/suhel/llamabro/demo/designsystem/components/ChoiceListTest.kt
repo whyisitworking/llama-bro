@@ -117,4 +117,16 @@ class ChoiceListTest {
         rule.onNodeWithText("Basic").performClick()
         assertEquals(1, clicked)
     }
+
+    @Test
+    fun theGroupSaysHowManyRowsItHasForTalkBack() {
+        show { ChoiceList(choices, selected = 1, onSelect = {}) }
+        val info =
+            rule
+                .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.CollectionInfo))
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.CollectionInfo]
+        assertEquals(3, info.rowCount)
+        assertEquals(1, info.columnCount)
+    }
 }

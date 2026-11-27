@@ -8,6 +8,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -40,7 +43,10 @@ class ConfirmInPlaceTest {
                         asking = asking,
                         question = "Delete this chat?",
                         confirm = TextAction("Delete") { confirmed++ },
-                        onCancel = { cancelled++ },
+                        onCancel = {
+                            cancelled++
+                            asking = false
+                        },
                         detail = "Its messages go with it.",
                     ) { ListRow("Plant care") }
                 }
@@ -86,5 +92,24 @@ class ConfirmInPlaceTest {
         rule
             .onNodeWithText("Delete this chat?")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun theQuestionTakesFocusAndCancelGivesItBackToTheContent() {
+        asking = true
+        show()
+        rule.waitForIdle()
+        rule.onNode(isFocused() and hasText("Delete this chat?")).assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Plant care").assertExists()
+        rule.onNode(isFocused() and hasAnyDescendant(hasText("Plant care"))).assertExists()
+    }
+
+    @Test
+    fun contentShownFromTheStartIsNotGivenFocus() {
+        show()
+        rule.waitForIdle()
+        rule.onNode(isFocused()).assertDoesNotExist()
     }
 }

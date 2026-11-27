@@ -12,8 +12,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
 import com.suhel.llamabro.demo.designsystem.foundation.DemoAlpha
@@ -31,7 +33,8 @@ data class Choice<out T>(val value: T, val title: String, val subtitle: String? 
  */
 @Composable
 fun <T> ChoiceList(choices: List<Choice<T>>, selected: T?, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    GroupedList(modifier.selectableGroup()) {
+    val info = CollectionInfo(rowCount = choices.size, columnCount = 1)
+    GroupedList(modifier.selectableGroup().semantics { collectionInfo = info }) {
         choices.forEachIndexed { index, choice ->
             row(choice.value) {
                 ChoiceRow(

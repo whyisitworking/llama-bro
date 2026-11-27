@@ -115,7 +115,9 @@ internal fun ExpandableBody(
     SideEffect { stops.update(compactPx.toFloat(), fullPx.toFloat(), flingPx) }
     // a scroll grows the sheet, and again after it has returned to compact (D186)
     LaunchedEffect(scroll) {
-        snapshotFlow { scroll.value > 0 }.collect { scrolled -> if (scrolled && !stops.full.value) growth.grow() }
+        // the scroll's position, not whether it is scrolled: a sheet the handle or the foot took back to compact while
+        // the page stayed scrolled must grow again at the next scroll
+        snapshotFlow { scroll.value }.collect { at -> if (at > 0 && !stops.full.value) growth.grow() }
     }
     val screenPx =
         with(density) {
@@ -174,7 +176,7 @@ internal fun ExpandableBody(
                     }
                 }
             }
-            if (pinned != null) SheetFoot(pinned, Modifier.sheetDrag(stops), ruled = { scroll.canScrollForward })
+            if (pinned != null) SheetFoot(pinned, ruled = { scroll.canScrollForward })
         }
     }
 }
