@@ -2497,10 +2497,28 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   Light phone keeps the plain sheet (D153, D176), which also spares it these 1.5 to 2 ms.
 - **Feeds:** D176; the budgets in docs/testing.md.
 
+<a id="f193"></a>
+### F193. A row slid under a floating bar is reported to accessibility as the sliver beside the bar
+
+- **Finding:** Compose leaves out of a node's accessibility bounds the part another node covers. On the Chat list
+  layout's Settings page, the last row (About) runs from 2155 to 2344 px, and the floating tab bar over the list covers
+  2130 to 2340 px: the row is reported as 996 × 4 px at 2340 px, with no label of its own, and ATF's touch-target and
+  speakable-text checks flag it. ATF's `isAgainstScrollableEdge` and the tests' own scroller-edge rule miss it, since
+  the sliver ends 80 px above the scroller's edge.
+- **Evidence:** The four `ShellTest` tests that open Settings in the Chat list layout failed on the Pixel 10 emulator
+  (1080 × 2424 px, API 37) and passed with the rule below (2026-11-27); the semantics tree printed at the failure
+  showed both nodes' bounds. It depends on where the rows fall, so another screen size passes or fails by chance; it
+  isn't a platform change.
+- **Means:** The tests set aside a size or label result for a node in a scroller whose top or bottom edge lies on a
+  node outside the scroller that spans its width (`demo/app/src/androidTest/.../testing/Accessibility.kt`). The row,
+  scrolled clear of the bar, is checked whole.
+- **Feeds:** the demo's accessibility checks (`withAccessibilityChecks`).
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F193 | A row slid under a floating bar is reported to accessibility as the sliver beside the bar | `withAccessibilityChecks` |
 | F192 | A glass sheet costs about 1.5 ms of CPU a frame while it slides, and stays inside every budget | D176 |
 | F191 | Retrieval on our docs: hybrid at 256 tokens finds 44 of 47 in the top 5 (tied by BM25 at 512); dense weakest; jina-reranker-tiny did not improve recall on this set; defaults kept | rag.md, Chunker, search |
 | F190 | A Generate model and bge-small load at once and both answer; `/tokenize` answers on an embedding load in upstream and the SDK | `llamabro-rag` plan, ModelTask |

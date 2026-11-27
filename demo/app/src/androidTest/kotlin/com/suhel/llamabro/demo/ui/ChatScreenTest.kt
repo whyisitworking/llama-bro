@@ -257,7 +257,8 @@ class ChatScreenTest {
         compose.onNodeWithText("Plan my week").performClick()
         waitFor("Here's a plan.")
         compose.onNodeWithTag("user_message").assertIsDisplayed()
-        compose.onAllNodesWithText("Plan my week").assertCountEquals(1) // the chips are gone, the message stays
+        // the chips are gone, the message stays (and names the chat in the top bar, D159)
+        compose.onAllNodes(hasText("Plan my week") and !hasTestTag("model_title")).assertCountEquals(1)
     }
 
     // ---- sending and streaming -------------------------------------------------------------------
@@ -870,7 +871,8 @@ class ChatScreenTest {
         compose.settleWindow()
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         compose.waitUntil(5_000) { closeButtons().isEmpty() }
-        compose.onNodeWithText("which one?").assertIsDisplayed() // back closed the viewer, not the chat
+        // back closed the viewer, not the chat: the message is still there (its words also name the chat, D159)
+        compose.onNode(hasText("which one?") and hasAnyAncestor(hasTestTag("user_message"))).assertIsDisplayed()
     }
 
     // ---- performance ----------------------------------------------------------------------------
@@ -947,11 +949,12 @@ class ChatScreenTest {
         onPhone(swift)
         show()
 
+        // the top bar's title is the chat's first message too (D159): the text asked about is the one outside it
         fun familyOf(text: String) =
             SemanticsActions.GetTextLayoutResult.let {
                 val results = mutableListOf<TextLayoutResult>()
                 compose
-                    .onNodeWithText(text)
+                    .onNode(hasText(text) and !hasTestTag("model_title"))
                     .fetchSemanticsNode()
                     .config
                     .getOrNull(it)

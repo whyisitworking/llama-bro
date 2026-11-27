@@ -31,7 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * The SDK's fake hub (D70, D75) as the demo's tests use it: the real `LlamaBroHub` over a scripted Hugging Face and a
  * temporary folder, so what is on the phone, a download's progress and its failures are the hub's own. Each model is
- * published as its repo with one small GGUF per tag; [install] puts it on the phone through a real (scripted) download,
+ * published as its repo with one small GGUF per tag (and a projector, for one that sees or hears); [install] puts it on the phone through a real (scripted) download,
  * as the worker would, and [downloading], [partial] and [refuse] leave it under way, paused or failed. The helpers
  * block: the tests call them from inside `runBlocking` or from a plain test thread.
  */
@@ -209,7 +209,21 @@ class TestHub : Closeable {
                 takesImages = it.takesImages
                 baseModel = it.baseModel
             }
-            for (tag in fileTags) gguf("$name-$tag.gguf")
+            // the app reads each installed header (D155): a chat model's GGUF has a chat template, an embedding or
+            // rerank model's has none, so a model without one is never offered to a chat
+            val template = CHAT_TEMPLATE.takeIf { NOT_CHAT.none { it in repo.lowercase() } }
+            for (tag in fileTags) gguf("$name-$tag.gguf", chatTemplate = template)
+            // and a model that sees or hears has its projector beside it, which the download fetches and whose
+            // header says so: what the catalog (or the listing) says, as the app said before it read headers
+            val catalog = Catalog.byRepo(repo)
+            val sees = listing?.takesImages == true || catalog?.sees == true
+            val hears = catalog?.talks == true
+            if (sees || hears) {
+                gguf(
+                    "mmproj-F16.gguf",
+                    metadata = mapOf("clip.has_vision_encoder" to sees, "clip.has_audio_encoder" to hears),
+                )
+            }
         }
     }
 
@@ -222,6 +236,13 @@ class TestHub : Closeable {
         /** A download that moves in steps a test can stop between. */
         const val STEP_MILLIS = 400L
         const val WAIT_MILLIS = 10_000L
+
+        /**
+         * A plain template, with no thinking markers: whether a model thinks stays the catalog's word, as it was
+         * before the header was read.
+         */
+        const val CHAT_TEMPLATE = "{% for message in messages %}{{ message.content }}{% endfor %}"
+        val NOT_CHAT = listOf("embed", "rerank")
     }
 }
 

@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -24,7 +25,7 @@ class Robot {
     private val device = UiDevice.getInstance(instrumentation)
     private val packageName = instrumentation.targetContext.packageName
 
-    fun allowNotifications() = answer("permission_allow_button")
+    fun allowNotifications() = answer(By.res(PERMISSION_UI, "permission_allow_button"))
 
     /**
      * Grants [permission] as a person who allowed it would have, through the shell; false on a phone whose system
@@ -52,16 +53,20 @@ class Robot {
         }
     }
 
-    fun denyNotifications() = answer("permission_deny_button")
+    /**
+     * Says no. The system's "Don't allow" is one of two buttons: `permission_deny_button` the first time it asks, and
+     * `permission_deny_and_dont_ask_again_button` once a "no" was given before (an install that kept an earlier
+     * run's answer: `adb install -r` keeps the permission's state).
+     */
+    fun denyNotifications() =
+        answer(By.res(Pattern.compile("$PERMISSION_UI:id/permission_deny(_and_dont_ask_again)?_button")))
 
     fun notificationDialogIsShowing(): Boolean =
         device.wait(Until.hasObject(By.res(PERMISSION_UI, "permission_allow_button")), TIMEOUT)
 
-    private fun answer(button: String) {
-        check(device.wait(Until.hasObject(By.res(PERMISSION_UI, button)), TIMEOUT)) {
-            "the system's notification dialog never appeared"
-        }
-        device.findObject(By.res(PERMISSION_UI, button)).click()
+    private fun answer(button: BySelector) {
+        check(device.wait(Until.hasObject(button), TIMEOUT)) { "the system's notification dialog never appeared" }
+        device.findObject(button).click()
     }
 
     fun pressHome() {

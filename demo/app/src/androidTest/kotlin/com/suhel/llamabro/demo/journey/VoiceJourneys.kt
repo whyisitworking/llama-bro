@@ -32,8 +32,9 @@ class VoiceJourneys : Journey() {
         see("What's on your mind?")
         send("hi")
         see("Hello, I'm listening")
-        // the model said it hears on its load: with the bar empty, the mic takes Send's place
-        tapDescription("Record a voice message")
+        // the model said it hears on its load: with the bar empty, the mic takes Send's place; a tap dictates, a hold
+        // records a voice message (D140)
+        holdDescription("Dictate")
         // the scripted voice ends after a second, as a call would end it: the recording waits for ✕ or ↑
         seeDescription("Recording stopped")
         shot("1-recording-waits")
@@ -52,9 +53,9 @@ class VoiceJourneys : Journey() {
         see("What's on your mind?")
         send("hi")
         see("Hello")
-        tapDescription("Record a voice message")
+        holdDescription("Dictate") // a hold on the mic records (D140)
         seeDescription("Recording stopped")
         tapDescription("Discard the recording")
-        seeDescription("Record a voice message")
+        seeDescription("Dictate") // the bar is back to its mic
     }
 }
