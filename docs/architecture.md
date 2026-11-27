@@ -845,7 +845,7 @@ What is global in a process: ggml's backend registry and the backend libraries i
 
 - **Kotlin:** `LlamaBro.create(context)` returns the process's one runtime. It runs no native code, so it is cheap on the main thread (F48).
 - **Native:** the runtime is a function-local `static`, which C++ initialises exactly once and thread-safely. A second initialisation with a different configuration returns an error that Kotlin reports as `InvalidRequest`.
-- **When:** native initialisation (about 13 ms on the test phone, F48) runs once on `Dispatchers.IO`, in the first `loadModel`, `devices()` or `backends()` call. A configuration conflict is refused earlier, in Kotlin: `LlamaBro.create` throws `InvalidRequest` at once (D70); the native refusal remains only as a backstop.
+- **When:** native initialisation (about 13 ms on the test phone, F48) runs once on `Dispatchers.IO`, in the first `loadModel`, `devices()` or `backends()` call. A configuration conflict is refused earlier, in Kotlin: `LlamaBro.create` throws `IllegalStateException` at once (D70); the native refusal remains only as a backstop.
 
 ### 13.2 Models
 

@@ -127,7 +127,7 @@ internal class AudioRoutes(
             val first = audio.receiveCatching()
             val failure = first.exceptionOrNull()
             when {
-                failure != null -> respondFailure(failure, outcome)
+                failure != null -> respondFailure(failure) { outcome.status = it }
                 first.isClosed -> respondBytes(ByteArray(0), audioType(wav))
                 else -> stream(first.getOrThrow(), audio, wav, outcome)
             }
@@ -201,11 +201,11 @@ internal class AudioRoutes(
             try {
                 block(lease.model)
             } catch (e: LlamaBroException) {
-                call.respondFailure(e, outcome)
+                call.respondFailure(e) { outcome.status = it }
             } catch (e: IllegalArgumentException) {
-                call.respondFailure(e, outcome)
+                call.respondFailure(e) { outcome.status = it }
             } catch (e: IllegalStateException) {
-                call.respondFailure(e, outcome)
+                call.respondFailure(e) { outcome.status = it }
             }
         } finally {
             lease.release()
@@ -225,51 +225,3 @@ private class Outcome {
 }
 
 private fun audioType(wav: Boolean) = ContentType.parse(if (wav) "audio/wav" else "audio/pcm")
-
-/**
- * What the SDK raised, as the client sees it: upstream's own status for a [LlamaBroException.ServerError], 400 for a
- * request the model refused or a setting it can't take, 503 for a closed model, 500 for the rest.
- */
-private suspend fun ApplicationCall.respondFailure(failure: Throwable, outcome: Outcome) {
-    val (status, type) =
-        when (failure) {
-            is LlamaBroException.ServerError -> {
-                serverFailure(failure.httpStatus)
-            }
-
-            is LlamaBroException.ModelClosed, is LlamaBroException.Unavailable -> {
-                HttpStatusCode.ServiceUnavailable to ErrorType.UNAVAILABLE
-            }
-
-            is LlamaBroException.InvalidRequest,
-            is LlamaBroException.ContextExceeded,
-            is LlamaBroException.InputTooLong,
-            is LlamaBroException.NotSupported,
-            is IllegalArgumentException,
-            is IllegalStateException,
-            -> {
-                HttpStatusCode.BadRequest to ErrorType.INVALID_REQUEST
-            }
-
-            is LlamaBroException -> {
-                HttpStatusCode.InternalServerError to ErrorType.SERVER
-            }
-
-            else -> {
-                throw failure
-            }
-        }
-    outcome.status = status.value
-    respondError(status, failure.message ?: "the request failed", type)
-}
-
-// a ServerError with a 2xx status is a reply the SDK couldn't read: the server's fault
-private fun serverFailure(httpStatus: Int): Pair<HttpStatusCode, String> =
-    when {
-        httpStatus < MIN_ERROR_STATUS -> HttpStatusCode.InternalServerError to ErrorType.SERVER
-        httpStatus < MIN_SERVER_STATUS -> HttpStatusCode.fromValue(httpStatus) to ErrorType.INVALID_REQUEST
-        else -> HttpStatusCode.fromValue(httpStatus) to ErrorType.SERVER
-    }
-
-private const val MIN_ERROR_STATUS = 400
-private const val MIN_SERVER_STATUS = 500

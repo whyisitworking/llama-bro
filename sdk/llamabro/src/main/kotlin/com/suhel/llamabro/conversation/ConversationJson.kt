@@ -77,7 +77,7 @@ internal object ConversationJson {
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
-            // malformed JSON, a missing field (NPE from !!) or a wrong type (ClassCastException)
+            // malformed JSON, a missing field (NPE from a cast of null) or a wrong type (ClassCastException)
             throw IllegalArgumentException(
                 "not a saved conversation (expected Conversation.toJson() output): ${e.message}",
                 e,

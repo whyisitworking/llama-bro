@@ -3,7 +3,7 @@ package com.suhel.llamabro.conversation
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.chat.ToolCall
 
-/** Compaction constants, verbatim from llama.cpp b12052 tools/ui/src/lib/constants/compaction.constants.ts. */
+/** Compaction constants, verbatim from llama.cpp b12653 ui/apps/chat/src/lib/constants/compaction.constants.ts. */
 public object Compaction {
     /** The instruction appended to the summary request. */
     public const val DEFAULT_PROMPT: String =
@@ -22,20 +22,20 @@ public object Compaction {
 
 /**
  * The calls of the last reply still without a result. A compaction closes that batch (D62), so the call would never
- * be approved or answered and the model would later see it without a result; tools/ui never has such calls, since
+ * be approved or answered and the model would later see it without a result; ui/apps/chat never has such calls, since
  * its loop answers every call before the user can compact.
  */
 internal fun unansweredToolCalls(history: List<Message>): List<ToolCall> = ToolBatch.of(history)?.unanswered.orEmpty()
 
-/** Port of llama.cpp b12052 tools/ui/src/lib/utils/compaction.ts. */
+/** Port of llama.cpp b12653 ui/apps/chat/src/lib/utils/compaction.ts. */
 internal object CompactionPlanner {
-    /** tools/ui `isPrefix`: what every request keeps first. */
+    /** ui/apps/chat `isPrefix`: what every request keeps first. */
     private fun isPrefix(m: Message) = m is Message.System
 
-    /** tools/ui `isBoundary`: a compaction node holding a summary (an empty one is an interrupted compaction). */
+    /** ui/apps/chat `isBoundary`: a compaction node holding a summary (an empty one is an interrupted compaction). */
     private fun isBoundary(m: Message) = m is Message.Compaction && m.summary.isNotBlank()
 
-    /** tools/ui `stepStarts`: a step is a user message, or an assistant message with the tool results after it. */
+    /** ui/apps/chat `stepStarts`: a step is a user message, or an assistant message with the tool results after it. */
     private fun stepStarts(messages: List<Message>): List<Int> =
         messages.indices.filter { i ->
             val m = messages[i]
@@ -53,7 +53,7 @@ internal object CompactionPlanner {
     }
 
     /**
-     * tools/ui `compactionCut`: where the summary request cuts the model view; null = nothing before the preserved
+     * ui/apps/chat `compactionCut`: where the summary request cuts the model view; null = nothing before the preserved
      * steps.
      */
     fun cutIndex(messages: List<Message>, preservedSteps: Int): Int? {
@@ -63,14 +63,14 @@ internal object CompactionPlanner {
         return if (preservedSteps > 0) starts[folded] else messages.size
     }
 
-    /** tools/ui `sliceAtLastCompaction`: system prefix, framed summary, the kept steps, everything after the node. */
+    /** ui/apps/chat `sliceAtLastCompaction`: system prefix, framed summary, kept steps, everything after the node. */
     fun modelView(messages: List<Message>): List<Message> {
         val boundary = messages.indexOfLast { isBoundary(it) }
         if (boundary == -1) return messages
         val before = messages.subList(0, boundary)
         val node = messages[boundary] as Message.Compaction
-        // String.replace is literal, like tools/ui's replacement function: `$&` in a summary stays as written.
-        // The framed copy stays a compaction node (as in tools/ui, where it keeps its type), so it is no step;
+        // String.replace is literal, like ui/apps/chat's replacement function: `$&` in a summary stays as written.
+        // The framed copy stays a compaction node (as in ui/apps/chat, where it keeps its type), so it is no step;
         // [forRequest] turns it into the user message the model reads.
         val framed =
             Message.Compaction(
@@ -85,11 +85,11 @@ internal object CompactionPlanner {
             messages.subList(boundary + 1, messages.size)
     }
 
-    /** A model view as request messages: the framed compaction node is sent as a user message (its tools/ui role). */
+    /** A model view as request messages: the framed compaction node goes as a user message (its ui/apps/chat role). */
     fun forRequest(view: List<Message>): List<Message> =
         view.map { if (it is Message.Compaction) Message.user(it.summary) else it }
 
-    /** tools/ui `canCompactMessages`. */
+    /** ui/apps/chat `canCompactMessages`. */
     fun canCompact(messages: List<Message>, preservedSteps: Int): Boolean =
         cutIndex(modelView(messages), preservedSteps) != null
 }

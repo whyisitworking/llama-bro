@@ -69,7 +69,7 @@ internal object ChatJson {
             o.reasoning.enableThinking?.let { putJsonObject("chat_template_kwargs") { put("enable_thinking", it) } }
         }
 
-    /** The inverse of [options], for saved conversations (ConversationJson v2). */
+    /** The inverse of [options], for saved conversations (ConversationJson v3). */
     fun parseOptions(o: JsonObject, extra: String?): RequestOptions {
         val sampling =
             Sampling.of(

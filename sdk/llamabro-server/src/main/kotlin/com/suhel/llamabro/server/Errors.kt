@@ -8,7 +8,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** The error body OpenAI's clients parse (llama-server answers with it too): `{"error":{"code","message","type"}}`. */
-internal fun errorBody(status: HttpStatusCode, message: String, type: String): String =
+internal fun errorBody(
+    status: HttpStatusCode,
+    message: String,
+    type: String,
+    extra: Map<String, Int> = emptyMap(),
+): String =
     buildJsonObject {
         put(
             "error",
@@ -16,17 +21,25 @@ internal fun errorBody(status: HttpStatusCode, message: String, type: String): S
                 put("code", status.value)
                 put("message", message)
                 put("type", type)
+                extra.forEach { (name, value) -> put(name, value) }
             },
         )
     }.toString()
 
-internal suspend fun ApplicationCall.respondError(status: HttpStatusCode, message: String, type: String) =
-    respondText(errorBody(status, message, type), ContentType.Application.Json, status)
+/** Answers with [errorBody]; [extra] is a type's own fields, as llama-server adds `n_prompt_tokens` and `n_ctx`. */
+internal suspend fun ApplicationCall.respondError(
+    status: HttpStatusCode,
+    message: String,
+    type: String,
+    extra: Map<String, Int> = emptyMap(),
+) = respondText(errorBody(status, message, type, extra), ContentType.Application.Json, status)
 
 /** llama-server's names for the error types. */
 internal object ErrorType {
     const val AUTHENTICATION = "authentication_error"
     const val INVALID_REQUEST = "invalid_request_error"
+    const val EXCEED_CONTEXT_SIZE = "exceed_context_size_error"
+    const val NOT_SUPPORTED = "not_supported_error"
     const val NOT_FOUND = "not_found_error"
 
     /** Not llama-server's: Anthropic's name, for a pairing asked from another site (D174). */

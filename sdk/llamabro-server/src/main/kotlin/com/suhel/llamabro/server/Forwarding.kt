@@ -115,7 +115,7 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
                 val first = channel.receiveCatching()
                 val failure = first.exceptionOrNull()
                 when {
-                    failure != null -> respondFailure(failure, outcome)
+                    failure != null -> respondFailure(failure) { outcome.status = it }
                     first.isClosed -> respondEmpty(served.endpoint, outcome)
                     else -> stream(first.getOrThrow() as RawPart.Head, channel, outcome)
                 }
@@ -141,15 +141,6 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
                 // the model closed after the status went out: it can't change now, so the stream ends cleanly
             }
         }
-    }
-
-    private suspend fun ApplicationCall.respondFailure(failure: Throwable, outcome: Outcome) {
-        if (failure !is LlamaBroException) throw failure
-        val closed = failure is LlamaBroException.ModelClosed
-        val status = if (closed) HttpStatusCode.ServiceUnavailable else HttpStatusCode.InternalServerError
-        outcome.status = status.value
-        val message = if (closed) "the model was closed" else failure.message ?: "the model failed"
-        respondError(status, message, if (closed) ErrorType.UNAVAILABLE else ErrorType.SERVER)
     }
 
     // upstream always writes a chunk; a response with none still gets the route's content type and an empty body

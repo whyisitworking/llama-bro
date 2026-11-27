@@ -5,9 +5,10 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 
 /**
- * Announces the server on the local network, so a laptop finds it as `<name>.local`: `ServerConfig { advertise =
- * Advertise("Llama Bro", context) }`. The server registers `_http._tcp` and `_llamabro._tcp` while it serves, with
- * TXT `path=/v1` and `auth=key|none`. A network that refuses the registration leaves the server serving, unannounced.
+ * Announces the server on the local network, so it shows up as `<name>` in a laptop's DNS-SD (Bonjour) browser:
+ * `ServerConfig { advertise = Advertise("Llama Bro", context) }`. The server registers `_http._tcp` and
+ * `_llamabro._tcp` while it serves, with TXT `path=/v1` and `auth=key|none`. A network that refuses the registration
+ * leaves the server serving, unannounced.
  *
  * This is Android API, so it stays at the edge (docs/design/server.md).
  */

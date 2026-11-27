@@ -121,8 +121,7 @@ public class ModelConfig internal constructor(builder: Builder) {
             "parallelSlots=$parallelSlots, ramCacheMib=$ramCacheMib, " +
             "memoryReserveMib=$memoryReserveMib, memoryCheck=$memoryCheck, " +
             "checkpointsPerSlot=$checkpointsPerSlot, task=$task, kvCacheType=$kvCacheType, " +
-            "loraAdapters=$loraAdapters)" +
-            ")"
+            "loraAdapters=$loraAdapters)"
 
     private fun parts(): List<Any?> =
         listOf(

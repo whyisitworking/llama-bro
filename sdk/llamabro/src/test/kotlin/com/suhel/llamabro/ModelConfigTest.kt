@@ -32,6 +32,7 @@ class ModelConfigTest {
         assertEquals(a.hashCode(), b.hashCode())
         assertEquals(a.toString(), b.toString())
         assertTrue(a.toString(), a.toString().contains("threads=4"))
+        assertTrue(a.toString(), a.toString().endsWith("loraAdapters=[])"))
         assertFalse(a == a.copy { threads = 5 })
     }
 

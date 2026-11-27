@@ -291,6 +291,34 @@ class AudioRoutesTest {
     }
 
     @Test
+    fun speechNotSupportedIs501AsUpstreamAnswers() {
+        val models = speaking { speechError(501, "not_supported_error", "no speech here") }
+        withServer(config(), models) { _, port ->
+            val (status, body, _) = speak(port, """{"input":"hi"}""")
+            assertEquals(501, status)
+            val error =
+                Json
+                    .parseToJsonElement(body.decodeToString())
+                    .jsonObject
+                    .getValue("error")
+                    .jsonObject
+            assertEquals("not_supported_error", error.getValue("type").jsonPrimitive.content)
+            eventually { models.released.get() == 1 }
+        }
+    }
+
+    @Test
+    fun inputTooLongReachesTheClientAs500() {
+        val models = hearing { inputTooLong(tokens = 700) }
+        withServer(config(), models) { _, port ->
+            val reply = upload(port, multipart(mapOf("model" to "alpha")))
+            assertEquals(reply.body, 500, reply.status)
+            assertEquals("server_error", errorOf(reply).getValue("type").jsonPrimitive.content)
+            eventually { models.released.get() == 1 }
+        }
+    }
+
+    @Test
     fun audioRoutesAre404OnAModelThatCannot() {
         val deaf = FakeServed(FakeLlamaBro { transcript("never") })
         withServer(config(), deaf) { _, port ->

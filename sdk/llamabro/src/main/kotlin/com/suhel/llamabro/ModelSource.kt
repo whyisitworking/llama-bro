@@ -3,9 +3,9 @@ package com.suhel.llamabro
 /**
  * Where a model's files are: local files ([ModelSource.file]), or a [RemoteModelSource] that fetches them before the
  * load ([D64](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d64),
- * [D75](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d75)). Not sealed, so that a module or
- * an app can fetch files from anywhere; any other implementation of this interface is refused with
- * [LlamaBroException.InvalidRequest].
+ * [D75](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d75)). Sealed: the file source is
+ * the SDK's own, and the one open extension point is [RemoteModelSource], which an app or a module implements to fetch
+ * files from anywhere.
  */
 public sealed interface ModelSource {
     public companion object {
