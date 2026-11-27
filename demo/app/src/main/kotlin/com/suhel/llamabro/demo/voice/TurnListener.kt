@@ -153,6 +153,8 @@ internal class TurnListener(
     /** The reply is over: an ear watching it listens on, on the same microphone, hands-free ([staysOpen]), or ends. */
     fun replyEnded(staysOpen: Boolean) {
         val watcher = ear?.takeIf { it.watching } ?: return
+        // a mode switched during the reply (D190) decides what a noise turn does from here on
+        this.staysOpen = staysOpen
         if (staysOpen) {
             watcher.watching = false
             ui.update { it.copy(phase = VoiceStage.Listening, level = 0f, sendsOnPause = true) }

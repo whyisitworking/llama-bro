@@ -147,7 +147,7 @@ private fun TalkingSection(turns: VoiceTurns, interrupt: Boolean, actions: Talki
         )
         SectionNote(
             "Hands-free: a long pause ends your turn, and a noisy room can start one. Tap to send at once. " +
-                "Changes apply the next time voice mode opens.",
+                "The voice view has a switch for it too.",
         )
         GroupedList {
             row {
@@ -156,8 +156,8 @@ private fun TalkingSection(turns: VoiceTurns, interrupt: Boolean, actions: Talki
                     interrupt,
                     actions.onInterrupt,
                     subtitle =
-                        "Talking over a reply stops it. On the speaker, a loud reply can stop itself; " +
-                            "headphones avoid that.",
+                        "Talking over a reply stops it, from the next time voice mode opens. On the speaker, " +
+                            "a loud reply can stop itself; headphones avoid that.",
                 )
             }
         }

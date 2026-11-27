@@ -39,7 +39,13 @@ fun VoiceHost(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { conversation.resume() }
     val actions =
         remember(conversation, onClose) {
-            VoiceViewActions(onClose, conversation::talkStart, conversation::talkEnd, conversation::stop)
+            VoiceViewActions(
+                onClose,
+                conversation::talkStart,
+                conversation::talkEnd,
+                conversation::stop,
+                conversation::setHandsFree,
+            )
         }
     VoiceDialog(
         VoiceViewState(
@@ -51,6 +57,8 @@ fun VoiceHost(
             ui.caption,
             FRESH_NOTE.takeIf { startsFresh },
             ui.sendsOnPause,
+            ui.handsFree,
+            ui.interruptByTalking,
         ),
         actions,
         Modifier.testTag("voice_mode"),

@@ -20,7 +20,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewState
 /** Voice mode's view (D100) in each phase, as on a phone; the orb holds still so the frames are stable. */
 @Composable
 internal fun VoiceModeSample(phase: VoicePhase, handsFree: Boolean = false) {
-    val actions = VoiceViewActions({}, {}, {}, {})
+    val actions = VoiceViewActions({}, {}, {}, {}, {})
     val asked = "Can you tell me a short story about a lighthouse keeper who finds a message in a bottle?"
     val state =
         when (phase) {
@@ -34,7 +34,14 @@ internal fun VoiceModeSample(phase: VoicePhase, handsFree: Boolean = false) {
             }
 
             VoicePhase.Listening -> {
-                VoiceViewState("LFM3 Omni 2B", "female", phase, level = 0.6f, sendsOnPause = handsFree)
+                VoiceViewState(
+                    "LFM3 Omni 2B",
+                    "female",
+                    phase,
+                    level = 0.6f,
+                    sendsOnPause = handsFree,
+                    handsFree = handsFree,
+                )
             }
 
             VoicePhase.Thinking -> {
@@ -57,17 +64,21 @@ internal fun VoiceModeSample(phase: VoicePhase, handsFree: Boolean = false) {
     CompositionLocalProvider(LocalAnimatorDurationScale provides 0f) { VoiceView(state, actions) }
 }
 
-/** Voice mode's four phases one under another, for the gallery: each view is a phone's height. */
+/**
+ * Voice mode's four phases one under another, for the gallery: each view a little shorter than a phone's, so that all
+ * four fit in a golden's 4,800 px and the last, Speaking, shows its "Tap to interrupt" hint.
+ */
 @Composable
 internal fun VoiceModeSamples() {
     Column {
         for (phase in VoicePhase.entries) {
-            Box(Modifier.fillMaxWidth().height(VOICE_SAMPLE_HEIGHT.dp)) { VoiceModeSample(phase) }
+            Box(Modifier.fillMaxWidth().height(VOICE_GALLERY_HEIGHT.dp)) { VoiceModeSample(phase) }
         }
     }
 }
 
 private const val VOICE_SAMPLE_HEIGHT = 780
+private const val VOICE_GALLERY_HEIGHT = 600
 
 /** Light and dark at a phone's size. */
 @Preview(name = "Light", widthDp = 360, heightDp = VOICE_SAMPLE_HEIGHT)

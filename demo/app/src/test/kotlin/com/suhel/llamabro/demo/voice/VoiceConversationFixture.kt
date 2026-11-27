@@ -32,7 +32,6 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.rules.Timeout
 import java.io.File
-import java.util.Locale
 
 /** Voice mode's conversation (D100) on FakeLlamaBro's voice session, with a scripted microphone and speaker. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,7 +67,6 @@ abstract class VoiceConversationFixture {
     protected val mic = ScriptedMic()
     protected val speaker = ScriptedSpeaker()
     protected var micFails = false
-    protected var language: Locale = Locale.ENGLISH
 
     @After fun stop() {
         opened.forEach { it.close() }
@@ -100,7 +98,6 @@ abstract class VoiceConversationFixture {
                 speech = { speaker },
                 scope = scope,
                 dispatcher = dispatcher,
-                locale = { language },
                 focus = focus,
             )
         opened += voice

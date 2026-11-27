@@ -163,7 +163,7 @@ its amendments to know what holds now.
 | [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) |
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
-| [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb) |
+| [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190) |
 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | |
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
@@ -188,7 +188,7 @@ its amendments to know what holds now.
 | [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | |
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
 | [D146](#d146-a-reply-is-one-row-while-it-is-written-and-once-it-is-saved-and-its-actions-ease-in) A reply is one row while it is written and once it is saved, and its actions ease in | 2026-11-24 | |
-| [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | |
+| [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | [D190](#d190) |
 | [D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) Pages scroll edge to edge under floating bars; the drawer holds still under the page | 2026-11-24 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger), [D187](#d187), [D188](#d188) |
 | [D149](#d149-the-demos-debug-build-installs-beside-the-release-with-its-own-name-and-icon) The demo's debug build installs beside the release, with its own name and icon | 2026-11-24 | |
 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model), [D180](#d180), [D181](#d181) |
@@ -218,6 +218,8 @@ its amendments to know what holds now.
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
+| [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
+| [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | |
 
 **Repository and process**
 
@@ -3227,4 +3229,44 @@ styles are text or a hairline.
 Consequences: A button reads the same on glass and off it except for the material. The goldens of Actions, ChatOpen and Layout
 changed with it. The fallbacks are what the design system's samples show, since Robolectric draws glass as its plain fill.
 
-Next free IDs: D189, F193.
+<a id="d189"></a>
+### D189. Voice mode leads with the model's trained prompt and speaks English
+
+Status: Decided (2026-11-27). Amends D100.
+
+Context: The owner's voice conversations sometimes answered by repeating what was said. The system prompt began with
+upstream's own "Speak in English using a female voice." (it prepends that line to any instructions on a model that
+speaks), a text-to-speech cue, followed by an instruction that only covered a spoken question. The LFM3-Omni card's
+recommended prompt for a voice chat, "Respond with interleaved text and audio.", was never sent, though F167 had found it
+worth sending. The spoken language followed the phone's while the instruction stayed English, the mismatch under which
+the tail-guard sweep read the question back (F166, F167).
+Decision: `VoiceConversation.INSTRUCTION` is the card's prompt on its own line (upstream's own "Speak in … voice." line still
+comes before it), then "You are a helpful voice assistant.
+Reply to what the user says, in your own words, as in a conversation. Never repeat their words back."; the custom
+instructions still follow after a blank line. The spoken language is always English (`SPOKEN_LANGUAGE`, so upstream
+renders "Speak in English …"), matching the instruction and the app's English interface; the phone's locale no longer
+reaches voice mode.
+Consequences: Amends D100 ("the built-in answering instruction", "the spoken language follows the phone's"). Not yet
+measured on the phone: an attended run of varied turns (greetings, statements, questions, a follow-up) belongs in a new
+finding, and upstream's "Speak …" line still comes first. A person who speaks another language gets English back until
+the instruction and the language can both follow a choice.
+
+<a id="d190"></a>
+### D190. Voice mode's hints tell the truth, and Hands-free is a switch in the view
+
+Status: Decided (2026-11-27). Amends D147 and D100.
+
+Context: The Speaking hint said "Talk to interrupt" whatever the setting, though talking stops a reply only with Interrupt
+by talking on, which is off by default. Hands-free, the answer to a missing pause detection, was found only in
+Settings › Voice and applied only when voice mode next opened (D147), so a person in the view could not see or change how
+turns end.
+Decision: The Speaking hint follows the setting the session opened with: "Talk to interrupt" when Interrupt by talking is
+on, else "Tap to interrupt" (pressing the button stops the reply and listens, as Stop does). Under the hint the voice view
+has a small quiet Hands-free switch (the design system's `DemoSwitch`: a switch for a yes or no). It applies at once to the
+running session: on, voice mode listens by itself if it is idle; off, an ear that only waits closes, and a turn begun, a reply
+being spoken or a press held go on as they were. It saves to Settings › Voice, which shows the same value. The default stays
+Tap to talk until the thresholds are tuned on the phone (`docs/design/hands-free-tuning.md`).
+Consequences: Amends D147 ("changes apply the next time voice mode opens"; the interrupt setting still does). The gestures,
+tap and hold, are unchanged. The goldens of VoiceMode changed with the switch row.
+
+Next free IDs: D191, F193.

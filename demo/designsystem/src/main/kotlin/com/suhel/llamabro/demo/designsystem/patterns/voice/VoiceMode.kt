@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.DemoSwitch
 import com.suhel.llamabro.demo.designsystem.components.FullScreenDialog
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -77,7 +80,8 @@ enum class VoicePhase { Ready, Listening, Thinking, Speaking }
  * [phase], the voice's [level] (0 to 1: the microphone's while listening, the reply's while speaking), the person's
  * last words when captioned ([userWords]), and the reply's [caption] so far. A [note] (that voice mode starts fresh,
  * without the chat's earlier messages) shows quietly above the words. While [sendsOnPause], what is being heard ends on
- * its own at a pause (hands-free, D147), and the hint says so.
+ * its own at a pause (hands-free, D147), and the hint says so. [handsFree] is the setting the switch under the hint
+ * shows (D190); [interruptByTalking] is whether talking over a reply stops it, which the Speaking hint follows.
  */
 @Immutable
 data class VoiceViewState(
@@ -89,22 +93,29 @@ data class VoiceViewState(
     val caption: String = "",
     val note: String? = null,
     val sendsOnPause: Boolean = false,
+    val handsFree: Boolean = false,
+    val interruptByTalking: Boolean = false,
 )
 
-/** What the voice view's controls do: close it, start and end a turn (hold to talk), and stop the reply. */
+/**
+ * What the voice view's controls do: close it, start and end a turn (hold to talk), stop the reply, and switch
+ * hands-free on or off (D190).
+ */
 @Immutable
 data class VoiceViewActions(
     val onClose: () -> Unit,
     val onTalkStart: () -> Unit,
     val onTalkEnd: () -> Unit,
     val onStop: () -> Unit,
+    val onHandsFree: (Boolean) -> Unit,
 )
 
 /**
  * Voice mode's full-screen view (demo design §4.8, D100). A top bar with close at the start and the model and its
  * voice centred; the [VoiceLogo] in the upper middle with one muted state line under it; the person's last words and
  * the reply's caption under that, the caption's older sentences muted and fading at the top; and at the bottom the
- * hold-to-talk button, centred, with Stop at its start while a reply is coming, and a hint under them. A [notice] (a
+ * hold-to-talk button, centred, with Stop at its start while a reply is coming, a hint under them, and under the hint
+ * a quiet Hands-free switch (D190), out of the talk button's reach. A [notice] (a
  * limit line: the model didn't load, the microphone was refused) sits on the gutter above the controls.
  */
 @Composable
@@ -156,11 +167,12 @@ internal fun VoiceView(
         var tapped by rememberTurnTapped(state.phase)
         VoiceControls(state.phase, tapped, state.sendsOnPause, { tapped = it }, actions)
         Text(
-            stringResource(hint(state.phase, tapped, state.sendsOnPause)),
-            Modifier.padding(top = DemoSpacing.block, bottom = DemoSpacing.section),
+            stringResource(hint(state.phase, tapped, state.sendsOnPause, state.interruptByTalking)),
+            Modifier.padding(top = DemoSpacing.block),
             color = colors.muted,
             style = DemoType.bodySmall,
         )
+        HandsFreeSwitch(state.handsFree, actions.onHandsFree, Modifier.padding(bottom = DemoSpacing.compact))
     }
 }
 
@@ -260,8 +272,32 @@ internal fun rememberTurnTapped(phase: VoicePhase): MutableState<Boolean> {
     return tapped
 }
 
-/** The line under the controls: how to talk now. */
-private fun hint(phase: VoicePhase, tapped: Boolean, sendsOnPause: Boolean): Int =
+/**
+ * The quiet switch under the hint (D190): Hands-free on or off, applied to the running session at once. One switch to a
+ * screen reader, with its label and state, in a 48 dp target.
+ */
+@Composable
+private fun HandsFreeSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDemoColors.current
+    Row(
+        modifier
+            .heightIn(min = DemoSize.target)
+            .clip(CircleShape)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = DemoSpacing.block),
+        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.ds_voice_hands_free), color = colors.muted, style = DemoType.bodySmall)
+        DemoSwitch(on)
+    }
+}
+
+/**
+ * The line under the controls: how to talk now. While the model speaks it tells the truth about what interrupts it
+ * (D190): talking only when [interruptByTalking] is on, else a press of the button.
+ */
+internal fun hint(phase: VoicePhase, tapped: Boolean, sendsOnPause: Boolean, interruptByTalking: Boolean): Int =
     when (phase) {
         VoicePhase.Listening -> {
             when {
@@ -272,7 +308,7 @@ private fun hint(phase: VoicePhase, tapped: Boolean, sendsOnPause: Boolean): Int
         }
 
         VoicePhase.Speaking -> {
-            R.string.ds_voice_interrupt
+            if (interruptByTalking) R.string.ds_voice_interrupt else R.string.ds_voice_interrupt_tap
         }
 
         VoicePhase.Ready, VoicePhase.Thinking -> {

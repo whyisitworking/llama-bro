@@ -24,25 +24,30 @@ fun SwitchRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
 ) {
-    val colors = LocalDemoColors.current
     ListRow(
         title,
         modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         subtitle = subtitle,
-        control = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = colors.onAccent,
-                        checkedTrackColor = colors.accent,
-                        checkedBorderColor = colors.accent,
-                        uncheckedThumbColor = colors.muted,
-                        uncheckedTrackColor = colors.surface,
-                        uncheckedBorderColor = colors.muted,
-                    ),
-            )
-        },
+        control = { DemoSwitch(checked) },
+    )
+}
+
+/** The switch of a [SwitchRow], alone: the one accent, with no colour of its own (D123). The caller toggles it. */
+@Composable
+fun DemoSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+    val colors = LocalDemoColors.current
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        modifier = modifier,
+        colors =
+            SwitchDefaults.colors(
+                checkedThumbColor = colors.onAccent,
+                checkedTrackColor = colors.accent,
+                checkedBorderColor = colors.accent,
+                uncheckedThumbColor = colors.muted,
+                uncheckedTrackColor = colors.surface,
+                uncheckedBorderColor = colors.muted,
+            ),
     )
 }

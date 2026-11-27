@@ -39,13 +39,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.util.Locale
 
 /** Where a voice conversation is (D100): waiting for the person, hearing them, before the reply, or speaking it. */
 enum class VoiceStage { Ready, Listening, Thinking, Speaking }
@@ -60,6 +61,10 @@ data class VoiceUi(
     val voice: String? = null,
     /** What is being heard ends on its own at a pause (hands-free, D147), so the hint says so. */
     val sendsOnPause: Boolean = false,
+    /** Turns end at a pause (Settings › Voice, or the switch in the view, D190): the setting as it is now. */
+    val handsFree: Boolean = false,
+    /** Talking over a reply stops it: as the session opened with it (D147), so the hint tells the truth (D190). */
+    val interruptByTalking: Boolean = false,
 )
 
 /**
@@ -90,7 +95,6 @@ class VoiceConversation(
     dispatcher: CoroutineDispatcher,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val locale: () -> Locale = Locale::getDefault,
     private val focus: SessionFocus = SessionFocus.None,
 ) {
     private val steps = Steps(scope, dispatcher)
@@ -113,9 +117,12 @@ class VoiceConversation(
     // read by the microphone's reader too, for the echo guard
     @Volatile private var output: SpeechOutput? = null
 
-    // turns end at a pause, and talking over a reply stops it, as Settings › Voice said when the session opened (D147)
+    // turns end at a pause: Settings › Voice's choice, followed live (D190); talking over a reply stops it, as it was
+    // when the session opened (D147)
     private var handsFree = false
     private var interrupting = false
+    private var modes: Job? = null
+    private val choices = Channel<Boolean>(Channel.CONFLATED)
 
     private val isOpen: Boolean get() = session != null && !closed
 
@@ -166,8 +173,73 @@ class VoiceConversation(
         var done = false
     }
 
+    /**
+     * Opens the session and, from the first look at Settings › Voice until [close], follows its choice of how turns
+     * end (D190): the running session switches between Tap to talk and hands-free at once. Hands-free starts
+     * listening if voice mode is idle; Tap to talk closes an ear that is only waiting. A turn begun, a reply being
+     * spoken and a press held go on as they were; the next of each follows the new mode.
+     */
     fun open() {
-        steps.run { if (ensureSession()) listenAgain() }
+        steps.run {
+            if (modes == null && !closed) {
+                modes =
+                    scope.launch {
+                        // the switch's choices reach the settings one at a time, in the order made
+                        launch {
+                            for (on in choices) {
+                                settings.voice.setVoiceTurns(if (on) VoiceTurns.HandsFree else VoiceTurns.TapToTalk)
+                            }
+                        }
+                        settings.settings
+                            .map { it.voice.turns == VoiceTurns.HandsFree }
+                            .distinctUntilChanged()
+                            .collect { on ->
+                                _ui.update { it.copy(handsFree = on) }
+                                steps
+                                    .run {
+                                        if (on != handsFree) {
+                                            handsFree = on
+                                            when {
+                                                !isOpen -> {
+                                                    Unit
+                                                }
+
+                                                on -> {
+                                                    listenAgain()
+                                                }
+
+                                                reply == null && listener.isWaiting -> {
+                                                    listener.stop()
+                                                    _ui.update {
+                                                        if (it.phase == VoiceStage.Listening) {
+                                                            it.copy(
+                                                                phase = VoiceStage.Ready,
+                                                                level = 0f,
+                                                                sendsOnPause = false,
+                                                            )
+                                                        } else {
+                                                            it
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }.join()
+                            }
+                    }
+            }
+            if (ensureSession()) listenAgain()
+        }
+    }
+
+    /**
+     * Hands-free on or off, as the switch in the view says (D190): shown at once, even while the model loads, then
+     * saved in Settings › Voice, which [open]'s watcher applies to the running session. Quick taps are saved in order,
+     * and a tap that comes before the last is saved is dropped for it.
+     */
+    fun setHandsFree(on: Boolean) {
+        _ui.update { it.copy(handsFree = on) }
+        choices.trySend(on)
     }
 
     /** The line's button: the line goes, and the session opens again if it had closed. */
@@ -256,6 +328,8 @@ class VoiceConversation(
     fun close() {
         steps.run {
             closed = true
+            modes?.cancel()
+            modes = null
             endSession()
         }
     }
@@ -268,6 +342,7 @@ class VoiceConversation(
         val now = settings.settings.first()
         handsFree = now.voice.turns == VoiceTurns.HandsFree
         interrupting = now.voice.interruptByTalking
+        _ui.update { it.copy(handsFree = handsFree, interruptByTalking = interrupting) }
         val lease = holdUncancelled { hold(if (now.voice.captionYou) 2 else 1, limit) } ?: return false
         val info = lease.model.info
         val voice = now.voice.name?.takeIf { it in info.voices } ?: info.voices.firstOrNull()
@@ -275,7 +350,7 @@ class VoiceConversation(
             try {
                 lease.model.voiceSession {
                     this.voice = voice
-                    language = spokenLanguage(locale())
+                    language = SPOKEN_LANGUAGE
                     instructions =
                         listOfNotNull(INSTRUCTION, Instructions.system(now.instructionsAbout, now.instructionsStyle))
                             .joinToString("\n\n")
@@ -516,40 +591,28 @@ class VoiceConversation(
         }
 
     companion object {
-        /** LFM3-Omni answers only when told to (F166); the person's custom instructions follow it. */
+        /**
+         * What the model is told to be (D100, D189). LFM3-Omni's card recommends "Respond with interleaved text and
+         * audio." for a spoken conversation, and F167 found that prompt worth sending. Upstream always prepends its own
+         * "Speak in … voice." line, a text-to-speech cue, so the card's prompt follows it rather than leads; with
+         * only an answering line after that cue the model read the question back (F166). The second line says what to
+         * do with what is heard: a bare answer-the-question line gave a greeting or a statement nothing to do. The
+         * custom instructions follow it.
+         */
         const val INSTRUCTION =
-            "You are a helpful voice assistant. Answer the user's spoken question in your own words."
+            "Respond with interleaved text and audio.\n" +
+                "You are a helpful voice assistant. Reply to what the user says, in your own words, as in a " +
+                "conversation. Never repeat their words back."
 
         /** A cap on a reply (about a minute of speech, F170), against one that runs on (F166, F167). */
         const val MAX_REPLY_TOKENS = 1024
 
         /**
-         * The languages upstream's LFM3 speech prompt names (`common/chat.cpp`, `lfm3_language_name`): the phone's,
-         * when it is one of them, else English (D100).
+         * Voice mode speaks English (D189), whatever the phone's language: the instruction and the app are English, and
+         * the tail-guard sweep (`research/voice/tail-guard-sweep.md`) read the question back whenever an English
+         * instruction met another spoken language. Upstream turns the code into "Speak in English".
          */
-        val SPOKEN =
-            setOf(
-                "ar",
-                "da",
-                "de",
-                "el",
-                "en",
-                "es",
-                "fi",
-                "fr",
-                "he",
-                "it",
-                "ja",
-                "ko",
-                "nl",
-                "pl",
-                "pt",
-                "sv",
-                "tr",
-                "zh",
-            )
-
-        fun spokenLanguage(locale: Locale): String = locale.language.lowercase().takeIf { it in SPOKEN } ?: "en"
+        const val SPOKEN_LANGUAGE = "en"
 
         private const val OUT_RATE = 24_000
 

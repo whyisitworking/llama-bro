@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.voice
 
+import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import kotlinx.coroutines.CompletableDeferred
@@ -351,6 +352,199 @@ class HandsFreeVoiceTest : VoiceConversationFixture() {
             eventually("the error said, and listening again") {
                 voice.limit.value != null && voice.ui.value.phase == VoiceStage.Listening && mic.opens.get() == 2
             }
+            voice.close()
+        }
+
+    @Test fun theSwitchInTheViewStartsHandsFreeListeningAtOnceAndSavesTheChoice() =
+        runBlocking {
+            settings.voice.setCaptionYou(false)
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("open, waiting for a press") { voice.ui.value.voice != null }
+            assertEquals(false, voice.ui.value.handsFree)
+            assertEquals(0, mic.opens.get())
+            voice.setHandsFree(true)
+            eventually("listening by itself") {
+                mic.opens.get() == 1 && voice.ui.value.phase == VoiceStage.Listening && voice.ui.value.handsFree
+            }
+            assertTrue(voice.ui.value.sendsOnPause)
+            assertEquals(
+                VoiceTurns.HandsFree,
+                settings.settings
+                    .first()
+                    .voice.turns,
+            )
+            voice.close()
+        }
+
+    @Test fun theSwitchInTheViewEndsHandsFreeListeningAndTheNextTurnIsTapToTalk() =
+        runBlocking {
+            handsFree()
+            fake.voiceReply { text("Hi.") }
+            val (chatId, voice) = conversation()
+            voice.open()
+            eventually("listening by itself") { mic.opens.get() == 1 && voice.ui.value.phase == VoiceStage.Listening }
+            voice.setHandsFree(false)
+            eventually("the ear is closed and the setting saved") {
+                mic.closedOnce && voice.ui.value.phase == VoiceStage.Ready && !voice.ui.value.handsFree
+            }
+            assertEquals(
+                VoiceTurns.TapToTalk,
+                settings.settings
+                    .first()
+                    .voice.turns,
+            )
+            say(voice)
+            eventually("answered") { rows(chatId).size == 2 && voice.ui.value.phase == VoiceStage.Ready }
+            letAWrongActionLand()
+            // the press opened the microphone; nothing listens again by itself after the reply
+            assertEquals(2, mic.opens.get())
+            voice.close()
+        }
+
+    @Test fun theSwitchShowsAtOnceWhileTheModelLoadsAndQuickTapsEndOnTheLastOne() =
+        runBlocking {
+            settings.voice.setCaptionYou(false)
+            fake.loadMillis = 600
+            val (_, voice) = conversation()
+            voice.open()
+            voice.setHandsFree(true)
+            assertTrue(voice.ui.value.handsFree)
+            voice.setHandsFree(false)
+            assertEquals(false, voice.ui.value.handsFree)
+            voice.setHandsFree(true)
+            assertTrue(voice.ui.value.handsFree)
+            eventually("the last tap is saved") {
+                settings.settings
+                    .first()
+                    .voice.turns == VoiceTurns.HandsFree
+            }
+            eventually("listening by itself once loaded") {
+                mic.opens.get() == 1 && voice.ui.value.phase == VoiceStage.Listening
+            }
+            letAWrongActionLand()
+            assertEquals(
+                VoiceTurns.HandsFree,
+                settings.settings
+                    .first()
+                    .voice.turns,
+            )
+            assertTrue(voice.ui.value.handsFree)
+            voice.close()
+        }
+
+    @Test fun twoQuickTogglesSaveTheLastValue() =
+        runBlocking {
+            settings.voice.setCaptionYou(false)
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("open") { voice.ui.value.voice != null }
+            repeat(5) {
+                voice.setHandsFree(true)
+                voice.setHandsFree(false)
+            }
+            voice.setHandsFree(true)
+            voice.setHandsFree(false)
+            eventually("saved") {
+                settings.settings
+                    .first()
+                    .voice.turns == VoiceTurns.TapToTalk
+            }
+            letAWrongActionLand()
+            assertEquals(
+                VoiceTurns.TapToTalk,
+                settings.settings
+                    .first()
+                    .voice.turns,
+            )
+            assertEquals(false, voice.ui.value.handsFree)
+            voice.close()
+        }
+
+    @Test fun handsFreeSwitchedOnDuringAReplyListensOnceItIsOver() =
+        runBlocking {
+            settings.voice.setCaptionYou(false)
+            fake.voiceReply { audio(ShortArray(4_800)) }
+            speaker.holdDrain = CompletableDeferred()
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("open") { voice.ui.value.voice != null }
+            say(voice)
+            eventually("speaking") { voice.ui.value.phase == VoiceStage.Speaking }
+            voice.setHandsFree(true)
+            eventually("saved") {
+                settings.settings
+                    .first()
+                    .voice.turns == VoiceTurns.HandsFree
+            }
+            letAWrongActionLand()
+            assertEquals(1, mic.opens.get())
+            speaker.holdDrain?.complete(Unit)
+            eventually("listening by itself") { mic.opens.get() == 2 && voice.ui.value.phase == VoiceStage.Listening }
+            assertTrue(voice.ui.value.sendsOnPause)
+            voice.close()
+        }
+
+    @Test fun handsFreeSwitchedOffDuringAReplyWithTheEarUnderItClosesTheEarAfterIt() =
+        runBlocking {
+            handsFree()
+            settings.voice.setInterruptByTalking(true)
+            fake.voiceReply { audio(ShortArray(4_800)) }
+            speaker.holdDrain = CompletableDeferred()
+            val (_, voice) = conversation()
+            scriptATurn()
+            voice.open()
+            eventually("speaking, the ear under the reply") {
+                voice.ui.value.phase == VoiceStage.Speaking && mic.opens.get() == 2
+            }
+            voice.setHandsFree(false)
+            eventually("saved") {
+                settings.settings
+                    .first()
+                    .voice.turns == VoiceTurns.TapToTalk
+            }
+            speaker.holdDrain?.complete(Unit)
+            eventually("the reply is over and the ear closed") {
+                voice.ui.value.phase == VoiceStage.Ready && mic.closes.get() == 2
+            }
+            letAWrongActionLand()
+            assertEquals(2, mic.opens.get())
+            voice.close()
+        }
+
+    @Test fun handsFreeSwitchedOnDuringAReplyKeepsTheEarOpenThroughANoiseTurn() =
+        runBlocking {
+            settings.voice.setCaptionYou(false)
+            settings.voice.setInterruptByTalking(true)
+            fake.voiceReply { audio(ShortArray(4_800)) }
+            speaker.holdDrain = CompletableDeferred()
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("open") { voice.ui.value.voice != null }
+            say(voice)
+            eventually("speaking, the ear under the reply") {
+                voice.ui.value.phase == VoiceStage.Speaking && mic.opens.get() == 2
+            }
+            voice.setHandsFree(true)
+            eventually("saved") {
+                settings.settings
+                    .first()
+                    .voice.turns == VoiceTurns.HandsFree
+            }
+            speaker.holdDrain?.complete(Unit)
+            eventually("the reply is over, listening") {
+                voice.ui.value.phase == VoiceStage.Listening && voice.ui.value.sendsOnPause
+            }
+            // a burst long enough to start a turn, too short to be one: a discard, which hands-free listens through
+            val before = mic.reads.get()
+            mic.script(QUIET, 20)
+            mic.script(SPEECH, 5)
+            mic.script(QUIET, 25)
+            eventually("the noise is heard") { mic.reads.get() >= before + 45 }
+            letAWrongActionLand()
+            assertEquals(VoiceStage.Listening, voice.ui.value.phase)
+            assertEquals(2, mic.opens.get())
+            assertEquals(1, mic.closes.get())
             voice.close()
         }
 }

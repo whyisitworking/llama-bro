@@ -14,7 +14,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -51,7 +50,12 @@ class VoiceConversationTest : VoiceConversationFixture() {
 
             val setup = fake.realtimeEvents.first()
             assertTrue(setup, setup.contains(""""voice":"female","language":"en""""))
-            assertTrue(setup, setup.contains(VoiceConversation.INSTRUCTION.substringBefore("'")))
+            // the model card's voice-chat prompt leads, then the conversational line (D189)
+            assertTrue(
+                setup,
+                setup.contains("\"instructions\":\"Respond with interleaved text and audio.\\nYou are a helpful voice"),
+            )
+            assertTrue(setup, setup.contains("Never repeat their words back."))
             assertTrue(setup, setup.contains(""""max_output_tokens":1024"""))
             assertEquals(listOf("input_audio_buffer.commit", "response.create"), sentTypes().takeLast(2))
             voice.close()
@@ -151,11 +155,10 @@ class VoiceConversationTest : VoiceConversationFixture() {
     @Test fun theChosenVoiceIsUsedWhenTheModelHasIt() =
         runBlocking {
             settings.voice.setVoice("male")
-            language = Locale.FRENCH
             val (_, voice) = conversation()
             voice.open()
             eventually("open") { voice.ui.value.voice == "male" }
-            assertTrue(fake.realtimeEvents.first().contains(""""voice":"male","language":"fr""""))
+            assertTrue(fake.realtimeEvents.first().contains(""""voice":"male","language":"en""""))
             voice.close()
         }
 
@@ -256,9 +259,37 @@ class VoiceConversationTest : VoiceConversationFixture() {
             voice.close()
         }
 
-    @Test fun theSpokenLanguageIsThePhonesWhenUpstreamNamesIt() {
-        assertEquals("fr", VoiceConversation.spokenLanguage(Locale.FRANCE))
-        assertEquals("ja", VoiceConversation.spokenLanguage(Locale.JAPAN))
-        assertEquals("en", VoiceConversation.spokenLanguage(Locale.forLanguageTag("hi-IN")))
-    }
+    // a regression guard: the language used to follow the phone's locale, and an English instruction with another
+    // spoken language read the question back (D189)
+    @Test fun voiceModeSpeaksEnglish() =
+        runBlocking {
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("open") { voice.ui.value.voice != null }
+            assertTrue(fake.realtimeEvents.first().contains(""""language":"en""""))
+            assertEquals("en", VoiceConversation.SPOKEN_LANGUAGE)
+            voice.close()
+        }
+
+    @Test fun theSessionTellsTheViewWhetherTalkingInterrupts() =
+        runBlocking {
+            settings.voice.setInterruptByTalking(true)
+            val (_, voice) = conversation()
+            assertEquals(false, voice.ui.value.interruptByTalking)
+            voice.open()
+            eventually("open") { voice.ui.value.voice != null }
+            assertTrue(voice.ui.value.interruptByTalking)
+            voice.close()
+        }
+
+    @Test fun customInstructionsFollowTheBuiltInOnesAfterABlankLine() =
+        runBlocking {
+            settings.setInstructions("I am a pilot.", "")
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("open") { voice.ui.value.voice != null }
+            val setup = fake.realtimeEvents.first()
+            assertTrue(setup, setup.contains("Never repeat their words back.\\n\\nAbout me: I am a pilot."))
+            voice.close()
+        }
 }

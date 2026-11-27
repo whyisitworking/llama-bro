@@ -47,6 +47,8 @@
     <string name="ds_voice_speaking">Speaking</string>
     <string name="ds_voice_release">Release to send</string>
     <string name="ds_voice_interrupt">Talk to interrupt</string>
+    <string name="ds_voice_interrupt_tap">Tap to interrupt</string>
+    <string name="ds_voice_hands_free">Hands-free</string>
     <string name="ds_voice_tap_send">Tap to send</string>
     <string name="ds_voice_pause_send">Pause to send, or tap</string>
     <string name="ds_voice_how">Tap to start, or hold while you talk</string>
