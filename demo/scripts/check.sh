@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The demo app's verification in one command.
-#   unit      JVM tests of :designsystem (tokens, theme mapping, contrast) and :app
+#   unit      JVM tests of :designsystem (tokens, theme mapping, contrast, and the samples' screenshots compared
+#             with the goldens, D178; CI runs Linux and skips the comparison, the goldens being macOS renders) and :app
 #   lint      Android lint on :app and :designsystem, warnings as errors
 #   assemble  debug APK, the minified (R8) release APK signed with the debug key, and the device-test APKs
 #   ds        the component library's gates: the Compose compiler's stability report (scripts/stability.py), and the
@@ -269,7 +270,7 @@ step_real() {
         --fresh "$root/demo/app/build/outputs/apk/debug/app-debug.apk"
 }
 
-run unit     gradle :demo:designsystem:testDebugUnitTest :demo:app:testDebugUnitTest
+run unit     gradle :demo:designsystem:verifyRoborazziDebug :demo:app:testDebugUnitTest
 run lint     gradle :demo:app:lintDebug :demo:designsystem:lintDebug
 run assemble gradle :demo:app:assembleDebug :demo:app:assembleRelease :demo:designsystem:assembleDebugAndroidTest :demo:app:assembleDebugAndroidTest
 run ds       step_ds

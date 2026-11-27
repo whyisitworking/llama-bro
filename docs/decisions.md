@@ -207,6 +207,7 @@ its amendments to know what holds now.
 | [D175](#d175-a-bars-blur-lingers-as-a-light-blur-before-the-page-turns-sharp) A bar's blur lingers as a light blur before the page turns sharp | 2026-11-26 | |
 | [D176](#d176-the-bottom-sheets-are-glass-over-the-whole-window) The bottom sheets are glass over the whole window | 2026-11-26 | |
 | [D177](#d177) The inside of chips and panels is a domed, vivid lens | 2026-11-27 | |
+| [D178](#d178) The design system's samples are compared with committed screenshots | 2026-11-27 | |
 
 **Repository and process**
 
@@ -3005,4 +3006,25 @@ which stays adjustable.
 Consequences: Text on a panel sits on a clearer glass than before, with the page more visible behind it. A few more
 reads per pixel inside the glass, no extra pass; not yet measured on the phone.
 
-Next free IDs: D178, F193.
+<a id="d178"></a>
+### D178. The design system's samples are compared with committed screenshots
+
+Status: Decided (2026-11-27). Amends D132.
+
+Context: Code and docs said the samples had screenshot tests, and none existed: the app's instrumented captures
+(`ScreenshotRule`) are never compared or committed. The strict review's stage 2 moves the design system's files,
+merges its tokens and changes its components, and nothing proved the pixels stayed put or changed only where meant.
+D132 allowed committed screenshots only for the README.
+Decision: `:demo:designsystem` runs Roborazzi under Robolectric's native graphics. `SampleSnapshotsTest` renders each
+group of the debug gallery in light and dark, 360 dp wide at 2x and as tall as the group (up to 2,400 dp), with
+animations off, and compares it with the PNGs in `demo/designsystem/src/test/snapshots/`. `recordRoborazziDebug`
+records them; `verifyRoborazziDebug` fails on any difference, and the demo check's `unit` step runs it. The goldens
+were recorded before stage 2's first move, so every later change shows as a reviewed image diff. They are synthetic
+components and hold nothing personal. Robolectric may draw glass as its plain fill; the goldens are that rendering,
+and the glass itself is still judged on a phone.
+Consequences: A visual change to a component fails the check until its goldens are recorded again and the images
+reviewed with the change. 46 PNGs, about 4 MB, sit in the repository. The goldens are macOS renders and CI runs on
+Linux, where text can rasterise differently, so CI runs the plain unit tests (the captures do nothing there) and the
+comparison runs in `demo/scripts/check.sh`; comparing in CI needs goldens recorded on Linux.
+
+Next free IDs: D179, F193.

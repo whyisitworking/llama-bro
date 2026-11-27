@@ -1,9 +1,13 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 apply(from = "../robolectric.gradle.kts")
+
+// the goldens of the samples' screenshot tests (D178), committed beside the tests
+roborazzi { outputDir.set(layout.projectDirectory.dir("src/test/snapshots")) }
 
 android {
     namespace = "com.suhel.llamabro.demo.designsystem"
@@ -67,6 +71,9 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.junit)
