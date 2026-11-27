@@ -55,7 +55,8 @@ internal val BioReply =
 internal val KotlinReply =
     MarkdownBlocks(
         listOf(
-            MarkdownBlock.Heading(2, listOf(t("Reversing a list in Kotlin"))),
+            MarkdownBlock.Heading(1, listOf(t("Lists in Kotlin"))),
+            MarkdownBlock.Heading(2, listOf(t("Reversing a list"))),
             p(
                 t("Use "),
                 MarkdownSpan("asReversed()", code = true),
@@ -79,6 +80,7 @@ internal val KotlinReply =
                     ),
             ),
             MarkdownBlock.ListItem(ordered = true, index = 2, spans = listOf(t("A copy doesn't."))),
+            MarkdownBlock.Heading(3, listOf(t("What each costs"))),
             MarkdownBlock.Table(
                 alignments = listOf(MarkdownAlignment.Start, MarkdownAlignment.End),
                 header = listOf(listOf(t("Call")), listOf(t("Cost"))),
@@ -86,6 +88,7 @@ internal val KotlinReply =
                     listOf(
                         listOf(listOf(MarkdownSpan("asReversed()", code = true)), listOf(t("O(1)"))),
                         listOf(listOf(MarkdownSpan("reversed()", code = true)), listOf(t("O(n)"))),
+                        listOf(listOf(MarkdownSpan("toList()", code = true)), listOf(t("O(n)"))),
                     ),
             ),
             MarkdownBlock.Quote(listOf(p(t("Prefer the view unless you need a snapshot.")))),

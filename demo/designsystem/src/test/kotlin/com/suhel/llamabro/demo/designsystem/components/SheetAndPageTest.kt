@@ -266,8 +266,16 @@ class SheetAndPageTest {
 
     @Test
     fun aReplysHeadingsTakeTheSerifLadder() {
-        // D150: a reply's H1 to H4 in its serif heading roles, H5 and H6 as H4
-        val levels = listOf(1 to DemoType.replyH1, 2 to DemoType.replyH2, 3 to DemoType.replyH3, 6 to DemoType.replyH4)
+        // D150, D181: a reply's six levels in their own heading roles
+        val levels =
+            listOf(
+                1 to DemoType.replyH1,
+                2 to DemoType.replyH2,
+                3 to DemoType.replyH3,
+                4 to DemoType.replyH4,
+                5 to DemoType.replyH5,
+                6 to DemoType.replyH6,
+            )
         val reply =
             MarkdownBlocks(levels.map { (level, _) -> MarkdownBlock.Heading(level, listOf(MarkdownSpan("H$level"))) })
         rule.setContent { DemoTheme(ThemeMode.Light) { MarkdownText(reply, onCopyCode = {}) } }

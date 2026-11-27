@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,19 +33,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,7 +76,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ink
  * link instead (a model's page opens a linked model in its own sheet, D156).
  *
  * A [page] (a model's page under its card) sits under the card's own lines, quiet (D123): small airy text in the muted
- * ink, every heading a soft Regular label, links muted with their underline, so the app speaks first and the page's H1
+ * ink, every heading a soft quiet label, links muted with their underline, so the app speaks first and the page's H1
  * never outweighs the model's name; a table narrower than the page spans its width (S26).
  */
 @Composable
@@ -87,6 +92,13 @@ fun MarkdownText(
     }
 }
 
+/** The test tags of the scale's marks: the rule under an H1 and an H2, and a zebra row's cells. */
+internal const val HEADING_RULE = "md_heading_rule"
+internal const val ZEBRA_ROW = "md_row_zebra"
+
+private const val H2 = 2
+private const val H6 = 6
+
 /** True inside a model's page ([MarkdownText]'s `page`), however deep in lists and quotes. */
 private val LocalPage = staticCompositionLocalOf { false }
 
@@ -94,9 +106,9 @@ private val LocalPage = staticCompositionLocalOf { false }
 private val LocalOnLink = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /**
- * A heading's role: a reply's in the serif like its text, a calibrated ladder from H1 to H4 and deeper (D150); on a
- * page every level is the quiet label, soft and Medium (D123, D180), so nothing in the card's scroll outweighs its own
- * lines.
+ * A heading's role: a reply's in the serif like its text, GitHub's ladder, one role per level from H1 to H6 (D150,
+ * D181); on a page every level is the quiet label, soft and Medium (D123), so nothing in the card's scroll outweighs
+ * its own lines and the page's H1 stays a label.
  */
 @Composable
 private fun headingStyle(level: Int): TextStyle =
@@ -105,7 +117,9 @@ private fun headingStyle(level: Int): TextStyle =
         level == 1 -> DemoType.replyH1
         level == 2 -> DemoType.replyH2
         level == 3 -> DemoType.replyH3
-        else -> DemoType.replyH4
+        level == 4 -> DemoType.replyH4
+        level == 5 -> DemoType.replyH5
+        else -> DemoType.replyH6
     }
 
 /**
@@ -118,19 +132,45 @@ private fun bodyStyle(): TextStyle = if (LocalPage.current) DemoType.pageBody el
 /** Blocks one after another, with the gaps of [gapBefore]; [depth] is how deep in lists they are (for the bullet). */
 @Composable
 private fun MarkdownBlockList(blocks: List<MarkdownBlock>, onCopyCode: (String) -> Unit, muted: Boolean, depth: Int) {
+    val page = LocalPage.current
     blocks.forEachIndexed { index, block ->
-        if (index > 0) Spacer(Modifier.height(gapBefore(blocks[index - 1], block)))
+        if (index > 0) Spacer(Modifier.height(gapBefore(blocks[index - 1], block, page)))
         MarkdownBlockView(block, onCopyCode, muted, depth)
     }
 }
 
-// list items group tighter than other blocks ([DemoSpacing.inline] against [DemoSpacing.block]), and a heading opens a
-// section ([DemoSpacing.item] above it), so the structure reads at a glance
-private fun gapBefore(previous: MarkdownBlock, block: MarkdownBlock): Dp =
+// GitHub's rhythm on our grid (D181): a heading opens a section ([DemoSpacing.section] above it) and sits
+// [DemoSpacing.item] over what it heads, a rule has a section's margin each side, and list items group tighter than
+// other blocks ([DemoSpacing.inline] against [DemoSpacing.block]). A page stays close: a heading [DemoSpacing.item]
+// above and a block's gap below, a rule as any block
+private fun gapBefore(previous: MarkdownBlock, block: MarkdownBlock, page: Boolean): Dp =
     when {
-        block is MarkdownBlock.Heading -> DemoSpacing.item
-        previous is MarkdownBlock.ListItem && block is MarkdownBlock.ListItem && !block.startsList -> DemoSpacing.inline
-        else -> DemoSpacing.block
+        page && block is MarkdownBlock.Heading -> {
+            DemoSpacing.item
+        }
+
+        page -> {
+            blockGap(previous, block)
+        }
+
+        block is MarkdownBlock.Heading || block is MarkdownBlock.Rule || previous is MarkdownBlock.Rule -> {
+            DemoSpacing.section
+        }
+
+        previous is MarkdownBlock.Heading -> {
+            DemoSpacing.item
+        }
+
+        else -> {
+            blockGap(previous, block)
+        }
+    }
+
+private fun blockGap(previous: MarkdownBlock, block: MarkdownBlock): Dp =
+    if (previous is MarkdownBlock.ListItem && block is MarkdownBlock.ListItem && !block.startsList) {
+        DemoSpacing.inline
+    } else {
+        DemoSpacing.block
     }
 
 /**
@@ -167,7 +207,7 @@ private fun MarkdownBlockView(block: MarkdownBlock, onCopyCode: (String) -> Unit
     val ink = textInk(colors, muted)
     when (block) {
         is MarkdownBlock.Paragraph -> {
-            Text(
+            RunText(
                 rememberSpans(block.spans, colors, LocalPage.current, strongOf(colors, ink)),
                 color = ink,
                 style = bodyStyle(),
@@ -175,18 +215,31 @@ private fun MarkdownBlockView(block: MarkdownBlock, onCopyCode: (String) -> Unit
         }
 
         is MarkdownBlock.Heading -> {
-            Text(
-                rememberSpans(block.spans, colors, LocalPage.current),
-                Modifier.semantics { heading() },
-                // a page's headings are its quietest labels, soft (D123)
-                color =
-                    when {
-                        LocalPage.current -> colors.soft
-                        muted -> colors.muted
-                        else -> colors.ink
-                    },
-                style = headingStyle(block.level),
-            )
+            Column {
+                RunText(
+                    rememberSpans(block.spans, colors, LocalPage.current),
+                    Modifier.semantics { heading() },
+                    // a page's headings are its quietest labels, soft (D123); a reply's H6 is muted, as GitHub's
+                    color =
+                        when {
+                            LocalPage.current -> colors.soft
+                            muted || block.level >= H6 -> colors.muted
+                            else -> colors.ink
+                        },
+                    style = headingStyle(block.level),
+                )
+                // GitHub's hairline under H1 and H2, a block's gap under the text, part of the heading
+                if (block.level <= H2 && !LocalPage.current) {
+                    Spacer(Modifier.height(DemoSpacing.block))
+                    Box(
+                        Modifier
+                            .testTag(HEADING_RULE)
+                            .fillMaxWidth()
+                            .height(DemoSize.hairline)
+                            .background(colors.hairline),
+                    )
+                }
+            }
         }
 
         is MarkdownBlock.Code -> {
@@ -211,7 +264,9 @@ private fun MarkdownBlockView(block: MarkdownBlock, onCopyCode: (String) -> Unit
         }
 
         MarkdownBlock.Rule -> {
-            Box(Modifier.fillMaxWidth().height(DemoSize.hairline).background(colors.hairline))
+            // a reply's rule is GitHub's thick one; a page's stays a hairline (D123)
+            val thickness = if (LocalPage.current) DemoSize.hairline else DemoSize.track
+            Box(Modifier.fillMaxWidth().height(thickness).background(colors.hairline))
         }
     }
 }
@@ -234,7 +289,7 @@ private fun MarkdownListItem(item: MarkdownBlock.ListItem, onCopyCode: (String) 
         Column {
             if (item.spans.isNotEmpty()) {
                 val ink = textInk(colors, muted)
-                Text(
+                RunText(
                     rememberSpans(item.spans, colors, LocalPage.current, strongOf(colors, ink)),
                     color = ink,
                     style = bodyStyle(),
@@ -254,9 +309,10 @@ private fun MarkdownListItem(item: MarkdownBlock.ListItem, onCopyCode: (String) 
 }
 
 /**
- * A table: the header row on a fill one step off the canvas, hairline rules between rows inside a hairline card, each
- * column as wide as its widest cell and aligned as the delimiter row says. Cells don't wrap; a wide table scrolls
- * sideways, like code. On a page a narrower table spans the width, its columns sharing what is left.
+ * A table, GitHub's (D181): a bold header over one hairline, every second body row on a fill one step off the canvas,
+ * all inside a hairline frame, each column as wide as its widest cell and aligned as the delimiter row says. Cells
+ * don't wrap; a wide table scrolls sideways, like code. On a page a narrower table spans the width, its columns
+ * sharing what is left.
  */
 @Composable
 private fun MarkdownTable(table: MarkdownBlock.Table, ink: Color) {
@@ -290,6 +346,7 @@ private fun MarkdownTable(table: MarkdownBlock.Table, ink: Color) {
                                 ink,
                                 header = true,
                                 ruled = table.rows.isNotEmpty(),
+                                zebra = false,
                             )
                             table.rows.forEachIndexed { row, cells ->
                                 MarkdownCell(
@@ -297,7 +354,8 @@ private fun MarkdownTable(table: MarkdownBlock.Table, ink: Color) {
                                     alignment,
                                     ink,
                                     header = false,
-                                    ruled = row < table.rows.lastIndex,
+                                    ruled = false,
+                                    zebra = row % 2 == 1,
                                 )
                             }
                         }
@@ -305,8 +363,8 @@ private fun MarkdownTable(table: MarkdownBlock.Table, ink: Color) {
                 },
                 modifier =
                     Modifier
-                        .border(DemoSize.hairline, colors.hairline, DemoShapes.card)
-                        .clip(DemoShapes.card),
+                        .border(DemoSize.hairline, colors.hairline, DemoShapes.codeBlock)
+                        .clip(DemoShapes.codeBlock),
             ) { columns, _ ->
                 val widths = columns.map { it.maxIntrinsicWidth(Constraints.Infinity) }.toMutableList()
                 spread(widths, span[0])
@@ -337,15 +395,15 @@ private fun MarkdownCell(
     ink: Color,
     header: Boolean,
     ruled: Boolean,
+    zebra: Boolean,
 ) {
     val colors = LocalDemoColors.current
     val rule = colors.hairline
-    Text(
+    RunText(
         rememberSpans(spans, colors, LocalPage.current, strongOf(colors, ink)),
         Modifier
             .fillMaxWidth()
-            // a reply's header row sits on a fill; a page's is a label on the rule alone
-            .then(if (header && !LocalPage.current) Modifier.background(colors.subtleFill) else Modifier)
+            .then(if (zebra) Modifier.background(colors.subtleFill).testTag(ZEBRA_ROW) else Modifier)
             .drawBehind {
                 if (ruled) {
                     val y = size.height - DemoSize.hairline.toPx() / 2
@@ -355,7 +413,7 @@ private fun MarkdownCell(
         color = ink,
         style =
             when {
-                !LocalPage.current -> if (header) DemoType.title else DemoType.body
+                !LocalPage.current -> if (header) DemoType.tableHeader else DemoType.body
                 header -> DemoType.quietLabel
                 else -> DemoType.pageBody
             },
@@ -378,44 +436,129 @@ private fun textInk(colors: DemoColors, muted: Boolean): Color =
 /** Bold in a reply's body stays the ink, a step over the reply ink around it; elsewhere it keeps its text's colour. */
 private fun strongOf(colors: DemoColors, ink: Color): Color = if (ink == colors.reply) colors.ink else Color.Unspecified
 
+/** A paragraph's text with the ranges of its inline code, which [RunText] tints. */
+@Immutable
+private class Runs(val text: AnnotatedString, val code: List<IntRange>)
+
+/** A hair space on each side of inline code: the room its tint takes beside the glyphs. */
+private const val HAIR_SPACE = '\u200A'
+
 @Composable
 private fun rememberSpans(
     spans: List<MarkdownSpan>,
     colors: DemoColors,
     page: Boolean = false,
     strong: Color = Color.Unspecified,
-): AnnotatedString {
+): Runs {
     val onLink = LocalOnLink.current
     // the text is built again only when a handler comes or goes, not each time its lambda is a new instance
     val handler by rememberUpdatedState(onLink)
     val handled = onLink != null
     return remember(spans, colors, page, strong, handled) {
-        buildAnnotatedString {
-            for (span in spans) {
-                val style =
-                    SpanStyle(
-                        fontWeight = if (span.bold) FontWeight.SemiBold else null,
-                        color = if (span.bold) strong else Color.Unspecified,
-                        fontStyle = if (span.italic) FontStyle.Italic else null,
-                        fontFamily = if (span.code) FontFamily.Monospace else null,
-                        background = if (span.code) colors.subtleFill else Color.Unspecified,
-                        textDecoration = if (span.strike) TextDecoration.LineThrough else null,
-                    )
-                if (span.link != null) {
-                    val linkStyle =
-                        // on a page a link reads but doesn't call: muted, with its underline (D123)
-                        TextLinkStyles(
-                            SpanStyle(
-                                color = if (page) colors.muted else colors.accent,
-                                textDecoration = TextDecoration.Underline,
-                            ),
-                        )
-                    val url = span.link
-                    val listener = if (handled) LinkInteractionListener { handler?.invoke(url) } else null
-                    withLink(LinkAnnotation.Url(url, linkStyle, listener)) { withStyle(style) { append(span.text) } }
-                } else {
-                    withStyle(style) { append(span.text) }
+        val code = mutableListOf<IntRange>()
+        val text =
+            buildAnnotatedString {
+                for (span in spans) {
+                    val style =
+                        SpanStyle(
+                            fontWeight = if (span.bold) FontWeight.SemiBold else null,
+                            color = if (span.bold) strong else Color.Unspecified,
+                            fontStyle = if (span.italic) FontStyle.Italic else null,
+                            textDecoration = if (span.strike) TextDecoration.LineThrough else null,
+                        ).merge(if (span.code) DemoType.replyInlineCode else SpanStyle())
+                    val start = length
+                    if (span.code) append(HAIR_SPACE)
+                    if (span.link != null) {
+                        val linkStyle =
+                            // on a page a link reads but doesn't call: muted, with its underline (D123)
+                            TextLinkStyles(
+                                SpanStyle(
+                                    color = if (page) colors.muted else colors.accent,
+                                    textDecoration = TextDecoration.Underline,
+                                ),
+                            )
+                        val url = span.link
+                        val listener = if (handled) LinkInteractionListener { handler?.invoke(url) } else null
+                        withLink(
+                            LinkAnnotation.Url(url, linkStyle, listener),
+                        ) { withStyle(style) { append(span.text) } }
+                    } else {
+                        withStyle(style) { append(span.text) }
+                    }
+                    if (span.code) {
+                        append(HAIR_SPACE)
+                        code += start until length
+                    }
                 }
+            }
+        Runs(text, code)
+    }
+}
+
+/**
+ * [Text] for a run of markdown: inline code sits on a rounded tint behind its glyphs (GitHub's `code`), drawn from the
+ * text's own layout so it follows a wrapped line, instead of a span background, which is a square box a line high.
+ */
+@Composable
+private fun RunText(
+    runs: Runs,
+    modifier: Modifier = Modifier,
+    color: Color,
+    style: TextStyle,
+    textAlign: TextAlign = TextAlign.Unspecified,
+    softWrap: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val tint = LocalDemoColors.current.subtleFill
+    Text(
+        runs.text,
+        modifier.then(
+            if (runs.code.isEmpty()) {
+                Modifier
+            } else {
+                Modifier.drawBehind { layout?.let { drawInlineCode(runs.code, it, tint) } }
+            },
+        ),
+        color = color,
+        style = style,
+        textAlign = textAlign,
+        softWrap = softWrap,
+        maxLines = maxLines,
+        onTextLayout = { layout = it },
+    )
+}
+
+/**
+ * Fills each line's part of every [code] range with a rounded [tint]: the glyphs' width, and the line's height less
+ * [DemoSpacing.inline] above and below, so the tint stands about as tall as the monospace.
+ */
+private fun DrawScope.drawInlineCode(code: List<IntRange>, layout: TextLayoutResult, tint: Color) {
+    val inset = DemoSpacing.inline.toPx()
+    val last = layout.layoutInput.text.length - 1
+    for (range in code) {
+        val first = range.first.coerceAtMost(last)
+        val end = range.last.coerceAtMost(last)
+        for (line in layout.getLineForOffset(first)..layout.getLineForOffset(end)) {
+            val from = maxOf(first, layout.getLineStart(line))
+            val to = minOf(end, layout.getLineEnd(line, visibleEnd = true) - 1)
+            if (to < from) continue
+            val a = layout.getBoundingBox(from)
+            val b = layout.getBoundingBox(to)
+            val left = minOf(a.left, b.left)
+            val right = maxOf(a.right, b.right)
+            val top = layout.getLineTop(line)
+            val bottom = layout.getLineBottom(line)
+            val room = if (bottom - top > inset * 2) inset else 0f
+            translate(left, top + room) {
+                drawOutline(
+                    DemoShapes.inlineCode.createOutline(
+                        Size(right - left, bottom - top - room * 2),
+                        layoutDirection,
+                        this,
+                    ),
+                    tint,
+                )
             }
         }
     }

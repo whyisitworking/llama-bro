@@ -24,8 +24,8 @@ sealed interface MarkdownBlock {
     @Immutable data class Paragraph(val spans: List<MarkdownSpan>) : MarkdownBlock
 
     /**
-     * A heading of [level] 1 to 6: 1 and 2 in the screen title role, 3 and deeper in the title role; on a page, two
-     * levels lower ([MarkdownText]).
+     * A heading of [level] 1 to 6, each level its own reply role, with a rule under 1 and 2; on a page, every level the
+     * quiet label ([MarkdownText]).
      */
     @Immutable data class Heading(val level: Int, val spans: List<MarkdownSpan>) : MarkdownBlock
 

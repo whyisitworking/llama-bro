@@ -37,7 +37,7 @@ fun CodeBlock(code: String, onCopy: () -> Unit, modifier: Modifier = Modifier, l
     Column(
         modifier
             .fillMaxWidth()
-            .background(colors.subtleFill, DemoShapes.card)
+            .background(colors.subtleFill, DemoShapes.codeBlock)
             .padding(start = DemoSpacing.item, bottom = DemoSpacing.item),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
