@@ -170,11 +170,10 @@ private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit) {
         TopBarTitle(
             bar.title.ifEmpty { modelName },
             subtitle = modelName.takeIf { bar.title.isNotEmpty() },
-            chevron = true,
             onClick = onSwitcher,
             lines = if (bar.title.isEmpty()) 2 else 1,
             size = TopBarTitleSize.Compact,
-            modifier = Modifier.weight(1f, fill = false).testTag("model_title"),
+            modifier = Modifier.weight(1f).testTag("model_title"),
         )
         DownloadIndicator(bar.header)
     }
@@ -189,9 +188,8 @@ private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
         TopBarTitle(
             bar.title.ifEmpty { modelName },
             subtitle = if (bar.title.isEmpty()) null else modelName,
-            chevron = true,
             onClick = onSwitcher,
-            modifier = Modifier.weight(1f, fill = false).testTag("model_title"),
+            modifier = Modifier.weight(1f).testTag("model_title"),
         )
         DownloadIndicator(bar.header)
     }

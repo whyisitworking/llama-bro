@@ -4,6 +4,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,14 +38,15 @@ enum class TopBarTitleSize { Page, Compact }
 
 /**
  * The title of a [TopBar]: [title] ("Qwen3.5 0.8B", "Portfolio bio") with an optional [subtitle] ("On this phone",
- * "Gemma 3 4B"). [chevron] adds the ⌄ that says it opens something (the model switcher); [onClick] makes it tappable.
+ * "Gemma 3 4B"). [onClick] makes it tappable and shows the ⌄ that says it opens something (the model switcher): such a
+ * title fills the space its bar gives it, its text at the start and the ⌄ at the end, whatever the name's length
+ * (D187). A plain page title is just its text.
  */
 @Composable
 fun TopBarTitle(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    chevron: Boolean = false,
     onClick: (() -> Unit)? = null,
     /** How many lines the title may wrap to before it is cut: 2 for a model's name, which must be read whole (D150). */
     lines: Int = 1,
@@ -60,9 +62,11 @@ fun TopBarTitle(
     // on a floating bar a title that opens something is a raised pill of its own (D148); a page's name is just text
     val backdrop = LocalBackdrop.current.takeIf { onClick != null && LocalGlassChips.current }
     val chip = backdrop != null
+    val chevron = onClick != null
     val presses = if (chip) remember { MutableInteractionSource() } else null
     Column(
         modifier
+            .then(if (onClick != null) Modifier.fillMaxWidth() else Modifier)
             .chipGlass(backdrop, LocalGlass.current.chip, presses)
             .clip(if (chip) CircleShape else DemoShapes.card)
             .then(if (onClick != null) Modifier.glassClickable(presses, glass = chip, onClick = onClick) else Modifier)
@@ -72,12 +76,15 @@ fun TopBarTitle(
         verticalArrangement = Arrangement.Center,
     ) {
         val chevronOnTitle = chevron && subtitle == null
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            if (onClick != null) Modifier.fillMaxWidth() else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // a model's name wraps rather than lose its end (always where [lines] allows, at large font anywhere): the
             // name is never what gets cut first
             Text(
                 title,
-                Modifier.weight(1f, fill = false),
+                Modifier.weight(1f, fill = onClick != null),
                 color = colors.ink,
                 style = if (compact) DemoType.label else DemoType.screenTitle,
                 maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
@@ -100,10 +107,10 @@ fun TopBarTitle(
 @Composable
 private fun TopBarSubtitle(subtitle: String, chevron: Boolean, compact: Boolean) {
     val colors = LocalDemoColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(if (chevron) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             subtitle,
-            Modifier.weight(1f, fill = false),
+            Modifier.weight(1f, fill = chevron),
             color = colors.muted,
             style = if (compact) DemoType.bodySmall else DemoType.bodyMedium,
             maxLines = if (compact && isLargeText()) 2 else 1,

@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.glass
 import com.suhel.llamabro.demo.designsystem.effects.glass.glassClickable
-import com.suhel.llamabro.demo.designsystem.effects.softShadow
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -36,7 +34,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 
 /**
- * The "back to the latest message" button of a chat scrolled away from its end: a 40 dp raised circle (in a 48 dp
+ * The "back to the latest message" button of a chat scrolled away from its end: a 40 dp circle (in a 48 dp
  * target) with a down arrow, 8 dp above the bottom of the list. It is [visible] while there is more below, growing in
  * and fading like Material's floating button, and shrinking away quicker.
  */
@@ -59,7 +57,7 @@ private fun JumpButton(onClick: () -> Unit) {
     val colors = LocalDemoColors.current
     Box(Modifier.padding(bottom = DemoSpacing.block).minimumInteractiveComponentSize()) {
         // over a page ([FloatingFrame]'s overlay), glass with a panel's denser veil, so its chevron reads over the bent
-        // text under it (D148); elsewhere a raised surface
+        // text under it (D148); elsewhere a tonal fill, no shadow and no border (D188)
         val backdrop = LocalBackdrop.current
         val presses = if (backdrop != null) remember { MutableInteractionSource() } else null
         Box(
@@ -70,10 +68,8 @@ private fun JumpButton(onClick: () -> Unit) {
                         Modifier.glass(backdrop, LocalGlass.current.panel, interactions = presses).clip(CircleShape)
                     } else {
                         Modifier
-                            .softShadow(CircleShape, colors)
                             .clip(CircleShape)
-                            .background(colors.surface)
-                            .border(DemoSize.hairline, colors.hairline, CircleShape)
+                            .background(colors.accentSoft)
                     },
                 ).glassClickable(presses, glass = backdrop != null, onClick = onClick),
             contentAlignment = Alignment.Center,

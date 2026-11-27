@@ -99,7 +99,6 @@ class SpacingAndShapesTest {
         assertEquals(0.05f, DemoElevation.soft.lightAlpha, 0f)
         assertEquals(6.dp, DemoElevation.composer.elevation)
         assertEquals(0.08f, DemoElevation.composer.lightAlpha, 0f)
-        assertEquals(0.18f, DemoElevation.fab.lightAlpha, 0f)
         assertEquals(0.05f, DemoElevation.drawer.lightAlpha, 0f)
         assertEquals(0.35f, DemoElevation.DARK_ALPHA, 0f)
         assertEquals(0.38f, DemoAlpha.DISABLED, 0f)

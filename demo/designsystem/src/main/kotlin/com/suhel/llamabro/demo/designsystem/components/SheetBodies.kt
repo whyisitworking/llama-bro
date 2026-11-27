@@ -1,15 +1,11 @@
 package com.suhel.llamabro.demo.designsystem.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -21,16 +17,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -46,12 +41,11 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.layout.gutterContainer
 import com.suhel.llamabro.demo.designsystem.layout.gutterEdge
 import com.suhel.llamabro.demo.designsystem.layout.vertical
 import com.suhel.llamabro.demo.designsystem.patterns.models.LocalEdgeBleed
-import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
 /**
  * A sheet's body without a scroll of its own: the content, then [pinned] after it. [foot] puts [pinned] in the
@@ -93,7 +87,9 @@ internal fun SheetBody(
  * An expandable sheet's body: the content scrolls in a column [DemoSize.sheetCompactHeight] tall from the first frame
  * (the screen's height when that is less), and the sheet's top is where it settles: nothing that lands later moves it.
  * Once the content is scrolled (pulled up, or brought into view), the body grows
- * until the sheet's top meets the status bar, animated, so the sheet rises rather than jumping there. The
+ * until the sheet's top meets the status bar, animated, so the sheet rises rather than jumping there; pulled down
+ * from there with the page at its top (or by the handle or the foot) it returns to the compact height, and only from
+ * there does a drag close it (D186, [SheetStops]). The
  * scroll's foot fades while there is more under it, so a page's first line under the foot's hairline reads as
  * continuing. [pinned] sits in the foot under the scroll, so it never scrolls away.
  */
@@ -101,6 +97,7 @@ internal fun SheetBody(
 internal fun ExpandableBody(
     content: @Composable ColumnScope.() -> Unit,
     pinned: (@Composable ColumnScope.() -> Unit)?,
+    stops: SheetStops,
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
@@ -112,27 +109,19 @@ internal fun ExpandableBody(
     val navigationBar = WindowInsets.navigationBars.getBottom(density)
     val handle = with(density) { DemoSize.target.roundToPx() }
     val fullPx = fullBodyPx(window, statusBar, navigationBar, handle)
-    val stillNow = rememberUpdatedState(animationsDisabled())
-    val growth = remember { SheetGrowth { stillNow.value } }
-    var full by growth.full
+    val growth = remember(stops) { SheetGrowth(stops) }
+    val compactPx = with(density) { DemoSize.sheetCompactHeight.roundToPx() }
+    val flingPx = with(density) { DemoMotion.sheetFlingVelocity.toPx() }
+    SideEffect { stops.update(compactPx.toFloat(), fullPx.toFloat(), flingPx) }
+    // a scroll grows the sheet, and again after it has returned to compact (D186)
     LaunchedEffect(scroll) {
-        snapshotFlow { scroll.value > 0 }.first { it }
-        full = true
+        snapshotFlow { scroll.value > 0 }.collect { scrolled -> if (scrolled && !stops.full.value) growth.grow() }
     }
-    val compact = DemoSize.sheetCompactHeight
-    val target = if (full) with(density) { fullPx.toDp() }.coerceAtLeast(compact) else compact
     val screenPx =
         with(density) {
             LocalConfiguration.current.screenHeightDp.dp
                 .roundToPx()
         }
-    val compactPx = with(density) { compact.roundToPx() }
-    val still = animationsDisabled()
-    val height by animateDpAsState(
-        target,
-        if (still) snap() else tween(DemoMotion.ENTER_MILLIS, easing = DemoMotion.standard),
-        label = "sheet height",
-    )
     CompositionLocalProvider(LocalOnSheet provides true) {
         Column(
             modifier
@@ -141,15 +130,20 @@ internal fun ExpandableBody(
                 // shows it as soon as that height isn't 0. A first pass in a window not yet given its full height
                 // anchored the top near the screen's top, and the sheet rose there and dropped a frame later (D119):
                 // until the window has room for the compact height, the body measures 0, so the show waits and its
-                // first target is the compact height's
+                // first target is the compact height's. Otherwise the height is the stops' (D186), read here in the
+                // layout phase so a drag or an animation never recomposes
                 .layout { measurable, constraints ->
                     if (sheetHeld(constraints.maxHeight, compactPx, screenPx)) {
                         layout(constraints.maxWidth, 0) {}
                     } else {
-                        val placeable = measurable.measure(constraints)
+                        val height =
+                            stops.heightPx.floatValue
+                                .roundToInt()
+                                .coerceIn(constraints.minHeight, constraints.maxHeight)
+                        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                     }
-                }.height(height)
+                }.nestedScroll(stops.connection)
                 .gutterContainer()
                 .navigationBarsPadding()
                 .padding(bottom = if (pinned == null) DemoSpacing.item else 0.dp),
@@ -180,7 +174,7 @@ internal fun ExpandableBody(
                     }
                 }
             }
-            if (pinned != null) SheetFoot(pinned, ruled = { scroll.canScrollForward })
+            if (pinned != null) SheetFoot(pinned, Modifier.sheetDrag(stops), ruled = { scroll.canScrollForward })
         }
     }
 }

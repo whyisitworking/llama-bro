@@ -43,6 +43,9 @@ object DemoMotion {
     const val TEXT_OUT_MILLIS = 90
     const val TEXT_IN_MILLIS = 120
 
+    /** Material's sheet threshold (125 dp/s): a sheet let go faster than this goes where it was thrown (D186). */
+    val sheetFlingVelocity: Dp = 125.dp
+
     /** A small thing swapping in place: the send icon turning into stop (Material's short4). */
     const val SWAP_MILLIS = 200
     const val SWEEP_MILLIS = 1_400

@@ -7,20 +7,32 @@ import com.suhel.llamabro.demo.designsystem.foundation.BarGlass
 /**
  * What the inside of a piece of glass does to the page (D177), shared by a lens ([LENS]) and the glass a bar draws in
  * its own passes (D154): `domed` reads the page from nearer the glass's spine the deeper inside it, by up to 30% of the
- * way at the core, so the middle magnifies as a thick pane's dome does while a long pill bulges across its height only;
- * `vivid` makes the colours read through it richer, more saturated and a touch brighter.
+ * way at the core (`DOME_REACH`), so the middle magnifies as a thick pane's dome does while a long pill bulges across
+ * its height only; `vivid` makes the colours read through it richer, more saturated (`VIVID_SATURATION`) and a touch
+ * brighter (`VIVID_LIFT`); `overlay` blends a tint over a base as Photoshop's overlay does, the page's lights and
+ * darks pulled toward the tint. The prelude of every glass shader: one copy of each function (the shaders had
+ * their own `overlay`).
  */
 internal const val GLASS_INSIDE = """
+const float DOME_REACH = 0.3;
+const float VIVID_SATURATION = 0.8;
+const float VIVID_LIFT = 0.1;
+
 float2 domed(float2 p, float2 centre, float2 halfSize, float depth, float dome) {
     float m = min(halfSize.x, halfSize.y);
     float2 spine = centre + clamp(p - centre, -(halfSize - m), halfSize - m);
     float t = clamp(depth / max(m, 1.0), 0.0, 1.0);
-    return spine + (p - spine) * (1.0 - dome * 0.3 * smoothstep(0.0, 1.0, t));
+    return spine + (p - spine) * (1.0 - dome * DOME_REACH * smoothstep(0.0, 1.0, t));
 }
 
 half3 vivid(half3 c, float vibrancy) {
     half l = dot(c, half3(0.2126, 0.7152, 0.0722));
-    return clamp(mix(half3(l), c, half(1.0 + vibrancy * 0.8)) * half(1.0 + vibrancy * 0.1), 0.0, 1.0);
+    half3 richer = mix(half3(l), c, half(1.0 + vibrancy * VIVID_SATURATION));
+    return clamp(richer * half(1.0 + vibrancy * VIVID_LIFT), 0.0, 1.0);
+}
+
+half3 overlay(half3 base, half3 over) {
+    return mix(2.0 * base * over, 1.0 - 2.0 * (1.0 - base) * (1.0 - over), step(0.5, base));
 }
 """
 
@@ -44,10 +56,6 @@ uniform float3 tint;
 uniform float veil;
 uniform float dome;
 uniform float vibrancy;
-
-half3 overlay(half3 base, half3 over) {
-    return mix(2.0 * base * over, 1.0 - 2.0 * (1.0 - base) * (1.0 - over), step(0.5, base));
-}
 
 half4 veiled(half4 c) {
     c.rgb = vivid(c.rgb, vibrancy);
@@ -114,10 +122,6 @@ uniform float count;
 uniform float4 shapeRect[8];
 uniform float4 shapeLens[8];
 uniform float4 shapeLook[8];
-
-half3 overlay(half3 base, half3 over) {
-    return mix(2.0 * base * over, 1.0 - 2.0 * (1.0 - base) * (1.0 - over), step(0.5, base));
-}
 
 // read inside the layer only, as a clamped blur does: past its edge is nothing, and a half-clear sum there lets the
 // sharp page under the bar show through

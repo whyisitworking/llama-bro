@@ -1,23 +1,214 @@
 package com.suhel.llamabro.demo.designsystem.components
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.toSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/** Where an expandable sheet's height can rest (D186). */
+internal enum class Stop { Compact, Full }
+
+/**
+ * Where a sheet [heightPx] tall, between [compactPx] and [fullPx], settles when let go moving at [velocityPx] (downward
+ * positive): by the speed when it is at least [thresholdPx] (down to compact, up to full), otherwise at the nearer
+ * stop, the midpoint going to full.
+ */
+internal fun stopFor(
+    heightPx: Float,
+    compactPx: Float,
+    fullPx: Float,
+    velocityPx: Float,
+    thresholdPx: Float,
+): Stop =
+    when {
+        abs(velocityPx) >= thresholdPx -> if (velocityPx > 0f) Stop.Compact else Stop.Full
+        heightPx - compactPx < fullPx - heightPx -> Stop.Compact
+        else -> Stop.Full
+    }
+
+/**
+ * An expandable sheet's height and its two stops, compact and full (D186). Material's sheet has only Expanded and
+ * Hidden, so the middle stop is ours, in the body's height, as growth already was (D119). [full] is the stop the sheet
+ * is at or going to: set when it grows, cleared when it settles at compact, never by a drag part-way, so a gesture
+ * that began at full is ours to its end: it can shrink the sheet to compact but never dismiss it in one go. At
+ * compact [full] is false and Material's drag dismisses as before.
+ */
+@Stable
+internal class SheetStops(private val scope: CoroutineScope, private val stillNow: () -> Boolean, compactPx: Float) {
+    var compactPx: Float = compactPx
+        private set
+
+    var fullPx: Float = compactPx
+        private set
+
+    /** Material's own fling threshold ([DemoMotion.sheetFlingVelocity]) in px/s. */
+    private var thresholdPx: Float = 0f
+
+    /** The body's height; read in the layout phase, so a drag or an animation never recomposes. */
+    val heightPx: MutableFloatState = mutableFloatStateOf(compactPx)
+
+    val full: MutableState<Boolean> = mutableStateOf(false)
+
+    private var animation: Job? = null
+    private var flung = false
+
+    /** The current measures; a full sheet follows a full height that changes (a rotation) once it is at rest. */
+    fun update(compactPx: Float, fullPx: Float, thresholdPx: Float) {
+        this.compactPx = compactPx
+        this.fullPx = fullPx.coerceAtLeast(compactPx)
+        this.thresholdPx = thresholdPx
+        if (full.value && animation?.isActive != true) heightPx.floatValue = this.fullPx
+    }
+
+    /** Takes the sheet to full over [DemoMotion.ENTER_MILLIS]; returns once it stands there, or a finger took it. */
+    suspend fun grow() {
+        if (full.value) {
+            animation?.join()
+            return
+        }
+        if (fullPx <= compactPx) return
+        full.value = true
+        animateTo(fullPx)
+    }
+
+    /**
+     * A drag of [deltaY] (downward positive) from a sheet at full: the height follows the finger between the stops.
+     * Returns what it takes of the delta: all of a downward one, so a gesture that began at full never reaches
+     * Material's dismissal; of an upward one only what the height can still grow by.
+     */
+    fun drag(deltaY: Float): Float {
+        if (!full.value) return 0f
+        animation?.cancel()
+        val height = heightPx.floatValue
+        val moved = (height - deltaY).coerceIn(compactPx, fullPx)
+        heightPx.floatValue = moved
+        return if (deltaY > 0f) deltaY else height - moved
+    }
+
+    /** Lets go of a drag at [velocityY] (downward positive): to the stop [stopFor] names. */
+    suspend fun settle(velocityY: Float) {
+        if (!full.value) return
+        when (stopFor(heightPx.floatValue, compactPx, fullPx, velocityY, thresholdPx)) {
+            Stop.Full -> {
+                animateTo(fullPx)
+            }
+
+            Stop.Compact -> {
+                full.value = false
+                animateTo(compactPx)
+            }
+        }
+    }
+
+    private suspend fun animateTo(target: Float) {
+        animation?.cancel()
+        if (stillNow() || abs(heightPx.floatValue - target) < SETTLED_PX) {
+            heightPx.floatValue = target
+            return
+        }
+        val job =
+            scope.launch {
+                animate(
+                    heightPx.floatValue,
+                    target,
+                    animationSpec = tween(DemoMotion.ENTER_MILLIS, easing = DemoMotion.standard),
+                ) { value, _ -> heightPx.floatValue = value }
+            }
+        animation = job
+        job.join()
+    }
+
+    /**
+     * What a scroll in the page does to the sheet, child first: a downward scroll the page can't take (it is at its
+     * top) shrinks a full sheet towards compact; an upward one on a sheet part-way grows it back with the finger;
+     * released part-way, [settle] takes all the velocity, so Material's sheet never sees a fling that would hide it.
+     */
+    val connection: NestedScrollConnection =
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+                // drag() takes nothing unless the sheet is full
+                if (source == NestedScrollSource.UserInput && available.y < 0f && heightPx.floatValue < fullPx) {
+                    Offset(0f, drag(available.y))
+                } else {
+                    Offset.Zero
+                }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+                if (source == NestedScrollSource.UserInput && full.value && available.y > 0f) {
+                    Offset(0f, drag(available.y))
+                } else {
+                    Offset.Zero
+                }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (!full.value || heightPx.floatValue >= fullPx - SETTLED_PX) return Velocity.Zero
+                flung = true
+                settle(available.y)
+                return Velocity(0f, available.y)
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                val handled = flung
+                flung = false
+                if (handled || !full.value) return Velocity.Zero
+                settle(available.y)
+                return Velocity(0f, available.y)
+            }
+        }
+}
+
+private const val SETTLED_PX = 0.5f
+
+/** The drag that takes a full sheet down to compact: on the handle and the foot, where the page doesn't scroll. */
+@Composable
+internal fun Modifier.sheetDrag(stops: SheetStops): Modifier {
+    val state = rememberDraggableState { stops.drag(it) }
+    return draggable(
+        state,
+        Orientation.Vertical,
+        enabled = stops.full.value,
+        onDragStopped = { stops.settle(it) },
+    )
+}
+
+/** A [SheetStops] for an expandable sheet that opens at [compactPx] tall. */
+@Composable
+internal fun rememberSheetStops(compactPx: Float): SheetStops {
+    val scope = rememberCoroutineScope()
+    val still = rememberUpdatedState(animationsDisabled())
+    return remember { SheetStops(scope, { still.value }, compactPx) }
+}
 
 /**
  * An expandable sheet's growth to its full height, asked for by its content rather than by a scroll. [grow] takes the
@@ -25,19 +216,14 @@ import kotlinx.coroutines.launch
  * wholly in the sheet's scroll as it is now.
  */
 @Stable
-class SheetGrowth internal constructor(private val stillNow: () -> Boolean) {
-    internal val full: MutableState<Boolean> = mutableStateOf(false)
-
+class SheetGrowth internal constructor(private val stops: SheetStops) {
     /** The scroll's viewport in the root, written as it is placed; never read in composition. */
     internal var viewport: Rect = Rect.Zero
 
     fun shows(bounds: Rect): Boolean = bounds.top >= viewport.top && bounds.bottom <= viewport.bottom
 
     suspend fun grow() {
-        if (full.value) return
-        full.value = true
-        // the body's height eases over the enter duration (ExpandableBody); one frame more and it stands there
-        if (!stillNow()) delay(DemoMotion.ENTER_MILLIS.toLong())
+        stops.grow()
         withFrameNanos { }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -79,7 +80,8 @@ import kotlinx.coroutines.launch
  * An [expandable] sheet (a model's card, with its page) has one owner of its height (D119): it opens at
  * [DemoSize.sheetCompactHeight] (or the screen's height, if less) from its first frame, so it rises straight to its
  * top and content that lands later scrolls in room already there. Scrolled or pulled up,
- * it grows to the status bar's edge over [DemoMotion.ENTER_MILLIS], never in one frame. [pinned] (its
+ * it grows to the status bar's edge over [DemoMotion.ENTER_MILLIS], never in one frame; pulled down from there it
+ * returns to the compact height first, and only a drag from compact closes it (D186). [pinned] (its
  * action) sits in a [DemoSize.sheetFoot] foot outside the scroll, in either height.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +111,8 @@ fun DemoSheet(
     val window = LocalWindowInfo.current.containerSize
     val scrim = colors.scrim
     val glass = sheetGlass()
+    val compactPx = with(LocalDensity.current) { DemoSize.sheetCompactHeight.roundToPx().toFloat() }
+    val stops = if (expandable) rememberSheetStops(compactPx) else null
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier =
@@ -156,9 +160,10 @@ fun DemoSheet(
                 GrabHandle(
                     Modifier.align(Alignment.CenterHorizontally),
                     onDismiss = { scope.launch { state.hideThenDismiss(onDismissRequest) } },
+                    stops = stops,
                 )
-                if (expandable) {
-                    ExpandableBody(content, pinned)
+                if (stops != null) {
+                    ExpandableBody(content, pinned, stops)
                 } else {
                     SheetBody(content, Modifier.onSizeChanged { contentHeight = it.height }, pinned)
                 }
@@ -235,10 +240,11 @@ fun rememberDemoSheetState(): DemoSheetState {
  * The sheet's handle: Material's 32 x 4 dp bar centred in a 48 dp box with a label; tapped, it closes the sheet, as
  * Material's does. It shows no tooltip, and takes focus only from a keyboard, ringed in the accent then: a sheet
  * opened without touch focused it, with a tooltip and a grey box. [onDismiss] null draws it inert
- * (previews).
+ * (previews). An expandable sheet's [stops] make it a drag too while the sheet is full: down to the compact height,
+ * never to dismissal (D186); at compact Material's drag takes it.
  */
 @Composable
-internal fun GrabHandle(modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null) {
+internal fun GrabHandle(modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null, stops: SheetStops? = null) {
     val colors = LocalDemoColors.current
     val description = stringResource(R.string.ds_drag_handle)
     val dismissLabel = stringResource(R.string.ds_dismiss)
@@ -247,6 +253,7 @@ internal fun GrabHandle(modifier: Modifier = Modifier, onDismiss: (() -> Unit)? 
     Box(
         modifier
             .size(DemoSize.target)
+            .then(if (stops != null) Modifier.sheetDrag(stops) else Modifier)
             .then(
                 if (onDismiss != null) {
                     Modifier

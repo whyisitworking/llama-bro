@@ -22,9 +22,6 @@ object DemoElevation {
     /** The composer, floating over the page. */
     val composer = DemoShadow(6.dp, 0.08f)
 
-    /** The floating action button's fallback, when it has no glass. */
-    val fab = DemoShadow(6.dp, 0.18f)
-
     /** The navigation drawer's panel. */
     val drawer = DemoShadow(6.dp, 0.05f)
 }

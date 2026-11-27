@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import com.suhel.llamabro.demo.designsystem.effects.softShadow
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -26,8 +25,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /**
  * Starter prompts of an empty chat ("Plan my week"), or the recent searches over the Models page's results, as soft
- * chips; tapping one hands its text to [onPick]. [centered] for the empty chat's middle; a list's chips start where
- * its rows do.
+ * chips (a tonal fill, not a raised surface, D188); tapping one hands its text to [onPick]. [centered] for the empty
+ * chat's middle; a list's chips start where its rows do.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -53,8 +52,7 @@ fun StarterChips(
                 Text(
                     item,
                     Modifier
-                        .softShadow(DemoShapes.chip, colors)
-                        .background(colors.surface, DemoShapes.chip)
+                        .background(colors.accentSoft, DemoShapes.chip)
                         .heightIn(min = DemoSize.chip)
                         .padding(horizontal = DemoSpacing.compact)
                         .wrapContentHeight(Alignment.CenterVertically),
