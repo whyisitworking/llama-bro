@@ -32,7 +32,15 @@ Kotlin and Android libraries the SDK and the demo depend on
 Kotlin standard library, kotlinx.coroutines, kotlinx.serialization: Apache License 2.0
 AndroidX (Compose, Lifecycle, Navigation, Room, WorkManager, DataStore and others): Apache License 2.0
 Kotlin Symbol Processing API (llamabro-typed-ksp): Apache License 2.0
+Ktor server (core, CIO and CORS; llamabro-server): Apache License 2.0
+Okio (llamabro-rag): Apache License 2.0
 commonmark-java and its GFM extensions (the demo app): BSD 2-Clause License
+
+Fonts bundled in the demo app
+-----------------------------
+Figtree (Copyright 2022 The Figtree Project Authors) and Source Serif 4 (Copyright 2014 The Source Serif 4 Project
+Authors): SIL Open Font License, Version 1.1
+  Licence texts: demo/designsystem/src/main/res/raw/figtree_ofl.txt and source_serif_4_ofl.txt.
 
 Test material
 -------------

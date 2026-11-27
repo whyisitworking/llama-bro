@@ -1,8 +1,10 @@
 # Hands-free voice mode: tuning on the phone
 
-Status: hand-over note, 2026-11-24, for the owner. The decision is D147 in [../decisions.md](../decisions.md#d147); the
-voice view is [demo-app.md](demo-app.md) §4.8. Nothing here has run on a phone yet: the numbers are first guesses taken
-from upstream's dictation detectors (D140), and the host tests only check that the rules hold, not that they feel right.
+Status: hand-over note, 2026-11-24, for the owner; not yet run on a phone.
+
+The decision is D147 in [../decisions.md](../decisions.md#d147); the voice view is [demo-app.md](demo-app.md) §4.8. The
+numbers are first guesses taken from upstream's dictation detectors (D140), and the host tests only check that the rules
+hold, not that they feel right.
 
 ## What to set up
 

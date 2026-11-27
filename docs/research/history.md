@@ -2,7 +2,10 @@
 
 How the SDK reached its current shape, phase by phase. Each section states the question the phase had to answer, what was built, the key results with numbers, where the work changed course and why, and what stayed open. Findings are cited as F<n> ([findings](./findings.md)) and decisions as D<n> ([decisions](../decisions.md); the overall structure is in [architecture](../architecture.md)). The experiments themselves (scripts, method and raw results) are in [`research/`](../../research/README.md); how the result of each change is verified is in [../testing.md](../testing.md).
 
-All phone measurements were made on one test phone: a OnePlus 13 (Snapdragon 8 Elite, Hexagon v79, Adreno 830, Android 16, 15.5 GB of RAM). The reference for every comparison is upstream llama.cpp at the pinned build (b12052 until 2026-11-13, b12352 until 2026-11-17 (D52), b12479 since (D93)), with the same flags. Where upstream and the SDK differ, upstream wins unless a measured test says otherwise (D10, D18). Dates are 2026.
+All phone measurements were made on one test phone: a OnePlus 13 (Snapdragon 8 Elite, Hexagon v79, Adreno 830, Android
+16, 15.5 GB of RAM). The reference for every comparison is upstream llama.cpp at the pinned build (b12052 until
+2026-11-13, b12352 until 2026-11-17 (D52), b12479 until 2026-11-23 (D93), b12653 since (D137)), with the same flags.
+Where upstream and the SDK differ, upstream wins unless a measured test says otherwise (D10, D18). Dates are 2026.
 
 ## Summary of the phases
 
@@ -17,7 +20,10 @@ All phone measurements were made on one test phone: a OnePlus 13 (Snapdragon 8 E
 | PD Demo app | 11-09 to 11-13 | Does the SDK carry a real chat app end to end? | Yes, with two known defects (F113, F119) |
 | After PD | 11-13 | Why do the phone's models not see pictures, and is the newer llama.cpp worth taking? | The NPU computed some image encoders wrongly at b12052 (F120); b12352 fixes it, keeps the contract and the patch's gain (F121) |
 | PH Headline API | 11-15 to 11-17 | Can typed output, typed tools, an agent loop, loading by name, embeddings and speech each take a few lines, within what llama-server does? | Yes (D61 to D89); a text turn after three voice notes over a third faster (F153, F157), speech on the NPU alone at 2.4x real time; an interactive voice mode is the next phase (D85) |
-| Voice mode | 11-17 to | Can apps hold a spoken conversation through llama-server's own speech routes? | In progress; step 1 moved llama.cpp to b12479 with the contract identical and the same four patches (D93, F163); step 2 brought back the speech patches, 0006 re-cut on upstream's output flags, speech on the NPU 2.3-2.4 times real time (D94, F165) |
+| Voice mode | 11-17 to 11-24 | Can apps hold a spoken conversation through llama-server's own speech routes? | Yes: llama.cpp moved to b12479 with the contract identical (D93, F163), a realtime voice session and a hands-free demo mode (D97 to D100, D147); a turn answers 0.3 s after the user stops, speech on the NPU runs 1.65 times real time (F170), and a guard in patch 0008 ends the runaway speech (D96, F167) |
+| Release and audio | 11-23 | Can the first alpha ship, on the newest llama.cpp, with live dictation and speech? | 2.0.0-alpha published to Maven Central (D133, D135); b12653, contract identical and patch 0004 dropped (D137, F180); `transcriptionSession` and `speak` (D138, D139, F181) |
+| Glass | 11-24 to 11-27 | Can the demo draw frosted glass on a phone without dropping frames? | A setting with tiers for lighter phones (D152 to D154); a bar's own passes and a half-resolution blur keep a chat's fling in budget (D154, F183, F185, F187); sheets are glass over the whole window (D176, F192); chips and panels get a domed, vivid lens (D177) |
+| Server and RAG | 11-26 | Can a loaded model answer llama-server's HTTP API on the Wi-Fi, and can the SDK answer from the user's own documents? | `llamabro-server` answers as upstream does (D163 to D165, D173, D174, F189); `llamabro-rag` finds 44 of 47 answers in the top 5 on our docs (D167 to D172, F191); 2.1.0-alpha (11-26) ships them |
 
 ## Working method
 
@@ -385,9 +391,37 @@ upstream too, and upstream's loop matches Liquid's reference. 600 seeded replies
 near-silence or too much audio for the text, which stopped every failure and no clean reply, also on 200 fresh seeds;
 it ships as patch 0008 in the speech helper (D96, F167).
 
+## Release, glass, server and RAG
+
+**The first release (2026-11-23).** 2.0.0-alpha went to Maven Central through the Central Portal, with a BOM that keeps
+every module on one version and arm64-v8a as the only ABI (D133 to D135). The same day llama.cpp moved to b12653, 174
+commits after b12479: the contract held on the Mac and on the phone's NPU, and upstream's own fix replaced patch 0004
+(D137, F180). Upstream's realtime transcription then became `transcriptionSession` and its speech route became `speak`,
+with the demo dictating on a tap and reading replies aloud (D138 to D141, F181). The README's benchmark run, 37 arms on
+the OnePlus 13, was made at b12479 and stays as measured (F178).
+
+**Glass (2026-11-24 to 11-27).** The demo's bars and sheets are frosted glass. It costs a flagship about 8 ms of GPU a
+frame while a chat scrolls (F183), so it became a saved setting with a tier per phone (D152, D153) and a bar can draw it
+in its own passes, which saves a quarter of the CPU time per frame (D154, F187). A heavy blur at half resolution gave a
+chat's fling its frame budget back (F185, D162), and the bottom sheets are glass over the whole window at about 1.5 ms
+of CPU a frame (D176, F192). On 11-27 the glass of chips and panels got a domed, vivid middle instead of a flat
+blurred sheet (D177).
+
+**Server (2026-11-26).** `llamabro-server` serves a loaded model over HTTP with llama-server's API. Core stays
+socket-free (D163); the defaults follow upstream and the routes that change the shared model are off (D164); media must
+arrive as `data:` URLs so a client cannot read the phone's files (D165). Its answers match upstream's, statuses and
+bodies alike (F189). A typable key, throttling and pairing from a browser followed (D173, D174), and the demo's Server
+page keeps serving when the app is swiped away (D166).
+
+**RAG (2026-11-26).** `llamabro-rag` is a separate pure-Kotlin module: a library is a folder whose manifest is written
+last (D167, D168), chunks follow headings and the embedder's own tokenizer (D169), and search fuses keywords and vectors
+with an optional rerank (D170). On our own docs, hybrid search at 256 tokens found 44 of 47 answers in the top 5 and
+reranking with jina-reranker-tiny did not help (F191); the search tool numbers its passages on across calls (D171,
+D172). 2.1.0-alpha shipped it with the server, and 2.1.1-alpha the same day cut the demo's APK from 248 MB to 39 MB.
+
 ## Open items
 
-What is still open, as of 2026-11-19. Finished work is recorded in the phases above and in the decisions.
+What is still open, as of 2026-11-27. Finished work is recorded in the phases above and in the decisions.
 
 - **DFlash's one divergence (F95).** On the NPU, DFlash once differed from upstream's greedy reply at one token, in
   one of six runs; not reproduced and not root-caused.
@@ -399,6 +433,8 @@ What is still open, as of 2026-11-19. Finished work is recorded in the phases ab
   (`Endpoint.Completion`, `Endpoint.LoraAdaptersSet`).
 - **Not measured on the phone.** Integer bounds' grammar cost (F158, host only) and ADPF hints as an alternative to
   NPU polling (D86).
+- **Phone runs of the server and the library.** The server's and the Library page's runs on a phone are still to do; the
+  multilingual embedder comparison is open too (F191).
 - **Known and tolerated.** Llama 3.2 3B repeats a tool call until the turn limit (F27), as it does on upstream.
 - **Upstream reports to post** (drafts only, never posted from here): the hybrid-SWA cache stop
   ([`research/ph/cache-stop/`](../../research/ph/cache-stop/), patch 0004), Hexagon's tiled weight read by a lookup

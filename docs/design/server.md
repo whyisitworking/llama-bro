@@ -1,8 +1,11 @@
 # Serving on Wi-Fi: `llamabro-server` and the demo's server mode
 
-Status: **built, phone run pending**; §6 (a typable key, throttling and browser pairing, D173-D174) is built too and
-waits for the same phone run; the SDK part (plan Tasks 1-8: core `exchange`, `llamabro-server`, its tests and these docs) and the demo part (the Server page and the docked view) are built; the phone run that verifies them is still to do (2026-11-26); plan in [docs/superpowers/plans/2026-11-26-llamabro-server.md](../superpowers/plans/2026-11-26-llamabro-server.md). Decisions are recorded in
-[decisions.md](../decisions.md) as they are taken; the module's are D163-D165 and F189, the demo's D166.
+Status: built, phone run pending (2026-11-26); covers the SDK module, the demo's Server page and docked view, and §6
+(typable key, throttling, browser pairing).
+
+Plan: [docs/superpowers/plans/2026-11-26-llamabro-server.md](../superpowers/plans/2026-11-26-llamabro-server.md).
+Decisions are recorded in [decisions.md](../decisions.md) as they are taken: the module's are D163-D165 and D173-D174
+with F189, the demo's D166.
 
 ## Intent
 
@@ -159,8 +162,8 @@ with no extra queue or 503 of ours. A request whose client disconnects is cancel
 **CORS:** `Cors.None` by default; `Cors.Any` lets a browser on the laptop (`npx llama-chat`) call the phone.
 
 **Discovery:** `advertise = Advertise("Llama Bro")` registers `_http._tcp` and a `_llamabro._tcp` record through
-Android's `NsdManager` while serving, so the laptop finds `<name>.local`. This is Android API, at the edge (the
-multiplatform soft rule).
+Android's `NsdManager` while serving, so it shows up as `<name>` in a laptop's DNS-SD (Bonjour) browser. This is Android
+API, at the edge (the multiplatform soft rule).
 
 **Engine:** Ktor CIO server (pure Kotlin, multiplatform-ready), one dependency added to the version catalog. The
 module depends on `llamabro`, plus `llamabro-testing` for its tests.

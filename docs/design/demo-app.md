@@ -403,7 +403,7 @@ Material 3 roles, a screen naming a role and never a size. Each role carries siz
 | `glance` | 64 / 72 | Light | Figtree | a number read across a desk: the docked view's (docs/design/server.md §3) |
 | `code` | 14 / 20 | Regular | Monospace | code blocks and inline code |
 
-The serif is for the hero roles only (the empty-chat line and a sheet's title), a model card's name (D123) and the sidebar's title (D126); every screen title, row and label is Geist. There is no role below 12 sp. Body text is 16 sp.
+The serif is for the hero roles (the empty-chat line and a sheet's title), a model card's name (D123), the sidebar's title (D126) and a reply's text and headings (D150); every screen title, row and label is Figtree. There is no role below 12 sp. Body text is 16 sp.
 
 ### 8.3 Spacing and the gutter
 
@@ -466,7 +466,7 @@ Every size a component uses comes from `DemoSize` (heights, widths, icon sizes, 
 
 ### 8.6 Colour
 
-The palette is a cool grey light theme and a dimmed dark one (the values in the table, from `Tokens.kt`). One primary, monochrome (D69, D125): the **accent**, a quiet grey a step off the ink. Primary buttons (Get, Start a chat, Save, New chat), the floating button, the message bar's send, stop and Think on, the mic and voice buttons, every selected outline, progress and the selected navigation item are the accent, and what sits on them is the on-accent colour (near-white in light, near-black in dark). With no hue to tell states apart, a second signal does it: links and unbordered text actions ("Unload", "Reset to the model's defaults") are underlined. D73's indigo send accent is gone (D125). The fit words and Remove keep their colours and are the only hues that carry meaning, besides the orb. Contrast is 4.5:1 for every text pair and 3:1 for large text (18 sp, or 14 sp bold) and icons, in both themes, checked by a unit test.
+The palette is a cool grey light theme and a dimmed dark one, both with a lowered white point (D148); the table is `Tokens.kt`'s values, which `TokensTest` checks. One primary, monochrome (D69, D125): the **accent**, a quiet grey a step off the ink. Primary buttons (Get, Start a chat, Save, New chat), the floating button, the message bar's send, stop and Think on, the mic and voice buttons, every selected outline, progress and the selected navigation item are the accent, and what sits on them is the on-accent colour (near-white in light, near-black in dark). With no hue to tell states apart, a second signal does it: links and unbordered text actions ("Unload", "Reset to the model's defaults") are underlined. D73's indigo send accent is gone (D125). The fit words and Remove keep their colours and are the only hues that carry meaning, besides the orb. Contrast is 4.5:1 for every text pair and 3:1 for large text (18 sp, or 14 sp bold) and icons, in both themes, checked by a unit test.
 
 A scrim (behind the drawer, behind a sheet) is the theme's darkest token: the canvas at 50% in dark, the ink at 30% in light. Never the ink in dark, which would lay a light veil over a dark page (F131).
 
@@ -474,17 +474,18 @@ New chat is a speech bubble with a plus (Material's `add_comment`), the sign mes
 
 | Token | Light | Dark |
 |---|---|---|
-| Canvas | `#F2F2F5` | `#0B0B0C` |
-| Surface (cards and fields are their fill alone, D122) | `#FBFBFC` | `#161618` |
-| Ink | `#1D1D1F` | `#E3E3E6` |
-| Reply (a reply's running text; its headings and bold are the ink) | `#2C2C2E` | `#CFCFD4` |
-| Muted text | `#65656A` | `#98989D` |
-| Soft text (the least important text, capability icons, D123) | `#6E6E73` | `#808085` |
-| Hairline (dividers; cards and fields have no edge, D122) | `#E3E3E8` | `#242426` |
-| User bubble | `#E6E6EB` | `#222224` |
-| Primary (accent; every strong action and selected outline, D125) | `#3A3A3D` | `#C8C8CD` |
-| On accent | `#FBFBFC` | `#161618` |
-| Accent soft | `#E8E8ED` | `#28282B` |
+| Canvas | `#EBEBEE` | `#0B0B0C` |
+| Surface (cards and fields are their fill alone, D122) | `#F4F4F6` | `#161618` |
+| Panel (the Sidebar drawer's ground, a step lighter than the canvas, D148) | `#F0F0F3` | `#131315` |
+| Ink | `#1D1D1F` | `#D5D5D9` |
+| Reply (a reply's running text; its headings and bold are the ink) | `#2C2C2E` | `#C2C2C7` |
+| Muted text | `#606065` | `#98989D` |
+| Soft text (the least important text, capability icons, D123) | `#6A6A6F` | `#808085` |
+| Hairline (dividers; cards and fields have no edge, D122) | `#DCDCE1` | `#242426` |
+| User bubble | `#E0E0E5` | `#222224` |
+| Primary (accent; every strong action and selected outline, D125) | `#3A3A3D` | `#BBBBC0` |
+| On accent | `#F4F4F6` | `#161618` |
+| Accent soft | `#E1E1E6` | `#28282B` |
 | Fit: runs great (text) | `#3E5641` | `#A9C3AA` |
 | Fit: slow here (text) | `#73572F` | `#D3B588` |
 | Fit: too big (text; no dimmer than muted, D117) | `#5A5A5F` | `#AAAAB0` |

@@ -16,7 +16,7 @@
 | [design/models-screen.md](design/models-screen.md) | The earlier merged Models screen (D116), superseded by models-page.md; kept for the fit symbol and card rationale |
 | [design/hands-free-tuning.md](design/hands-free-tuning.md) | Hands-free voice mode (D147): what to try on the phone, what to listen for, which constants to change |
 | [design/server.md](design/server.md) | Built, phone run pending: serving a model to the Wi-Fi from a docked phone, `llamabro-server` and the demo's server mode |
-| [design/rag.md](design/rag.md) | Approved: `llamabro-rag`, search over the person's own documents, and the demo's library |
+| [design/rag.md](design/rag.md) | Built, phone run pending: `llamabro-rag`, search over the person's own documents, and the demo's library |
 | [../research/README.md](../research/README.md) | The experiments behind the findings: scripts, method and raw results |
 
 ## Conventions

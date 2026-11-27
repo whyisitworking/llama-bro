@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 826" width="520" height="826" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <title id="title">Speed on each chip</title>
-<desc id="desc">Prompt reading and reply writing speed of Qwen3.5 4B and LFM3-Omni 2B on the NPU, GPU and CPU. Reading the prompt, 2,048 tokens; Qwen3.5 4B on NPU 934 t/s; Qwen3.5 4B on GPU 188 t/s; Qwen3.5 4B on CPU 64.5 t/s; LFM3-Omni 2B on NPU 2,358 t/s; LFM3-Omni 2B on GPU 490 t/s; LFM3-Omni 2B on CPU 167 t/s; Writing the reply, up to 128 tokens; Qwen3.5 4B on NPU 15.3 t/s; Qwen3.5 4B on GPU 15.1 t/s; Qwen3.5 4B on CPU 12.1 t/s; LFM3-Omni 2B on NPU 36.3 t/s; LFM3-Omni 2B on GPU 38.4 t/s; LFM3-Omni 2B on CPU 33.0 t/s.</desc>
+<desc id="desc">Prompt reading and reply writing speed of Qwen3.5 4B and LFM3-Omni 2B on the NPU, GPU and CPU. Reading the prompt, about 2,000 tokens; Qwen3.5 4B on NPU 934 t/s; Qwen3.5 4B on GPU 188 t/s; Qwen3.5 4B on CPU 64.5 t/s; LFM3-Omni 2B on NPU 2,358 t/s; LFM3-Omni 2B on GPU 490 t/s; LFM3-Omni 2B on CPU 167 t/s; Writing the reply, up to 128 tokens; Qwen3.5 4B on NPU 15.3 t/s; Qwen3.5 4B on GPU 15.1 t/s; Qwen3.5 4B on CPU 12.1 t/s; LFM3-Omni 2B on NPU 36.3 t/s; LFM3-Omni 2B on GPU 38.4 t/s; LFM3-Omni 2B on CPU 33.0 t/s.</desc>
 <defs><linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7B44F6"/><stop offset="1" stop-color="#F7883F"/></linearGradient></defs>
 <rect x="0.5" y="0.5" width="519" height="825" rx="16" fill="#FBFBFC" stroke="#E3E3E8"/>
 <text x="32" y="54" font-size="24" fill="#1D1D1F" font-weight="600">Speed on each chip</text>
 <text x="32" y="82" font-size="17" fill="#65656A">Tokens per second, more is better</text>
-<text x="32" y="134" font-size="18" fill="#1D1D1F" font-weight="600">Reading the prompt<tspan dx="15.12" fill="#65656A" font-weight="400">2,048 tokens</tspan></text>
+<text x="32" y="134" font-size="18" fill="#1D1D1F" font-weight="600">Reading the prompt<tspan dx="15.12" fill="#65656A" font-weight="400">about 2,000 tokens</tspan></text>
 <text x="32" y="171" font-size="16" fill="#65656A" font-weight="600">Qwen3.5 4B</text>
 <text x="32" y="201" font-size="17" fill="#1D1D1F">NPU</text>
 <path data-arm="qwen-npu" d="M82.68 186h122.152a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-122.152z" fill="#8E8E93"/>

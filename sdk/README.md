@@ -489,6 +489,35 @@ in an arguments class (a recursive type, a `JsonElement`, an annotation on the w
 `IllegalArgumentException` when `asToolbox()` runs, so call `asToolbox()` (or `assertTypedSchema` on each arguments
 class) in a unit test.
 
+## Your own documents
+
+`llamabro-rag` answers from documents on the phone. A `Library` is a folder: it cuts each document at its headings,
+paragraphs and sentences, embeds the pieces with an embedding model you load, and searches them with a keyword list and
+a vector list fused into one ranking. It is pure Kotlin and nothing leaves the phone.
+
+```kotlin
+val library = Library.open(FileSystem.SYSTEM, dir, embedder, EmbeddingFormat.of(embedder.info))
+library.add(Document(id = "handbook", title = "Handbook", text = text)).collect { progress -> }
+val hits = library.search("How many days of leave?", limit = 6)       // [Hit(title, text, headings, score, rank), …]
+```
+
+`add` returns a `Flow<IngestProgress>` (chunked, embedded n of m, saved) and replaces an older document with the same
+`id`; `remove(id)` and `documents()` do the rest. A `Hit` knows its document and the offsets of the passage in its text.
+Pass `reranker = rerankerModel` to `search` to order the best few with a reranker. A folder built by one embedder, or
+one `EmbeddingFormat`, throws `IndexMismatch` when opened with another; `Library.rebuild(…)` embeds it again, and
+`Library.contents(fs, dir)` lists it without loading a model.
+
+To let the model ask for passages when it needs them, give the conversation the library's search tool. It numbers the
+passages so the reply can cite `[1]`, and `onHits` hands you what the model was shown:
+
+```kotlin
+val chat = model.conversation { tool(library.searchTool(onHits = { shown -> sources += shown })) }
+```
+
+For a model without tools, `hits.asContext()` writes the passages as text to put in a prompt. Decisions:
+[D167](../docs/decisions.md#d167) to [D172](../docs/decisions.md#d172); the defaults are measured in
+[F191](../docs/research/findings.md#f191). Design: [docs/design/rag.md](../docs/design/rag.md).
+
 ## Errors
 
 Two kinds, as in Kotlin itself:
@@ -857,9 +886,12 @@ llama.loadModel(ModelSource.file(path) { mmproj = projectorPath }) {
 }
 ```
 
-On the OnePlus 13 the NPU loads Qwen3.5 4B in about 6 s. The GPU reads prompts about 3× faster than the CPU but
-takes about 15 s to load, and about a minute the first time after install while the driver compiles its programs
-(cached in the app's cache directory).
+On the OnePlus 13 the NPU loads Qwen3.5 4B in <!-- bench:qwen-npu.loadMs/1000 -->5.2<!-- /bench --> s. The GPU reads
+prompts at <!-- bench:qwen-gpu.promptTps -->188<!-- /bench --> tokens a second against the CPU's
+<!-- bench:qwen-cpu.promptTps -->64.5<!-- /bench -->, but is slow to load: in the benchmark its first load after the
+install took <!-- bench:qwen-gpu.loadMs/1000 -->40.3<!-- /bench --> s and a later one
+<!-- bench:ladder-qwen4b-gpu.loadMs/1000 -->19.9<!-- /bench --> s. The driver compiles its programs on a first load and
+keeps them in the app's cache directory.
 
 Multi-token prediction (a model's MTP head guessing the next tokens) is off by default. With Qwen3.5 4B on the NPU
 it makes JSON and tool-call output about 1.5× faster, but prose slower, and it slows prompt reading a little. If
@@ -876,11 +908,13 @@ On the NPU it changes replies slightly: a greedy reply with MTP isn't always wor
 NPU checks drafted tokens in a batch, with a little different rounding), though it reads just as well. n-gram
 drafting, below, keeps replies identical.
 
-n-gram drafting needs no extra model: it looks the last few tokens up in the prompt and earlier replies and guesses
-that what followed them comes again. When a reply copies its input (code edits, rewrites, quoting), it is much
-faster: a code edit with Qwen3.5 4B decoded about 7× faster on the NPU and 2.3× on the CPU, with the same reply. Prose
-is unaffected, but on the CPU a reply that only partly repeats its input can be 10–15% slower. On the NPU it combines
-with MTP (n-grams first, MTP when they have nothing):
+n-gram drafting needs no extra model: it looks the last few tokens up in the prompt and earlier replies and guesses that
+what followed them comes again. When a reply copies its input (code edits, rewrites, quoting), it is much faster: a code
+edit with Qwen3.5 4B on the NPU, with n-gram drafting and MTP together (below), decodes at
+<!-- bench:edit-ngram-mtp.predictedTps -->119.6<!-- /bench --> tokens a second against
+<!-- bench:edit-off.predictedTps -->14.9<!-- /bench --> without. Prose is unaffected, but on the CPU a reply that only
+partly repeats its input can be 10–15% slower. On the NPU it combines with MTP (n-grams first, MTP when they have
+nothing):
 
 ```kotlin
 llama.loadModel(ModelSource.file(path)) { speculative = Speculative.Ngram() }
@@ -894,9 +928,51 @@ llama.loadModel(ModelSource.file(path) { draft = draftPath }) { speculative = Sp
 llama.loadModel(hub.model(ref) { draft = DraftRequest.dflash() }) { speculative = Speculative.DFlash() }   // the hub
 ```
 
-Measure it before you ship it: at llama.cpp b12479 a DFlash draft no longer speeds up JSON on the NPU (14.0 tokens a
-second against 15.4 without), where an earlier build gave 2.3×. Without a draft file, `loadModel` throws
-`IllegalArgumentException`; `speculative` is `Speculative.Off` by default.
+Measure it before you ship it: at llama.cpp b12479 a DFlash draft no longer speeds up JSON on the NPU
+(<!-- bench:json-dflash.predictedTps -->14.0<!-- /bench --> tokens a second against
+<!-- bench:json-off.predictedTps -->15.4<!-- /bench --> without), where an earlier build gave 2.3×. Without a draft
+file, `loadModel` throws `IllegalArgumentException`; `speculative` is `Speculative.Off` by default.
+
+## Serving on Wi-Fi
+
+`llamabro-server` answers llama-server's HTTP API from a model your app has loaded, so a laptop on the same network
+can use the phone like a llama-server on a box with a GPU: the OpenAI chat, completions, embeddings and Responses
+routes, the Anthropic Messages route, tokenize, `/health`, `/props`, `/slots`, `/metrics`, and audio transcription and
+speech when the model hears or speaks. The bodies and statuses are the engine's own
+([F189](../docs/research/findings.md#f189)). The server is Ktor, and core `llamabro` still opens no socket: the app
+opts in by starting one.
+
+The defaults follow upstream and the SDK sets no policy for your app: it listens on `127.0.0.1` and takes any client
+without a key. Set both when you serve a network:
+
+```kotlin
+val server = LlamaBroServer(
+    ServerConfig { host = "0.0.0.0"; apiKey = key; advertise = Advertise("Llama Bro", context) },
+    models,   // your ServedModels: list() names the models, acquire(id) hands out a loaded Model as a ServedLease
+)
+server.start()                                  // server.state: Stopped, Starting, Serving(port), Failed(reason)
+```
+
+`ServedModels` is yours, so the app decides which model answers and when to load it; the server calls `release()` on the
+lease when a request ends. `advertise` announces `_http._tcp` and `_llamabro._tcp` while serving, so a laptop's DNS-SD
+(Bonjour) browser lists the server as `<name>`. `server.events` reports each request (`RequestStarted`, `RequestEnded`
+with its token counts, `Rejected`), and `server.stop()` cancels the requests in flight.
+
+Some choices are the server's, each a deviation from upstream with its reason in
+[D163](../docs/decisions.md#d163) to [D165](../docs/decisions.md#d165):
+
+- Media in a request must be a `data:` URL (or bare base64). A `file://` or `http(s)` URL gets a 400, so a client can't
+  read the phone's files or use it to reach the network.
+- `POST /props`, `POST /lora-adapters` and `POST /slots/:id` change or save the shared model, so they are off until
+  `routes = Routes.Default.enable(…)` turns one on.
+- `cors = Cors.Any` lets a browser page on another origin call the server; the default sends no CORS headers.
+- The body is capped at `maxBodyBytes` (32 MiB).
+
+For a key a person types, `keyMatching = KeyMatching.Typable` ignores case, spaces and dashes, and wrong keys are
+throttled per address (`Throttle`, off with `Throttle.Off`; [D173](../docs/decisions.md#d173)). With
+`pairing = Pairing { request -> … }`, `GET /` serves a page a computer's browser asks to pair from: the app shows
+`request.code`, and returning true hands the page the key ([D174](../docs/decisions.md#d174)). Pairing needs a key. The
+connection is plain HTTP, as llama-server's is on a LAN. Design: [docs/design/server.md](../docs/design/server.md).
 
 ## How it works
 

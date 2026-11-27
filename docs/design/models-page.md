@@ -1,6 +1,8 @@
 # One Models page, offline first: design
 
-Status: built, 2026-11-21; the decision is D130 in [../decisions.md](../decisions.md). Follows
+Status: built, 2026-11-21.
+
+The decision is D130 in [../decisions.md](../decisions.md). Follows
 [models-screen.md](models-screen.md) (D116) and answers the audit in [models-audit.md](models-audit.md) (findings
 M1-M27, R1-R15, F1-F11, S1-S30, each marked there fixed or ruled out; the measured jitter is F177). It replaced first
 run, folded into [demo-app.md](demo-app.md) §4.3, which is rewritten to match. Search's paging and filters are

@@ -9,7 +9,7 @@ results ([F178](docs/research/findings.md#f178)).
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/board-narrow-dark.svg">
     <source media="(max-width: 600px)" srcset="assets/readme/board-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/board-dark.svg">
-    <img src="assets/readme/board-light.svg" width="100%" alt="The benchmark in four charts. Every size, every chip: six models from LFM2.5 230M to Qwen3.5 4B writing and reading on the NPU, GPU and CPU, the fastest chip of each marked, with bge-small embeddings and jina-reranker-tiny reranking. Speed on each chip: Qwen3.5 4B and LFM3-Omni 2B reading a 2,048-token prompt and writing up to 128 tokens. Drafting: Qwen3.5 4B on the NPU with and without drafting, for a JSON extraction with DFlash and a code edit with n-gram drafting and MTP. Waiting times: model load per chip, stopping a reply, the first spoken audio, and coming back to a 3,000-token chat by reading it again or restoring its saved slot">
+    <img src="assets/readme/board-light.svg" width="100%" alt="The benchmark in four charts. Every size, every chip: six models from LFM2.5 230M to Qwen3.5 4B writing and reading on the NPU, GPU and CPU, the fastest chip of each marked, with bge-small embeddings and jina-reranker-tiny reranking. Speed on each chip: Qwen3.5 4B and LFM3-Omni 2B reading a 2,000-token prompt and writing up to 128 tokens. Drafting: Qwen3.5 4B on the NPU with and without drafting, for a JSON extraction with DFlash and a code edit with n-gram drafting and MTP. Waiting times: model load per chip, stopping a reply, the first spoken audio, and coming back to a 3,000-token chat by reading it again or restoring its saved slot">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@ results ([F178](docs/research/findings.md#f178)).
 
 ### Two models on each chip
 
-Reading a 2,048-token prompt and writing a reply of up to 128 tokens, in tokens per second; loading, in seconds.
+Reading a prompt of about 2,000 tokens and writing a reply of up to 128 tokens, in tokens per second; loading, in seconds.
 
 | Model | Chip | Reading | Writing | Loading |
 |---|---|--:|--:|--:|
@@ -27,6 +27,10 @@ Reading a 2,048-token prompt and writing a reply of up to 128 tokens, in tokens 
 | LFM3-Omni 2B | NPU | <!-- bench:lfm-npu.promptTps -->2,358<!-- /bench --> | <!-- bench:lfm-npu.predictedTps -->36.3<!-- /bench --> | <!-- bench:lfm-npu.loadMs/1000 -->2.2<!-- /bench --> |
 | LFM3-Omni 2B | GPU | <!-- bench:lfm-gpu.promptTps -->490<!-- /bench --> | <!-- bench:lfm-gpu.predictedTps -->38.4<!-- /bench --> | <!-- bench:lfm-gpu.loadMs/1000 -->9.6<!-- /bench --> |
 | LFM3-Omni 2B | CPU | <!-- bench:lfm-cpu.promptTps -->167<!-- /bench --> | <!-- bench:lfm-cpu.predictedTps -->33.0<!-- /bench --> | <!-- bench:lfm-cpu.loadMs/1000 -->2.8<!-- /bench --> |
+
+Each load was timed once. Qwen3.5 4B's GPU load was the run's first GPU load after the install; the same model loaded
+on the GPU in <!-- bench:ladder-qwen4b-gpu.loadMs/1000 -->19.9<!-- /bench --> s later in the run. A first GPU load
+also compiles the driver's programs, which are then cached.
 
 ### Six models, 230M to 4B
 

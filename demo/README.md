@@ -15,6 +15,15 @@ integration tests of the public API.
   model is switched mid-chat.
 - Voice mode for a model that talks (LFM3 Omni 2B): hold to talk, a spoken reply with captions, and each turn kept in
   the chat as a captioned voice message and a reply that plays again (D100).
+- Dictation: a tap on the microphone writes speech into the message bar as it is spoken, and a hold records a voice
+  message (D140). A reply to a typed message can be read aloud on a model that speaks (D141).
+- A Server page that serves a downloaded model to the other devices on the Wi-Fi with llama-server's API, with a key you
+  can type, a docked view for a phone on a charger, and pairing from a computer's browser that the phone approves
+  (D163 to D166, D173, D174).
+- A Library of your own documents: import, search, and a chat that looks passages up and shows its sources
+  (D167 to D172; [design](../docs/design/rag.md)).
+- Glass: bars, sheets, chips and panels are frosted glass, a saved setting under Appearance with a tier for each phone
+  (D152 to D154, D176, D177).
 - Two layouts: Sidebar (a drawer of chats) and Chat list (messaging style); light, dark and system themes.
 - Plain error lines with one action each: not enough memory, context full, missing model, a gated model needing a token.
 

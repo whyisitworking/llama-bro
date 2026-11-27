@@ -45,9 +45,9 @@
 
 ## Highlights
 
-- Qwen3.5 4B reads a 2,048-token prompt at **<!-- bench:qwen-npu.promptTps -->934<!-- /bench --> tokens a second** on
-  the Snapdragon 8 Elite's NPU, more than 14× its CPU speed. That's llama.cpp's Hexagon backend, which Llama Bro runs
-  inside an ordinary app.
+- Qwen3.5 4B reads a 2,000-token prompt at **<!-- bench:qwen-npu.promptTps -->934<!-- /bench --> tokens a second** on
+  the Snapdragon 8 Elite's NPU, against <!-- bench:qwen-cpu.promptTps -->64.5<!-- /bench --> on its CPU. That's
+  llama.cpp's Hexagon backend, which Llama Bro runs inside an ordinary app.
 - A spoken conversation with LFM3-Omni 2B answers in
   **<!-- bench:voice.extra.firstAudioMs/1000 -->0.38<!-- /bench --> s**, entirely on the phone.
 - The engine runs inside your app's process: no server, no port, no API key, and nothing leaves the phone.
@@ -152,6 +152,25 @@ On the NPU it computes <!-- bench:embed-npu.extra.itemsPerSecond -->108<!-- /ben
 
 [Embeddings and rerank](sdk/README.md#embeddings-and-rerank)
 
+### Your documents
+
+```kotlin
+val library = Library.open(FileSystem.SYSTEM, dir, embedder, EmbeddingFormat.of(embedder.info))
+library.add(Document(id = "handbook", title = "Handbook", text = text)).collect { progress -> }
+val librarian = model.conversation { tool(library.searchTool()) }   // the model searches the library when it needs it
+```
+
+[Your own documents](sdk/README.md#your-own-documents)
+
+### Serve on Wi-Fi
+
+```kotlin
+val server = LlamaBroServer(ServerConfig { host = "0.0.0.0"; apiKey = key }, models)
+server.start()   // llama-server's HTTP API, for the other machines on the network
+```
+
+[Serving on Wi-Fi](sdk/README.md#serving-on-wi-fi)
+
 ### See and hear
 
 ```kotlin
@@ -186,12 +205,15 @@ voice.commit()               // on release: the reply plays as it's spoken, with
 ### Go faster
 
 ```kotlin
-// drafting: code edits and rewrites that copy their input are written up to 8× faster
+// drafting: code edits and rewrites that copy their input are written much faster
 llama.loadModel(source) { speculative = Speculative.Ngram(then = Speculative.Mtp(draftMax = 4)) }
 
 // the largest context this phone's free memory can hold (the default), or one you choose
 llama.loadModel(source) { contextSize = ContextSize.Auto }
 ```
+
+On a code edit, drafting takes Qwen3.5 4B on the NPU from <!-- bench:edit-off.predictedTps -->14.9<!-- /bench --> to
+<!-- bench:edit-ngram-mtp.predictedTps -->119.6<!-- /bench --> tokens a second.
 
 [Faster chips](sdk/README.md#faster-chips) · [Context size](sdk/README.md#context-size)
 
@@ -346,7 +368,7 @@ issue you can open.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/speed-dark.svg">
-    <img src="assets/readme/speed-light.svg" width="100%" alt="Speed on each chip, in tokens a second: Qwen3.5 4B and LFM3-Omni 2B reading a 2,048-token prompt and writing up to 128 tokens on the NPU, GPU and CPU of a OnePlus 13">
+    <img src="assets/readme/speed-light.svg" width="100%" alt="Speed on each chip, in tokens a second: Qwen3.5 4B and LFM3-Omni 2B reading a 2,000-token prompt and writing up to 128 tokens on the NPU, GPU and CPU of a OnePlus 13">
   </picture>
 </p>
 

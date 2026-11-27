@@ -1,8 +1,10 @@
 # Searching Hugging Face: paging and filters (addendum to models-page.md)
 
-Status: built, 2026-11-21: paging is D127, the filter sheet D128 (in [../decisions.md](../decisions.md)); agreed with
-the maintainer, 2026-11-20. Extends [models-page.md](models-page.md) §2 (Search mode) and §1 (offline
-first). Replaces that design's "no paging" non-goal.
+Status: built, 2026-11-21.
+
+Paging is D127, the filter sheet D128 (in [../decisions.md](../decisions.md)); agreed with the maintainer, 2026-11-20.
+Extends [models-page.md](models-page.md) §2 (Search mode) and §1 (offline first). Replaces that design's "no paging"
+non-goal.
 
 ## Why
 

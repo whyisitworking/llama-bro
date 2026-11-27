@@ -404,7 +404,7 @@ def bar_chart(results, title, subtitle, about, panels, shared=False):
 def chart_speed(results):
     return bar_chart(results, "Speed on each chip", "Tokens per second, more is better",
                      "Prompt reading and reply writing speed of Qwen3.5 4B and LFM3-Omni 2B on the NPU, GPU and CPU.",
-                     [Panel("Reading the prompt", "2,048 tokens", "t/s", chip_rows(results, "promptTps"), "max"),
+                     [Panel("Reading the prompt", "about 2,000 tokens", "t/s", chip_rows(results, "promptTps"), "max"),
                       Panel("Writing the reply", "up to 128 tokens", "t/s", chip_rows(results, "predictedTps"), "max")])
 
 
