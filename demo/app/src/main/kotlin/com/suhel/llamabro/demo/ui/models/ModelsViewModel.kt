@@ -56,6 +56,8 @@ data class Browse(
     val storage: StorageInfo?,
     val suggested: List<ModelEntry>,
     val shortOnMemory: ModelEntry?,
+    /** Every suggestion that runs well here is already on the phone (the facts are read, so this is not just early). */
+    val suggestionsOnPhone: Boolean = false,
 )
 
 /**
@@ -278,6 +280,7 @@ class ModelsViewModel(
     val browse: StateFlow<Browse?> =
         combine(local, deviceFacts, firstRunSeenNow.filterNotNull()) { now, phone, seen ->
             val anyRunsWell = phone == null || Catalog.suggested.any { Fits.quick(it, phone).label in GOOD }
+            val suggested = bestFirst(now.catalog, phone).filter { label(it, phone) in GOOD }
             Browse(
                 intro = !seen,
                 downloading = now.downloading,
@@ -286,13 +289,14 @@ class ModelsViewModel(
                     now.library
                         .takeIf { it.isNotEmpty() }
                         ?.let { StorageInfo(it.sumOf { m -> m.totalBytes }, freeBytes()) },
-                suggested = bestFirst(now.catalog, phone).filter { label(it, phone) in GOOD },
+                suggested = suggested,
                 shortOnMemory =
                     if (anyRunsWell) {
                         null
                     } else {
                         catalogWithFacts(now).minByOrNull { it.size?.bytes ?: Long.MAX_VALUE }
                     },
+                suggestionsOnPhone = phone != null && anyRunsWell && suggested.isEmpty(),
             )
         }.flowOn(io)
             .distinctUntilChanged()

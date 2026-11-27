@@ -378,7 +378,8 @@ fun LayoutPreviewCard(
  * the page slides off it; the page casts a soft shadow on it and is dimmed with
  * the theme's scrim, and a tap on it closes the drawer. A drag on the page opens and closes it. [open] says whether it
  * is shown; the user's drag or that tap reports through [onOpenChange]. Closed, the drawer is not composed, so neither
- * a screen reader nor a test finds it under the page.
+ * a screen reader nor a test finds it under the page. With [gesturesEnabled] false a drag cannot open it (the page
+ * is not draggable); an open drawer still closes by a drag or the scrim tap, and [open] opens it from code.
  */
 @Composable
 fun DemoDrawer(
@@ -386,6 +387,7 @@ fun DemoDrawer(
     onOpenChange: (Boolean) -> Unit,
     drawerContent: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    gesturesEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalDemoColors.current
@@ -429,7 +431,12 @@ fun DemoDrawer(
                 .offset { IntOffset(state.offset.takeUnless { it.isNaN() }?.roundToInt() ?: 0, 0) }
                 .then(if (shown) Modifier.softShadow(RectangleShape, colors, DemoSize.elevationRaised) else Modifier)
                 .background(colors.canvas)
-                .anchoredDraggable(state, Orientation.Horizontal, flingBehavior = drawerFling(state)),
+                .anchoredDraggable(
+                    state,
+                    Orientation.Horizontal,
+                    enabled = gesturesEnabled || state.settledValue == DrawerValue.Open,
+                    flingBehavior = drawerFling(state),
+                ),
         ) {
             content()
             if (shown) {

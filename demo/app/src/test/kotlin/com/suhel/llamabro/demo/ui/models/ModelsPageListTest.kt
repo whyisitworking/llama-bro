@@ -105,6 +105,23 @@ class ModelsPageListTest {
         assertEquals(1, rows("Qwen3.5 0.8B"))
     }
 
+    // every suggestion that runs well is on the phone or downloading: the group says so instead of vanishing
+
+    @Test
+    fun suggestionsAllOnThePhoneLeaveTheLabelAndOneLine() {
+        val taken = Browse(false, emptyList(), listOf(onPhone), null, emptyList(), null, suggestionsOnPhone = true)
+        val items = modelsItems(ModelsPage(taken, noSearch, searching = false, fetching = false))
+        val at = items.indexOfFirst { it is ModelsItem.Label && it.text == SUGGESTED }
+        assertTrue("the label stays: $items", at >= 0)
+        val line = items[at + 1] as ModelsItem.Line
+        assertEquals(
+            "Every suggestion that runs well here is on this phone or downloading. Search for more.",
+            line.text,
+        )
+        assertEquals(items.size, items.map { it.key }.toSet().size)
+        assertEquals(at + 2, items.size)
+    }
+
     // one label per group in both modes
 
     @Test

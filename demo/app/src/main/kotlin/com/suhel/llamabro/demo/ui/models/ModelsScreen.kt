@@ -431,6 +431,10 @@ internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
             items += ModelsItem.Line("short", shortOnMemoryLine(short))
             // the model it names, as a row to open, under the line
             items += ModelsItem.Row(short)
+        } else if (browse.suggestionsOnPhone) {
+            // an interim line until the suggestions are redesigned: the group must not vanish without a word
+            items += ModelsItem.Label(SUGGESTED)
+            items += ModelsItem.Line("suggestions-on-phone", ALL_SUGGESTED_TAKEN)
         } else {
             items.group(SUGGESTED, null, browse.suggested)
         }
@@ -598,6 +602,8 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
 internal const val DOWNLOADING = "Downloading"
 internal const val ON_THIS_PHONE = "On this phone"
 internal const val SUGGESTED = "Suggested for this phone"
+internal const val ALL_SUGGESTED_TAKEN =
+    "Every suggestion that runs well here is on this phone or downloading. Search for more."
 internal const val FROM_HUB = "From Hugging Face"
 private const val HUB_NOTICE = "hub_notice"
 internal const val HUB_MORE = "hub_more"

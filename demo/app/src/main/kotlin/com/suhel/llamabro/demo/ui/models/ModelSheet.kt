@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
@@ -69,6 +70,7 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LinkTarget
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.ui.Screens
+import com.suhel.llamabro.demo.ui.copyToClipboard
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -713,9 +715,10 @@ private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
             Stack(Gap.Block, Modifier.fillMaxWidth().padding(top = DemoSpacing.item)) {
                 val soft = LocalDemoColors.current.soft
                 Text(PAGE_OVERLINE, Modifier.testTag("page_overline"), color = soft, style = DemoType.quietLabel)
+                val context = LocalContext.current
                 MarkdownText(
                     page.blocks,
-                    onCopyCode = {},
+                    onCopyCode = { copyToClipboard(context, it) },
                     Modifier.fillMaxWidth().testTag("model_page"),
                     page = true,
                     onLink = onLink,

@@ -12,6 +12,7 @@ class TokensTest {
     fun lightMatchesTheSpecTable() {
         assertEquals(Color(0xFFEBEBEE), LightDemoColors.canvas)
         assertEquals(Color(0xFFF4F4F6), LightDemoColors.surface)
+        assertEquals(Color(0xFFF0F0F3), LightDemoColors.panel)
         assertEquals(Color(0xFF1D1D1F), LightDemoColors.ink)
         assertEquals(Color(0xFF2C2C2E), LightDemoColors.reply)
         assertEquals(Color(0xFF606065), LightDemoColors.muted)
@@ -31,6 +32,7 @@ class TokensTest {
     fun darkMatchesTheSpecTable() {
         assertEquals(Color(0xFF0B0B0C), DarkDemoColors.canvas)
         assertEquals(Color(0xFF161618), DarkDemoColors.surface)
+        assertEquals(Color(0xFF131315), DarkDemoColors.panel)
         assertEquals(Color(0xFFD5D5D9), DarkDemoColors.ink)
         assertEquals(Color(0xFFC2C2C7), DarkDemoColors.reply)
         assertEquals(Color(0xFF98989D), DarkDemoColors.muted)

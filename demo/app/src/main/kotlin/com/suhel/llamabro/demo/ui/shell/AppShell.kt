@@ -218,6 +218,9 @@ private fun Shell(
                 DemoDrawer(
                     open = drawerOpen,
                     onOpenChange = { drawerOpen = it },
+                    // the swipe is the chat's; on other pages a sideways drag belongs to their content, and Back
+                    // leaves them
+                    gesturesEnabled = route == Routes.CHAT_PATTERN,
                     drawerContent = {
                         SidebarDrawer(
                             shell,
