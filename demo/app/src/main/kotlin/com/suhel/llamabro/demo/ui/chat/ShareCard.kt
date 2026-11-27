@@ -31,9 +31,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelName
@@ -49,7 +49,7 @@ data class ShareCardContent(val text: String, val modelName: String, val speed: 
 @Composable
 fun ShareCard(content: ShareCardContent, modifier: Modifier = Modifier) {
     val colors = LocalDemoColors.current
-    Stack(Gap.Item, modifier.fillMaxWidth().background(colors.canvas).gutterPadding()) {
+    Stack(DemoSpacing.item, modifier.fillMaxWidth().background(colors.canvas).gutterPadding()) {
         Text(content.text, color = colors.ink, style = DemoType.body)
         ModelName(content.modelName)
         Text(

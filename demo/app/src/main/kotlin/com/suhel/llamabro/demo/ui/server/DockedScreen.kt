@@ -23,9 +23,9 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -101,19 +101,23 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
                 docked.temperature?.let { Triple(it, "temperature", "docked_temperature") },
             )
         // the body scrolls where even the wide layout doesn't fit (a very small window)
-        Stack(Gap.Block, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
+        Stack(DemoSpacing.block, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
             if (wide) {
-                Inline(Gap.Block, Modifier.fillMaxWidth().testTag("docked_wide"), verticalAlignment = Alignment.Top) {
+                Inline(
+                    DemoSpacing.block,
+                    Modifier.fillMaxWidth().testTag("docked_wide"),
+                    verticalAlignment = Alignment.Top,
+                ) {
                     for ((value, label, tag) in numbers) {
                         Box(Modifier.weight(1f), Alignment.TopCenter) { Glance(value, label, tag) }
                     }
                 }
             } else {
-                Stack(Gap.Block, Modifier.testTag("docked_tall"), Alignment.CenterHorizontally) {
+                Stack(DemoSpacing.block, Modifier.testTag("docked_tall"), Alignment.CenterHorizontally) {
                     for ((value, label, tag) in numbers) Glance(value, label, tag)
                 }
             }
-            Stack(Gap.Inline, horizontalAlignment = Alignment.CenterHorizontally) {
+            Stack(DemoSpacing.inline, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     docked.last ?: "No requests yet",
                     color = colors.muted,
@@ -144,7 +148,7 @@ internal fun dockedLayoutFor(width: Dp, height: Dp): DockedLayout =
 @Composable
 private fun Glance(value: String, label: String, tag: String) {
     val colors = LocalDemoColors.current
-    Stack(Gap.None, Modifier.testTag(tag), Alignment.CenterHorizontally) {
+    Stack(DemoSpacing.none, Modifier.testTag(tag), Alignment.CenterHorizontally) {
         Text(value, color = colors.ink, style = DemoType.glance)
         Text(label, color = colors.muted, style = DemoType.bodyMedium)
     }

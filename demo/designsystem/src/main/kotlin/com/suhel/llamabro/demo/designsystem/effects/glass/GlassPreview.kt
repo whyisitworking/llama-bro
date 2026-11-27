@@ -35,7 +35,7 @@ fun GlassPreview(modifier: Modifier = Modifier) {
         CompositionLocalProvider(LocalGlassChips provides true) {
             IconAction(DemoIcons.Plus, "A chip of glass", onClick = {})
         }
-        GlassSurface(Modifier.weight(1f), corner = DemoShapes.composerRadius, onClick = {}) {
+        GlassSurface(Modifier.weight(1f), corner = DemoShapes.radiusExtraLarge, onClick = {}) {
             Row(
                 Modifier
                     .fillMaxWidth()

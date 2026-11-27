@@ -26,10 +26,10 @@ import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
 import com.suhel.llamabro.demo.designsystem.components.TextArea
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
@@ -187,7 +187,7 @@ fun AppearanceContent(
 ) {
     SettingsPage("Appearance", onBack) {
         Section("Layout") {
-            Inline(Gap.Item, Modifier.fillMaxWidth()) {
+            Inline(DemoSpacing.item, Modifier.fillMaxWidth()) {
                 LayoutPreviewCard(
                     LayoutKind.Sidebar,
                     "Sidebar",
@@ -349,7 +349,7 @@ fun TokenContent(
     onBack: () -> Unit,
 ) {
     SettingsPage("Hugging Face token", onBack) {
-        Stack(Gap.Item) {
+        Stack(DemoSpacing.item) {
             Text(
                 "Some models on Hugging Face need you to sign in. Paste a read token here. It's saved privately on " +
                     "this phone and sent only to Hugging Face.",
@@ -367,7 +367,7 @@ fun TokenContent(
             PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("token_save"), enabled = text.isNotBlank())
         }
         if (hasToken) {
-            Stack(Gap.Block) {
+            Stack(DemoSpacing.block) {
                 Text(
                     "Saved privately on this phone",
                     color = LocalDemoColors.current.muted,

@@ -47,7 +47,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.gutterContainer
 import com.suhel.llamabro.demo.designsystem.layout.gutterEdge
 import com.suhel.llamabro.demo.designsystem.layout.vertical
@@ -57,7 +56,7 @@ import kotlinx.coroutines.flow.first
 /**
  * A sheet's body without a scroll of its own: the content, then [pinned] after it. [foot] puts [pinned] in the
  * expandable sheet's [SheetFoot] instead ([SheetFrame] standing in for a model's card); otherwise it follows the
- * content a [Gap.Item] apart, as a plain sheet's last part.
+ * content a [DemoSpacing.item] apart, as a plain sheet's last part.
  */
 @Composable
 internal fun SheetBody(
@@ -78,10 +77,10 @@ internal fun SheetBody(
         ) {
             val onGutter = Modifier.fillMaxWidth().padding(horizontal = DemoSpacing.gutter).gutterEdge()
             if (inFoot) {
-                Column(onGutter, Arrangement.spacedBy(Gap.Item.size), content = content)
-                SheetFoot(checkNotNull(pinned), Modifier.padding(top = Gap.Item.size))
+                Column(onGutter, Arrangement.spacedBy(DemoSpacing.item), content = content)
+                SheetFoot(checkNotNull(pinned), Modifier.padding(top = DemoSpacing.item))
             } else {
-                Column(onGutter, Arrangement.spacedBy(Gap.Item.size)) {
+                Column(onGutter, Arrangement.spacedBy(DemoSpacing.item)) {
                     content()
                     pinned?.invoke(this)
                 }
@@ -173,8 +172,8 @@ internal fun ExpandableBody(
                         .padding(horizontal = DemoSpacing.gutter)
                         .gutterEdge()
                         // the page's end keeps an item's gap from the foot's hairline
-                        .padding(bottom = if (pinned != null) Gap.Item.size else 0.dp),
-                    Arrangement.spacedBy(Gap.Item.size),
+                        .padding(bottom = if (pinned != null) DemoSpacing.item else 0.dp),
+                    Arrangement.spacedBy(DemoSpacing.item),
                 ) {
                     CompositionLocalProvider(LocalSheetGrowth provides growth) {
                         content()
@@ -235,7 +234,7 @@ private fun SheetFoot(
                 horizontal = DemoSpacing.gutter - FootBleed,
                 vertical = (DemoSize.sheetFoot - DemoSize.button) / 2,
             ),
-        Arrangement.spacedBy(Gap.Block.size, Alignment.CenterVertically),
+        Arrangement.spacedBy(DemoSpacing.block, Alignment.CenterVertically),
     ) { CompositionLocalProvider(LocalEdgeBleed provides FootBleed) { pinned() } }
 }
 

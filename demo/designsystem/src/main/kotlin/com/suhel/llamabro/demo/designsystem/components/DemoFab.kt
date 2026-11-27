@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.glass
 import com.suhel.llamabro.demo.designsystem.effects.glass.glassClickable
 import com.suhel.llamabro.demo.designsystem.effects.softShadow
+import com.suhel.llamabro.demo.designsystem.foundation.DemoElevation
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -42,10 +43,10 @@ fun DemoFab(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modi
         modifier
             .then(
                 if (backdrop != null) {
-                    Modifier.glass(backdrop, LocalGlass.current.panel, DemoShapes.fabRadius, presses).clip(shape)
+                    Modifier.glass(backdrop, LocalGlass.current.panel, DemoShapes.radiusLarge, presses).clip(shape)
                 } else {
                     Modifier
-                        .softShadow(shape, colors, elevation = DemoSize.elevationRaised, lightAlpha = 0.18f)
+                        .softShadow(shape, colors, DemoElevation.fab)
                         .clip(shape)
                         .background(colors.accent)
                 },

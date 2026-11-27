@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import com.suhel.llamabro.demo.designsystem.components.EmptyLine
 import com.suhel.llamabro.demo.designsystem.components.Logo
 import com.suhel.llamabro.demo.designsystem.components.LogoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.Centered
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
 
@@ -18,7 +18,7 @@ val StarterPrompts = listOf("Plan my week", "Explain something simply", "Help me
 @Composable
 fun EmptyChat(onStarter: (String) -> Unit, modifier: Modifier = Modifier) {
     Centered(modifier) {
-        Stack(Gap.Item, horizontalAlignment = Alignment.CenterHorizontally) {
+        Stack(DemoSpacing.item, horizontalAlignment = Alignment.CenterHorizontally) {
             Logo(LogoSize.Empty)
             EmptyLine("What's on your mind?")
         }

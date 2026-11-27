@@ -34,10 +34,10 @@ import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.components.WakeHairline
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.BottomBar
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
@@ -191,7 +191,7 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
 
 @Composable
 private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
-    Stack(Gap.Block) {
+    Stack(DemoSpacing.block) {
         Text(
             "Serve a model to the computers on this Wi-Fi.",
             color = LocalDemoColors.current.ink,
@@ -234,7 +234,7 @@ private const val OFF_EXPLAINER =
 
 @Composable
 private fun StartingPage(page: ServerPage.Starting) {
-    Stack(Gap.Block, Modifier.testTag("server_starting")) {
+    Stack(DemoSpacing.block, Modifier.testTag("server_starting")) {
         Text("Loading ${page.name}", color = LocalDemoColors.current.ink, style = DemoType.body)
         WakeHairline(active = true, progress = page.progress)
     }
@@ -242,7 +242,7 @@ private fun StartingPage(page: ServerPage.Starting) {
 
 @Composable
 private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
-    Stack(Gap.Block, Modifier.testTag("server_failed")) {
+    Stack(DemoSpacing.block, Modifier.testTag("server_failed")) {
         Notice(
             "Couldn't start serving: ${page.reason.trimEnd('.')}.",
             action = "Try again",
@@ -298,7 +298,7 @@ private fun Key(key: KeyView, actions: ServerActions) {
                     key.shown,
                     titleStyle = DemoType.code,
                     control = {
-                        Inline(Gap.Inline) {
+                        Inline(DemoSpacing.inline) {
                             QuietButton(if (key.revealed) "Hide" else "Show", { actions.onReveal(!key.revealed) })
                             IconAction(DemoIcons.Copy, "Copy key", { actions.onCopy(key.copy) }, muted = true)
                         }

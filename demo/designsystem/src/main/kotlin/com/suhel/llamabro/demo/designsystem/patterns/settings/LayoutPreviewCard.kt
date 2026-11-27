@@ -29,6 +29,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
+/** The drawn sidebar's shade in the layout picture: part of the drawing, not a token. */
+private const val SIDEBAR_SHADE = 0.7f
+
 /** The two app layouts of demo design §4.2. */
 enum class LayoutKind { Sidebar, ChatList }
 
@@ -66,7 +69,7 @@ fun LayoutPreviewCard(
                         Modifier
                             .fillMaxHeight()
                             .weight(0.34f)
-                            .alpha(0.7f)
+                            .alpha(SIDEBAR_SHADE)
                             .background(colors.hairline),
                     )
                     Box(Modifier.fillMaxHeight().weight(0.66f), contentAlignment = Alignment.Center) {

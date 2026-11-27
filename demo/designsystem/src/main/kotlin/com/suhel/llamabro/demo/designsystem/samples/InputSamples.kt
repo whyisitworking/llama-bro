@@ -8,8 +8,8 @@ import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.NumberField
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.TextArea
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Composer
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
@@ -38,7 +38,7 @@ internal fun InputSamples() {
                 IconAction(DemoIcons.Filter, "Search filters", onClick = {}, muted = true, mark = "Changed")
             },
         )
-        Inline(Gap.Block) {
+        Inline(DemoSpacing.block) {
             NumberField("1", onValueChange = {}, label = "From", unit = "B", modifier = Modifier.weight(1f))
             NumberField("", onValueChange = {}, label = "To", unit = "B", modifier = Modifier.weight(1f))
         }

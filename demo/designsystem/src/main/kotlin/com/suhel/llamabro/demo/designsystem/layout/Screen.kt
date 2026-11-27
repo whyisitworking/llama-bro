@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
@@ -26,18 +27,18 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 val ContentMaxWidth = DemoSize.contentMaxWidth
 
 /**
- * A screen: the [topBar] floating over the body (D148), the body on the gutter with an [Gap.Item] above its first part
- * and below its last, its parts [Gap.Section] apart. The body scrolls under the bar unless [scrolls] is false (a screen
- * with nothing to scroll; one that scrolls a list of its own builds on [FloatingFrame] instead). A [bottomBar] floats
- * over the body's bottom, as a chat's message bar does, the body's end kept clear of it. The screen owns the gutter: a
- * part never pads itself to reach it.
+ * A screen: the [topBar] floating over the body (D148), the body on the gutter with an [DemoSpacing.item] above its
+ * first part and below its last, its parts [DemoSpacing.section] apart. The body scrolls under the bar unless
+ * [scrolls] is false (a screen with nothing to scroll; one that scrolls a list of its own builds on [FloatingFrame]
+ * instead). A [bottomBar] floats over the body's bottom, as a chat's message bar does, the body's end kept clear of
+ * it. The screen owns the gutter: a part never pads itself to reach it.
  */
 @Composable
 fun Screen(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     scrolls: Boolean = true,
-    gap: Gap = Gap.Section,
+    gap: Dp = DemoSpacing.section,
     bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -58,7 +59,7 @@ fun Screen(
                         .fillMaxWidth()
                         .then(if (scrolls) Modifier else Modifier.fillMaxHeight())
                         .gutterEdge(),
-                    Arrangement.spacedBy(gap.size),
+                    Arrangement.spacedBy(gap),
                     content = content,
                 )
             }

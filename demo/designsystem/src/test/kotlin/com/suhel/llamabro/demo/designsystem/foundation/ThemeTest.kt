@@ -80,10 +80,15 @@ class ThemeTest {
     }
 
     @Test
+    fun materialsTitleSmallIsTheLabelRole() {
+        assertEquals(DemoType.label, DemoTypography.titleSmall)
+    }
+
+    @Test
     fun everyMaterialTextStyleIsOnTheDemoScale() {
         // sans only: the serif belongs to the two hero roles (D48), never to a Material widget
         val scale =
-            with(DemoType) { setOf(screenTitle, title, titleSmall, body, bodyMedium, bodySmall, label, labelSmall) }
+            with(DemoType) { setOf(screenTitle, title, body, bodyMedium, bodySmall, label, labelSmall) }
         // the public styles; Material 1.4's "Emphasized" variants are internal and derived from these
         val styles =
             Typography::class.java.methods.filter {

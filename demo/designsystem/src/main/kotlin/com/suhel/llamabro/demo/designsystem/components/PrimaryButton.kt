@@ -33,8 +33,6 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
-    /** A label in Regular rather than Medium: the model card's quiet foot (D123). */
-    subtle: Boolean = false,
 ) {
     val colors = LocalDemoColors.current
     Box(
@@ -49,7 +47,7 @@ fun PrimaryButton(
         Text(
             text,
             color = if (enabled) colors.onAccent else colors.muted,
-            style = if (subtle) DemoType.titleRegular else DemoType.title,
+            style = DemoType.title,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,

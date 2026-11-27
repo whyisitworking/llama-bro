@@ -12,12 +12,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-
-/**
- * How a choice that can't be made is drawn, wherever it is listed (Basic's size on the phone, Advanced's file on the
- * phone): Material's disabled content opacity.
- */
-const val UNAVAILABLE_ALPHA = 0.38f
+import com.suhel.llamabro.demo.designsystem.foundation.DemoAlpha
 
 /**
  * A card that holds a [ListRow] edge to edge: [selected] outlines it in the accent, the one signal that a choice is
@@ -30,12 +25,12 @@ fun RowCard(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
-    /** False for a choice that can't be made (a size already on the phone): drawn at [UNAVAILABLE_ALPHA]. */
+    /** False for a choice that can't be made (a size already on the phone): drawn at [DemoAlpha.DISABLED]. */
     available: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DemoCard(
-        modifier.fillMaxWidth().then(if (available) Modifier else Modifier.alpha(UNAVAILABLE_ALPHA)),
+        modifier.fillMaxWidth().then(if (available) Modifier else Modifier.alpha(DemoAlpha.DISABLED)),
         selected = selected,
         onClick = onClick,
         onLongClick = onLongClick,

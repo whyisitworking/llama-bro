@@ -16,10 +16,10 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
 /**
  * A home that is a header over a list of full-width rows (the Chat list layout): the [topBar] and the [header] (on the
- * gutter, its parts a [Gap.Block] apart, [Gap.Item] under it) float together (D148); the [body], a list, scrolls under
- * them with the floating layers' heights as its padding. Its rows (a [ChatRow], a [ListRow]) carry their own 16 dp, or
- * with [gutter] the body is on the gutter (the Models page's cards). A [fab] floats at the bottom end, on the gutter,
- * clear of the navigation bar and of what floats over the bottom.
+ * gutter, its parts a [DemoSpacing.block] apart, [DemoSpacing.item] under it) float together (D148); the [body], a
+ * list, scrolls under them with the floating layers' heights as its padding. Its rows (a [ChatRow], a [ListRow]) carry
+ * their own 16 dp, or with [gutter] the body is on the gutter (the Models page's cards). A [fab] floats at the bottom
+ * end, on the gutter, clear of the navigation bar and of what floats over the bottom.
  */
 @Composable
 fun ListHomeScreen(
@@ -42,7 +42,11 @@ fun ListHomeScreen(
                         .padding(horizontal = DemoSpacing.gutter)
                         .padding(bottom = DemoSpacing.item),
                 ) {
-                    Column(Modifier.fillMaxWidth().gutterEdge(), Arrangement.spacedBy(Gap.Block.size), content = header)
+                    Column(
+                        Modifier.fillMaxWidth().gutterEdge(),
+                        Arrangement.spacedBy(DemoSpacing.block),
+                        content = header,
+                    )
                 }
             }
         },

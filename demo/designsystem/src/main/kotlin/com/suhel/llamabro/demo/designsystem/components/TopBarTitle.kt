@@ -32,6 +32,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.layout.vertical
 
+/** How big a [TopBarTitle] is: a [Page]'s name in [DemoType.screenTitle], or a [Compact] chat title (D159). */
+enum class TopBarTitleSize { Page, Compact }
+
 /**
  * The title of a [TopBar]: [title] ("Qwen3.5 0.8B", "Portfolio bio") with an optional [subtitle] ("On this phone",
  * "Gemma 3 4B"). [chevron] adds the ⌄ that says it opens something (the model switcher); [onClick] makes it tappable.
@@ -43,16 +46,16 @@ fun TopBarTitle(
     subtitle: String? = null,
     chevron: Boolean = false,
     onClick: (() -> Unit)? = null,
-    /** The Models page's title (D123): light and a step larger, naming the page without weight. */
-    light: Boolean = false,
     /** How many lines the title may wrap to before it is cut: 2 for a model's name, which must be read whole (D150). */
     lines: Int = 1,
     /**
-     * Small (D159): the title in [DemoType.titleSmall] and the subtitle, dimmer, in [DemoType.bodySmall], each on one
-     * line, the subtitle on two at a large font, so a model's name under a chat's is still read whole.
+     * [TopBarTitleSize.Compact] (D159): the title in [DemoType.label] and the subtitle, dimmer, in
+     * [DemoType.bodySmall], each on one line, the subtitle on two at a large font, so a model's name under a chat's is
+     * still read whole.
      */
-    compact: Boolean = false,
+    size: TopBarTitleSize = TopBarTitleSize.Page,
 ) {
+    val compact = size == TopBarTitleSize.Compact
     val colors = LocalDemoColors.current
     // on a floating bar a title that opens something is a raised pill of its own (D148); a page's name is just text
     val backdrop = LocalBackdrop.current.takeIf { onClick != null && LocalGlassChips.current }
@@ -76,12 +79,7 @@ fun TopBarTitle(
                 title,
                 Modifier.weight(1f, fill = false),
                 color = colors.ink,
-                style =
-                    when {
-                        compact -> DemoType.titleSmall
-                        light -> DemoType.screenTitleLight
-                        else -> DemoType.screenTitle
-                    },
+                style = if (compact) DemoType.label else DemoType.screenTitle,
                 maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
                 overflow = TextOverflow.Ellipsis,
             )

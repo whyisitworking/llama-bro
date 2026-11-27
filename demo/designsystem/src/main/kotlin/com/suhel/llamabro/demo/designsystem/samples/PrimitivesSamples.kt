@@ -12,17 +12,18 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 
 /**
- * A [Screen] with two [Section]s of cards: the gutter on the left and right, [Gap.Section] between the sections,
- * the label [Gap.Inline] above its cards and the cards [Gap.Block] apart. What every screen is made of.
+ * A [Screen] with two [Section]s of cards: the gutter on the left and right, [DemoSpacing.section] between the
+ * sections, the label [DemoSpacing.inline] above its cards and the cards [DemoSpacing.block] apart. What every screen
+ * is made of.
  */
 @Composable
 internal fun ScreenSamples() {
@@ -53,13 +54,22 @@ internal fun ScreenSamples() {
     }
 }
 
-/** Every [Gap] drawn as a bar between two blocks, to see the scale. */
+/** Every [DemoSpacing] gap drawn as a bar between two blocks, to see the scale. */
 @Composable
 internal fun GapSamples() {
     val colors = LocalDemoColors.current
     SampleFrame {
-        for (gap in Gap.entries.drop(1)) {
-            Text("${gap.name} · ${gap.size.value.toInt()} dp", color = colors.muted, style = DemoType.bodySmall)
+        val gaps =
+            listOf(
+                "Inline" to DemoSpacing.inline,
+                "Block" to DemoSpacing.block,
+                "Compact" to DemoSpacing.compact,
+                "Item" to DemoSpacing.item,
+                "Section" to DemoSpacing.section,
+                "Hero" to DemoSpacing.hero,
+            )
+        for ((name, gap) in gaps) {
+            Text("$name · ${gap.value.toInt()} dp", color = colors.muted, style = DemoType.bodySmall)
             Stack(gap) {
                 repeat(2) { Text("A block", Modifier.fillMaxWidth().background(colors.accentSoft), color = colors.ink) }
             }

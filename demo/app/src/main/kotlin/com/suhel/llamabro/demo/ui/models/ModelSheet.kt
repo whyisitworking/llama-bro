@@ -51,7 +51,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.ReserveTallest
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -379,7 +378,6 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
                     Modifier.fillMaxWidth().testTag("get_button"),
                     enabled = foot.enabled,
                     maxLines = if (large) Int.MAX_VALUE else 1,
-                    subtle = true,
                 )
             }
         }
@@ -402,21 +400,21 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
 @Composable
 private fun OnPhoneActions(chatWith: Boolean, another: Boolean, actions: CardActions) {
     val chat: @Composable (Modifier) -> Unit = { m ->
-        PrimaryButton("Start a chat", actions.onStartChat, m.testTag("chat_with"), maxLines = 1, subtle = true)
+        PrimaryButton("Start a chat", actions.onStartChat, m.testTag("chat_with"), maxLines = 1)
     }
     val more: @Composable (Modifier) -> Unit = { m ->
         QuietButton(ANOTHER_SIZE, actions.onAnotherSize, m.testTag("another_size"), bordered = true, subtle = true)
     }
     when {
         chatWith && another && isLargeText() -> {
-            Stack(Gap.Block) {
+            Stack(DemoSpacing.block) {
                 chat(Modifier.fillMaxWidth())
                 more(Modifier.fillMaxWidth())
             }
         }
 
         chatWith && another -> {
-            Inline(Gap.Block) {
+            Inline(DemoSpacing.block) {
                 chat(Modifier.weight(1f))
                 more(Modifier.weight(1f))
             }
@@ -452,7 +450,7 @@ private fun FootLine(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun HeaderPart(header: CardHeader, actions: CardActions) {
     val colors = LocalDemoColors.current
-    Stack(Gap.Inline, Modifier.fillMaxWidth().testTag("card_header")) {
+    Stack(DemoSpacing.inline, Modifier.fillMaxWidth().testTag("card_header")) {
         CardTopRow(actions)
         Text(header.name, color = colors.ink, style = DemoType.cardTitle)
         ModelFactsLine(
@@ -525,7 +523,7 @@ private fun ShownChoice(choice: ChoiceView?, actions: CardActions) {
 /** The size choice: Basic's three sizes or every quant, or in their place why there are none. */
 @Composable
 private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
-    Stack(Gap.Block, Modifier.fillMaxWidth().testTag("size_choice")) {
+    Stack(DemoSpacing.block, Modifier.fillMaxWidth().testTag("size_choice")) {
         when (val notice = choice.notice) {
             is ChoiceNotice.Failed -> {
                 Notice(
@@ -571,7 +569,7 @@ private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetRe
 private fun ChoiceSizes(choice: ChoiceView, actions: CardActions, reveal: SheetReveal?) {
     val target = reveal?.modifier ?: Modifier
     FadeThrough(choice, Modifier.fillMaxWidth(), contentKey = { it.mode }, sizeEases = true) { shown ->
-        Stack(Gap.Block, Modifier.fillMaxWidth()) {
+        Stack(DemoSpacing.block, Modifier.fillMaxWidth()) {
             when (shown.mode) {
                 SheetMode.Basic -> {
                     shown.tiers.forEach {
@@ -595,7 +593,7 @@ private fun ChoiceSizes(choice: ChoiceView, actions: CardActions, reveal: SheetR
  */
 @Composable
 private fun AlreadyHere(quant: String, onDone: () -> Unit) {
-    Inline(Gap.Block, Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Inline(DemoSpacing.block, Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             "$quant is already on this phone.",
             Modifier.weight(1f).testTag("already_here"),
@@ -712,7 +710,7 @@ private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
         is PageView.Markdown -> {
             // the page follows the choice at the column's one gap; no push off the compact fold, which left a hole
             // once the sheet was open (D124)
-            Stack(Gap.Block, Modifier.fillMaxWidth().padding(top = DemoSpacing.item)) {
+            Stack(DemoSpacing.block, Modifier.fillMaxWidth().padding(top = DemoSpacing.item)) {
                 val soft = LocalDemoColors.current.soft
                 Text(PAGE_OVERLINE, Modifier.testTag("page_overline"), color = soft, style = DemoType.quietLabel)
                 val context = LocalContext.current

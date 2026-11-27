@@ -26,7 +26,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import androidx.compose.ui.semantics.text as titleText
 
@@ -91,7 +90,7 @@ fun DialogCard(
             .clip(DemoShapes.card)
             .background(colors.surface)
             .padding(DemoSpacing.section),
-        verticalArrangement = Arrangement.spacedBy(Gap.Block.size),
+        verticalArrangement = Arrangement.spacedBy(DemoSpacing.block),
     ) {
         // a real step over the line at every font scale: at 2x the non-linear scaling left a 16 sp title barely
         // over a 14 sp line ("What's a model?"), so the title is the screen title's size
@@ -110,7 +109,7 @@ fun DialogCard(
                 .edgeFade({ scroll.canScrollForward })
                 .verticalScroll(scroll)
                 .testTag(DsTags.DIALOG_SCROLL),
-            verticalArrangement = Arrangement.spacedBy(Gap.Block.size),
+            verticalArrangement = Arrangement.spacedBy(DemoSpacing.block),
         ) {
             Text(text, color = colors.muted, style = DemoType.bodyMedium)
             content?.invoke()

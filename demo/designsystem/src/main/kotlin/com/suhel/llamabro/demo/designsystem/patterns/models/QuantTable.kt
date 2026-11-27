@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.EdgeChip
-import com.suhel.llamabro.demo.designsystem.components.UNAVAILABLE_ALPHA
+import com.suhel.llamabro.demo.designsystem.foundation.DemoAlpha
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMeasure
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -48,11 +49,11 @@ private fun rememberQuantGrid(): QuantGrid {
             val stacked = fontScale >= LARGE_TEXT_SCALE
             QuantGrid(
                 stacked = stacked,
-                sizeWidth = DemoSize.quantSizeColumn.toDp(),
-                fitWidth = DemoSize.quantFitColumn.toDp(),
+                sizeWidth = DemoMeasure.quantSizeColumn.toDp(),
+                fitWidth = DemoMeasure.quantFitColumn.toDp(),
                 rowHeight =
                     if (stacked) {
-                        DemoSize.quantStackedLine.toDp() * 2 + DemoSpacing.item + DemoSpacing.inline
+                        DemoMeasure.quantStackedLine.toDp() * 2 + DemoSpacing.item + DemoSpacing.inline
                     } else {
                         DemoSize.target
                     },
@@ -174,7 +175,7 @@ fun QuantRow(
     val body: @Composable () -> Unit = {
         if (grid.stacked) {
             // stacked, the note is a line of its own on every row of the list
-            val noteLine = if (notes) with(LocalDensity.current) { DemoSize.quantStackedLine.toDp() } else 0.dp
+            val noteLine = if (notes) with(LocalDensity.current) { DemoMeasure.quantStackedLine.toDp() } else 0.dp
             Column(
                 Modifier.fillMaxWidth().height(grid.rowHeight + noteLine),
                 verticalArrangement = Arrangement.Center,
@@ -200,7 +201,7 @@ fun QuantRow(
     } else {
         DemoCard(
             // a file that can't be picked (on the phone) looks as Basic's size on the phone does
-            modifier = modifier.fillMaxWidth().then(if (included) Modifier.alpha(UNAVAILABLE_ALPHA) else Modifier),
+            modifier = modifier.fillMaxWidth().then(if (included) Modifier.alpha(DemoAlpha.DISABLED) else Modifier),
             selected = selected,
             onClick = if (included) null else onClick,
             contentPadding = QuantPadding,

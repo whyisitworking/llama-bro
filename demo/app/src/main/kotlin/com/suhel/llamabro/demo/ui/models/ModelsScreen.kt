@@ -46,7 +46,7 @@ import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.effects.listItemMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
-import com.suhel.llamabro.demo.designsystem.layout.Gap
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.GapAbove
 import com.suhel.llamabro.demo.designsystem.layout.LazyStack
 import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
@@ -281,7 +281,7 @@ fun ModelsScreen(
     ListHomeScreen(
         topBar = {
             TopBar(
-                title = { TopBarTitle("Models", light = true) },
+                title = { TopBarTitle("Models") },
                 // the Back slot is held whether or not there is a Back, so focusing the field on a fresh install fades
                 // the arrow in without moving the title
                 start = { BackSlot(back) },
@@ -518,7 +518,7 @@ private fun ModelsList(
     // pass, so the frame that lays the new items out lays them from the top
     val mode by rememberUpdatedState(searching)
     LaunchedEffect(state) { snapshotFlow { mode }.drop(1).collect { state.requestScrollToItem(0) } }
-    LazyStack(Gap.Compact, Modifier.fillMaxSize().testTag("model_list"), state = state, padding = bars) {
+    LazyStack(DemoSpacing.compact, Modifier.fillMaxSize().testTag("model_list"), state = state, padding = bars) {
         if (intro) {
             item(key = INTRO, contentType = INTRO) {
                 Notice(
@@ -562,7 +562,7 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
 
         is ModelsItem.Label -> {
             Column(Modifier.listItemMotion(this, label = true)) {
-                GapAbove(Gap.Item)
+                GapAbove(DemoSpacing.item)
                 SectionLabel(item.text, note = item.note, quiet = true)
             }
         }

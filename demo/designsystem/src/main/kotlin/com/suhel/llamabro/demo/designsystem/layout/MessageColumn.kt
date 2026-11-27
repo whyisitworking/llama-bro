@@ -25,10 +25,10 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
 /**
- * The messages of a chat: a lazy column on the gutter, the turns a [Gap.Section] apart, [Gap.Item] above the first and
- * below the last, edge to edge under the floating bars whose heights are [bars] (D148). Meta lines (time, speed) are
- * inside a message, [Gap.Inline] from its text. Rows move with [messageMotion]. The [overlay] is laid out clear of the
- * bars.
+ * The messages of a chat: a lazy column on the gutter, the turns a [DemoSpacing.section] apart, [DemoSpacing.item]
+ * above the first and below the last, edge to edge under the floating bars whose heights are [bars] (D148). Meta lines
+ * (time, speed) are inside a message, [DemoSpacing.inline] from its text. Rows move with [messageMotion]. The
+ * [overlay] is laid out clear of the bars.
  */
 @Composable
 fun MessageColumn(
@@ -53,7 +53,7 @@ fun MessageColumn(
             state,
             contentPadding =
                 bars.vertical(DemoSpacing.item, horizontal = DemoSpacing.gutter),
-            verticalArrangement = Arrangement.spacedBy(Gap.Section.size),
+            verticalArrangement = Arrangement.spacedBy(DemoSpacing.section),
             content = content,
         )
         Box(Modifier.matchParentSize().padding(bars.vertical()), content = overlay)

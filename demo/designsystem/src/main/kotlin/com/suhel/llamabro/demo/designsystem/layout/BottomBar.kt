@@ -14,9 +14,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
 /**
  * The bottom of a chat screen, as a [FloatingFrame]'s bottom (which keeps it clear of the navigation bar and the
- * keyboard): the parts stacked a [Gap.Block] apart on the gutter, [Gap.Block] above and below. The message bar and
- * what sits above it (a limit, an edit line) are in it, so they share the gutter with the messages and never stick out
- * past them.
+ * keyboard): the parts stacked a [DemoSpacing.block] apart on the gutter, [DemoSpacing.block] above and below. The
+ * message bar and what sits above it (a limit, an edit line) are in it, so they share the gutter with the messages and
+ * never stick out past them.
  */
 @Composable
 fun BottomBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -28,7 +28,7 @@ fun BottomBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
                 .gutterContainer()
                 .padding(horizontal = DemoSpacing.gutter, vertical = DemoSpacing.block),
         ) {
-            Column(Modifier.fillMaxWidth().gutterEdge(), Arrangement.spacedBy(Gap.Block.size), content = content)
+            Column(Modifier.fillMaxWidth().gutterEdge(), Arrangement.spacedBy(DemoSpacing.block), content = content)
         }
     }
 }

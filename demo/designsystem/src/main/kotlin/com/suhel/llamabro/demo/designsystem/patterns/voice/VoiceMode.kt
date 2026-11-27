@@ -178,7 +178,7 @@ private fun VoiceTopBar(model: String, voice: String?, onClose: () -> Unit) {
             Modifier.align(Alignment.Center).padding(horizontal = DemoSize.target),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(model, color = colors.ink, style = DemoType.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(model, color = colors.ink, style = DemoType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (voice != null) {
                 Text(
                     stringResource(R.string.ds_voice_name, voice),

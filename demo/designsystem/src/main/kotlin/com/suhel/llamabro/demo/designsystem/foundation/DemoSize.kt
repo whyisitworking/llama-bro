@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.foundation
 
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * The size scale: every height, width and icon size a component uses, so related elements rank the same way on every
@@ -144,10 +143,6 @@ object DemoSize {
     val radioMark = 20.dp
     val radioDot = 10.dp
 
-    /** Shadow elevations: [elevationSoft] lifts a card or a raised segment, [elevationRaised] a floating bar. */
-    val elevationSoft = 2.dp
-    val elevationRaised = 6.dp
-
     /** A sheet's drag handle. */
     val handleWidth = 32.dp
     val handleHeight = 4.dp
@@ -167,9 +162,6 @@ object DemoSize {
     /** A navigation drawer and the sidebar. */
     val drawerWidth = 320.dp
 
-    /** How blurred the drawer starts as it opens, coming into focus as the page slides off it (D148). */
-    val drawerFocusBlur = 12.dp
-
     /** The tallest a list inside a sheet grows before it scrolls. */
     val sheetListMaxHeight = 340.dp
 
@@ -181,12 +173,4 @@ object DemoSize {
      * nothing above it moves when its action changes.
      */
     val sheetFoot = 64.dp
-
-    /**
-     * The quantisation table's size and fit columns, and a stacked row's line, in sp so they grow with the text they
-     * hold (the model sheet's [com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow]).
-     */
-    val quantSizeColumn = 68.sp
-    val quantFitColumn = 96.sp
-    val quantStackedLine = 18.sp
 }

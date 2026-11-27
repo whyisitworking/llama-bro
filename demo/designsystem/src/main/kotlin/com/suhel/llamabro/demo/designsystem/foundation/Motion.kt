@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * The motion spec, Material 3's durations and easings (demo design §8.11, D58). Things that arrive take
@@ -72,6 +74,9 @@ object DemoMotion {
     const val PRESS_OUT_MILLIS = 450
     const val PANE_LAG_MILLIS = 140
     const val PRESS_HOLD_MILLIS = 90L
+
+    /** How blurred the drawer starts as it opens, coming into focus as the page slides off it (D148). */
+    val drawerFocusBlur: Dp = 12.dp
 
     /** The sweep's gradient covers this share of the width. */
     const val SWEEP_WIDTH_FRACTION = 0.30f

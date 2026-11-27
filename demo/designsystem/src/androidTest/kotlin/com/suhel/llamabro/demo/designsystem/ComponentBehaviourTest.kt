@@ -63,8 +63,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalAnimatorDurationScale
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
-import com.suhel.llamabro.demo.designsystem.layout.Gap
-import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -525,14 +523,14 @@ class ComponentBehaviourTest {
         assertEquals("the left gutter", 16.dp, first.left)
         assertEquals("the right gutter", 344.dp, first.right)
         assertNear("below the status bar, the 64 dp bar and the item gap", 80.dp, first.top - status)
-        assertEquals("the section gap between parts", Gap.Section.size, second.top - first.bottom)
+        assertEquals("the section gap between parts", DemoSpacing.section, second.top - first.bottom)
     }
 
     @Test
     fun aSectionSitsItsLabelCloserToItsOwnContentThanToTheSectionAbove() {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
-                Stack(Gap.Section, Modifier.width(360.dp)) {
+                Stack(DemoSpacing.section, Modifier.width(360.dp)) {
                     Section("One") { Box(Modifier.fillMaxWidth().height(40.dp).testTag("a1")) }
                     Section("Two") {
                         Box(Modifier.fillMaxWidth().height(40.dp).testTag("b1"))
@@ -544,11 +542,11 @@ class ComponentBehaviourTest {
         val a1 = rule.onNodeWithTag("a1").getBoundsInRoot()
         val b1 = rule.onNodeWithTag("b1").getBoundsInRoot()
         val b2 = rule.onNodeWithTag("b2").getBoundsInRoot()
-        assertEquals("the parts of a section are a block apart", Gap.Block.size, b2.top - b1.bottom)
+        assertEquals("the parts of a section are a block apart", DemoSpacing.block, b2.top - b1.bottom)
         val labelTop = rule.onNodeWithText("TWO").getBoundsInRoot().top
         val labelBottom = rule.onNodeWithText("TWO").getBoundsInRoot().bottom
-        assertNear("the label sits an inline gap above its content", Gap.Inline.size, b1.top - labelBottom)
-        assertNear("the section above ends a section gap above the label", Gap.Section.size, labelTop - a1.bottom)
+        assertNear("the label sits an inline gap above its content", DemoSpacing.inline, b1.top - labelBottom)
+        assertNear("the section above ends a section gap above the label", DemoSpacing.section, labelTop - a1.bottom)
         assertTrue(
             "the label is closer to its content than to the section above",
             b1.top - labelBottom < labelTop - a1.bottom,

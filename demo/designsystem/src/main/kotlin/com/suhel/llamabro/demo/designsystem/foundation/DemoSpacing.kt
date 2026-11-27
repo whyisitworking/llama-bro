@@ -3,13 +3,17 @@ package com.suhel.llamabro.demo.designsystem.foundation
 import androidx.compose.ui.unit.dp
 
 /**
- * The spacing scale of the design system v2 spec (docs/design/demo-app.md, section 8.3): Material's 4 dp and
- * 8 dp grid, one name per use. The gap *around* a group is larger than the gap *inside* it, so a reader sees what
- * belongs together: [inline] inside one unit, [block] between the blocks of a unit, [item] between units, [section]
- * between sections and between turns, [hero] around a hero. [gutter] is the edge of every screen and sheet; the layout
- * primitives apply it, so a screen never does.
+ * The one spacing scale of the design system (docs/design/demo-app.md, section 8.3, D179): Material's 4 dp and 8 dp
+ * grid, one name per use. The gap *around* a group is larger than the gap *inside* it, so a reader sees what belongs
+ * together: [inline] inside one unit, [block] between the blocks of a unit, [item] between units, [section] between
+ * sections and between turns, [hero] around a hero. A screen names one of these and never a number (lint fails a dp
+ * literal outside this package); the layout primitives take a [androidx.compose.ui.unit.Dp] from here. [gutter] is the
+ * edge of every screen and sheet, not a gap: the layout primitives apply it, so a screen never does.
  */
 object DemoSpacing {
+    /** No gap: the rows of one list that carry their own height. */
+    val none = 0.dp
+
     /** Inside one unit: a title and its subtitle, a message and its meta line, a label and its field. */
     val inline = 4.dp
 
@@ -17,8 +21,9 @@ object DemoSpacing {
     val block = 8.dp
 
     /**
-     * Material's step between [block] and [item]: the vertical padding inside a bubble, a list row and a dialog's
-     * button row, where [item] would make a short line look loose.
+     * Material's step between [block] and [item]: the padding inside a bubble, a list row and a dialog's button row,
+     * where [item] would make a short line look loose; and between the model rows of the Models page, apart enough to
+     * read as one each (D123).
      */
     val compact = 12.dp
 

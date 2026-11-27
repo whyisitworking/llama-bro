@@ -67,10 +67,10 @@ import kotlinx.coroutines.launch
 
 /**
  * The app's bottom sheet: Material's modal sheet with the grab handle, 28 dp top corners, the surface colour and the
- * design's scrim, opened fully. The sheet owns the gutter: its parts are [Gap.Item] apart on the 16 dp edge and a part
- * never pads itself to reach it. Plain cards inside sit on the canvas colour. An action that closes the sheet goes
- * through [state]'s [DemoSheetState.hideThenDismiss], so the sheet slides down first. The scrim's shade follows the
- * sheet's own position, so it is still there while the sheet slides away, not gone before the sheet is.
+ * design's scrim, opened fully. The sheet owns the gutter: its parts are [DemoSpacing.item] apart on the 16 dp edge
+ * and a part never pads itself to reach it. Plain cards inside sit on the canvas colour. An action that closes the
+ * sheet goes through [state]'s [DemoSheetState.hideThenDismiss], so the sheet slides down first. The scrim's shade
+ * follows the sheet's own position, so it is still there while the sheet slides away, not gone before the sheet is.
  *
  * Over the window's page ([LocalWindowBackdrop]) the sheet is glass (D176) in the glass's sheet style, from Android
  * 13 on a [GlassTier.Full] phone; elsewhere it is the plain surface: a fill instead of a lens would show the page
@@ -186,10 +186,10 @@ private fun SheetGlass(backdrop: Backdrop, style: GlassStyle, modifier: Modifier
     Box(
         modifier
             .layout { measurable, constraints ->
-                val below = DemoShapes.sheetRadius.roundToPx()
+                val below = DemoShapes.radiusExtraLarge.roundToPx()
                 val grown = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight + below))
                 layout(constraints.maxWidth, constraints.maxHeight) { grown.place(0, 0) }
-            }.glass(backdrop, style, DemoShapes.sheetRadius, answersTouch = false),
+            }.glass(backdrop, style, DemoShapes.radiusExtraLarge, answersTouch = false),
     )
 }
 

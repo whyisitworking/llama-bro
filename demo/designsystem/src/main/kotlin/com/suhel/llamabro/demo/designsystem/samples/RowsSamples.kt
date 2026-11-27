@@ -7,8 +7,8 @@ import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import java.util.Locale
@@ -17,7 +17,7 @@ import java.util.Locale
 @Composable
 internal fun RowsSamples() {
     SampleFrame {
-        Stack(Gap.Section) {
+        Stack(DemoSpacing.section) {
             Section("Settings") {
                 GroupedList {
                     row { ListRow("Appearance", subtitle = "Layout and theme", chevron = true, onClick = {}) }

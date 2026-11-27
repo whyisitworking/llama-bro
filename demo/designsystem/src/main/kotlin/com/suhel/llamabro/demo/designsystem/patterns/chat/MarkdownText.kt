@@ -95,7 +95,7 @@ private val LocalOnLink = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /**
  * A heading's role: a reply's in the serif like its text, a calibrated ladder from H1 to H4 and deeper (D150); on a
- * page every level is the quiet label, soft and Regular (D123), so nothing in the card's scroll outweighs its own
+ * page every level is the quiet label, soft and Medium (D123, D180), so nothing in the card's scroll outweighs its own
  * lines.
  */
 @Composable

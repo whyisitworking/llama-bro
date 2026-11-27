@@ -18,6 +18,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import com.suhel.llamabro.demo.designsystem.foundation.DemoAlpha
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -32,7 +33,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ink
  * or destructive, which has its own colour. Bordered or not it is [DemoSize.button] tall, the primary's height, and a
  * label too long for its width ellipsises rather than clipping, unless it may wrap ([maxLines]: a
  * dialog's buttons at large font, whose labels are never cut). [subtle] is the model card's quiet secondary (D123): its
- * label Regular at the primary's size, bordered by the faintest line, the hairline (the label says it acts).
+ * label at the primary's size and weight (N4), bordered by the faintest line, the hairline (the label says it acts).
  */
 @Composable
 fun QuietButton(
@@ -52,7 +53,7 @@ fun QuietButton(
     Box(
         modifier
             .minimumInteractiveComponentSize()
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(if (enabled) 1f else DemoAlpha.DISABLED)
             .clip(shape)
             .then(
                 if (bordered) {
@@ -79,7 +80,7 @@ fun QuietButton(
             // unbordered, the ink-coloured label has no hue to say it acts, so it is underlined, like a link
             style =
                 when {
-                    subtle -> DemoType.titleRegular
+                    subtle -> DemoType.title
                     bordered || destructive -> DemoType.label
                     else -> DemoType.label.underlined()
                 },

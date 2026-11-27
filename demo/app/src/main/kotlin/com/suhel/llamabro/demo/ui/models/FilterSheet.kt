@@ -28,9 +28,9 @@ import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -169,8 +169,8 @@ internal fun ColumnScope.FilterSheetContent(
         draft = next
         (next.check as? RangeCheck.Valid)?.let { valid -> onFilters { it.copy(size = valid.range) } }
     }
-    ScrollStack(Gap.Item, Modifier.weight(1f, fill = false)) {
-        Inline(Gap.Block, Modifier.fillMaxWidth()) {
+    ScrollStack(DemoSpacing.item, Modifier.weight(1f, fill = false)) {
+        Inline(DemoSpacing.block, Modifier.fillMaxWidth()) {
             Text(
                 "Search filters",
                 Modifier.weight(1f),
@@ -186,13 +186,13 @@ internal fun ColumnScope.FilterSheetContent(
                 enabled = !filters.isDefault,
             )
         }
-        Stack(Gap.Block) {
+        Stack(DemoSpacing.block) {
             SectionLabel("Sort", inset = false, quiet = true)
             ChoiceChips(SearchOrder.entries.map { it.words }, filters.sort.ordinal, { index ->
                 onFilters { it.copy(sort = SearchOrder.entries[index]) }
             })
         }
-        Stack(Gap.Block) {
+        Stack(DemoSpacing.block) {
             SectionLabel("Size", inset = false, quiet = true)
             ChoiceChips(sizeChoices, sizeIndex(filters.size), { index ->
                 when (index) {
@@ -220,7 +220,7 @@ internal fun ColumnScope.FilterSheetContent(
             }
         }
     }
-    PrimaryButton("Done", onDone, Modifier.fillMaxWidth(), subtle = true)
+    PrimaryButton("Done", onDone, Modifier.fillMaxWidth())
 }
 
 /** Which size choice [size] is: Fits this phone, Any size or Custom. */
@@ -234,8 +234,8 @@ private fun sizeIndex(size: SizeFilter): Int =
 /** The custom range: From and To in billions, and while they don't make a range, why, and what is still searched. */
 @Composable
 private fun RangeFields(draft: RangeDraft, range: SizeFilter.Range, check: RangeCheck, edit: (RangeDraft) -> Unit) {
-    Stack(Gap.Inline) {
-        Inline(Gap.Block, Modifier.fillMaxWidth()) {
+    Stack(DemoSpacing.inline) {
+        Inline(DemoSpacing.block, Modifier.fillMaxWidth()) {
             NumberField(draft.min, { edit(draft.copy(min = it)) }, "From", "B", Modifier.weight(1f))
             NumberField(draft.max, { edit(draft.copy(max = it)) }, "To", "B", Modifier.weight(1f))
         }

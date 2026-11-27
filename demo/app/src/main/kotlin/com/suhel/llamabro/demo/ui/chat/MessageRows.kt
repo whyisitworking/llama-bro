@@ -21,9 +21,9 @@ import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.effects.TypingDots
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DayLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.HeldNote
@@ -92,7 +92,7 @@ fun MessageRow(
 @Composable
 private fun UserRow(item: UserItem, actions: MessageActions) {
     CountRecompositions("row-${item.key}")
-    Stack(Gap.Inline, Modifier.fillMaxWidth().testTag("user_message")) {
+    Stack(DemoSpacing.inline, Modifier.fillMaxWidth().testTag("user_message")) {
         val images = rememberImages(item.images)
         val voice =
             item.voice?.let { v ->
@@ -201,7 +201,7 @@ private fun ReplyLayout(
         if (view.reasoning != null) {
             ThoughtFold(ThoughtState(view.thoughtSeconds, expanded, view.reasoning), { expanded = !expanded })
         }
-        Stack(Gap.Block, Modifier.fillMaxWidth()) {
+        Stack(DemoSpacing.block, Modifier.fillMaxWidth()) {
             // a reply that failed before any text has no body: an empty, long-pressable area would be a control with
             // nothing to say (accessibility), and the limit line under it already says what happened
             if (view.blocks.blocks.isNotEmpty() || view.note != null) {
@@ -289,7 +289,7 @@ private fun ReplyBody(
 ) {
     val colors = LocalDemoColors.current
     val content: @Composable () -> Unit = {
-        Stack(Gap.Block) {
+        Stack(DemoSpacing.block) {
             if (blocks.blocks.isNotEmpty()) MarkdownText(blocks, onCopyCode)
             if (note != null) Text(note, color = colors.muted, style = DemoType.bodySmall)
         }

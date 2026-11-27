@@ -26,10 +26,10 @@ import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.ThinBar
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.BottomBar
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -135,7 +135,7 @@ fun LibraryContent(page: LibraryPage?, actions: LibraryActions, modifier: Modifi
 
 @Composable
 private fun LibraryPageContent(page: LibraryPage, actions: LibraryActions) {
-    Stack(Gap.Block) {
+    Stack(DemoSpacing.block) {
         Text("Your documents, searchable on this phone.", color = LocalDemoColors.current.ink, style = DemoType.body)
         Text(INTRO, color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)
     }
@@ -188,7 +188,7 @@ private fun EmbedderState(line: EmbedderLine, actions: LibraryActions) {
 
 @Composable
 private fun Work(work: WorkLine) {
-    Stack(Gap.Inline, Modifier.testTag("library_work")) {
+    Stack(DemoSpacing.inline, Modifier.testTag("library_work")) {
         Text(work.text, color = LocalDemoColors.current.ink, style = DemoType.bodyMedium)
         val progress = work.progress
         if (progress != null) ThinBar(progress, Modifier.fillMaxWidth()) else LoadingSlot(active = true)

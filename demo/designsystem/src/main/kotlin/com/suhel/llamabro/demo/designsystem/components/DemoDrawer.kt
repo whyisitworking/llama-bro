@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.IntOffset
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalGlassChips
 import com.suhel.llamabro.demo.designsystem.effects.softShadow
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoElevation
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -122,7 +123,7 @@ fun DemoDrawer(
             Modifier
                 .fillMaxSize()
                 .offset { IntOffset(state.offset.takeUnless { it.isNaN() }?.roundToInt() ?: 0, 0) }
-                .then(if (shown) Modifier.softShadow(RectangleShape, colors, DemoSize.elevationRaised) else Modifier)
+                .then(if (shown) Modifier.softShadow(RectangleShape, colors, DemoElevation.drawer) else Modifier)
                 .background(colors.canvas)
                 .anchoredDraggable(
                     state,
@@ -158,7 +159,7 @@ private fun DrawerPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val focus = with(density) { DemoSize.drawerFocusBlur.toPx() }
+    val focus = with(density) { DemoMotion.drawerFocusBlur.toPx() }
     Column(
         Modifier
             .fillMaxHeight()

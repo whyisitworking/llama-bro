@@ -42,16 +42,17 @@ import com.suhel.llamabro.demo.designsystem.components.EdgeChip
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
+import com.suhel.llamabro.demo.designsystem.components.TopBarTitleSize
 import com.suhel.llamabro.demo.designsystem.components.WakeHairline
 import com.suhel.llamabro.demo.designsystem.effects.Reveal
 import com.suhel.llamabro.demo.designsystem.effects.TypingDots
 import com.suhel.llamabro.demo.designsystem.effects.messageMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.layout.BottomBar
 import com.suhel.llamabro.demo.designsystem.layout.FloatingFrame
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.MessageColumn
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -163,14 +164,14 @@ private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActio
 @Composable
 private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit) {
     val modelName = bar.header.name
-    Inline(Gap.Block) {
+    Inline(DemoSpacing.block) {
         TopBarTitle(
             bar.title.ifEmpty { modelName },
             subtitle = modelName.takeIf { bar.title.isNotEmpty() },
             chevron = true,
             onClick = onSwitcher,
             lines = if (bar.title.isEmpty()) 2 else 1,
-            compact = true,
+            size = TopBarTitleSize.Compact,
             modifier = Modifier.weight(1f, fill = false).testTag("model_title"),
         )
         DownloadIndicator(bar.header)
@@ -181,7 +182,7 @@ private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit) {
 @Composable
 private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
     val modelName = bar.header.name
-    Inline(Gap.Block) {
+    Inline(DemoSpacing.block) {
         InitialAvatar(modelName.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?")
         TopBarTitle(
             bar.title.ifEmpty { modelName },
@@ -199,7 +200,7 @@ private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
 private fun DownloadIndicator(header: ChatHeader) {
     val fraction = header.downloadFraction ?: return
     val label = "Arriving · ${header.downloadLabel.orEmpty()}".trimEnd(' ', '·')
-    Inline(Gap.Block, Modifier.testTag("download_ring")) {
+    Inline(DemoSpacing.block, Modifier.testTag("download_ring")) {
         DownloadRing(fraction, label = label)
         // the ring already says it, with the time left, to a screen reader; the bar shows the percentage so that the
         // model's own (long) name keeps its room
@@ -450,7 +451,7 @@ private fun LimitRow(limit: Limit, onAction: (LimitAction) -> Unit, onDismiss: (
 private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenActions) {
     val draft = live.draft()
     val library = live.library()
-    Stack(Gap.Block) {
+    Stack(DemoSpacing.block) {
         Reveal(draft.editing) { LimitLine("Editing your message", "Cancel", actions.onCancelEdit) }
         Composer(
             state = live.composer(),
@@ -483,7 +484,7 @@ private fun PhotoRow(
     thumbnail: suspend (String) -> ImageBitmap?,
     onRemove: (String) -> Unit,
 ) {
-    Inline(Gap.Block, Modifier.testTag("attachments")) {
+    Inline(DemoSpacing.block, Modifier.testTag("attachments")) {
         if (library) EdgeChip("Library", Modifier.testTag("library_on"))
         for (name in names) PhotoThumb(name, thumbnail, onRemove)
     }

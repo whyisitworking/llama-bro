@@ -12,9 +12,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Gap
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 
 /**
@@ -30,7 +30,7 @@ fun PassageSheet(view: PassageView, onDismiss: () -> Unit) {
 @Composable
 fun ColumnScope.PassageSheetContent(view: PassageView) {
     val colors = LocalDemoColors.current
-    Stack(Gap.Inline, Modifier.testTag("passage_sheet")) {
+    Stack(DemoSpacing.inline, Modifier.testTag("passage_sheet")) {
         Text("[${view.number}] ${view.title}", color = colors.ink, style = DemoType.title)
         view.path?.let { Text(it, color = colors.muted, style = DemoType.bodyMedium) }
     }

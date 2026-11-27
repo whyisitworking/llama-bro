@@ -74,7 +74,10 @@ internal fun DemoColors.toScheme(): ColorScheme =
 internal val DemoColors.scrimBase: Color get() = if (isDark) canvas else ink
 
 /** The sheet scrim of the design: 30% in light, 50% in dark. */
-internal val DemoColors.scrim: Color get() = scrimBase.copy(alpha = if (isDark) 0.5f else 0.3f)
+internal val DemoColors.scrim: Color get() =
+    scrimBase.copy(
+        alpha = if (isDark) DemoAlpha.SCRIM_DARK else DemoAlpha.SCRIM_LIGHT,
+    )
 
 /**
  * A fill one step off the canvas for code blocks and open thoughts (the design's `--code` and `--think`):
@@ -83,7 +86,7 @@ internal val DemoColors.scrim: Color get() = scrimBase.copy(alpha = if (isDark) 
 internal val DemoColors.subtleFill: Color get() = lerp(canvas, ink, if (isDark) 0.02f else 0.035f)
 
 /** A control drawn on a photo (the ✕ on an attached picture): a dark scrim and a white glyph read on any picture. */
-internal val DemoColors.photoScrim: Color get() = Color.Black.copy(alpha = 0.6f)
+internal val DemoColors.photoScrim: Color get() = Color.Black.copy(alpha = DemoAlpha.PHOTO_SCRIM)
 internal val DemoColors.onPhotoScrim: Color get() = Color.White
 
 /**
@@ -107,7 +110,7 @@ internal val DemoTypography =
         headlineSmall = DemoType.screenTitle,
         titleLarge = DemoType.screenTitle,
         titleMedium = DemoType.title,
-        titleSmall = DemoType.titleSmall,
+        titleSmall = DemoType.label,
         bodyLarge = DemoType.body,
         bodyMedium = DemoType.bodyMedium,
         bodySmall = DemoType.bodySmall,

@@ -44,6 +44,7 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.glass
 import com.suhel.llamabro.demo.designsystem.effects.softShadow
+import com.suhel.llamabro.demo.designsystem.foundation.DemoElevation
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -153,10 +154,10 @@ fun Composer(
             .fillMaxWidth()
             .then(
                 if (backdrop != null) {
-                    Modifier.glass(backdrop, LocalGlass.current.panel, DemoShapes.composerRadius).clip(shape)
+                    Modifier.glass(backdrop, LocalGlass.current.panel, DemoShapes.radiusExtraLarge).clip(shape)
                 } else {
                     Modifier
-                        .softShadow(shape, colors, elevation = DemoSize.elevationRaised, lightAlpha = 0.08f)
+                        .softShadow(shape, colors, DemoElevation.composer)
                         .clip(shape)
                         .background(colors.surface)
                         .border(DemoSize.hairline, colors.hairline, shape)

@@ -248,7 +248,7 @@ private fun Name(name: String) {
     Text(
         name,
         color = LocalDemoColors.current.ink,
-        style = DemoType.titleRegular,
+        style = DemoType.title,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )

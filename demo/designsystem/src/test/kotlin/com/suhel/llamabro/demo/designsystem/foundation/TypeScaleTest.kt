@@ -1,7 +1,9 @@
 package com.suhel.llamabro.demo.designsystem.foundation
 
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.ResourceFont
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -19,21 +21,21 @@ class TypeScaleTest {
             "sheetTitle" to DemoType.sheetTitle,
             "screenTitle" to DemoType.screenTitle,
             "title" to DemoType.title,
-            "titleSmall" to DemoType.titleSmall,
             "body" to DemoType.body,
             "replyBody" to DemoType.replyBody,
             "replyH1" to DemoType.replyH1,
             "replyH2" to DemoType.replyH2,
             "replyH3" to DemoType.replyH3,
             "replyH4" to DemoType.replyH4,
+            "replyH5" to DemoType.replyH5,
+            "replyH6" to DemoType.replyH6,
             "bodyMedium" to DemoType.bodyMedium,
             "bodySmall" to DemoType.bodySmall,
             "label" to DemoType.label,
             "labelSmall" to DemoType.labelSmall,
             "code" to DemoType.code,
             "cardTitle" to DemoType.cardTitle,
-            "screenTitleLight" to DemoType.screenTitleLight,
-            "titleRegular" to DemoType.titleRegular,
+            "tableHeader" to DemoType.tableHeader,
             "quietLabel" to DemoType.quietLabel,
             "pageBody" to DemoType.pageBody,
             "sidebarTitle" to DemoType.sidebarTitle,
@@ -46,33 +48,34 @@ class TypeScaleTest {
     private val spec =
         mapOf(
             "displayHero" to Spec(28f, 36f, FontWeight.Medium, 0f),
-            "sheetTitle" to Spec(22f, 28f, FontWeight.Medium, 0f),
-            "screenTitle" to Spec(18f, 24f, FontWeight.Medium, 0f),
+            "sheetTitle" to Spec(22f, 28f, FontWeight.SemiBold, 0f),
+            "screenTitle" to Spec(18f, 24f, FontWeight.SemiBold, 0f),
             "title" to Spec(16f, 24f, FontWeight.Medium, 0.2f),
-            "titleSmall" to Spec(14f, 20f, FontWeight.Medium, 0.1f),
             "body" to Spec(16f, 24f, FontWeight.Normal, 0.5f),
             // a reply's looser line (D125)
             "replyBody" to Spec(17f, 28f, FontWeight.Normal, 0f),
-            // a reply's headings (D150): size first, weight second, none past SemiBold
-            "replyH1" to Spec(24f, 32f, FontWeight.SemiBold, 0f),
-            "replyH2" to Spec(21f, 28f, FontWeight.SemiBold, 0f),
-            "replyH3" to Spec(18f, 28f, FontWeight.SemiBold, 0f),
-            "replyH4" to Spec(17f, 28f, FontWeight.Medium, 0f),
+            // a reply's headings (D180, D181): GitHub's ladder on the 17 sp text, every level SemiBold
+            "replyH1" to Spec(28f, 36f, FontWeight.SemiBold, 0f),
+            "replyH2" to Spec(24f, 32f, FontWeight.SemiBold, 0f),
+            "replyH3" to Spec(21f, 28f, FontWeight.SemiBold, 0f),
+            "replyH4" to Spec(17f, 28f, FontWeight.SemiBold, 0f),
+            "replyH5" to Spec(15f, 24f, FontWeight.SemiBold, 0f),
+            "replyH6" to Spec(14f, 20f, FontWeight.SemiBold, 0f),
             "bodyMedium" to Spec(14f, 20f, FontWeight.Normal, 0.2f),
             "bodySmall" to Spec(12f, 16f, FontWeight.Normal, 0.4f),
             "label" to Spec(14f, 20f, FontWeight.Medium, 0.1f),
             "labelSmall" to Spec(12f, 16f, FontWeight.Medium, 0.5f),
-            // the Models page's quiet roles (D123)
-            "cardTitle" to Spec(24f, 32f, FontWeight.Normal, 0f),
-            "screenTitleLight" to Spec(24f, 32f, FontWeight.Light, 0f),
-            "titleRegular" to Spec(16f, 24f, FontWeight.Normal, 0.15f),
-            "quietLabel" to Spec(13f, 20f, FontWeight.Normal, 0f),
+            // the Models page's quiet roles (D123), on the weight ladder (D180)
+            "cardTitle" to Spec(24f, 32f, FontWeight.SemiBold, 0f),
+            "quietLabel" to Spec(13f, 20f, FontWeight.Medium, 0f),
             "pageBody" to Spec(13f, 24f, FontWeight.Normal, 0.2f),
             // the sidebar's quiet roles (D126)
             "sidebarTitle" to Spec(22f, 28f, FontWeight.Normal, 0f),
-            "rowLine" to Spec(15f, 20f, FontWeight.Normal, 0.1f),
+            "rowLine" to Spec(15f, 20f, FontWeight.Medium, 0.1f),
             // the docked view's numbers, read across a desk
-            "glance" to Spec(64f, 72f, FontWeight.Light, 0f),
+            "glance" to Spec(64f, 72f, FontWeight.SemiBold, 0f),
+            // a reply's table header (D181)
+            "tableHeader" to Spec(16f, 24f, FontWeight.SemiBold, 0.2f),
         )
 
     @Test
@@ -104,7 +107,7 @@ class TypeScaleTest {
         val serif = allRoles.filter { it.value.fontFamily != sans && it.value.fontFamily != FontFamily.Monospace }
         assertEquals(
             setOf("displayHero", "sheetTitle", "cardTitle", "sidebarTitle", "replyBody") +
-                setOf("replyH1", "replyH2", "replyH3", "replyH4"),
+                setOf("replyH1", "replyH2", "replyH3", "replyH4", "replyH5", "replyH6"),
             serif.keys,
         )
         assertNotEquals(sans, DemoType.displayHero.fontFamily)
@@ -124,7 +127,7 @@ class TypeScaleTest {
     }
 
     @Test
-    fun glanceIsTheLargestRoleAndLight() {
+    fun glanceIsTheLargestRole() {
         val others = allRoles.filterKeys { it != "glance" }.values
         assertTrue(others.all { it.fontSize.value < DemoType.glance.fontSize.value })
         assertEquals(DemoType.body.fontFamily, DemoType.glance.fontFamily)
@@ -132,13 +135,46 @@ class TypeScaleTest {
 
     @Test
     fun aReplysHeadingsStepDownAndNoneIsPastSemiBold() {
-        // D150: each level smaller than the one above, or as large and lighter; light on dark reads heavy, so 600 at most
-        val ladder = listOf("replyH1", "replyH2", "replyH3", "replyH4", "replyBody").map { allRoles.getValue(it) }
+        // D181: each level smaller than the one above; D180: light on dark reads heavy, so 600 at most
+        val ladder =
+            listOf(
+                "replyH1",
+                "replyH2",
+                "replyH3",
+                "replyH4",
+                "replyH5",
+                "replyH6",
+            ).map { allRoles.getValue(it) }
         for ((a, b) in ladder.zipWithNext()) {
-            val smaller = b.fontSize.value < a.fontSize.value
-            val lighter = b.fontSize == a.fontSize && b.fontWeight!!.weight < a.fontWeight!!.weight
-            assertTrue("${a.fontSize} ${a.fontWeight} then ${b.fontSize} ${b.fontWeight}", smaller || lighter)
+            assertTrue("${a.fontSize} then ${b.fontSize}", b.fontSize.value < a.fontSize.value)
         }
         for (style in ladder) assertTrue(style.fontWeight!!.weight <= FontWeight.SemiBold.weight)
+        // H4 is the text's own size, told from it by weight
+        assertEquals(DemoType.replyBody.fontSize, DemoType.replyH4.fontSize)
+        assertTrue(DemoType.replyH4.fontWeight!!.weight > DemoType.replyBody.fontWeight!!.weight)
+    }
+
+    @Test
+    fun everyWeightARoleUsesHasItsOwnFontEntry() {
+        // a weight with no entry in its family is a synthesised bold; the ladder is 400, 500, 600 (D180)
+        val ladder = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold)
+        assertEquals(ladder, SansWeights)
+        assertEquals(ladder, SerifWeights)
+        for ((name, style) in allRoles) {
+            if (style.fontFamily == FontFamily.Monospace) continue
+            val fonts = (style.fontFamily as FontListFontFamily).fonts
+            assertTrue(
+                "$name weight ${style.fontWeight} has no font entry",
+                style.fontWeight in fonts.map { it.weight },
+            )
+            val entry = fonts.single { it.weight == style.fontWeight } as ResourceFont
+            val wght = entry.variationSettings.settings.single { it.axisName == "wght" }
+            assertEquals(
+                "$name's entry sets its own weight axis",
+                style.fontWeight!!.weight.toFloat(),
+                wght.toVariationValue(null),
+                0f,
+            )
+        }
     }
 }
