@@ -10,10 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import com.suhel.llamabro.demo.designsystem.theme.DemoShapes
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.effects.softShadow
+import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /** A multi-line text box for longer writing (custom instructions), on the surface with the soft shadow. */
 @Composable

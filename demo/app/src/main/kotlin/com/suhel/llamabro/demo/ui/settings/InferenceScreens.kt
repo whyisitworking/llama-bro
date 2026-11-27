@@ -20,10 +20,10 @@ import com.suhel.llamabro.demo.designsystem.components.GroupScope
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.Section
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
+import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.hub.HfModel
 import kotlin.math.roundToInt

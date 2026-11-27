@@ -15,7 +15,7 @@ import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 
 /**
  * Every action: the strong button (on and off), quiet ones, icons (one with its mark), a card's top row, the FAB, the

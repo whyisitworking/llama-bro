@@ -6,8 +6,8 @@ import com.suhel.llamabro.demo.chat.Think
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.Section
-import com.suhel.llamabro.demo.designsystem.components.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 
 /** The four ways to think (demo design §4.4): a sheet of rows, the current one ticked. */
 @Composable

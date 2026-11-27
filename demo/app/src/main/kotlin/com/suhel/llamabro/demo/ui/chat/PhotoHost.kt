@@ -11,8 +11,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalWindowInfo
-import com.suhel.llamabro.demo.designsystem.components.PhotoViewerDialog
-import com.suhel.llamabro.demo.designsystem.components.ViewerPhoto
+import com.suhel.llamabro.demo.designsystem.patterns.chat.PhotoViewerDialog
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ViewerPhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

@@ -27,11 +27,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.LocalGlass
+import com.suhel.llamabro.demo.designsystem.effects.glass.Backdrop
+import com.suhel.llamabro.demo.designsystem.effects.glass.Edge
+import com.suhel.llamabro.demo.designsystem.effects.glass.FloatingLayer
+import com.suhel.llamabro.demo.designsystem.effects.glass.glass
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
+import com.suhel.llamabro.demo.designsystem.layout.vertical
 
 /** One of the chat list layout's bottom tabs. */
 @Immutable

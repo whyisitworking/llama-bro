@@ -9,9 +9,9 @@ import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.RuledLabel
-import com.suhel.llamabro.demo.designsystem.components.Section
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
+import com.suhel.llamabro.demo.designsystem.layout.Section
 import java.util.Locale
 
 /**

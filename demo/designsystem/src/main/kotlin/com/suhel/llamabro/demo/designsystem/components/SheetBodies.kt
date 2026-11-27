@@ -40,12 +40,18 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
-import com.suhel.llamabro.demo.designsystem.theme.DemoShapes
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.animationsDisabled
+import com.suhel.llamabro.demo.designsystem.effects.edgeFade
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
+import com.suhel.llamabro.demo.designsystem.layout.Gap
+import com.suhel.llamabro.demo.designsystem.layout.gutterContainer
+import com.suhel.llamabro.demo.designsystem.layout.gutterEdge
+import com.suhel.llamabro.demo.designsystem.layout.vertical
+import com.suhel.llamabro.demo.designsystem.patterns.models.LocalEdgeBleed
 import kotlinx.coroutines.flow.first
 
 /**

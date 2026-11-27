@@ -15,14 +15,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.designsystem.components.BottomTab
-import com.suhel.llamabro.demo.designsystem.components.ChatRow
 import com.suhel.llamabro.demo.designsystem.components.DemoFab
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.ListHomeScreen
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
+import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatRow
 import java.time.ZoneId
 
 /** Where each of [ChatListTabs] goes, in their order. */

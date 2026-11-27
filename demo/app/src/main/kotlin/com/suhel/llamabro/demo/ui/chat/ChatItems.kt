@@ -5,7 +5,7 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
 import java.io.File

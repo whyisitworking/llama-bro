@@ -23,11 +23,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DeviceKind
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
-import com.suhel.llamabro.demo.designsystem.components.DownloadView
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.LightDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts

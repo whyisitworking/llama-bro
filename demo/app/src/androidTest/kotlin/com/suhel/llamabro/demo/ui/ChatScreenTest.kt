@@ -57,12 +57,12 @@ import com.suhel.llamabro.demo.chat.sdkStream
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.NewMessage
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.testing.LocalRecompositionCounter
 import com.suhel.llamabro.demo.designsystem.testing.RecompositionCounter
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.testing.TestAppRule

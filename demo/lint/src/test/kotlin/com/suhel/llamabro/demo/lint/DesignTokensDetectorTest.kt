@@ -90,7 +90,10 @@ class DesignTokensDetectorTest {
             "src/main/kotlin/com/suhel/llamabro/demo/designsystem/components/Chip.kt",
             source,
         ).run().expectErrorCount(2)
-        check("src/main/kotlin/com/suhel/llamabro/demo/designsystem/theme/DemoColors.kt", source).run().expectClean()
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/designsystem/foundation/DemoColors.kt",
+            source,
+        ).run().expectClean()
     }
 
     @Test fun aRoleChangedInPlaceIsReportedButAColourChangeIsNot() {

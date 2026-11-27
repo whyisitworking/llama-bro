@@ -1,8 +1,8 @@
 package com.suhel.llamabro.demo.ui.models
 
 import com.suhel.llamabro.DeviceKind
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlock
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts

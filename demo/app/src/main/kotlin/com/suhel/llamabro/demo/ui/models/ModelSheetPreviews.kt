@@ -8,10 +8,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
-import com.suhel.llamabro.demo.designsystem.components.DownloadView
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.components.gutterPadding
+import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.SizeTier

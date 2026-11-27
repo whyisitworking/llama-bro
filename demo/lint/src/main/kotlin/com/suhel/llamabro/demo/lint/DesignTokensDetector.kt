@@ -177,7 +177,7 @@ class DesignTokensDetector :
         private const val DESIGN_SYSTEM = "com.suhel.llamabro.demo.designsystem"
 
         /** The theme defines the tokens and the samples frame pictures. */
-        private val EXEMPT_PACKAGES = listOf("theme", "samples")
+        private val EXEMPT_PACKAGES = listOf("foundation", "samples")
 
         /** Previews frame pictures and the share card renders off screen: neither is a screen. */
         private val EXEMPT_FILES =

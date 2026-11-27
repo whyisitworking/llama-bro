@@ -22,11 +22,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
-import com.suhel.llamabro.demo.designsystem.theme.DemoShapes
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /**
  * A place to go from a menu (the sidebar's Models and Settings, D126): a muted [icon], the [title], and at the end a

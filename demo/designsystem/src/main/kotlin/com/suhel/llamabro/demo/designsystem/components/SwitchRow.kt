@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /**
  * A setting that is on or off ("Sees images"): a [ListRow] whose whole width toggles it, with a switch at its end and

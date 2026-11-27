@@ -2,8 +2,8 @@ package com.suhel.llamabro.demo.ui.chat
 
 import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.data.Source
-import com.suhel.llamabro.demo.designsystem.components.ComposerState
-import com.suhel.llamabro.demo.designsystem.components.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 
 /** Fixed values the previews of the chat screen share: one believable conversation, in each state a chat can be in. */
 internal object ChatPreviewData {

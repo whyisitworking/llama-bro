@@ -16,20 +16,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.ChatSummary
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryEntry
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryGroup
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryList
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DrawerFoot
 import com.suhel.llamabro.demo.designsystem.components.DrawerHead
-import com.suhel.llamabro.demo.designsystem.components.FloatingFrame
 import com.suhel.llamabro.demo.designsystem.components.NavRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SearchField
-import com.suhel.llamabro.demo.designsystem.components.drawerWidth
-import com.suhel.llamabro.demo.designsystem.components.topOnly
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.FloatingFrame
+import com.suhel.llamabro.demo.designsystem.layout.drawerWidth
+import com.suhel.llamabro.demo.designsystem.layout.topOnly
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryGroup
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryList
 import java.time.ZoneId
 
 /**

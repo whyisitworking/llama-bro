@@ -19,11 +19,11 @@ import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.chat.StreamingReply
 import com.suhel.llamabro.demo.data.MessageKind
-import com.suhel.llamabro.demo.designsystem.components.ComposerState
-import com.suhel.llamabro.demo.designsystem.components.DictationBar
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlocks
-import com.suhel.llamabro.demo.designsystem.components.RecordingState
-import com.suhel.llamabro.demo.designsystem.components.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.DictationBar
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.chat.RecordingState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.ui.shell.ChatListFormat
 import com.suhel.llamabro.demo.voice.ReadAloud
 import com.suhel.llamabro.demo.voice.Transcripts

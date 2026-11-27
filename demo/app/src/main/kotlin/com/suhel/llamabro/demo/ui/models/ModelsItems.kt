@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.DownloadPanel
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
-import com.suhel.llamabro.demo.designsystem.components.ModelRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
 import com.suhel.llamabro.demo.designsystem.testing.CountRecompositions
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.DownloadStatus

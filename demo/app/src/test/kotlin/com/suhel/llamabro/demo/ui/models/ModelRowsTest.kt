@@ -1,7 +1,7 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.paging.testing.asSnapshot
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.FitView

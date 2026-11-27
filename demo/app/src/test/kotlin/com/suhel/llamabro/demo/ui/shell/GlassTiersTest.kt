@@ -1,6 +1,6 @@
 package com.suhel.llamabro.demo.ui.shell
 
-import com.suhel.llamabro.demo.designsystem.theme.GlassTier
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -14,9 +14,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.LocalGlass
+import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
+import com.suhel.llamabro.demo.designsystem.effects.glass.LocalGlassChips
+import com.suhel.llamabro.demo.designsystem.effects.glass.chipGlass
+import com.suhel.llamabro.demo.designsystem.effects.glass.glass
+import com.suhel.llamabro.demo.designsystem.effects.glass.glassClickable
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 
 /**
  * An icon with a 48 dp touch target; [label] is what a screen reader says. [small] draws the glyph at

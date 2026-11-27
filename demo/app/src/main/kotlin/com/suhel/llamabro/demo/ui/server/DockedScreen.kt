@@ -20,15 +20,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.Gap
 import com.suhel.llamabro.demo.designsystem.components.IconAction
-import com.suhel.llamabro.demo.designsystem.components.Inline
-import com.suhel.llamabro.demo.designsystem.components.Screen
-import com.suhel.llamabro.demo.designsystem.components.Stack
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.Gap
+import com.suhel.llamabro.demo.designsystem.layout.Inline
+import com.suhel.llamabro.demo.designsystem.layout.Screen
+import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.ui.Screens
 
 /** The window's brightness while docked: low enough for a bedside table, still readable across a desk. */

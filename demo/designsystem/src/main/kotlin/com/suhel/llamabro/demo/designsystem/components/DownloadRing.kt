@@ -16,10 +16,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.ringTrack
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.ringTrack
 
 /**
  * The download ring beside a model's name while it arrives: the accent arc over a soft accent track, easing to each

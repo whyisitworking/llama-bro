@@ -3,10 +3,10 @@ package com.suhel.llamabro.demo.ui.chat
 import androidx.tracing.trace
 import com.suhel.llamabro.demo.audio.blocks
 import com.suhel.llamabro.demo.chat.key
-import com.suhel.llamabro.demo.designsystem.components.MarkdownAlignment
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlock
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlocks
-import com.suhel.llamabro.demo.designsystem.components.MarkdownSpan
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownAlignment
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownSpan
 import com.suhel.llamabro.demo.models.HubLinks
 import com.suhel.llamabro.demo.models.Names
 import org.commonmark.ext.autolink.AutolinkExtension
@@ -37,7 +37,7 @@ import org.commonmark.node.Text
 import org.commonmark.node.ThematicBreak
 import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.Parser
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlock.ListItem as ListEntry
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock.ListItem as ListEntry
 import org.commonmark.node.ListBlock as CmList
 import org.commonmark.node.ListItem as CmListItem
 

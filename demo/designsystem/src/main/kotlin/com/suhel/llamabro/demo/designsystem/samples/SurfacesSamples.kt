@@ -14,14 +14,15 @@ import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.EdgeChip
 import com.suhel.llamabro.demo.designsystem.components.FactCard
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
-import com.suhel.llamabro.demo.designsystem.components.FitText
-import com.suhel.llamabro.demo.designsystem.components.ModelName
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.vertical
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitText
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelName
 
 /** A first-run pick card (first-run.html): name and line on the left, size and fit on the right. */
 @Composable

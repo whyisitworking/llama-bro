@@ -8,7 +8,7 @@ import androidx.paging.CombinedLoadStates
 import androidx.paging.PagingData
 import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
-import com.suhel.llamabro.demo.designsystem.components.DownloadView
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FitLabel

@@ -1,7 +1,7 @@
 package com.suhel.llamabro.demo.ui.settings
 
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.theme.GlassTheme
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

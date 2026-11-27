@@ -12,10 +12,10 @@ import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SearchOrder
 import com.suhel.llamabro.demo.data.settings.SizeFilter
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
-import com.suhel.llamabro.demo.designsystem.components.DownloadView
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.components.gutterPadding
+import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.FitView

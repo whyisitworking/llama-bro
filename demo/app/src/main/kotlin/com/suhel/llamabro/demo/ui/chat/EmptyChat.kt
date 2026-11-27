@@ -3,13 +3,13 @@ package com.suhel.llamabro.demo.ui.chat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.suhel.llamabro.demo.designsystem.components.Centered
 import com.suhel.llamabro.demo.designsystem.components.EmptyLine
-import com.suhel.llamabro.demo.designsystem.components.Gap
 import com.suhel.llamabro.demo.designsystem.components.Logo
 import com.suhel.llamabro.demo.designsystem.components.LogoSize
-import com.suhel.llamabro.demo.designsystem.components.Stack
-import com.suhel.llamabro.demo.designsystem.components.StarterChips
+import com.suhel.llamabro.demo.designsystem.layout.Centered
+import com.suhel.llamabro.demo.designsystem.layout.Gap
+import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
 
 /** The starter prompts of an empty chat (plain, everyday wording). */
 val StarterPrompts = listOf("Plan my week", "Explain something simply", "Help me write a message")

@@ -12,10 +12,11 @@ import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.EmptyLine
 import com.suhel.llamabro.demo.designsystem.components.Greeting
 import com.suhel.llamabro.demo.designsystem.components.Logo
-import com.suhel.llamabro.demo.designsystem.components.ModelName
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.vertical
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelName
 
 /** The first run's head (56 dp logo), an empty chat's (72 dp), a model's name and a screen title. */
 @Composable

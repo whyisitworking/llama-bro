@@ -1,6 +1,6 @@
 package com.suhel.llamabro.demo.ui.models
 
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadRecord

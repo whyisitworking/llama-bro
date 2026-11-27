@@ -10,8 +10,8 @@ import com.suhel.llamabro.demo.chat.label
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.Section
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.layout.Section
 
 @Composable
 fun ProcessorScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {

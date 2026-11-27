@@ -6,7 +6,7 @@ import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.ModelSenses
-import com.suhel.llamabro.demo.designsystem.components.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.MutableStateFlow

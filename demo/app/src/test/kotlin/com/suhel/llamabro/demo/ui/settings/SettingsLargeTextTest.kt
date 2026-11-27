@@ -14,8 +14,8 @@ import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.KeepLoaded
 import com.suhel.llamabro.demo.data.ReplyLength
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -3,8 +3,8 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.suhel.llamabro.demo.designsystem.components.DownloadView
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.DeviceFacts

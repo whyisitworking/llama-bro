@@ -4,16 +4,16 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.DownloadPanel
-import com.suhel.llamabro.demo.designsystem.components.DownloadStage
-import com.suhel.llamabro.demo.designsystem.components.DownloadView
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlock
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlocks
-import com.suhel.llamabro.demo.designsystem.components.MarkdownSpan
-import com.suhel.llamabro.demo.designsystem.components.MarkdownText
-import com.suhel.llamabro.demo.designsystem.components.ModelRow
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownSpan
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
 
 private val stages =
     listOf(

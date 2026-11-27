@@ -10,23 +10,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.BottomTab
 import com.suhel.llamabro.demo.designsystem.components.BottomTabs
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryEntry
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryGroup
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryList
 import com.suhel.llamabro.demo.designsystem.components.DemoDrawer
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DrawerFoot
 import com.suhel.llamabro.demo.designsystem.components.DrawerHead
+import com.suhel.llamabro.demo.designsystem.components.EmptyLine
 import com.suhel.llamabro.demo.designsystem.components.IconAction
-import com.suhel.llamabro.demo.designsystem.components.InitialAvatar
-import com.suhel.llamabro.demo.designsystem.components.LayoutKind
-import com.suhel.llamabro.demo.designsystem.components.LayoutPreviewCard
 import com.suhel.llamabro.demo.designsystem.components.NavRow
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryGroup
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryList
+import com.suhel.llamabro.demo.designsystem.patterns.chat.InitialAvatar
+import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutKind
+import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutPreviewCard
 
 internal val SampleTabs =
     listOf(

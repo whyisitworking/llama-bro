@@ -9,11 +9,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.chat.LimitAction
-import com.suhel.llamabro.demo.designsystem.components.LimitLine
-import com.suhel.llamabro.demo.designsystem.components.VoiceDialog
-import com.suhel.llamabro.demo.designsystem.components.VoicePhase
-import com.suhel.llamabro.demo.designsystem.components.VoiceViewActions
-import com.suhel.llamabro.demo.designsystem.components.VoiceViewState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceDialog
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoicePhase
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewActions
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewState
 import com.suhel.llamabro.demo.voice.VoiceConversation
 import com.suhel.llamabro.demo.voice.VoiceStage
 

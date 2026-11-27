@@ -7,7 +7,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
-import com.suhel.llamabro.demo.designsystem.components.gutterPadding
+import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.Thermal
 import com.suhel.llamabro.demo.ui.chat.STOP_SERVING_TEXT

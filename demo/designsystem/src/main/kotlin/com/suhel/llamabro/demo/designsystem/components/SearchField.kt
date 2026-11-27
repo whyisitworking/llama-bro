@@ -33,13 +33,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.suhel.llamabro.demo.designsystem.R
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.LocalGlass
-import com.suhel.llamabro.demo.designsystem.theme.animationsDisabled
+import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
+import com.suhel.llamabro.demo.designsystem.effects.glass.glass
+import com.suhel.llamabro.demo.designsystem.effects.rememberLoop
+import com.suhel.llamabro.demo.designsystem.effects.softShadow
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
+import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /**
  * A single-line field on the surface with the soft shadow and no edge (D122): a 56 dp pill (Material's search bar)

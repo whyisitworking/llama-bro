@@ -21,10 +21,11 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.animationsDisabled
+import com.suhel.llamabro.demo.designsystem.effects.rememberLoop
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /**
  * The model waking up (demo design §4.3): a fine accent line across the top of the reply area, [DemoSize.trackThin]

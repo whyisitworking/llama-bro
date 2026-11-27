@@ -8,8 +8,8 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.Section
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
+import com.suhel.llamabro.demo.designsystem.layout.Section
 
 /**
  * What the message bar's **+** opens once the library has a document (docs/design/rag.md): a photo, and "Use my

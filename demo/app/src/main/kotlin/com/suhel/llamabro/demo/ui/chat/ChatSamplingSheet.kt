@@ -10,7 +10,7 @@ import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.Section
+import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.ui.settings.samplingSliders
 
 /** The chat's own sampling values (D60), over its model's: a sheet from the model switcher. */

@@ -3,7 +3,7 @@ package com.suhel.llamabro.demo.ui.shell
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
-import com.suhel.llamabro.demo.designsystem.theme.GlassTier
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
 
 /**
  * The glass this phone draws (D153): [GlassTier.Full] on one that declares Android 13's media performance class or a

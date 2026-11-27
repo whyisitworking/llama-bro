@@ -12,12 +12,12 @@ import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.Gap
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.ModelRow
-import com.suhel.llamabro.demo.designsystem.components.ScrollStack
-import com.suhel.llamabro.demo.designsystem.components.Section
+import com.suhel.llamabro.demo.designsystem.layout.Gap
+import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
+import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.Fits

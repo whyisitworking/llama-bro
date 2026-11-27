@@ -3,20 +3,20 @@ package com.suhel.llamabro.demo.designsystem.samples
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.suhel.llamabro.demo.designsystem.components.Composer
-import com.suhel.llamabro.demo.designsystem.components.ComposerState
-import com.suhel.llamabro.demo.designsystem.components.ComposerVoiceActions
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.DictationBar
-import com.suhel.llamabro.demo.designsystem.components.Gap
 import com.suhel.llamabro.demo.designsystem.components.IconAction
-import com.suhel.llamabro.demo.designsystem.components.Inline
 import com.suhel.llamabro.demo.designsystem.components.NumberField
-import com.suhel.llamabro.demo.designsystem.components.RecordingState
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.TextArea
-import com.suhel.llamabro.demo.designsystem.components.ThinkLevel
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.layout.Gap
+import com.suhel.llamabro.demo.designsystem.layout.Inline
+import com.suhel.llamabro.demo.designsystem.patterns.chat.Composer
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
+import com.suhel.llamabro.demo.designsystem.patterns.chat.DictationBar
+import com.suhel.llamabro.demo.designsystem.patterns.chat.RecordingState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 
 /**
  * Search (empty, typed, and with its filter action), two number fields, the instructions box, and the message bar in

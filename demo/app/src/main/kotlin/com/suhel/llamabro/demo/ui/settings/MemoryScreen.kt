@@ -10,7 +10,7 @@ import com.suhel.llamabro.demo.data.KeepLoaded
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.Section
+import com.suhel.llamabro.demo.designsystem.layout.Section
 
 @Composable
 fun MemoryScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {

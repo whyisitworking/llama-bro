@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.WakeHairline
-import com.suhel.llamabro.demo.designsystem.theme.LocalAnimatorDurationScale
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LocalAnimatorDurationScale
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /** The canvas the samples sit on: the screen's background with the 16 dp gutter. */
 @Composable

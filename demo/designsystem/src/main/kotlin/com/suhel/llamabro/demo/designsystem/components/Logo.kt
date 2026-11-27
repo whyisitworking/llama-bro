@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.R
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /** The two sizes the logo is drawn at. */
 enum class LogoSize(internal val size: Dp) {

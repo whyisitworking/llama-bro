@@ -3,8 +3,8 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.compose.runtime.Composable
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
-import com.suhel.llamabro.demo.designsystem.components.FitKey
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitKey
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame

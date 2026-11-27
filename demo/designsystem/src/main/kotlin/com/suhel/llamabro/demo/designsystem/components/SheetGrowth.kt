@@ -14,7 +14,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.toSize
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

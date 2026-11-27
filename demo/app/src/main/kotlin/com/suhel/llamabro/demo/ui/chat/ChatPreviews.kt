@@ -14,11 +14,11 @@ import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
-import com.suhel.llamabro.demo.designsystem.components.ComposerState
-import com.suhel.llamabro.demo.designsystem.components.LimitLine
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.components.ThinkLevel
-import com.suhel.llamabro.demo.designsystem.components.gutterPadding
+import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
@@ -244,7 +244,7 @@ internal fun LimitLinePreview(
 
 @Composable
 private fun ChatContentLimit(limit: Limit) {
-    com.suhel.llamabro.demo.designsystem.components
+    com.suhel.llamabro.demo.designsystem.patterns.chat
         .LimitLine(limit.line, limit.actionLabel, onAction = {})
 }
 

@@ -1,6 +1,6 @@
 package com.suhel.llamabro.demo.ui.models
 
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.models.FitLabel
 
 /** The word a fit label shows (demo design §8.6). */

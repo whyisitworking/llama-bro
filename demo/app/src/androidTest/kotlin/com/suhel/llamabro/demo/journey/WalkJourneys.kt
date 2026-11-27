@@ -16,11 +16,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.DsGutterContainerKey
-import com.suhel.llamabro.demo.designsystem.components.DsGutterKey
-import com.suhel.llamabro.demo.designsystem.theme.DarkDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.LightDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
+import com.suhel.llamabro.demo.designsystem.foundation.DarkDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.layout.DsGutterContainerKey
+import com.suhel.llamabro.demo.designsystem.layout.DsGutterKey
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.testing.withAccessibilityChecks
 import com.suhel.llamabro.demo.ui.theme

@@ -21,8 +21,8 @@ import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.data.settings.Knob
-import com.suhel.llamabro.demo.designsystem.theme.GlassTheme
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository

@@ -5,8 +5,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.LimitAction
-import com.suhel.llamabro.demo.designsystem.components.ComposerState
-import com.suhel.llamabro.demo.designsystem.components.ComposerVoiceActions
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 
 /**
  * The top bar: the model's name, the chat's own title (the chat list layout), whether the model is waking, and how far

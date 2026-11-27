@@ -1,8 +1,8 @@
 package com.suhel.llamabro.demo.ui.chat
 
-import com.suhel.llamabro.demo.designsystem.components.MarkdownAlignment
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlock
-import com.suhel.llamabro.demo.designsystem.components.MarkdownSpan
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownAlignment
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownSpan
 import com.suhel.llamabro.demo.voice.Steps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame

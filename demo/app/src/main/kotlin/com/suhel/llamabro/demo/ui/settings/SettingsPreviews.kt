@@ -15,7 +15,7 @@ import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews

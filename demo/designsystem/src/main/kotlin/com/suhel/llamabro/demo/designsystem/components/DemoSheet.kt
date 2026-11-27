@@ -50,15 +50,19 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.R
-import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
-import com.suhel.llamabro.demo.designsystem.theme.DemoShapes
-import com.suhel.llamabro.demo.designsystem.theme.DemoSize
-import com.suhel.llamabro.demo.designsystem.theme.GlassStyle
-import com.suhel.llamabro.demo.designsystem.theme.GlassTier
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.LocalGlass
-import com.suhel.llamabro.demo.designsystem.theme.LocalGlassTier
-import com.suhel.llamabro.demo.designsystem.theme.scrim
+import com.suhel.llamabro.demo.designsystem.effects.glass.Backdrop
+import com.suhel.llamabro.demo.designsystem.effects.glass.GlassFillsInstead
+import com.suhel.llamabro.demo.designsystem.effects.glass.LocalWindowBackdrop
+import com.suhel.llamabro.demo.designsystem.effects.glass.glass
+import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.GlassStyle
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlassTier
+import com.suhel.llamabro.demo.designsystem.foundation.scrim
 import kotlinx.coroutines.launch
 
 /**

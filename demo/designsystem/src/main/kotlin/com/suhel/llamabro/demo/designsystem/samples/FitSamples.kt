@@ -9,17 +9,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.CapabilityIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.FitKey
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
-import com.suhel.llamabro.demo.designsystem.components.FitSymbol
-import com.suhel.llamabro.demo.designsystem.components.FitText
-import com.suhel.llamabro.demo.designsystem.components.ModelFactsLine
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.patterns.models.CapabilityIcons
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitKey
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitSymbol
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitText
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelFactsLine
 
 /** Suggested for this phone (models.html): every fit level with its label in the matching ink. */
 @Composable

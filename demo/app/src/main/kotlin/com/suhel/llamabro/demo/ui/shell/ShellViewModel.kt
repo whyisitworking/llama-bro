@@ -7,8 +7,8 @@ import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.data.SettingsRepository
-import com.suhel.llamabro.demo.designsystem.theme.GlassTheme
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.ui.mode
 import com.suhel.llamabro.demo.ui.settings.SavedGlass

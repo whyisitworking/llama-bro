@@ -2,10 +2,10 @@ package com.suhel.llamabro.demo.ui.settings
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.theme.BarGlass
-import com.suhel.llamabro.demo.designsystem.theme.GlassPress
-import com.suhel.llamabro.demo.designsystem.theme.GlassStyle
-import com.suhel.llamabro.demo.designsystem.theme.GlassTheme
+import com.suhel.llamabro.demo.designsystem.foundation.BarGlass
+import com.suhel.llamabro.demo.designsystem.foundation.GlassPress
+import com.suhel.llamabro.demo.designsystem.foundation.GlassStyle
+import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json

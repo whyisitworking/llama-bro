@@ -13,26 +13,26 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.CodeBlock
-import com.suhel.llamabro.demo.designsystem.components.DayLabel
-import com.suhel.llamabro.demo.designsystem.components.HeldNote
-import com.suhel.llamabro.demo.designsystem.components.JumpToLatest
-import com.suhel.llamabro.demo.designsystem.components.LimitLine
-import com.suhel.llamabro.demo.designsystem.components.MarkdownAlignment
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlock
-import com.suhel.llamabro.demo.designsystem.components.MarkdownBlocks
-import com.suhel.llamabro.demo.designsystem.components.MarkdownSpan
-import com.suhel.llamabro.demo.designsystem.components.MarkdownText
-import com.suhel.llamabro.demo.designsystem.components.ModelBubble
-import com.suhel.llamabro.demo.designsystem.components.OpenReply
-import com.suhel.llamabro.demo.designsystem.components.StarterChips
-import com.suhel.llamabro.demo.designsystem.components.SwitchDivider
-import com.suhel.llamabro.demo.designsystem.components.ThoughtFold
-import com.suhel.llamabro.demo.designsystem.components.ThoughtState
-import com.suhel.llamabro.demo.designsystem.components.TypingDots
-import com.suhel.llamabro.demo.designsystem.components.UserBubble
-import com.suhel.llamabro.demo.designsystem.components.VoiceClip
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.effects.TypingDots
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeBlock
+import com.suhel.llamabro.demo.designsystem.patterns.chat.DayLabel
+import com.suhel.llamabro.demo.designsystem.patterns.chat.HeldNote
+import com.suhel.llamabro.demo.designsystem.patterns.chat.JumpToLatest
+import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownAlignment
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownSpan
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ModelBubble
+import com.suhel.llamabro.demo.designsystem.patterns.chat.OpenReply
+import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
+import com.suhel.llamabro.demo.designsystem.patterns.chat.SwitchDivider
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThoughtFold
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ThoughtState
+import com.suhel.llamabro.demo.designsystem.patterns.chat.UserBubble
+import com.suhel.llamabro.demo.designsystem.patterns.chat.VoiceClip
 
 private fun p(vararg spans: MarkdownSpan) = MarkdownBlock.Paragraph(spans.toList())
 

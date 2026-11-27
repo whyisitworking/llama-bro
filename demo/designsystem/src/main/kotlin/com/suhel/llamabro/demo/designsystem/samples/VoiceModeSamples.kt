@@ -10,12 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.VoicePhase
-import com.suhel.llamabro.demo.designsystem.components.VoiceView
-import com.suhel.llamabro.demo.designsystem.components.VoiceViewActions
-import com.suhel.llamabro.demo.designsystem.components.VoiceViewState
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.LocalAnimatorDurationScale
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.LocalAnimatorDurationScale
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoicePhase
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceView
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewActions
+import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewState
 
 /** Voice mode's view (D100) in each phase, as on a phone; the orb holds still so the frames are stable. */
 @Composable

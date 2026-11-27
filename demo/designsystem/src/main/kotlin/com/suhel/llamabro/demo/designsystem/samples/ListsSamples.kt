@@ -6,29 +6,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryEntry
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryGroup
-import com.suhel.llamabro.demo.designsystem.components.ChatHistoryList
-import com.suhel.llamabro.demo.designsystem.components.ChatRow
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
-import com.suhel.llamabro.demo.designsystem.components.FitLevel
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.ModelRow
 import com.suhel.llamabro.demo.designsystem.components.NavRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
-import com.suhel.llamabro.demo.designsystem.components.QuantHeader
-import com.suhel.llamabro.demo.designsystem.components.QuantRow
-import com.suhel.llamabro.demo.designsystem.components.Section
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.components.SidebarChatRow
 import com.suhel.llamabro.demo.designsystem.components.StatusPill
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
-import com.suhel.llamabro.demo.designsystem.theme.DemoShapes
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryGroup
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryList
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatRow
+import com.suhel.llamabro.demo.designsystem.patterns.chat.SidebarChatRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.QuantHeader
+import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
 
 /**
  * Section labels, notes (one with an action), notices, a status pill, the drawer's places and rows, the chat list and

@@ -15,6 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.samples.ActionsSamples
 import com.suhel.llamabro.demo.designsystem.samples.BrandSamples
 import com.suhel.llamabro.demo.designsystem.samples.ChatBubbleSamples
@@ -38,10 +42,6 @@ import com.suhel.llamabro.demo.designsystem.samples.SheetSamples
 import com.suhel.llamabro.demo.designsystem.samples.SurfacesSamples
 import com.suhel.llamabro.demo.designsystem.samples.ThemeSamples
 import com.suhel.llamabro.demo.designsystem.samples.VoiceModeSamples
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
-import com.suhel.llamabro.demo.designsystem.theme.DemoType
-import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.theme.ThemeMode
 
 /** Every component, light then dark, with the samples the screenshot tests record. Debug builds only. */
 class GalleryActivity : ComponentActivity() {

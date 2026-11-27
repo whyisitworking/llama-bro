@@ -7,10 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.PhotoViewer
-import com.suhel.llamabro.demo.designsystem.components.UserBubble
-import com.suhel.llamabro.demo.designsystem.components.ViewerPhoto
-import com.suhel.llamabro.demo.designsystem.theme.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.patterns.chat.PhotoViewer
+import com.suhel.llamabro.demo.designsystem.patterns.chat.UserBubble
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ViewerPhoto
 
 /**
  * A message's photos and the viewer they open in, at the second of three (the third couldn't be decoded); it looks the
