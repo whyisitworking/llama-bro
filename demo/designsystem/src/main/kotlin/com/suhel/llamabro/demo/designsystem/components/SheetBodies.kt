@@ -238,8 +238,8 @@ private fun SheetFoot(
 private val FootBleed = (DemoSize.target - DemoSize.icon) / 2
 
 /**
- * The sheet as [DemoSheet] draws it, in place, without the window: for previews, screenshot tests and the gallery,
- * where a modal window can't be rendered. [pinned] sits in the sheet's foot.
+ * The sheet as [DemoSheet] draws it, in place, without the window: for previews, the gallery and the
+ * sample snapshots (D178), where a modal window can't be rendered. [pinned] sits in the sheet's foot.
  */
 @Composable
 fun SheetFrame(

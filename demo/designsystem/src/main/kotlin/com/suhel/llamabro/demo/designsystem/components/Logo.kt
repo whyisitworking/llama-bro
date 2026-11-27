@@ -15,16 +15,13 @@ import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
-/** The two sizes the logo is drawn at. */
+/** The size the app draws the logo at. */
 enum class LogoSize(internal val size: Dp) {
-    /** First run's hero. */
-    Hero(DemoSize.markHero),
-
     /** An empty chat. */
     Empty(DemoSize.markEmpty),
 }
 
-/** The logo at one of the app's two sizes. */
+/** The logo at the app's size. */
 @Composable
 fun Logo(size: LogoSize, modifier: Modifier = Modifier) {
     Logo(size.size, modifier)

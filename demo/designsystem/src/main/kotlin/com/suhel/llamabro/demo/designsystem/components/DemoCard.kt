@@ -34,7 +34,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DemoCard(
+internal fun DemoCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     edgeLabel: String? = null,

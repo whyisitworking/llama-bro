@@ -2,9 +2,6 @@ package com.suhel.llamabro.demo.designsystem.patterns.models
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
@@ -17,7 +14,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
-import com.suhel.llamabro.demo.designsystem.effects.Crossfaded
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
@@ -89,16 +85,5 @@ class ModelsPagePartsTest {
         assertEquals("starts at the edge, not centred", true, chip.getBoundsInRoot().left.value < 40f)
         chip.performClick()
         assertEquals("qwen coder", picked)
-    }
-
-    @Test
-    fun aCrossfadedBodyShowsItsNewKind() {
-        var mode by mutableStateOf(false)
-        show { Crossfaded(mode) { searching -> SectionNote(if (searching) "Search" else "Browse") } }
-        rule.onNodeWithText("Browse").assertExists()
-        mode = true
-        rule.waitForIdle()
-        rule.onNodeWithText("Search").assertExists()
-        rule.onNodeWithText("Browse").assertDoesNotExist()
     }
 }

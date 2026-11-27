@@ -136,7 +136,7 @@ fun Modifier.glass(
  * [corner], a pill when null. With [onClick] it is a button whose glass answers the press (D158).
  */
 @Composable
-fun GlassSurface(
+internal fun GlassSurface(
     modifier: Modifier = Modifier,
     corner: Dp? = null,
     style: GlassStyle = LocalGlass.current.panel,

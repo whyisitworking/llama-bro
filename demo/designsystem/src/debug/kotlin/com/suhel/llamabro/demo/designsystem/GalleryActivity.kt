@@ -43,7 +43,10 @@ import com.suhel.llamabro.demo.designsystem.samples.SurfacesSamples
 import com.suhel.llamabro.demo.designsystem.samples.ThemeSamples
 import com.suhel.llamabro.demo.designsystem.samples.VoiceModeSamples
 
-/** Every component, light then dark, with the samples the screenshot tests record. Debug builds only. */
+/**
+ * Every component, light then dark, with the samples `SampleSnapshotsTest` compares with committed screenshots (D178).
+ * Debug builds only.
+ */
 class GalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -67,8 +67,7 @@ object DemoSize {
     val messageImageWidth = 168.dp
     val messageImageHeight = 126.dp
 
-    /** The brand mark in a hero, and in an empty state. */
-    val markHero = 56.dp
+    /** The brand mark in an empty state. */
     val markEmpty = 72.dp
 
     /** A starter chip (Material's 32 dp chip). */
@@ -134,8 +133,9 @@ object DemoSize {
     val hairline = 1.dp
 
     /**
-     * The one "this is chosen" outline (D125), always in the accent on the chosen thing's own shape: a selected card,
-     * a size or quant row, a layout choice and a segmented switch's chosen segment.
+     * The "this is chosen" outline (D125, narrowed by D183), always in the accent on the chosen thing's own shape: now
+     * a picture card's (a layout choice) and a radio mark's ring, and, until stage 4, the model card's size tiers and
+     * Advanced's quant rows; every other choice is filled.
      */
     val selectedStroke = 2.dp
 

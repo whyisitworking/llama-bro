@@ -168,7 +168,7 @@ Two lines and the fit symbol, typed slots, one meaning per slot (the maintainer'
 
 | Line | Content |
 |---|---|
-| 1 | the name (`titleRegular`, 16 sp Regular, ink, never the first thing cut) |
+| 1 | the name (`title`, 16 sp Medium, ink, never the first thing cut; D180) |
 | 2 | one muted line: "maker · size" (bodySmall, muted), then the capability icons (light outline weight, soft, no words; none for a model that can't chat, whose symbol says so), then, quietest, a Hugging Face result's downloads ("· 1.2M downloads") and the state's small mark ("· Default" for a model on the phone, "· Current" in the switcher, "· On phone" for a row not under "On this phone" whose repo has a file here; soft bodySmall, never a pill; none while the download footer is there, which says the state itself) |
 | right | the fit symbol (reserved box, filled when known), centred on both lines, so the row is balanced; the switcher's info action sits just before it |
 | footer | the download panel at row size, reserved in every download state: the ring around Pause / Resume / an hourglass / Try again, "0.9 of 3.4 GB · 4 min" or the reason, and a quiet ✕ (the card's pinned panel, smaller) |
@@ -200,7 +200,7 @@ the same place in every state, and its height is reserved from the first frame:
 
 1. **Header** (D123): a top row (D156): Back (a small icon) on a card a page's link opened, nothing there on the
    root, and at the row's end "Open on Hugging Face" (a small open-in-new icon) on every card, opening the card's repo
-   in the browser; then the name (`cardTitle`, the serif at 24 sp Regular), and one quiet line under it: the maker
+   in the browser; then the name (`cardTitle`, the serif at 24 sp SemiBold, D180), and one quiet line under it: the maker
    (bodyMedium, muted), the capabilities as soft light icons with no words (a screen reader hears them), and the fit
    symbol in its colour (its words in a long-press and to a screen reader). The line's height is held from the first
    frame. The repo is not in the header: it is the page's source, at its end (4).
@@ -208,7 +208,7 @@ the same place in every state, and its height is reserved from the first frame:
    GB", "Not for chat: this is an embedding model". While a download runs, its state is said in the pinned download
    panel (5), not here; this line is dropped (a maintainer ruling in acceptance): the panel is the only
    place the download is described, and the line returns, folding in, when the model is on the phone or not here.
-3. **Choice**: the size choice (Basic/Advanced, its unchosen segment Regular) when getting is possible; nothing for a
+3. **Choice**: the size choice (Basic/Advanced, a segmented button, the chosen segment filled with the accent, D183) when getting is possible; nothing for a
    model that can't chat. Basic tiers are titled Smaller, Recommended and Best quality (bodyMedium, Regular), with the
    quant under the title ("Q4_K_M · 3.4 GB", muted), the fit symbol centred on the right, and the selection with a
    radio mark; Advanced lists every quant in the sheet's one scroll (no nested list),
@@ -246,7 +246,7 @@ the same place in every state, and its height is reserved from the first frame:
      edge and the ✕'s glyph meet the gutters; the ring's progress is announced. The ✕ stays quiet (muted); the
      confirm that deletes ("Cancel download") is in danger.
    - **On this phone:** "Start a chat" (primary) and "Another size" (bordered by the hairline), one height, both
-     labels Regular (D123). "Another size" unfolds the choice with one muted line, "Q4_K_M is already on this phone.", and a bordered Done that returns the
+     labels Medium (D123, D180); "Another size" is the Outlined style (D184). "Another size" unfolds the choice with one muted line, "Q4_K_M is already on this phone.", and a bordered Done that returns the
      foot to "Start a chat"; a size on the phone can't be picked in Basic or Advanced. It is one motion (D121): when
      the size Get would fetch isn't in view, the sheet grows to its full height with its scroll held while the choice
      unfolds, and only then, if that size is still out of view, the least scroll brings it there, in Basic and in
@@ -293,8 +293,8 @@ the same place in every state, and its height is reserved from the first frame:
 ### 5. Visual system (shared, app-wide)
 
 - **Hierarchy budget per surface**: one display or title element; one state line; everything else body or smaller.
-  On the Models page and card (D123) Medium appears only where something is emphasised (the chosen segment); names,
-  labels and buttons are Regular, the screen title Light. Model pages in page mode are muted, their headings soft.
+  On the Models page and card (D123, amended by D180) the ladder is 400, 500 and 600: a name, a label and a button are
+  Medium, the card's name and the screen title SemiBold, and reading text Regular. Model pages in page mode are muted, their headings soft.
 - **Three inks for text**: ink, muted and soft (D123), the soft grey for the least important text (section labels,
   marks, a field's hint, the page's headings and source), each at 4.5:1 on the canvas and the surface in both
   themes. Section labels on the Models page are sentence case ("On this phone"), Regular, soft, with no tracking.

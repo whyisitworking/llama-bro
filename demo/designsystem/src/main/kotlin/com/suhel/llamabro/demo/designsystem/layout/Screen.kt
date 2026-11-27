@@ -24,7 +24,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
  * there; on a tablet or a phone on its side the content is a readable column in the middle, its gutter measured from
  * the column's edge, and not a line of text 700 dp long.
  */
-val ContentMaxWidth = DemoSize.contentMaxWidth
+internal val ContentMaxWidth = DemoSize.contentMaxWidth
 
 /**
  * A screen: the [topBar] floating over the body (D148), the body on the gutter with an [DemoSpacing.item] above its
@@ -68,7 +68,7 @@ fun Screen(
 }
 
 /** The tallest a list may be inside a sheet before it scrolls: about six rows of a model's files. */
-fun Modifier.sheetListMaxHeight(): Modifier = heightIn(max = DemoSize.sheetListMaxHeight)
+internal fun Modifier.sheetListMaxHeight(): Modifier = heightIn(max = DemoSize.sheetListMaxHeight)
 
 /** The gutter on every side: for a part that sits alone on a canvas, such as a share card or a preview's frame. */
 fun Modifier.gutterPadding(): Modifier = padding(DemoSpacing.gutter)

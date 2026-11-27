@@ -69,7 +69,7 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier {
  * The page under the floating layer the content is on (either of a [FloatingFrame]'s bars, its overlay, the Chat list
  * tabs), null off one: the glass there (a [TopBar]'s chips, the message bar, a floating field, a FAB) is drawn over it.
  */
-val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+internal val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /**
  * The whole window's page, for the bottom sheets' glass (D176), provided by [WindowGlass]. Only glass in a window of

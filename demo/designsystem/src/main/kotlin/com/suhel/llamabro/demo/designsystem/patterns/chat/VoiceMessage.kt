@@ -175,7 +175,7 @@ internal fun RecordingLine(state: RecordingState, modifier: Modifier = Modifier)
  * message, 0:42"; the circle is its own button.
  */
 @Composable
-fun VoiceBubble(clip: VoiceClip, onToggle: () -> Unit, modifier: Modifier = Modifier, time: String? = null) {
+internal fun VoiceBubble(clip: VoiceClip, onToggle: () -> Unit, modifier: Modifier = Modifier, time: String? = null) {
     val colors = LocalDemoColors.current
     val description = stringResource(R.string.ds_voice_message, clip.length)
     Row(

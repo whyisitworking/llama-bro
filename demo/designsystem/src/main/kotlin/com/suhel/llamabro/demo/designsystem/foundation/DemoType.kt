@@ -140,7 +140,7 @@ object DemoType {
      * Light on a dark ground reads heavier, so no level goes past SemiBold.
      */
 
-    /** A reply's H1: 2em is 34 sp, capped at the app's largest text role ([displayHero]) for a 360 dp column. */
+    /** A reply's H1: 2em is 34 sp, capped at the largest reading role ([displayHero]) for a 360 dp column. */
     val replyH1 = serifHeading(FontWeight.SemiBold, size = 28, line = 36)
 
     /** A reply's H2: 1.5em is 25.5 sp, set at 24. */
@@ -202,8 +202,8 @@ object DemoType {
     val pageBody = sans(FontWeight.Normal, size = 13, line = 24, tracking = 0.2)
 
     /**
-     * The reply's caption in voice mode (D100): [screenTitle]'s size in Regular, a long caption read at arm's length
-     * without the weight of a title. Chosen; Material has no role for live captions.
+     * The reply's caption in voice mode (D100): a step over [screenTitle] in Regular, a long caption read at arm's
+     * length without the weight of a title. Chosen; Material has no role for live captions.
      */
     val voiceCaption = sans(FontWeight.Normal, size = 22, line = 28, tracking = 0.0)
 

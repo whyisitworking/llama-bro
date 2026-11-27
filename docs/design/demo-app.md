@@ -24,14 +24,14 @@ It has to work for two kinds of person: someone who has never heard of a model o
 - First run as the Models page's empty state: suggested models that run well here, a plain "What's a model?", and a chat that is usable before the download ends (D130).
 - Models: one screen for what is downloading, what is on the phone and what to get: search over Hugging Face, a fixed list of suggestions, and a model sheet that follows the model's state, with plain sizes (Basic) or every quantisation (Advanced), each shown with how it runs on this phone before anything is downloaded.
 - Downloads that continue in the background, survive process death and resume where they stopped, verified by hash (D40, D47).
-- Chat with streaming replies, markdown and code blocks, a folded thought ("Thought for 8 s"), Think levels, image input for models that can see, voice messages for models that hear (D76), stop, edit, regenerate, copy, share, and a divider when the model changes mid-chat.
+- Chat with streaming replies, markdown and code blocks, a folded thought ("Thought for 8 s"), Think levels, image input for models that can see, voice messages for models that hear (D76), dictation into the message bar (a tap on the mic, D140), stop, edit, regenerate, copy, share, and a divider when the model changes mid-chat.
 - Custom instructions applied to every chat, a default model, an optional Hugging Face token for gated models, and storage management.
 - A choice of chip in Settings › Processor (Automatic, NPU, GPU or CPU), with where the model actually runs and why when that isn't the chip chosen (D72).
 - Two layouts, Sidebar and Chat list, and light, dark and system themes, both themes first-class.
 - Voice mode for a model that talks (D95, D100): a spoken conversation, tap or hold to talk or hands-free (D147), with captions, saved as an ordinary chat (section 4.8).
 - Plain limit lines with one action each: not enough memory, context full, missing model, a failed or gated download.
 
-**Not in the app:** dictation (speech turned into text) and text to speech outside voice mode (D37, D76, D100), web search, tools or agents, side-by-side model comparison, accounts, cloud sync, exporting chats, and maintained lists such as "new this week" or "most loved".
+**Not in the app:** text to speech outside voice mode (D37, D76, D100), web search, tools or agents, side-by-side model comparison, accounts, cloud sync, exporting chats, and maintained lists such as "new this week" or "most loved".
 
 **Failures regardless of function:** a design language that feels lifeless and corporate, cheesy, juvenile, or like a meditation app (each was tried and rejected, section 12), and exposed machinery that a newcomer must understand before chatting.
 
@@ -299,7 +299,7 @@ How a model picks its words starts from what its makers recommend and can be cha
 A spoken conversation with a model that talks (D95, D100). The previous context of the chat is not given to the spoken conversation: upstream's realtime conversation takes the person's text but not the model's earlier replies, so each time voice mode opens (and after leaving the screen), the model starts the conversation afresh, while the chat keeps every turn. A chat that already has messages says so quietly above the words: "Voice starts fresh: it doesn't see the messages above." The typed chat afterwards sees every voice turn, since it is rebuilt from the stored messages. The voice mode holds the model as a reply does, so it is never freed under a conversation; leaving the screen lets it go.
 
 - **Getting there.** For a model that speaks, an empty message bar puts the voice button (Material's `graphic_eq`) in Send's slot, filled with the accent (D125), and the voice-message mic (D76) sits just before it. Typing turns the slot back into Send. The app learns that a model speaks from `ModelInfo.voices` when it loads and remembers that for its next load, as it does for hearing.
-- **The voice view.** Full screen over the chat. A top bar with a close at the start and the model's name and voice centred (`titleSmall` over `bodySmall`). The logo at the voice view's size in the upper middle (D161), with one muted `label` line under it: "Tap or hold to talk", "Listening", "Thinking" or "Speaking". Under that, the person's last words in muted `bodyMedium`, then the reply's caption in `voiceCaption`, its older lines muted and fading at the top. At the bottom, the talk button (an 80 dp tonal circle with the mic glyph), centred, and while the model speaks a 48 dp tonal Stop at its start. A hint under the controls says how to talk now: "Tap to start, or hold while you talk", "Tap to send", "Release to send", "Pause to send, or tap" (hands-free) or "Talk to interrupt".
+- **The voice view.** Full screen over the chat. A top bar with a close at the start and the model's name and voice centred (`label` over `bodySmall`). The logo at the voice view's size in the upper middle (D161), with one muted `label` line under it: "Tap or hold to talk", "Listening", "Thinking" or "Speaking". Under that, the person's last words in muted `bodyMedium`, then the reply's caption in `voiceCaption`, its older lines muted and fading at the top. At the bottom, the talk button (an 80 dp tonal circle with the mic glyph), centred, and while the model speaks a 48 dp tonal Stop at its start. A hint under the controls says how to talk now: "Tap to start, or hold while you talk", "Tap to send", "Release to send", "Pause to send, or tap" (hands-free) or "Talk to interrupt".
 - **Talking.** Tap or hold: a tap starts a turn that the next tap sends ("Tap to send"), and a press held past 400 ms (Material's long-press timeout) sends on release ("Release to send"). The button fills with the accent while it listens. Pressing it while the model speaks stops the reply and listens ("Talk to interrupt"). **Hands-free** (D147, Settings › Voice): voice mode listens by itself when it opens and after each reply; 250 ms of speech starts a turn and 900 ms of quiet after it sends it, and a tap sends at once (or, before any speech, stops listening until the next tap). **Interrupt by talking** (off by default): speech well over the reply's echo, after a 600 ms warm-up, stops the reply and starts a turn. The app detects turns itself, as upstream's realtime conversation still has no turn detection (`turn_detection` is null at b12653); tuning is in [hands-free-tuning.md](./hands-free-tuning.md). Stop ends the reply. Close ends voice mode and returns to the chat.
 - **The logo in each state.** Ready: still. Listening: it swells with the voice's level and a warm amber glow behind it brightens with the voice, eased so it never flickers. Thinking (about 0.3 s, F170): that glow breathes. Speaking: it moves with the reply's speech. With animations off it holds still in every state, and the state line carries the meaning.
 - **What is saved.** Each turn is an ordinary message: the person's as a voice bubble (D76) with its caption under it in muted `bodyMedium` when captions are on, the reply as its text with a speaker action among its actions that replays its speech. The chat goes on by typing.
@@ -371,57 +371,66 @@ The system lives in `demo/designsystem`. Its values are Material 3's wherever Ma
 
 ### 8.1 Character
 
-Calm, classy, a little alive. Depth and restraint over softness or loudness. A cool grey near-white in light mode and a near-black in dark mode, with no hue (D69, D125). Colour is kept for meaning and for one living moment, the orb. A classic serif, Source Serif 4, for hero moments, a model card's name, the sidebar's title and a reply's running text; Figtree, a warm, open sans, everywhere else (D150). Soft shadows and generous but not floaty spacing. Motion only where it earns its place, quiet and quick (§8.11): sheets, the download ring, the wake-up hairline, the thinking fold, and in the chat what arrives, leaves or changes in place.
+Calm, classy, a little alive. Depth and restraint over softness or loudness. A cool grey near-white in light mode and a near-black in dark mode, with no hue (D69, D125). Colour is kept for meaning and for one living moment, the orb. A classic serif, Source Serif 4, for hero moments, a sheet's title, a model card's name, the sidebar's title and a reply's text and headings; Figtree, a warm, open sans, everywhere else (D150). Soft shadows and generous but not floaty spacing. Motion only where it earns its place, quiet and quick (§8.11): sheets, the download ring, the wake-up hairline, the thinking fold, and in the chat what arrives, leaves or changes in place.
 
 ### 8.2 Type
 
-Material 3 roles, a screen naming a role and never a size. Each role carries size, line height, weight, tracking and face; every line height is a multiple of 4. The sans is Figtree (SIL OFL, bundled as a variable font, `res/font/figtree.ttf`, at weights 300, 400 and 500), the serif Source Serif 4, and code the system monospace (D150, in place of D125's Geist).
+Material 3 roles, a screen naming a role and never a size. Each role carries size, line height, weight, tracking and face; every line height is a multiple of 4. The sans is Figtree (SIL OFL, bundled as a variable font, `res/font/figtree.ttf`, with an entry for each weight a role uses), the serif Source Serif 4 (a variable font too, with its optical size set per cut), and code the system monospace (D150, in place of D125's Geist). The weight ladder has three rungs, 400, 500 and 600, and no role is set in another weight (D180): Regular for reading, Medium for a label or a row's title, SemiBold for a title, a card's name or a heading. Every face has an entry for each rung, so no weight is synthesised; `TypeScaleTest` checks it.
 
 | Role | Size / line | Weight | Face | Use |
 |---|---|---|---|---|
 | `displayHero` | 28 / 36 | Medium | Serif | the empty-chat line |
-| `sheetTitle` | 22 / 28 | Medium | Serif | a sheet's title |
-| `cardTitle` | 24 / 32 | Regular | Serif | a model card's name (D123) |
+| `sheetTitle` | 22 / 28 | SemiBold | Serif | a sheet's title, a model's name over its sheet |
+| `cardTitle` | 24 / 32 | SemiBold | Serif | a model card's name (D123, D180) |
 | `sidebarTitle` | 22 / 28 | Regular | Serif | "Llama Bro" at the head of the sidebar (D126) |
-| `screenTitle` | 18 / 24 | Medium | Figtree | a top bar's title, "Chats" (D150) |
-| `screenTitleLight` | 24 / 32 | Light | Figtree | the Models page's title (D123) |
-| `title` | 16 / 24 | Medium | Figtree | a row's or card's title |
-| `titleRegular` | 16 / 24 | Regular | Figtree | a model row's name, a quiet button's label (D123) |
-| `titleSmall` | 14 / 20 | Medium | Figtree | the model's name under a top bar, a group heading inside a card |
+| `screenTitle` | 18 / 24 | SemiBold | Figtree | every page's title in the top bar, "Chats" and "Models" (D150, D180) |
+| `title` | 16 / 24 | Medium | Figtree | a row's or card's title, a model row's name, a button's label |
+| `tableHeader` | 16 / 24 | SemiBold | Figtree | a table's header cells in a reply (D181) |
 | `body` | 16 / 24 | Regular | Figtree | the user's messages, descriptions, field text |
-| `replyBody` | 17 / 28 | Regular | serif | a reply's running text (D150) |
-| `replyH1`, `replyH2`, `replyH3` | 24 / 32, 21 / 28, 18 / 28 | SemiBold | serif | a reply's headings (D150) |
-| `replyH4` | 17 / 28 | Medium | serif | a reply's H4 to H6 (D150) |
-| `rowLine` | 15 / 20 | Regular | Figtree | a one-line row of a long list, the sidebar's chats and places (D126) |
+| `rowLine` | 15 / 20 | Medium | Figtree | a one-line row of a long list, the sidebar's chats and places (D126) |
 | `bodyMedium` | 14 / 20 | Regular | Figtree | a row's subtitle, a card's description, a state line |
-| `quietLabel` | 13 / 20 | Regular | Figtree | a quiet sentence-case section label, a model page's headings and "About" (D123) |
+| `quietLabel` | 13 / 20 | Medium | Figtree | a quiet sentence-case section label, a model page's headings and "About" (D123) |
 | `pageBody` | 13 / 24 | Regular | Figtree | a model's page under its card (D123) |
 | `bodySmall` | 12 / 16 | Regular | Figtree | a reply's meta line, a row's second line, captions |
-| `label` | 14 / 20 | Medium | Figtree | a button's or chip's text |
+| `label` | 14 / 20 | Medium | Figtree | a button's or chip's text, a segment, a compact top-bar title, the model's name in voice mode |
 | `labelSmall` | 12 / 16 | Medium | Figtree | an upper-case section label, a status pill |
 | `voiceCaption` | 22 / 28 | Regular | Figtree | the reply's caption in voice mode, read at arm's length (D100) |
-| `glance` | 64 / 72 | Light | Figtree | a number read across a desk: the docked view's (docs/design/server.md §3) |
+| `glance` | 64 / 72 | SemiBold | Figtree | a number read across a desk: the docked view's (docs/design/server.md §3) |
 | `code` | 14 / 20 | Regular | Monospace | code blocks and inline code |
+
+A reply's roles follow GitHub's heading ladder over the 17 sp running text (D181): headings are SemiBold, H1 to H3 in the serif's display cut (finer and tighter, as headings are set) and H4 to H6 in its text cut. H1 would be 2em, 34 sp, and is capped at the largest reading role (`displayHero`, 28 sp), for a 360 dp column.
+
+| Role | Size / line | Weight | Face | Use |
+|---|---|---|---|---|
+| `replyBody` | 17 / 28 | Regular | serif, text cut | a reply's running text (D150) |
+| `replyH1` | 28 / 36 | SemiBold | serif, display cut | H1 |
+| `replyH2` | 24 / 32 | SemiBold | serif, display cut | H2 (1.5em) |
+| `replyH3` | 21 / 28 | SemiBold | serif, display cut | H3 (1.25em) |
+| `replyH4` | 17 / 28 | SemiBold | serif, text cut | H4 (1em) |
+| `replyH5` | 15 / 24 | SemiBold | serif, text cut | H5 (.875em) |
+| `replyH6` | 14 / 20 | SemiBold | serif, text cut | H6 (.85em), drawn muted |
+| `replyInlineCode` | 0.85 em | the text's | Monospace | a span: 85% of the text around it |
 
 The serif is for the hero roles (the empty-chat line and a sheet's title), a model card's name (D123), the sidebar's title (D126) and a reply's text and headings (D150); every screen title, row and label is Figtree. There is no role below 12 sp. Body text is 16 sp.
 
 ### 8.3 Spacing and the gutter
 
-The grid is 4 dp for small things and 8 dp for layout. The scale is 4, 8, 12, 16, 24, 32 and 48, with a name per use so that no screen picks a number:
+The grid is 4 dp for small things and 8 dp for layout. `DemoSpacing` is the one scale (D179), 4, 8, 12, 16, 24 and 32, with a name per use so that no screen picks a number; the layout primitives take a `Dp` from it:
 
 | Name | dp | Meaning |
 |---|---|---|
+| `none` | 0 | no gap: the rows of a list that carry their own height |
 | `inline` | 4 | inside one unit: a title to its subtitle, a message to its meta line, a label to its field |
 | `block` | 8 | between blocks of one unit: paragraph, list or code block of one reply; the cards of one list |
-| `compact` | 12 | the vertical padding of a bubble, a list row and a dialog's button row, where 16 would look loose |
+| `compact` | 12 | the vertical padding of a bubble, a list row and a dialog's button row, where 16 would look loose; between the model rows of the Models page (D123) |
 | `item` | 16 | between items of different units: two replies of one speaker, a card's inner padding |
 | `section` | 24 | between sections, and between turns (user to model) |
-| `hero` | 32, 48 | around a hero or an empty state |
-| `gutter` | 16 | the left and right edge of every screen, sheet, composer and banner |
+| `hero` | 32 | around a hero or an empty state |
+| `gutter` | 16 | the left and right edge of every screen, sheet, composer and banner (an edge, not a gap) |
 
 Layout rules for gutters, gaps and section labels:
 
-- **Gutter**: 16 dp everywhere, measured from the edge of a content column that is at most 640 dp wide and centred (Material's cap for a sheet), so a tablet does not stretch lines. Content with no left-aligned text (a segmented switch) keeps the gutter.
+- **Gutter**: 16 dp everywhere, measured from the edge of a content column that is at most 640 dp wide and centred (Material's cap for a sheet), so a tablet does not stretch lines. Content with no left-aligned text (a segmented button) keeps the gutter.
 - **Proximity**: related things are closer than unrelated ones, and the gap around a group exceeds the gap inside it.
 - **Section label**:
   - It belongs to what follows it: 4 dp above its first row on a screen (8 dp on a sheet), with the previous section's last row 24 dp above the label.
@@ -433,11 +442,11 @@ Layout rules for gutters, gaps and section labels:
 
 ### 8.4 Layout primitives
 
-Screens and sheets are assembled from primitives that own the gutter and the gaps and that take content, never padding: `Screen`, `Sheet`, `Section`, `Stack` and `Inline` (gaps from the named steps only), with `BottomBar`, `MessageColumn`, `Centered`, `ScrollStack` and `LazyStack` for specific jobs. A sheet is the 48 dp handle area, then content on the gutter, ending 16 dp above the bottom inset with no dead space; its primary action is a 48 dp accent button (D117, D125). A plain sheet whose content grows after it opens re-expands so that its content stays on screen (F118); an expandable sheet, a model's card, is its compact height (560 dp, or the screen's) from its first frame and grows to the status bar's edge only when scrolled or pulled up, or when a part the person opens needs the room (D119, D121).
+Screens and sheets are assembled from primitives that own the gutter and the gaps and that take content, never padding: `Screen`, `Sheet`, `Section`, `Stack` and `Inline` (gaps from the named steps only), with `BottomBar`, `MessageColumn`, `Centered`, `ScrollStack` and `LazyStack` for specific jobs. A sheet is the 48 dp handle area, then content on the gutter, ending 16 dp above the bottom inset with no dead space; its primary action is a 48 dp accent button (D117, D125). A plain sheet whose content grows after it opens re-expands so that its content stays on screen (F118). An expandable sheet, a model's card, has two stops (D119, D121, D186): its compact height (560 dp, or the screen's) from its first frame, and full, the status bar's edge, which it grows to over 300 ms when its page is scrolled or pulled up, or when a part the person opens needs the room. From full, a drag down with the page at its top, or on the handle or the foot, takes the sheet back to compact: it follows the finger, and on letting go a fling faster than 125 dp/s goes the way it was flung, a slower one to the nearer stop (the midpoint goes to full). At full the sheet turns Material's gestures off and drags the whole sheet itself, so a drag that began at full never closes it; only a drag from compact does, with Material's own.
 
 ### 8.5 Controls and shapes
 
-Every size a component uses comes from `DemoSize` (heights, widths, icon sizes, strokes, elevations), every gap from `DemoSpacing` and every corner from `DemoShapes`; outside `theme/` a component has no dp literal, and `demo/scripts/check.sh` (`ds`) fails the build on one. Icons come in two sizes: 24 dp for actions and leading icons, 18 dp for a mark inside text or on a picture (a chevron, a check, a remove cross); the message bar's buttons are the one exception, a 20 dp glyph in a 36 dp circle inside a 48 dp target (D73).
+Every size a component uses comes from `DemoSize` (heights, widths, icon sizes, strokes: sizes only), every gap from `DemoSpacing`, every corner from `DemoShapes`, every shadow from `DemoElevation` and every opacity that means something from `DemoAlpha` (D179); outside the `foundation` package a component has no dp literal and no colour literal, and the lint rule `DesignTokensDetector` fails the build on one. Icons come in two sizes: 24 dp for actions and leading icons, 18 dp for a mark inside text or on a picture (a chevron, a check, a remove cross); the message bar's buttons are the one exception, a 20 dp glyph in a 36 dp circle inside a 48 dp target (D73).
 
 | Part | Size |
 |---|---|
@@ -445,28 +454,35 @@ Every size a component uses comes from `DemoSize` (heights, widths, icon sizes, 
 | Row's leading icon / avatar | 24 / 40 dp |
 | Top app bar | 64 dp |
 | Navigation bar | 80 dp with labels; the selected tab's indicator is a 64 × 32 dp pill |
-| Button, primary or quiet, bordered or not | 48 dp, one height (D117) |
+| Button, primary or quiet, in any style | 48 dp, one height (D117) |
 | Search bar and text field | 56 dp |
 | Chip | 32 dp |
 | Status pill (a download's state outside the Models page; tonal, D117) | 20 dp pill, 8 dp each side |
-| Segmented switch | 48 dp: 40 dp segments in a 4 dp inset, the track's corner the segment's plus the inset |
+| Segmented button (2 to 4 segments) | 48 dp: 40 dp segments in a 4 dp inset, the track's corner the segment's plus the inset |
+| Radio mark (a choice row's) | 20 dp ring, a 10 dp dot when chosen |
 | Sheet's drag handle | 32 × 4 dp in a 48 dp area |
 | Divider | 1 dp |
 | Touch target, minimum | 48 dp |
 
-| Part | Corner |
-|---|---|
-| Bottom sheet (top corners) | 28 dp |
-| Card (grouped list, model card, selectable card) | 12 dp |
-| Chip | 8 dp |
-| Button, search bar, FAB | full |
-| A sent message's bubble | 20 dp (chosen) |
-| Message bar | 28 dp (chosen) |
-| Extended FAB | 16 dp |
+The corners are one scale (D179), and every shape is built from it:
+
+| Radius | dp | Shapes |
+|---|---|---|
+| `radiusExtraSmall` | 4 | inline code |
+| `radiusSmall` | 8 | chip, a segment, a reply's code block, a table's frame, a link-style quiet button |
+| `radiusMedium` | 12 | card (grouped list, model card, selectable card), a thumbnail |
+| `radiusLarge` | 16 | a model row, the floating action button |
+| `radiusBubble` | 20 | a message's bubble (chosen) |
+| `radiusExtraLarge` | 28 | a sheet's top corners, the message bar (chosen) |
+| `radiusTail` | 6 | a bubble's tail corner |
+
+An outlined or primary button, a search bar and a status pill are full pills; a Link quiet button sits on the chip's corner.
+
+Shadows are `DemoElevation`: `soft` (a card, a field, a bubble) is 2 dp, black at 5% in light; `composer` is 6 dp at 8%; `drawer` is 6 dp at 5%. In dark every shadow is 35%. The opacities that mean something are `DemoAlpha`: a disabled control 38%; the sheet's scrim 30% in light and 50% in dark; a control on a photo 60%; inline code's tint 7% ink; a table's shaded row 3.5% ink in light and 3% in dark.
 
 ### 8.6 Colour
 
-The palette is a cool grey light theme and a dimmed dark one, both with a lowered white point (D148); the table is `Tokens.kt`'s values, which `TokensTest` checks. One primary, monochrome (D69, D125): the **accent**, a quiet grey a step off the ink. Primary buttons (Get, Start a chat, Save, New chat), the floating button, the message bar's send, stop and Think on, the mic and voice buttons, every selected outline, progress and the selected navigation item are the accent, and what sits on them is the on-accent colour (near-white in light, near-black in dark). With no hue to tell states apart, a second signal does it: links and unbordered text actions ("Unload", "Reset to the model's defaults") are underlined. D73's indigo send accent is gone (D125). The fit words and Remove keep their colours and are the only hues that carry meaning, besides the orb. Contrast is 4.5:1 for every text pair and 3:1 for large text (18 sp, or 14 sp bold) and icons, in both themes, checked by a unit test.
+The palette is a cool grey light theme and a dimmed dark one, both with a lowered white point (D148); the table is `Tokens.kt`'s values, which `TokensTest` checks. One primary, monochrome (D69, D125): the **accent**, a quiet grey a step off the ink. Primary buttons (Get, Start a chat, Save, New chat), the floating button, the message bar's send, stop and Think on, the mic and voice buttons, a chosen segment or chip, progress and the selected navigation item are the accent, and what sits on them is the on-accent colour (near-white in light, near-black in dark). With no hue to tell states apart, a second signal does it: links and unbordered text actions ("Unload", "Reset to the model's defaults") are underlined. D73's indigo send accent is gone (D125). The fit words and Remove keep their colours and are the only hues that carry meaning, besides the orb. Contrast is 4.5:1 for every text pair and 3:1 for large text (18 sp, or 14 sp bold) and icons, in both themes, checked by a unit test.
 
 A scrim (behind the drawer, behind a sheet) is the theme's darkest token: the canvas at 50% in dark, the ink at 30% in light. Never the ink in dark, which would lay a light veil over a dark page (F131).
 
@@ -491,7 +507,7 @@ New chat is a speech bubble with a plus (Material's `add_comment`), the sign mes
 | Fit: too big (text; no dimmer than muted, D117) | `#5A5A5F` | `#AAAAB0` |
 | Danger ("Remove") | `#A23B2F` | `#E59A90` |
 
-The logo is the app's one spark of colour (D161): the app icon's llama alone, drawn to fill its size. In the dark theme it is the icon's own artwork, its outline glowing violet and amber as on its night; in the light theme, where that white glow would vanish on the canvas, it is the icon's traced outline in the ink. It is 56 dp tall on the first screen and 72 dp in an empty chat, and leads voice mode at 152 dp. Everything else is neutral so that the logo and the fit words are the only colour on a screen (D69, D125). It replaced the orb, an amber-to-rose radial gradient that took only the icon's warm end.
+The logo is the app's one spark of colour (D161): the app icon's llama alone, drawn to fill its size. In the dark theme it is the icon's own artwork, its outline glowing violet and amber as on its night; in the light theme, where that white glow would vanish on the canvas, it is the icon's traced outline in the ink. It is 72 dp tall in an empty chat and leads voice mode at 152 dp. Everything else is neutral so that the logo and the fit words are the only colour on a screen (D69, D125). It replaced the orb, an amber-to-rose radial gradient that took only the icon's warm end.
 
 The launcher icon is adaptive: the llama on a flat night background `#02011E`, scaled into the 66 dp safe zone, with a one-colour themed layer traced from the llama's outline. The splash shows the icon on the canvas, so no other colour flashes before the first screen.
 
@@ -499,8 +515,8 @@ The launcher icon is adaptive: the llama on a flat night background `#02011E`, s
 
 Every state is one signal:
 
-- **Selected** is the one selection outline (D125), 2 dp in the accent on the chosen thing's own shape: a card that is one choice among cards (a size or quant, a layout) and a segmented switch's chosen segment, which is also raised. A row that is one choice inside a grouped list (the Think levels, the default model) has an ink check at its end; the open chat in the drawer lies on the soft accent fill (D126); the switcher's current model is marked "Current", not outlined. Nothing else means selected; an "included" file is not outlined. A selected row exposes the `selected` semantic.
-- **Fit** is a coloured word, never a card tint; on the Models page, its card and the model switcher it is a symbol in its colour (D116). **Recommended** is a label inside the card. **Disabled** is ink at 38% on a surface at 12%, still readable as a label.
+- **Selected** follows one rule (D183): the chosen thing is filled, and the outline is for picture cards only. One of a few short peers is a segmented button, the chosen segment filled with the accent and its label in the on-accent ink; a chip choice (a sort order) is a chip whose chosen one is filled the same way. One of several with words is a radio list (`ChoiceList`, or `ChoiceRow` where a group is split across cards or a row has a trailing mark): a radio mark at the start of each row, the rows in one card. Only a picture card (the two layouts in Settings › Appearance) keeps the 2 dp accent outline, since a picture is not a row to fill. The open chat in the drawer lies on the soft accent fill (D126); the switcher's current model is marked "Current", not outlined. Until stage 4 moves them to the rule, the model card's size tiers (a 2 dp accent border on the card) and Advanced's quant rows still use the outline. Nothing else means selected; an "included" file is not outlined. A selected row, segment or chip exposes the `selected` semantic, and a segment or a radio row is a radio button to a screen reader.
+- **Fit** is a coloured word, never a card tint; on the Models page, its card and the model switcher it is a symbol in its colour (D116). **Recommended** is a label inside the card. **Disabled** is the whole control drawn at 38% (a quiet button, a choice that can't be made, a size already on the phone), still readable as a label; the primary button, whose faded ink pill would put its label on grey, is a flat hairline pill with muted text.
 - Every string a person reads starts with a capital ("Used today", "Paused"); a count or time that begins with a figure is left as it is.
 
 ### 8.8 The message bar
@@ -519,7 +535,7 @@ A one-line bar is about 91 dp tall. Decided (2026-11-12, D50): Think is a lightb
 
 ### 8.9 Rows, groups and settings
 
-A model is one `ModelRow` everywhere it is listed (the Models page, the model switcher; D123, §4.3): the name in `titleRegular` over one muted `bodySmall` line, "maker · size" with the soft capability icons and marks, and the fit symbol centred on the right. Any other row's title is `title`, whether or not it has a subtitle (`bodyMedium` in muted ink). Trailing text sits on the padding edge, never mid-row; a row that opens a page ends in a 24 dp chevron. Settings, About and Storage are grouped cards: a 12 dp-cornered card per group, a 1 dp divider inset 16 dp between its rows, a chevron on rows that open a page, and a section label above each group, on the text of the rows under it (section 8.3, D77). Buttons are pills, all 48 dp tall (D117); a bordered one is outlined by the hairline; a destructive one is drawn in the danger ink.
+A model is one `ModelRow` everywhere it is listed (the Models page, the model switcher; D123, §4.3): the name in `title` (Medium, D180) over one muted `bodySmall` line, "maker · size" with the soft capability icons and marks, and the fit symbol centred on the right. Any other row's title is `title` too, Medium, whether or not it has a subtitle (`bodyMedium` in muted ink). Trailing text sits on the padding edge, never mid-row; a row that opens a page ends in a 24 dp chevron. Settings, About and Storage are grouped cards: a 12 dp-cornered card per group, a 1 dp divider inset 16 dp between its rows, a chevron on rows that open a page, and a section label above each group, on the text of the rows under it (section 8.3, D77). Buttons are pills, all 48 dp tall (D117). A quiet button has three styles and no flags (D184): `Link`, underlined text; `Outlined`, the small muted hairline outline of the download controls; `Danger`, drawn in the danger ink.
 
 ### 8.10 Chat details
 
@@ -527,19 +543,21 @@ Spacing in chat uses the `DemoSpacing` tokens (section 8.3), so `DemoSpacing.kt`
 
 - **Bubble and reply**:
   - A sent message's bubble has `item` padding sideways and `compact` vertically, with ink text; a model reply in the open style has none.
-  - Inside a reply, blocks are `block` apart, list items `inline`, and a heading has `item` above it.
+  - Inside a reply, blocks are `block` apart, list items `inline`, and a heading has a `section` above it and `item` under it (see Headings).
 - **Lists**:
   - An item's text hangs on a 32 dp indent: the marker is right-aligned in a 24 dp column, 8 dp before the text, so "1." and "2." start their text at one edge.
   - A line under an item that starts no other block belongs to the item, as in CommonMark.
   - A nested list hangs one indent (32 dp) deeper than its parent item, and its items are `inline` apart like any others; a list right after another one (a change of marker) keeps the `block` gap.
   - Bullets are drawn rather than typed, 6 dp in the muted colour: a disc, then a 1 dp ring, then a square by depth, centred where the body font's "•" sits.
-- **Headings**: 1 and 2 take the `screenTitle` role and 3 to 6 the `title` role, with `item` above each, and are announced as headings.
-- **Quote and rule**: a quote is a 4 dp hairline-coloured bar with its blocks 12 dp (`compact`) after it, in the muted colour; a nested quote draws its own bar inside. A horizontal rule is a 1 dp hairline across the column.
+- **Headings** (D181): each level is its own reply role (§8.2), H1 to H6 at 28, 24, 21, 17, 15 and 14 sp, all SemiBold, H6 muted, announced as headings. A heading opens a section, `section` (24) above it unless it is the first block, and sits `item` (16) over what it heads. H1 and H2 carry a 1 dp hairline across the column, a `block` under the text.
+- **Quote and rule**: a quote is a 4 dp hairline-coloured bar with its blocks 12 dp (`compact`) after it, in the muted colour; a nested quote draws its own bar inside. A horizontal rule is a 4 dp thick bar in the hairline colour with `section` above and below.
+- **Inline code**: the monospace at 85% of the text around it on a rounded tint (4 dp corners, the ink at 7%) drawn from the text layout, so it follows wrapped lines and the pieces of a mixed-direction line, and reads on a bubble and on a shaded row alike. A hair space sits outside each end of the span for room; a screen reader gets the text without them.
 - **Table**:
-  - A 1 dp hairline frame with 12 dp corners; the header row in the `title` role on the code fill, the body in `body`, a hairline rule under every row but the last.
+  - A 1 dp hairline frame with 8 dp corners (`radiusSmall`); the header row in `tableHeader` (SemiBold) over a single hairline, no header fill; the body in `body`, every second body row shaded with the ink at 3.5% (3% in dark) over its own surface.
   - Cells are 12 dp by 8 dp inside, each column as wide as its widest cell and aligned as the delimiter row says.
   - Cells don't wrap; a table wider than the column scrolls sideways, like code.
-- **Code block**: a 12 dp-cornered card with `item` padding inside.
+- **Code block**: an 8 dp-cornered (`codeBlock`) block on `subtleFill` with `item` padding inside, in the 14 / 20 `code` role.
+- **A page** (a model's Hugging Face page under its card) is unchanged by the reply scale: every heading the quiet label, its old gaps, a hairline rule (D123).
 - **Empty chat**: the chips are `label` text in 32 dp chips `block` apart, centred under the hero.
 - **Banners** sit on the gutter, `block` above the message bar.
 
@@ -574,6 +592,10 @@ Material 3's durations and easings (D58), in `DemoMotion`; a screen never names 
 | Send and stop | the icons cross-fade (200 ms); the fill (tonal to the accent) and glyph colours ease when there is something to send (250 ms) |
 
 Tokens are not animated one by one: a reply arrives at reading speed, and per-token fades would make it shimmer. With animations off (the system's animator duration scale at 0) every transition is instant and the loops (wake sweep, dots, shimmer) hold still.
+
+### 8.12 Button surfaces
+
+Where a button sits decides its surface (D188). Glass floats over content: the top bar's chips, the message bar and the floating action button are glass when there is a page behind them to refract (D148). Off glass, on the page, a button is a tonal fill, the soft accent (`accentSoft`): the starter chips always, and the jump to the latest message and a tappable top-bar title wherever they have no glass under them. There is no white raised button: a button is never a card with a shadow, and the floating action button's fallback, drawn where glass is not (a Light-tier phone, before Android 13), is the accent's fill with no shadow. The primary button is the accent fill (D117) and the quiet styles are text or a hairline (§8.9); neither casts a shadow.
 
 ## 9. Limits and error lines
 
@@ -633,7 +655,7 @@ The real-model run on the phone met the chat benchmarks.
 - **Labels and semantics.** Every icon button has a description; the Think bulb's description names the level; a selected row exposes the `selected` semantic; a progress ring's description includes the time left; the Compose accessibility checks run on every screen test and, once a surface has settled, on every screen and sheet of the walk.
 - **Text scale.** The screens were walked at font scales 1.3 and 2.0: text wraps, buttons wrap to two lines and nothing clips; a "Recommended" label stacks past 1.3.
 - **Motion.** With animations off every transition is instant, and the wake hairline, the typing dots and the thinking shimmer are still (§8.11).
-- **Layout direction.** Right-to-left was found by screenshot tests: bubbles are placed with start and end rather than fixed edges, back and chevron icons mirror, and code blocks stay left-to-right.
+- **Layout direction.** Right-to-left was found by looking at the app's instrumented captures (`ScreenshotRule`, kept out of the repository and never compared; the design system's committed screenshots, D178, are left-to-right): bubbles are placed with start and end rather than fixed edges, back and chevron icons mirror, and code blocks stay left-to-right.
 - **Large screens.** Content is capped at 640 dp and centred, with the gutter measured from the column's edge. Landscape and a tablet were walked: the screens hold, the header takes a third of the height in landscape and the lists scroll.
 - **A secret field** is masked, never suggested or corrected, and ends with Done.
 
@@ -646,7 +668,7 @@ The real-model run on the phone met the chat benchmarks.
 - Sampling values have no Settings page, with a "reset to the model's default". **Done (D60):** section 4.7.
 - The reasoning budget's forced end is untested on a small model.
 - Voice dictation is the first feature planned after the app. **Decided (D76):** voice messages for models that hear, not dictation (section 4.4); built after the SDK's `Content.Audio` (W7).
-- Not audited: a physical fold or tablet, and right-to-left on a device (the emulator ignored the system setting; it is covered by screenshot tests).
+- Not audited: a physical fold or tablet, and right-to-left on a device (the emulator ignored the system setting; the instrumented captures were looked at by eye, and no committed screenshot is right-to-left).
 - Glass bottom sheets: done in [D176](../decisions.md#d176), without the plan's first step. Material's sheet window can draw the app window's page, so the sheet kept `ModalBottomSheet` and only its surface became glass. Measured in [F192](../research/findings.md#f192): about 1.5 ms of CPU a frame while a sheet slides, inside every budget.
 
 **Rejected directions**, so they do not return: a pastel orb with a serif greeting alone (reads as a meditation app); a dark "instrument" look, an editorial "paper" look and a chat-first minimal screen (soulless); a talking onboarding with a house metaphor (too much text); vivid album-art images per model (cheesy); a professional monogram list (lifeless); a violet accent (generic AI); the warm-paper and navy palette of PD (replaced by the neutral one, D69); a mid teal (juvenile); nicknames for models (D50).

@@ -23,7 +23,10 @@ fun ThinBar(fraction: Float, modifier: Modifier = Modifier) {
     Bar(fraction, DemoSize.track, modifier)
 }
 
-/** How much of the phone's storage is used, as a 6 dp bar ([used] of [total] bytes). */
+/**
+ * How much of the phone's storage is used, as a 6 dp bar ([used] of [total] bytes). Kept for the Downloads page
+ * (stage 4's "Storage" line with the bar); no screen draws it yet.
+ */
 @Composable
 fun StorageBar(used: Long, total: Long, modifier: Modifier = Modifier) {
     Bar(if (total > 0) used.toFloat() / total else 0f, DemoSize.trackThick, modifier)

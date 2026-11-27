@@ -109,7 +109,7 @@ fun PhotoViewerDialog(photos: List<ViewerPhoto>, startAt: Int, onClose: () -> Un
  * down at 1x to close, or the ✕. A photo still decoding, or one that can't be, does not zoom.
  */
 @Composable
-fun PhotoViewer(
+internal fun PhotoViewer(
     photos: List<ViewerPhoto>,
     startAt: Int,
     onClose: () -> Unit,

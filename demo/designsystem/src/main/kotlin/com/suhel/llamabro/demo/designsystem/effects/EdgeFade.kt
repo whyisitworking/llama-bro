@@ -15,7 +15,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.FadeMask
  * edge, or the end edge when [horizontal]. A wide table cut mid-header, or a page line sitting right on a pinned
  * button, then reads as continuing rather than as ending there.
  */
-fun Modifier.edgeFade(shown: () -> Boolean, horizontal: Boolean = false): Modifier =
+internal fun Modifier.edgeFade(shown: () -> Boolean, horizontal: Boolean = false): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()

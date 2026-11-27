@@ -196,7 +196,7 @@ fun ChatHistoryList(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SidebarChatRow(
+internal fun SidebarChatRow(
     title: String,
     modifier: Modifier = Modifier,
     trailing: String? = null,

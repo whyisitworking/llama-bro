@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.designsystem.effects
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
@@ -20,7 +19,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,26 +74,6 @@ fun Modifier.messageMotion(row: LazyItemScope, still: Boolean, appear: Boolean =
     }
 
 /**
- * A body that changes kind ([target]: a page's mode, say) crossfades from one to the next (models-page design §5,
- * "bodies that change kind crossfade"), in [DemoMotion.CROSSFADE_MILLIS], at once with animations off.
- */
-@Composable
-fun <T> Crossfaded(
-    target: T,
-    modifier: Modifier = Modifier,
-    label: String = "crossfade",
-    content: @Composable (T) -> Unit,
-) {
-    val fade = tween<Float>(if (animationsDisabled()) 0 else DemoMotion.CROSSFADE_MILLIS)
-    AnimatedContent(
-        target,
-        modifier,
-        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-        label = label,
-    ) { shown -> content(shown) }
-}
-
-/**
  * Text that changes in place fades through (models-page design §5, D119): the shown words fade out in
  * [DemoMotion.TEXT_OUT_MILLIS], are replaced, and the new ones fade in over [DemoMotion.TEXT_IN_MILLIS]. Only one
  * value is ever composed, so two texts never draw over each other (a crossfade double-exposed "Paused · Q4_K_M" on
@@ -136,7 +114,7 @@ class FadeThroughState<T> internal constructor(
  * ("36 of 739 MB" fading out after "443 of 739 MB" was shown).
  */
 @Composable
-fun <T> rememberFadeThrough(target: T, contentKey: (T) -> Any? = { it }): FadeThroughState<T> {
+internal fun <T> rememberFadeThrough(target: T, contentKey: (T) -> Any? = { it }): FadeThroughState<T> {
     val still = animationsDisabled()
     val shown = remember { mutableStateOf(target) }
     val latest by rememberUpdatedState(target)
@@ -187,11 +165,11 @@ fun <T : Any> Unfold(value: T?, modifier: Modifier = Modifier, content: @Composa
  * A part arriving in the list motion's order: it unfolds once what leaves has faded ([listPlaceSpec]), and its
  * content fades in from halfway through the unfolding ([enterFadeSpec]).
  */
-fun unfoldEnter(alignment: Alignment.Vertical = Alignment.Top): EnterTransition =
+internal fun unfoldEnter(alignment: Alignment.Vertical = Alignment.Top): EnterTransition =
     expandVertically(listPlaceSpec(), alignment) + fadeIn(enterFadeSpec())
 
 /** A part leaving: its content fades out first, then it folds away ([listPlaceSpec]), never clipped while visible. */
-fun foldExit(alignment: Alignment.Vertical = Alignment.Top): ExitTransition =
+internal fun foldExit(alignment: Alignment.Vertical = Alignment.Top): ExitTransition =
     fadeOut(exitFadeSpec()) + shrinkVertically(listPlaceSpec(), alignment)
 
 /**
@@ -217,14 +195,14 @@ fun Modifier.listItemMotion(item: LazyItemScope, label: Boolean = false): Modifi
 }
 
 /** The list motion's first step: what leaves fades out, quickly. */
-fun <T> exitFadeSpec(): FiniteAnimationSpec<T> = tween(DemoMotion.TEXT_OUT_MILLIS, easing = DemoMotion.exit)
+internal fun <T> exitFadeSpec(): FiniteAnimationSpec<T> = tween(DemoMotion.TEXT_OUT_MILLIS, easing = DemoMotion.exit)
 
 /** The list motion's second step: what stays moves (and grows or shrinks), once what leaves has faded. */
-fun <T> listPlaceSpec(): FiniteAnimationSpec<T> =
+internal fun <T> listPlaceSpec(): FiniteAnimationSpec<T> =
     tween(DemoMotion.STANDARD_MILLIS, delayMillis = DemoMotion.TEXT_OUT_MILLIS, easing = DemoMotion.standard)
 
 /** The list motion's last step: an arriving item fades in once everything has moved into place. */
-fun <T> listEnterSpec(): FiniteAnimationSpec<T> =
+internal fun <T> listEnterSpec(): FiniteAnimationSpec<T> =
     tween(
         DemoMotion.TEXT_IN_MILLIS,
         delayMillis = DemoMotion.TEXT_OUT_MILLIS + DemoMotion.STANDARD_MILLIS,
@@ -232,7 +210,7 @@ fun <T> listEnterSpec(): FiniteAnimationSpec<T> =
     )
 
 /** A part's content fading in from halfway through its unfolding. */
-fun <T> enterFadeSpec(): FiniteAnimationSpec<T> =
+internal fun <T> enterFadeSpec(): FiniteAnimationSpec<T> =
     tween(
         DemoMotion.TEXT_IN_MILLIS,
         delayMillis = DemoMotion.TEXT_OUT_MILLIS + DemoMotion.STANDARD_MILLIS / 2,
@@ -278,7 +256,7 @@ fun <S> AnimatedContentTransitionScope<S>.screenExit(still: Boolean, back: Boole
  * How a row's size changes and its neighbours move: one spec for both, the list motion's place step
  * ([listPlaceSpec]), so neither outruns the other and both wait for what fades out.
  */
-fun <T> rowSizeSpec(): FiniteAnimationSpec<T> = listPlaceSpec()
+internal fun <T> rowSizeSpec(): FiniteAnimationSpec<T> = listPlaceSpec()
 
 /**
  * Something that comes and goes above the message bar (a note, a problem, the editing line): it unfolds from its top

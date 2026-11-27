@@ -30,7 +30,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
  * meaning.
  */
 @Composable
-fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Modifier) {
+internal fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Modifier) {
     val still = animationsDisabled()
     val clamped = level.coerceIn(0f, 1f)
     val swell =

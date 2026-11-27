@@ -139,7 +139,7 @@ private class FramePadding : PaddingValues {
  * The padding [FloatingFrame] gave, its top and bottom only, with [extra] more at each end; read where it is used (a
  * padding modifier, a list's content padding), so it follows the frame's as it lays out.
  */
-fun PaddingValues.vertical(extra: Dp = 0.dp, horizontal: Dp = 0.dp): PaddingValues =
+internal fun PaddingValues.vertical(extra: Dp = 0.dp, horizontal: Dp = 0.dp): PaddingValues =
     FramedPadding(this, extra, horizontal, top = true, bottom = true)
 
 /** The padding [FloatingFrame] gave, its bottom only: what floats at the bottom of its overlay. */

@@ -52,7 +52,7 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
  * their 48 dp targets stay inside the container's bounds (F130). Content that should sit on the gutter takes it back
  * with [OnGutter]. Zero outside such a container.
  */
-val LocalEdgeBleed = compositionLocalOf { 0.dp }
+internal val LocalEdgeBleed = compositionLocalOf { 0.dp }
 
 /** [content] on the gutter inside a container that bleeds ([LocalEdgeBleed]): the bleed taken back as padding. */
 @Composable

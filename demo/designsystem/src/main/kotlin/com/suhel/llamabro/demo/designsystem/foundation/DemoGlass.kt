@@ -142,7 +142,7 @@ data class GlassPress(
      * off), it stays as it is.
      */
     @Suppress("LongParameterList") // the press, the drag and the lengths it is measured against
-    fun pose(
+    internal fun pose(
         base: Size,
         press: Float,
         drag: Offset,
@@ -192,7 +192,7 @@ data class GlassPress(
  * [size]), and the scale its content is drawn at across ([scaleX]) and down ([scaleY]).
  */
 @Immutable
-data class GlassPose(val topLeft: Offset, val size: Size, val scaleX: Float, val scaleY: Float) {
+internal data class GlassPose(val topLeft: Offset, val size: Size, val scaleX: Float, val scaleY: Float) {
     /** How far the glass's middle has moved from its bounds' middle. */
     fun moved(base: Size): Offset =
         Offset(topLeft.x + size.width / 2f - base.width / 2f, topLeft.y + size.height / 2f - base.height / 2f)

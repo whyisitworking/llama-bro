@@ -64,7 +64,8 @@ fun DemoDialog(
 }
 
 /**
- * The dialog's card on its own, for previews, screenshot tests and the gallery, where a window can't be drawn. The
+ * The dialog's card on its own, for previews, the gallery and the sample
+ * snapshots (D178), where a window can't be drawn. The
  * title is a step over the line (title over bodyMedium, at any font size); the line and [content] scroll between the
  * title and the buttons, fading at their foot while there is more, so the buttons stay on screen at large font. At
  * large font ([isLargeText]) the buttons stack full width, the confirm on top, and a label wraps rather than being

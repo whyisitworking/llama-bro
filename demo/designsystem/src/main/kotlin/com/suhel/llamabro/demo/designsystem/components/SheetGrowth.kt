@@ -236,7 +236,7 @@ class SheetGrowth internal constructor(private val stops: SheetStops) {
 }
 
 /** The expandable sheet the content is in; null anywhere else. */
-val LocalSheetGrowth = staticCompositionLocalOf<SheetGrowth?> { null }
+internal val LocalSheetGrowth = staticCompositionLocalOf<SheetGrowth?> { null }
 
 /**
  * A part of an expandable sheet's content that a person's action brings into view (the card's "Get another size"

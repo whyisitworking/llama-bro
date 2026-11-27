@@ -45,7 +45,9 @@ class ModelRowBehaviourTest {
         val on = rule.onNodeWithTag("on").getBoundsInRoot().height
         val off = rule.onNodeWithTag("off").getBoundsInRoot().height
         assertEquals(on, off)
-        assertEquals(4.dp, on)
+        // 4 dp lands on a whole pixel only at some densities (10.5 px at 2.625, drawn as 11): within one pixel
+        val pixel = 1f / rule.density.density
+        assertEquals(4f, on.value, pixel)
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Decision records
 
-The design decisions of the SDK and its demo app, numbered D1 to D177 in the order they were made. Each record has a
+The design decisions of the SDK and its demo app, numbered D1 to D188 in the order they were made. Each record has a
 status line with its date, the context that forced the choice, the decision itself and its consequences. Decisions are
 cited elsewhere as `D<n>`, and the measurements that justify them as `F<n>` (see the
 [findings register](./research/findings.md)). The [architecture guide](./architecture.md) describes the resulting design.
@@ -149,7 +149,7 @@ its amendments to know what holds now.
 |---|---|---|
 | [D19](#d19-demo-app) Demo app | 2026-11-03 | |
 | [D46](#d46-the-demo-apps-design) The demo app's design | 2026-11-09 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) |
-| [D48](#d48-the-demo-app-follows-one-design-system) The demo app follows one design system | 2026-11-12 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps), [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app), [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree) |
+| [D48](#d48-the-demo-app-follows-one-design-system) The demo app follows one design system | 2026-11-12 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps), [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app), [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree), [D179](#d179) |
 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps) Where Material is silent, follow the leading chat apps | 2026-11-12 | |
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
 | [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | |
@@ -168,18 +168,18 @@ its amendments to know what holds now.
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) Streaming markdown re-parses from the last top-level block; lists and tables are not resumed row… | 2026-11-19 | |
-| [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree) The design-system rule is "tokens anywhere", enforced by a lint rule on the syntax tree | 2026-11-19 | |
+| [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree) The design-system rule is "tokens anywhere", enforced by a lint rule on the syntax tree | 2026-11-19 | [D179](#d179) |
 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) One Models screen replaces Get models and the library; a row's fit is guessed from the search list and drawn as a pace figure | 2026-11-20 | [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) |
 | [D117](#d117-the-demos-shared-components-take-the-models-pages-visual-system-colour-roles-notices-large-text-one-button-height) The demo's shared components take the Models page's visual system: colour roles, notices, large text, one button height | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
 | [D118](#d118-the-model-card-is-one-view-drawn-from-local-data-shown-once-every-local-read-has-answered-its-foot-one-button-tall) The model card is one view drawn from local data, shown once every local read has answered, its foot one button tall | 2026-11-20 | [D119](#d119-text-fades-through-the-models-page-is-one-list-the-expandable-sheet-has-one-owner-of-its-height) |
-| [D119](#d119-text-fades-through-the-models-page-is-one-list-the-expandable-sheet-has-one-owner-of-its-height) Text fades through; the Models page is one list; the expandable sheet has one owner of its height | 2026-11-20 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D160](#d160-screens-move-along-one-axis-as-they-fade-through) |
+| [D119](#d119-text-fades-through-the-models-page-is-one-list-the-expandable-sheet-has-one-owner-of-its-height) Text fades through; the Models page is one list; the expandable sheet has one owner of its height | 2026-11-20 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D160](#d160-screens-move-along-one-axis-as-they-fade-through), [D186](#d186) |
 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page) Lists move in one order, exit then place then enter; one function per fact on the Models page | 2026-11-20 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion) One file has one fit; a download records its model bytes; a sheet's growth is one motion | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) |
 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) The cards' original look is back: no edges, the original surfaces and selection | 2026-11-21 | |
-| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies) |
+| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180) |
 | [D124](#d124-the-models-page-follows-the-size-choice-with-no-push-off-the-fold) The model's page follows the size choice with no push off the fold | 2026-11-21 | |
-| [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) Geist type, one monochrome accent and one selection outline | 2026-11-21 |[D150](#d150-replies-in-the-serif-the-rest-in-figtree) |
-| [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) The sidebar is a quiet list: a name, a search, timed rows and labelled places | 2026-11-21 | |
+| [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) Geist type, one monochrome accent and one selection outline | 2026-11-21 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree), [D180](#d180), [D183](#d183) |
+| [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) The sidebar is a quiet list: a name, a search, timed rows and labelled places | 2026-11-21 | [D180](#d180) |
 | [D127](#d127-hugging-face-search-is-paged-with-paging-3-over-room-in-the-hubs-order-shaped-by-the-hubs-own-criteria) Hugging Face search is paged with Paging 3 over Room, in the Hub's order, shaped by the Hub's own criteria | 2026-11-21 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) |
 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) The search's filters are a plain sheet whose choices apply at once; a dot and one named line say when they aren't the defaults | 2026-11-21 | |
 | [D129](#d129-the-demos-state-is-derived-a-mutable-holder-is-only-a-source) The demo's state is derived; a mutable holder is only a source | 2026-11-21 | |
@@ -189,9 +189,9 @@ its amendments to know what holds now.
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
 | [D146](#d146-a-reply-is-one-row-while-it-is-written-and-once-it-is-saved-and-its-actions-ease-in) A reply is one row while it is written and once it is saved, and its actions ease in | 2026-11-24 | |
 | [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | |
-| [D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) Pages scroll edge to edge under floating bars; the drawer holds still under the page | 2026-11-24 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger) |
+| [D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) Pages scroll edge to edge under floating bars; the drawer holds still under the page | 2026-11-24 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger), [D187](#d187), [D188](#d188) |
 | [D149](#d149-the-demos-debug-build-installs-beside-the-release-with-its-own-name-and-icon) The demo's debug build installs beside the release, with its own name and icon | 2026-11-24 | |
-| [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model) |
+| [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model), [D180](#d180), [D181](#d181) |
 | [D151](#d151-a-debug-build-tunes-the-glass-on-the-phone) A debug build tunes the glass on the phone | 2026-11-25 | D152 |
 | [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | |
 | [D153](#d153-the-glass-scales-to-the-phone-lighter-where-the-phone-doesnt-vouch-for-itself) The glass scales to the phone: lighter where the phone doesn't vouch for itself | 2026-11-25 | D154, [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) |
@@ -200,7 +200,7 @@ its amendments to know what holds now.
 | [D156](#d156-a-link-on-a-models-page-to-another-gguf-model-opens-its-card-in-the-same-sheet-every-card-opens-on-hugging-face-from-its-top-row) A link on a model's page to another GGUF model opens its card in the same sheet; every card opens on Hugging Face from its top row | 2026-11-25 | |
 | [D157](#d157-settings-groups-options-by-what-they-change-inference-what-the-model-reads-and-writes-processor-where-it-runs-memory-how-long-it-stays) Settings groups options by what they change: Inference (what the model reads and writes), Processor (where it runs), Memory (how long it stays) | 2026-11-25 | |
 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger) Pressed glass swells and lights up under the finger | 2026-11-25 | |
-| [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model) The Sidebar chat's title is small: its name over its model | 2026-11-25 | |
+| [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model) The Sidebar chat's title is small: its name over its model | 2026-11-25 | [D187](#d187) |
 | [D160](#d160-screens-move-along-one-axis-as-they-fade-through) Screens move along one axis as they fade through | 2026-11-25 | |
 | [D161](#d161-the-logo-replaces-the-orb) The logo replaces the orb | 2026-11-26 | |
 | [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) A bar's copy of the page is as much smaller as its blur can hide | 2026-11-26 | |
@@ -208,6 +208,16 @@ its amendments to know what holds now.
 | [D176](#d176-the-bottom-sheets-are-glass-over-the-whole-window) The bottom sheets are glass over the whole window | 2026-11-26 | |
 | [D177](#d177) The inside of chips and panels is a domed, vivid lens | 2026-11-27 | |
 | [D178](#d178) The design system's samples are compared with committed screenshots | 2026-11-27 | |
+| [D179](#d179) One spacing scale, one radius scale, shadows and opacities have a home | 2026-11-27 | |
+| [D180](#d180) The weight ladder: Regular, Medium and SemiBold, each with its own font entry | 2026-11-27 | |
+| [D181](#d181) A reply is set on GitHub's heading scale, with inline code on a rounded tint | 2026-11-27 | |
+| [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
+| [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | |
+| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | |
+| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | |
+| [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
+| [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
+| [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
 
 **Repository and process**
 
@@ -218,7 +228,7 @@ its amendments to know what holds now.
 | [D3](#d3-minimum-sdk-level) Minimum SDK level | 2026-11-03 | |
 | [D4](#d4-distribution) Distribution | 2026-11-03 | |
 | [D21](#d21-verification) Verification | 2026-11-04 | |
-| [D132](#d132-the-readme-shows-two-demo-screens-the-no-screenshots-rule-keeps-one-exception) The README shows two demo screens; the no-screenshots rule keeps one exception | 2026-11-21 | |
+| [D132](#d132-the-readme-shows-two-demo-screens-the-no-screenshots-rule-keeps-one-exception) The README shows two demo screens; the no-screenshots rule keeps one exception | 2026-11-21 | [D178](#d178) |
 | [D133](#d133-the-sdk-is-published-to-maven-central-through-the-central-portal-with-the-vanniktech-plugin) The SDK is published to Maven Central through the Central Portal, with the vanniktech plugin | 2026-11-21 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) |
 | [D134](#d134-arm64-v8a-is-the-only-abi) arm64-v8a is the only ABI | 2026-11-22 | |
 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) A BOM, `llamabro-bom`, keeps every module on one version | 2026-11-22 | |
@@ -3027,4 +3037,194 @@ reviewed with the change. 46 PNGs, about 4 MB, sit in the repository. The golden
 Linux, where text can rasterise differently, so CI runs the plain unit tests (the captures do nothing there) and the
 comparison runs in `demo/scripts/check.sh`; comparing in CI needs goldens recorded on Linux.
 
-Next free IDs: D179, F193.
+<a id="d179"></a>
+### D179. One spacing scale, one radius scale, shadows and opacities have a home
+
+Status: Decided (2026-11-27). Amends D48 and D113.
+
+Context: The strict review found the same values under several names. `Gap` wrapped `DemoSpacing`'s values under other
+doc lines (and the docs said `hero` was "32, 48" when 48 is not in the code), `sheetRadius`, `composerRadius` and
+`fabRadius` repeated radii that already had names, shadows were literals at their call sites, the disabled opacity was
+defined twice, and `DemoSize` held sizes, shadows, a blur and some lengths in sp. D113's rule, "tokens anywhere", was
+kept, but the tokens did not have one home each.
+Decision: `DemoSpacing` is the only spacing scale: `none` 0, `inline` 4, `block` 8, `compact` 12, `item` 16, `section`
+24, `hero` 32 and the `gutter` 16 (an edge, not a gap). `Gap` is gone and the layout primitives take a `Dp`. The corners
+are one scale in `DemoShapes`, `radiusExtraSmall` 4, `radiusSmall` 8, `radiusMedium` 12, `radiusLarge` 16, `radiusBubble`
+20, `radiusExtraLarge` 28 and `radiusTail` 6, and every shape is built from it (Material's `Shapes` too; a test names
+each shape's radius). `DemoElevation` holds the shadows (`soft` 2 dp at 5%, `composer` 6 dp at 8%, `drawer` 6 dp at 5%,
+35% in dark), `DemoAlpha` the opacities that mean something (disabled 38%, the sheet's scrim 30% and 50%, a control on a
+photo 60%; D181 adds the code tint and the zebra row). `DemoSize` keeps sizes only: the lengths that grow with the text
+are in `DemoMeasure` (sp), the drawer's focus blur is `DemoMotion`'s. The values are the components' old ones, so no
+look changes from the tokens alone. The lint rule's exempt package is `foundation` (the tokens) and `samples`, where it
+was `theme`; nothing but tokens may live in `foundation`.
+Consequences: One place to read and change each kind of value; a component naming a radius, a shadow or an opacity of
+its own is by convention, not by lint: the lint rule flags a dp literal (so a radius) in a component, flags `shadow` only
+in the app, and never flags an alpha. The scale tests (`SpacingAndShapesTest`) fail if a shape leaves the scale or the scale stops
+growing in order.
+
+<a id="d180"></a>
+### D180. The weight ladder: Regular, Medium and SemiBold, each with its own font entry
+
+Status: Decided (2026-11-27). Amends D123, D125, D126 and D150.
+
+Context: The sans had weights 300, 400 and 500, so a title could not be firmer than Medium and a bold in it was
+synthesised; the Models title was Light, a card's name and a model row's name Regular, and three roles repeated others
+(`titleSmall` was `label`, `titleRegular` a Regular `title`, `screenTitleLight` a Light `screenTitle`). The strict review
+asked for names and weights that say what a text is.
+Decision: Three rungs and no others: 400 Regular for reading, 500 Medium for a label or a row's title, 600 SemiBold for a
+title, a card's name or a heading. Both faces are variable fonts (Figtree `wght` 300 to 900, Source Serif 4 200 to 900), so
+each face has an entry for Normal, Medium and SemiBold, each at its own weight; Light is dropped. Page titles
+(`screenTitle`), a sheet's title (`sheetTitle`), a card's name (`cardTitle`) and the key figure (`glance`) are SemiBold;
+a row's one line (`rowLine`), a quiet label (`quietLabel`) and every row title (`title`, which a model row's name now
+takes) are Medium; the hero, the sidebar's title and every body are as before. `titleSmall` becomes `label`,
+`titleRegular` becomes `title`, `screenTitleLight` goes (the Models title is the page-title role, 24 Light to 18
+SemiBold), and `TopBarTitle` takes a size (Page, Compact) in place of two flags. `TypeScaleTest` checks that every
+role's weight is one of its face's entries, so a bold is never drawn by synthesis.
+Consequences: Titles and names are firmer, row titles and labels a step heavier, and a card's name and the Models title
+change most; 22 screenshot goldens changed, in text weight only. The old records stand (the Light title of D123, D125's
+Geist weights, D150's "300, 400 and 500"); this one is the current ladder.
+
+<a id="d181"></a>
+### D181. A reply is set on GitHub's heading scale, with inline code on a rounded tint
+
+Status: Decided (2026-11-27). Amends D150.
+
+Context: A reply's headings were three sizes (24, 21, 18 sp) and H4 to H6 all the text's size in Medium, inline code was a
+square span background, a table drew a rule under every row, and the owner wanted replies to read as GitHub renders
+Markdown, which people already know.
+Decision: One role per level on GitHub's ratios over the 17 sp text (`replyH1` to `replyH6`): 28 / 36, 24 / 32, 21 / 28
+(the serif's display cut), 17 / 28, 15 / 24 and 14 / 20 (its text cut), all SemiBold; H1's 2em would be 34 sp, so it is
+capped at the largest reading role (`displayHero`, 28), for a 360 dp column. H6 is drawn muted. A heading opens a section, 24 dp
+above it unless it is the first block, and sits 16 dp over what it heads; H1 and H2 carry a hairline across the column, a
+block gap under the text. Inline code is the monospace at 85% of the text on a rounded tint (the ink at 7%, so it reads
+on a bubble and on a shaded row) drawn from the text layout, so it follows wrapped lines and each piece of a
+mixed-direction line; a hair space (U+200A) sits outside each end of the span for room, and a screen reader is given the
+text without them. A code block takes the `codeBlock` shape (8 dp) and a table a SemiBold header over one hairline, no
+header fill, every second body row shaded with the ink (3.5% in light, 3% in dark) over its own surface, in a hairline frame
+with 8 dp corners; a rule is a 4 dp bar with section margins. A model's page (page mode) is unchanged: every heading the
+quiet label, its old gaps, a hairline rule.
+Consequences: Headings read as a ladder and H4 to H6 are no longer the same size as the text; a bold in a reply is a true
+SemiBold. The tints are translucent ink rather than a fixed fill, which keeps them marked on any ground. A table with
+one hairline is lighter than the old grid of rules; wider ones still scroll sideways. `ReplyTypeScaleTest` and the
+`ChatBubbles` golden cover the scale.
+
+<a id="d182"></a>
+### D182. The design system's files are in packages by role
+
+Status: Decided (2026-11-27). Records the strict review's decision on layering (Q14).
+
+Context: The design system was a few 600 to 850 line files in one package: Surfaces, Chat, Actions, Layout, Primitives
+and others held unrelated components, and every change touched them. The review asked whether the parts that carry the
+app's domain (`ThinkLevel`, `FitLevel`, the Markdown AST) should leave the design system.
+Decision: They stay, under `patterns/`, and the files split to one component or concern each, in packages by role:
+`foundation` (the tokens), `layout`, `effects` (with `effects.glass`), `components`, and `patterns.chat`, `.voice`,
+`.models` and `.settings` for the parts that know the app's domain; `samples` and `testing` as before. Files moved verbatim
+(a diff with renames shows only moves, package and import lines), and tests moved with what they test with their names
+unchanged. The design system still knows no type of the app's domain layers.
+Consequences: A component is found by its name and its package says what it is for; `foundation` holds nothing but
+tokens (D179's lint exemption depends on it). The Baseline Profile's design-system lines name the old packages and are
+stale until it is regenerated.
+
+<a id="d183"></a>
+### D183. One rule for selection: the chosen thing is filled, the outline is for picture cards
+
+Status: Decided (2026-11-27). Amends D125.
+
+Context: Five idioms picked one of several: an outlined card, an outlined segment, a trailing check, a radio with an
+outline, and a radio pair for a yes or no beside a switch for another. With a grey accent the outlined segment looked like
+a bordered button (strict review X4). D125's one selection outline was one rule, but it was not the rule the rows used.
+Decision: The chosen thing is filled. A few short peers are a `SegmentedButton` (two to four segments, the chosen one filled
+with the accent and its label on-accent, a radio button to a screen reader); short choices that wrap are `ChoiceChips`
+(the chosen chip filled the same way); several with words are a `ChoiceList` or, where a group splits across cards or a row
+has a trailing mark, a `ChoiceRow`: a radio mark at the start of each row, the rows in one card, the list telling TalkBack
+how many rows it has. A picture card (the two layouts in Settings › Appearance) keeps the 2 dp accent outline; so do, until stage 4 moves them to
+the rule, the model card's size tiers (a `RowCard`, drawn by `DemoCard`'s selected border) and Advanced's quant rows. The
+sidebar's open chat stays on the soft accent fill (D126) and the switcher's current model is marked, not outlined. Eleven
+groups in seven files (five settings screens, the Think menu and the server screen) moved to `ChoiceList` or `ChoiceRow`, keeping their choices.
+Consequences: One look and one semantic for each kind of choice; `SegmentedSwitch` is gone. A segment's contrast is
+checked at 4.5:1 for both labels on their fills (`SegmentContrastTest`). The Captions pair, a yes or no, stays a radio
+pair until stage 3 makes it a switch.
+
+<a id="d184"></a>
+### D184. Variants instead of flags, and one action shape
+
+Status: Decided (2026-11-27).
+
+Context: Components took booleans that excluded each other or only made sense together (`bordered`, `destructive` and
+`subtle` on a quiet button; `muted` and `small` on an icon action; `titleStyle`, `selected`, `dense` and `onLongClick` on a
+row, 13 parameters), and a labelled action was a `(String, () -> Unit)` pair in five places.
+Decision: A look is a value of a small enum: `QuietButtonStyle` (Link, Outlined, Danger), `IconActionStyle` (Standard,
+Muted, Small, Quiet) and `ListRowTitle` (Standard, Code, Secondary); a row loses `selected`, `dense` and `onLongClick` and takes 10 parameters. A labelled action is one `TextAction(label,
+onClick)`, which `SectionLabel`, `SectionNote`, `Notice`, `Section` and `LimitLine` take (which also loses its second action).
+New public value classes are `@Immutable`, so the stability gate holds.
+Consequences: An impossible combination (a danger outline that is also underlined) cannot be written. Adding a look is
+one enum entry and one place that draws it. `QuietButtonStyleTest` covers the three styles.
+
+<a id="d185"></a>
+### D185. Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place
+
+Status: Decided (2026-11-27). Applies D119's fade-through to a confirmation.
+
+Context: Screens built the same parts by hand: a top bar with a Back, a page's opening words, a quiet line, a masked field,
+an action under a reply, and, for a delete, a dialog (strict review: a chat delete is instant and irreversible; Q3 chose to
+ask in place).
+Decision: The library has them: `TopBar(title, onBack)` with `BackAction` (its label a string resource); `PageIntro` (a lead
+in body ink, a detail in muted `bodyMedium`); `QuietText`; `SecretField` (masked, never suggested or corrected, ending with
+Done, no clear button; `SearchField` loses its `secret` and `icon` and the two share one pill); `ReplyAction` (a muted 18 dp
+glyph in a 48 dp target); and `ConfirmInPlace`, a row that asks in place: while asking, its content fades through to the
+question, a detail and Cancel (outlined) and the confirmation (danger), with no dialog. The question is a polite live
+region, which is what makes TalkBack announce it, and takes focus; focus goes back to the content only after Cancel, and
+the content is a focus stop only while it holds that focus, so at rest it adds none. Back is the caller's, since
+`BackHandler` is not a dependency of the design system. Wiring `ConfirmInPlace` into the chat's Delete is stage 3.
+Consequences: A confirmation that does not interrupt, and screens that stop repeating five patterns. `TopBarTest`,
+`SecretFieldTest` and `ConfirmInPlaceTest` cover them.
+
+<a id="d186"></a>
+### D186. An expandable sheet has two stops, compact and full, and drags itself at full
+
+Status: Decided (2026-11-27). Amends D119.
+
+Context: A model's card could grow from compact to full but not come back: Material's sheet has only Expanded and
+Hidden, so a drag down from full closed the sheet at once, past the compact height the card opens at.
+Decision: The middle stop is the design's, in the body's height, as growth already was. At full the sheet turns Material's
+gestures off (`sheetGesturesEnabled`) and drags the whole sheet itself: a drag down with the page at its top, or on the
+handle or the foot, shrinks it towards compact with the finger, and on letting go a fling of Material's own
+125 dp/s or more goes the way it was flung and a slower one settles at the nearer stop, the midpoint going to full. A gesture that
+began at full never reaches Material's dismissal, so the sheet cannot be closed from full in one drag; only a drag from
+compact closes it. A scroll grows the sheet again, also after the handle brought it back with the page still scrolled; a
+recomposition never moves a sheet held part-way, a rotation moves one resting at full, and an interrupted fling leaves no
+stale state.
+Consequences: Full to compact to closed is two gestures. Robolectric's swipes do not time like a finger, so the host tests
+cover the stops and their arithmetic (`SheetStopsTest`) and the feel is a phone check.
+
+<a id="d187"></a>
+### D187. A tappable title is a pill that fills the bar
+
+Status: Decided (2026-11-27). Amends D148 and D159.
+
+Context: A top bar's tappable title (the chat's model name, which opens the switcher) had a flag for its chevron and
+was only as wide as its text, so the name, the chevron and the room the bar gave them were not one thing.
+Decision: A title with an `onClick` fills the space between the bar's actions, its text at the start and the ⌄ at the end,
+inside a pill: glass when the bar floats over a page (D148), the soft accent's tonal fill otherwise (a Light-tier phone, the
+fill fallback), so the chevron is always inside a container with the name. A plain page title is just its text, with no pill.
+The chevron flag is gone: a tappable title always shows it.
+Consequences: The title's target is as wide as the bar allows; the name and its chevron stay together at any length.
+
+<a id="d188"></a>
+### D188. Glass floats, tonal fills sit on the page, and no button is raised
+
+Status: Decided (2026-11-27). Amends D148.
+
+Context: Starter chips, the jump to the latest message and the floating button's fallback were raised buttons with
+shadows, a look neither the glass bars nor the flat page otherwise has.
+Decision: Where a button sits decides its surface. Over a page that can be refracted (D148) it is glass: the top bar's
+chips, the message bar, the floating action button, the jump to the latest message. On the page, or where there is no
+glass (a Light-tier phone, before Android 13), it is a tonal fill, the soft accent: the starter chips always, the jump
+button and a tappable title in their fallbacks. The floating action button's fallback is the solid accent fill with
+on-accent ink, not a tonal one. There is no white raised button and that fallback carries no shadow (`DemoElevation.fab`
+is deleted); the primary button is the accent's fill and the quiet
+styles are text or a hairline.
+Consequences: A button reads the same on glass and off it except for the material. The goldens of Actions, ChatOpen and Layout
+changed with it. The fallbacks are what the design system's samples show, since Robolectric draws glass as its plain fill.
+
+Next free IDs: D189, F193.

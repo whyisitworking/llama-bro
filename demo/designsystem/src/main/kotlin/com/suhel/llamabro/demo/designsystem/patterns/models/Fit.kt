@@ -40,7 +40,7 @@ import com.suhel.llamabro.demo.designsystem.layout.scaledWithText
  * (D48): a card says *selected* with its border and nothing else, so one signal means one thing.
  */
 @Composable
-fun FitText(label: String, level: FitLevel, modifier: Modifier = Modifier, style: TextStyle = DemoType.label) {
+internal fun FitText(label: String, level: FitLevel, modifier: Modifier = Modifier, style: TextStyle = DemoType.label) {
     Text(
         label,
         modifier,
@@ -114,7 +114,7 @@ fun FitSymbol(level: FitLevel, description: String, modifier: Modifier = Modifie
  * words, then [trailing], as one phrase.
  */
 @Composable
-fun CapabilityIcons(icons: List<Pair<ImageVector, String>>, trailing: String?, modifier: Modifier = Modifier) {
+internal fun CapabilityIcons(icons: List<Pair<ImageVector, String>>, trailing: String?, modifier: Modifier = Modifier) {
     val spoken = (icons.map { it.second } + listOfNotNull(trailing)).joinToString(", ")
     Row(
         modifier.clearAndSetSemantics { contentDescription = spoken },

@@ -108,7 +108,7 @@ data class VoiceViewActions(
  * limit line: the model didn't load, the microphone was refused) sits on the gutter above the controls.
  */
 @Composable
-fun VoiceView(
+internal fun VoiceView(
     state: VoiceViewState,
     actions: VoiceViewActions,
     modifier: Modifier = Modifier,
@@ -313,7 +313,7 @@ private fun VoiceControls(
  * interruption, D147), however it began. A screen reader taps it once to start and once to send.
  */
 @Composable
-fun TalkButton(
+internal fun TalkButton(
     held: Boolean,
     tapped: Boolean,
     onTapped: (Boolean) -> Unit,

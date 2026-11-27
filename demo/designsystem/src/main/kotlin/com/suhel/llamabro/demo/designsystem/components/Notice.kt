@@ -88,7 +88,7 @@ fun Notice(
  * the soft accent, one line that ellipsises. Tonal, never a solid accent fill: the solid fill is the primary action's.
  */
 @Composable
-fun StatusPill(text: String, modifier: Modifier = Modifier) {
+internal fun StatusPill(text: String, modifier: Modifier = Modifier) {
     val colors = LocalDemoColors.current
     Text(
         text,

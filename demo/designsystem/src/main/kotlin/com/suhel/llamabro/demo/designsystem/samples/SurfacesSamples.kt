@@ -13,7 +13,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.EdgeChip
-import com.suhel.llamabro.demo.designsystem.components.FactCard
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
@@ -84,16 +83,6 @@ internal fun SheetSamples() {
             )
             DemoCard(modifier = Modifier.fillMaxWidth()) {
                 FitText("Runs great on this phone", FitLevel.Great)
-            }
-            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FactCard("Thinking", "Can think first, or not", Modifier.weight(1f))
-                    FactCard("Images", "Yes, it can see them", Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FactCard("Memory", "long chats", Modifier.weight(1f))
-                    FactCard("Download", "740 MB · about 1 min", Modifier.weight(1f))
-                }
             }
             PrimaryButton("Get Qwen3.5 0.8B", onClick = {}, modifier = Modifier.fillMaxWidth())
             Text(
