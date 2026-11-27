@@ -373,34 +373,6 @@ class ChatEngine(
         /** What [conversation] was made for: a turn asking with anything else builds a new one ([MadeFor]). */
         private var conversationMadeFor: MadeFor? = null
 
-        init {
-            hs.launch {
-                val found = initialModelKey()
-                choice.update { it.lookedUp(found) }
-            }
-            // a model that arrives (a download finishes) answers what was held
-            hs.launch { library.collect { if (it != null) pump() } }
-            // the hub's values for a model the catalog lacks are looked up once the chat's model is on the phone, so
-            // its first reply has them as the later ones do; never before, since the lookup would then read the file's
-            // header over the network (D64); it runs in the background and never holds a turn
-            hs.launch {
-                combine(current.filterNotNull(), library.filterNotNull()) { key, lib ->
-                    key.takeIf { lib.any { model -> model.key == key } }
-                }.filterNotNull()
-                    .distinctUntilChanged()
-                    .collect { card(it) }
-            }
-            // the header's word on what a model can do, once it is on the phone: the chip, photos and the mic show
-            // before the first load (D155); read once, on the phone, never over the network. The latest model's read
-            // starts at once: a slow one for the model left behind is cancelled, and read again when it is chosen
-            hs.launch {
-                combine(choice, library) { chosen, lib -> chosen.key?.takeIf { k -> lib?.any { it.key == k } == true } }
-                    .filterNotNull()
-                    .distinctUntilChanged()
-                    .collectLatest { sensesReader.ensure(it) }
-            }
-        }
-
         // ---- the user's actions -------------------------------------------------------------------------
 
         /**
@@ -1003,6 +975,36 @@ class ChatEngine(
             library.value
                 ?.firstOrNull { sensesOf(it.key, host.state.value, known[it.key.toString()], emptySet()).sees }
                 ?.name
+
+        // last in the class: every field above is set before these coroutines start on the handle's other threads,
+        // so none of them reads a field before its initialiser runs, or has its write undone by one
+        init {
+            hs.launch {
+                val found = initialModelKey()
+                choice.update { it.lookedUp(found) }
+            }
+            // a model that arrives (a download finishes) answers what was held
+            hs.launch { library.collect { if (it != null) pump() } }
+            // the hub's values for a model the catalog lacks are looked up once the chat's model is on the phone, so
+            // its first reply has them as the later ones do; never before, since the lookup would then read the file's
+            // header over the network (D64); it runs in the background and never holds a turn
+            hs.launch {
+                combine(current.filterNotNull(), library.filterNotNull()) { key, lib ->
+                    key.takeIf { lib.any { model -> model.key == key } }
+                }.filterNotNull()
+                    .distinctUntilChanged()
+                    .collect { card(it) }
+            }
+            // the header's word on what a model can do, once it is on the phone: the chip, photos and the mic show
+            // before the first load (D155); read once, on the phone, never over the network. The latest model's read
+            // starts at once: a slow one for the model left behind is cancelled, and read again when it is chosen
+            hs.launch {
+                combine(choice, library) { chosen, lib -> chosen.key?.takeIf { k -> lib?.any { it.key == k } == true } }
+                    .filterNotNull()
+                    .distinctUntilChanged()
+                    .collectLatest { sensesReader.ensure(it) }
+            }
+        }
     }
 
     /**
