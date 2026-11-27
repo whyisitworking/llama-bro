@@ -8,11 +8,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import com.suhel.llamabro.demo.MainActivity
 import com.suhel.llamabro.demo.testing.ScreenshotRule
 import com.suhel.llamabro.demo.testing.TestAppRule
@@ -104,6 +106,12 @@ abstract class Journey(
         compose.waitUntilAtLeastOneExists(hasTestTag("model_row") and hasText(name, substring = true), WAIT)
         compose.onNode(hasTestTag("model_row") and hasText(name, substring = true)).performClick()
         tapTag("get_button")
+    }
+
+    /** A long press on the node [description] names, once it shows. */
+    fun holdDescription(description: String) {
+        compose.waitUntilAtLeastOneExists(hasContentDescription(description), WAIT)
+        compose.onNodeWithContentDescription(description).performTouchInput { longClick() }
     }
 
     fun tapDescription(description: String, substring: Boolean = false) {

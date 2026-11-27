@@ -3269,4 +3269,4 @@ Tap to talk until the thresholds are tuned on the phone (`docs/design/hands-free
 Consequences: Amends D147 ("changes apply the next time voice mode opens"; the interrupt setting still does). The gestures,
 tap and hold, are unchanged. The goldens of VoiceMode changed with the switch row.
 
-Next free IDs: D191, F193.
+Next free IDs: D191, F194.
