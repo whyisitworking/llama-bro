@@ -1,6 +1,6 @@
 # Decision records
 
-The design decisions of the SDK and its demo app, numbered D1 to D188 in the order they were made. Each record has a
+The design decisions of the SDK and its demo app, numbered from D1 in the order they were made. Each record has a
 status line with its date, the context that forced the choice, the decision itself and its consequences. Decisions are
 cited elsewhere as `D<n>`, and the measurements that justify them as `F<n>` (see the
 [findings register](./research/findings.md)). The [architecture guide](./architecture.md) describes the resulting design.
@@ -56,7 +56,7 @@ its amendments to know what holds now.
 | [D84](#d84-audio-and-images-reach-the-model-from-a-file-a-descriptor-or-bytes-the-bridge-writes-chat-medias-base64-transcribe-returns-typedstring) Audio and images reach the model from a file, a descriptor or bytes; the bridge writes chat… | 2026-11-16 | [D87](#d87-a-chats-path-attachments-reach-llama-server-as-file-links-in-the-sdks-media-folder-bytes-and-descriptors-keep-base64), [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) |
 | [D87](#d87-a-chats-path-attachments-reach-llama-server-as-file-links-in-the-sdks-media-folder-bytes-and-descriptors-keep-base64) A chat's path attachments reach llama-server as file:// links in the SDK's media folder; bytes… | 2026-11-17 | |
 | [D88](#d88-typed-output-and-tools-after-w6s-review-integer-bounds-by-default-askagain-valueornull-results-with-every-field) Typed output and tools after W6's review: integer bounds by default, `askAgain`, `valueOrNull`,… | 2026-11-17 | |
-| [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | |
+| [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | [D200](#d200) |
 | [D103](#d103-one-error-rule-a-call-or-flow-fails-with-a-llamabroexception-only-misuse-throws-kotlins-own-exceptions) One error rule: a call or flow fails with a `LlamaBroException`; only misuse throws Kotlin's own… | 2026-11-19 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts), [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) |
 | [D104](#d104-the-engine-and-backend-seams-are-a-spi-package-internal-is-kotlin-internal) The engine and backend seams are a `spi` package; `internal` is Kotlin-internal | 2026-11-19 | |
 | [D105](#d105-api-shape-a-sealed-modelsource-internal-speech-endpoints-long-seeds-typedtext-no-jvm-annotations) API shape: a sealed `ModelSource`, internal speech endpoints, `Long` seeds, `Typed.text`, no… | 2026-11-19 | |
@@ -233,6 +233,8 @@ its amendments to know what holds now.
 | [D134](#d134-arm64-v8a-is-the-only-abi) arm64-v8a is the only ABI | 2026-11-22 | |
 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) A BOM, `llamabro-bom`, keeps every module on one version | 2026-11-22 | |
 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) An API pass for the first release: flows that warn, auto-compaction, misuse as Kotlin exceptions, typed audio and transcripts | 2026-11-22 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason), [D143](#d143-the-audio-family-has-one-shape-package-audio-a-builder-for-transcribe-extra-on-every-config-one-rate-check-and-one-voice-check-and-a-fakellamabro-that-can-refuse-speech) |
+| [D200](#d200) One set of build conventions, one module list | 2026-11-27 | |
+| [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
 
 ---
 
@@ -3227,4 +3229,35 @@ styles are text or a hairline.
 Consequences: A button reads the same on glass and off it except for the material. The goldens of Actions, ChatOpen and Layout
 changed with it. The fallbacks are what the design system's samples show, since Robolectric draws glass as its plain fill.
 
-Next free IDs: D189, F193.
+<a id="d200"></a>
+### D200. One set of build conventions, one module list
+
+Status: Decided (2026-11-27). Amends D102.
+
+Context: Explicit API was switched on in ten build scripts, the copy-visibility flag D102 needs in two (not in rag or the
+server), the test runner in four, consumer rules in six, the forwarding of `llamabro.*` properties to host tests in five,
+and the NDK and ABI in two. The list of modules was kept in five places, and they had drifted: the AAR check skipped the
+server, rag and the testing modules, and the publishing guide counted ten modules without rag.
+Decision: `llamabro.library` sets explicit API, the copy-visibility flag, the test runner, the consumer rules when a module
+has them, and forwards every `llamabro.*` Gradle property to its tests; `llamabro.native` sets the NDK, the ABI and its lint
+exception for the core and the backends. `sdk/modules.gradle.kts` is the only list of modules. The BOM, the aggregate tasks
+(`sdkApiCheck`, `sdkApiDump`, `sdkLint`, `sdkUnitTest`, `sdkAssembleRelease`, `checkPureAars`, `backendsLint`,
+`backendsUnitTest`), `check.sh` and CI derive theirs from the conventions a module applies.
+Consequences: A new module is one line plus its conventions. The AAR check covers every library without native code.
+`check.sh` has no `hub-api` step: `api` checks every module with an API dump.
+
+<a id="d201"></a>
+### D201. The SDK's style and analysis gates
+
+Status: Decided (2026-11-27).
+
+Context: ktlint's `when-entry-bracing` wraps every entry of a `when` in braces once one of them needs them, about 300 lines
+in the SDK. The review proposed turning it off "as the design system does", but only `DemoIcons.kt` had it off. Detekt's
+type resolution could not see `BuildConfig` or a serializer the compiler plugin generates, so files using them were analysed
+partly blind (F200).
+Decision: `when-entry-bracing` is off under `sdk/`, and an entry with one short statement carries no braces. Detekt's
+type-resolving tasks in SDK modules get the variant's javac output, which holds `BuildConfig`, on their classpath. SDK code
+asks for a generated serializer with `serializer<T>()`, which analysis resolves, not `T.serializer()`.
+Consequences: SDK modules are analysed with full types. The demo keeps its setup until its own stage.
+
+Next free IDs: D202, F201 (the stage 6 block, from D200 and F200).

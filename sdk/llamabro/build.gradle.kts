@@ -3,6 +3,7 @@ import org.gradle.api.component.AdhocComponentWithVariants
 plugins {
     alias(libs.plugins.android.library)
     id("llamabro.library")
+    id("llamabro.native")
     id("llamabro.api-check")
     id("llamabro.publish")
 }
@@ -12,15 +13,8 @@ description =
 
 android {
     namespace = "com.suhel.llamabro"
-    ndkVersion = projectDir.resolve("../native/ndk.version").readText().trim() // the SDK's one NDK pin
 
     defaultConfig {
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
-
         externalNativeBuild {
             cmake {
                 // llama.cpp is always built optimised, also in the debug variant
@@ -58,21 +52,12 @@ android {
     testFixtures {
         enable = true
     }
-
-    // run by sdk/scripts/check.sh: any warning fails the build
-    lint {
-        // arm64-v8a only, by design
-        disable += "ChromeOsAbiSupport"
-    }
 }
 
 kotlin {
-    explicitApi()
     // the SDK uses its own engine seam freely; apps would have to opt in (InternalLlamaBroApi, D27)
     compilerOptions {
         optIn.add("com.suhel.llamabro.InternalLlamaBroApi")
-        // a data class's copy is as visible as its constructor, so only the SDK makes the values it reports (D102)
-        freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
     }
 }
 
@@ -131,13 +116,9 @@ tasks.configureEach {
 // compared with upstream llama-server. -Pllamabro.host.lib=<host bin dir> -Pllamabro.host.server=<url>
 // -Pllamabro.host.model=<gguf> [-Pllamabro.host.mmproj=<gguf>]; HostEmbeddingTest also takes
 // -Pllamabro.host.models=<LB_TEST_MODELS_DIR>, and HostNativeAttachmentTest -Pllamabro.host.clip=<wav> too. Without
-// them the tests are skipped.
+// them the tests are skipped. The conventions forward the properties; this adds what only core's JVM needs.
 tasks.withType<Test>().configureEach {
-    listOf("lib", "server", "model", "mmproj", "models", "clip").forEach { key ->
-        providers.gradleProperty("llamabro.host.$key").orNull?.let { systemProperty("llamabro.host.$key", it) }
-    }
-    providers.gradleProperty("llamabro.host.lib").orNull?.let {
-        jvmArgs("-Djava.library.path=$it")
+    if (providers.gradleProperty("llamabro.host.lib").isPresent) {
         // HostNativeAttachmentTest reads a FileDescriptor's number, as an Android ParcelFileDescriptor gives it
         jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED")
         // the native runtime initialises once per process: a test of its first init needs a JVM of its own (D66)

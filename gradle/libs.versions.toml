@@ -129,6 +129,7 @@ ktlint-cli = { group = "com.pinterest.ktlint", name = "ktlint-cli", version.ref 
 kotlinx-bcv = { group = "org.jetbrains.kotlinx", name = "binary-compatibility-validator", version.ref = "bcv" }
 bcv-asm = { group = "org.ow2.asm", name = "asm", version.ref = "bcvAsm" }
 bcv-asm-tree = { group = "org.ow2.asm", name = "asm-tree", version.ref = "bcvAsm" }
+kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 # llamabro-typed-ksp: the KSP API it builds on, and kctfork, which compiles snippets with it in its tests only (D81)
 ksp-api = { group = "com.google.devtools.ksp", name = "symbol-processing-api", version.ref = "ksp" }

@@ -1,11 +1,17 @@
 // What every SDK library module shares: Android 37 to compile, Android 10 (API 29) as the floor, Java 17, and lint with
-// warnings as errors. A module adds its namespace and what is its own.
+// warnings as errors, the explicit-API rule and the copy flag (D102), the instrumentation runner, consumer rules and the
+// host tests' `llamabro.*` properties. A module adds its namespace and what is its own.
 import com.android.build.api.dsl.LibraryExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 plugins.withId("com.android.library") {
     extensions.configure<LibraryExtension> {
         compileSdk = 37
-        defaultConfig { minSdk = 29 }
+        defaultConfig {
+            minSdk = 29
+            testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            if (file("consumer-rules.pro").exists()) consumerProguardFiles("consumer-rules.pro")
+        }
         compileOptions {
             sourceCompatibility = JavaVersion.VERSION_17
             targetCompatibility = JavaVersion.VERSION_17
@@ -15,5 +21,19 @@ plugins.withId("com.android.library") {
             warningsAsErrors = true
             checkDependencies = false
         }
+    }
+    extensions.configure<KotlinAndroidProjectExtension> {
+        explicitApi()
+        compilerOptions {
+            // a data class's copy is as visible as its constructor, so only the SDK makes the values it reports (D102)
+            freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
+        }
+    }
+    // Every `-Pllamabro.*` Gradle property reaches the host tests' JVM as a system property; which test reads which is
+    // documented in the test. The native library's directory also goes on the library path.
+    val forwarded = providers.gradlePropertiesPrefixedBy("llamabro.")
+    tasks.withType<Test>().configureEach {
+        systemProperties(forwarded.get())
+        forwarded.get()["llamabro.host.lib"]?.let { jvmArgs("-Djava.library.path=$it") }
     }
 }

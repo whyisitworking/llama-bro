@@ -14,14 +14,6 @@ description = "Typed output and typed tools for Llama Bro, over kotlinx.serializ
 // its own so that core's public API never mentions kotlinx.serialization.
 android {
     namespace = "com.suhel.llamabro.typed"
-
-    defaultConfig {
-        consumerProguardFiles("consumer-rules.pro")
-    }
-}
-
-kotlin {
-    explicitApi()
 }
 
 dependencies {
@@ -33,13 +25,4 @@ dependencies {
     testImplementation(project(":llamabro-testing"))
     testImplementation(testFixtures(project(":llamabro")))
     kspTest(project(":llamabro-typed-ksp"))
-}
-
-// Host end-to-end (HostTypedTest), run by sdk/scripts/check.sh after core's: typed output over the real core on this
-// machine. -Pllamabro.host.lib=<host bin dir> -Pllamabro.host.model=<gguf>; without them the test is skipped.
-tasks.withType<Test>().configureEach {
-    listOf("lib", "model").forEach { key ->
-        providers.gradleProperty("llamabro.host.$key").orNull?.let { systemProperty("llamabro.host.$key", it) }
-    }
-    providers.gradleProperty("llamabro.host.lib").orNull?.let { jvmArgs("-Djava.library.path=$it") }
 }

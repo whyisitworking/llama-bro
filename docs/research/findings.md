@@ -1,7 +1,7 @@
 # Findings
 
 > **Related:** the [decision records](../decisions.md) (`D<n>`), the [research history](history.md), which summarises each phase, and the experiments under [`research/`](../../research/).
-> **Status:** living document, updated 2026-11-26 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192)
+> **Status:** living document, updated 2026-11-27 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200)
 
 Labels such as P1, PA, PF, PD and PH name the project's phases, and W1 to W9 the workstreams of a phase; the
 [research history](history.md#summary-of-the-phases) summarises each. "Task <n>", "T<n>" and "Feeds:" name the steps
@@ -2497,10 +2497,30 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   Light phone keeps the plain sheet (D153, D176), which also spares it these 1.5 to 2 ms.
 - **Feeds:** D176; the budgets in docs/testing.md.
 
+## Detekt type resolution (F200)
+
+<a id="f200"></a>
+### F200. Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes
+
+- **Finding:** Detekt 2.0.0-alpha.3 analyses Kotlin on its own, without compiler plugins, and its type-resolving tasks get
+  the Kotlin classes and dependency jars on their classpath but not the variant's javac output. So `X.serializer()` of an
+  in-module `@Serializable` class and every use of `BuildConfig` are unresolved references, and the rules that need types
+  skip those expressions without failing the build.
+- **Evidence:** `:llamabro-rag:detektRelease` with `debug` on printed `LibraryTool.kt:49:47: unresolved reference
+  'serializer'`; `:acceptance:download` printed 4 for `BuildConfig`. Adding the serialization plugin's jar with `-Xplugin`
+  to the task's compiler arguments changed nothing. Appending to the task's `classpath` replaced the plugin's convention
+  and left it empty (about 600 unresolved references), so the fix sets a convention of the variant's Kotlin output and
+  libraries, as the plugin's own is, plus javac's output, and makes the task depend on javac (2026-11-27). It mirrors what
+  this detekt version sets, so an upgrade may change it; a warning names any Android variant it cannot wire.
+- **Means:** The reified `serializer<T>()` resolves, and compiles to the same generated serializer; javac's output on the
+  classpath resolves `BuildConfig`.
+- **Feeds:** D201.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F200 | Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes | D201 |
 | F192 | A glass sheet costs about 1.5 ms of CPU a frame while it slides, and stays inside every budget | D176 |
 | F191 | Retrieval on our docs: hybrid at 256 tokens finds 44 of 47 in the top 5 (tied by BM25 at 512); dense weakest; jina-reranker-tiny did not improve recall on this set; defaults kept | rag.md, Chunker, search |
 | F190 | A Generate model and bge-small load at once and both answer; `/tokenize` answers on an embedding load in upstream and the SDK | `llamabro-rag` plan, ModelTask |

@@ -195,7 +195,9 @@ yours. If it's lost, Play support can register a new one.
 
 The SDK's modules are published to Maven Central by the maintainer. Every published module applies the
 `llamabro.publish` convention (`sdk/build-logic`), which sets its coordinates, POM and signing; a new module adds that
-plugin and a `description`. `./gradlew -p sdk publishToMavenLocal` shows what would be uploaded and needs no key or
+plugin and a `description`; the BOM, the aggregate checks (`sdkApiCheck`, `sdkLint`, `sdkUnitTest`, `sdkAssembleRelease`)
+and CI pick it up from the conventions it applies, so the only list of modules is `sdk/modules.gradle.kts`.
+`./gradlew -p sdk publishToMavenLocal` shows what would be uploaded and needs no key or
 account. The setup and the release steps are in [publishing](docs/publishing.md).
 
 ### After a release

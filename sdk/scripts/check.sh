@@ -10,21 +10,21 @@
 #                  OpenAI and Anthropic Python clients against the server with a key (a venv in the host build)
 #   tools-ui       llama.cpp's own Llama Chat compaction code (ui/apps/chat; tools/ui before b12479) regenerated in
 #                  node; must equal the committed golden
-#   api            core, llamabro-typed, llamabro-testing, llamabro-server and llamabro-rag release public APIs equal their reviewed dumps (D26)
-#   hub-api        Hub, hub-work and hub-testing release public APIs equal their dumps (sdk/llamabro-hub*/api/*.api)
+#   api            every module's release public API equals its reviewed dump (D26): `sdkApiCheck`, which picks the modules
+#                  that apply llamabro.api-check (sdk/build.gradle.kts)
 #   quality        ktlint and detekt on every Kotlin module (the root build's qualityCheck; detekt's baselines list what predates it)
-#   lint           Android lint on all SDK libraries, warnings as errors
+#   lint           Android lint on all SDK libraries, warnings as errors (`sdkLint`, `backendsLint`)
 #   jvm            Kotlin unit tests of the libraries (FakeLlamaBroHub's and llamabro-typed's included),
-#                  including the 400-case tools/ui golden replay; hub-work's androidTest compiles; llamabro-typed-ksp's
-#                  build errors and generated code on snippets compiled by kctfork (D81)
+#                  including the 400-case tools/ui golden replay; the instrumented tests compile; llamabro-typed-ksp's
+#                  build errors and generated code on snippets compiled by kctfork (D81); `sdkUnitTest`, `backendsUnitTest`
 #   e2e            Kotlin + JNI + native on this machine vs upstream llama-server (HostNativeTest), load cancel;
 #                  typed output on the same model, Think off and on (HostTypedTest); speech input from a file, a
 #                  descriptor and bytes on upstream's audio test model (HostAudioTest); a voice session over the
 #                  in-memory /v1/realtime on the same model (HostVoiceTest); a chat model and an embedder in one
 #                  runtime, and /tokenize on an embedding load (HostTwoModelsTest, HostEmbeddingTokenizeTest, F190); a
 #                  retrieval library on bge-small: add, reopen (HostLibraryTest)
-#   aar            release AAR: libraries, names, exports, 16 KB alignment (check-aar.sh); hub, hub-work and typed carry
-#                  no native code, and hub-work's manifest declares the dataSync foreground service
+#   aar            release AAR: libraries, names, exports, 16 KB alignment (check-aar.sh); every library without native
+#                  code carries none (`checkPureAars`), and hub-work's manifest declares the dataSync foreground service
 #   scripts        the host scripts against stubs, no phone: device-preflight.sh (tests/device-preflight-test.sh), installed-guard.sh
 #                  (tests/installed-guard-test.sh),
 #                  bench.sh end to end (tests/bench-sh-test.sh) and bench.py's merge, charts and README check
@@ -84,7 +84,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-steps="build native hub-golden contract server-contract tools-ui api hub-api quality lint jvm e2e aar scripts device hub-device hub-resume device-contract device-speech"
+steps="build native hub-golden contract server-contract tools-ui api quality lint jvm e2e aar scripts device hub-device hub-resume device-contract device-speech"
 if [ -n "$only" ]; then
     for step in $(echo "$only" | tr ',' ' '); do
         case " $steps " in
@@ -121,7 +121,7 @@ omni="$LB_TEST_MODELS_DIR/tinyLFM3-Omni-for-testing-Q2_K.gguf"
 omni_mmproj="$LB_TEST_MODELS_DIR/mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf"
 
 # the steps that read no model: a check of only these needs none on disk
-model_free="build tools-ui api hub-api quality lint aar scripts"
+model_free="build tools-ui api quality lint aar scripts"
 needs_models=1
 if [ -n "$only" ]; then
     needs_models=0
@@ -180,12 +180,7 @@ step_hub_golden() {
 }
 
 step_jvm() {
-    gradle :llamabro:testDebugUnitTest :llamabro-testing:testDebugUnitTest \
-        :llamabro-hexagon:testDebugUnitTest :llamabro-hub:testDebugUnitTest \
-        :llamabro-hub-work:testDebugUnitTest :llamabro-hub-work:compileDebugAndroidTestKotlin \
-        :llamabro:compileDebugAndroidTestKotlin \
-        :llamabro-hub-testing:testDebugUnitTest :llamabro-typed:testDebugUnitTest :llamabro-typed-ksp:test \
-        :llamabro-server:testDebugUnitTest :llamabro-rag:testDebugUnitTest \
+    gradle sdkUnitTest backendsUnitTest \
         -Pllamabro.hub.model.dir="$models_dir" -Pllamabro.hub.golden.dir="$logs/hub-golden" || return 1
     grep -q 'skipped="0"' \
         "$sdk/llamabro-hub/build/test-results/testDebugUnitTest/TEST-com.suhel.llamabro.hub.GgufHeaderTest.xml" || {
@@ -273,21 +268,14 @@ step_aar() {
     local core="$sdk/llamabro/build/outputs/aar/llamabro-release.aar" b
     gradle :llamabro:assembleRelease :llamabro-hexagon:assembleRelease :llamabro-opencl:assembleRelease &&
         bash "$sdk/scripts/check-aar.sh" "$core" || return 1
-    gradle :llamabro-hub:assembleRelease || return 1
-    unzip -l "$sdk/llamabro-hub/build/outputs/aar/llamabro-hub-release.aar" > "$logs/hub-aar-contents.txt" || return 1
-    ! grep -q ' jni/' "$logs/hub-aar-contents.txt" || return 1
-    # the worker runs as a dataSync foreground service: its manifest must carry the type and the permissions (D75)
+    gradle checkPureAars || return 1
     gradle :llamabro-hub-work:assembleRelease || return 1
+    # the worker runs as a dataSync foreground service: its manifest must carry the type and the permissions (D75)
     local work_aar="$sdk/llamabro-hub-work/build/outputs/aar/llamabro-hub-work-release.aar" work_manifest
-    unzip -l "$work_aar" > "$logs/hub-work-aar-contents.txt" || return 1
-    ! grep -q ' jni/' "$logs/hub-work-aar-contents.txt" || return 1
     work_manifest="$(unzip -p "$work_aar" AndroidManifest.xml)" || return 1
     for b in 'foregroundServiceType="dataSync"' FOREGROUND_SERVICE_DATA_SYNC POST_NOTIFICATIONS; do
         grep -q "$b" <<< "$work_manifest" || { echo "llamabro-hub-work's manifest lacks $b"; return 1; }
     done
-    gradle :llamabro-typed:assembleRelease || return 1
-    unzip -l "$sdk/llamabro-typed/build/outputs/aar/llamabro-typed-release.aar" > "$logs/typed-aar-contents.txt" || return 1
-    ! grep -q ' jni/' "$logs/typed-aar-contents.txt" || return 1
     for b in hexagon opencl; do
         echo "--- llamabro-$b"
         bash "$sdk/scripts/check-aar.sh" "$sdk/llamabro-$b/build/outputs/aar/llamabro-$b-release.aar" "$core" || return 1
@@ -436,12 +424,9 @@ run hub-golden step_hub_golden
 run contract step_contract
 run server-contract step_server_contract
 run tools-ui step_tools_ui
-run api      gradle :llamabro:apiCheck :llamabro-typed:apiCheck :llamabro-testing:apiCheck :llamabro-server:apiCheck :llamabro-rag:apiCheck
-run hub-api  gradle :llamabro-hub:apiCheck :llamabro-hub-work:apiCheck :llamabro-hub-testing:apiCheck
+run api      gradle sdkApiCheck
 run quality  step_quality
-run lint     gradle :llamabro:lintRelease :llamabro-testing:lintRelease :llamabro-hexagon:lintRelease :llamabro-opencl:lintRelease :llamabro-hub:lintRelease \
-    :llamabro-hub-work:lintRelease :llamabro-hub-testing:lintRelease :llamabro-typed:lintRelease \
-    :llamabro-server:lintRelease :llamabro-rag:lintRelease
+run lint     gradle sdkLint backendsLint
 run jvm      step_jvm
 run e2e      step_e2e
 run aar      step_aar

@@ -12,14 +12,6 @@ description = "Serves a loaded Llama Bro model over HTTP, with llama-server's AP
 // logic moves to Kotlin Multiplatform with the rest; Android API stays out of it.
 android {
     namespace = "com.suhel.llamabro.server"
-
-    defaultConfig {
-        consumerProguardFiles("consumer-rules.pro")
-    }
-}
-
-kotlin {
-    explicitApi()
 }
 
 dependencies {
@@ -38,14 +30,11 @@ dependencies {
     testImplementation(libs.ktor.server.test.host)
 }
 
-// the tests send CORS requests with HttpURLConnection, which drops Origin and Access-Control-Request-* unless told not to
+// HostServerContractTest, run by sdk/native/tests/contract/server-run.sh: the real core on this machine behind the
+// server. -Pllamabro.host.lib=<host bin dir> -Pllamabro.host.model=<gguf> -Pllamabro.server.dir=<dir>, and optionally
+// llamabro.server.key and llamabro.server.task (embed); without the first three the test is skipped. The
+// llamabro.library convention forwards them.
+// The tests send CORS requests with HttpURLConnection, which drops Origin and Access-Control-Request-* unless told not to.
 tasks.withType<Test>().configureEach {
     systemProperty("sun.net.http.allowRestrictedHeaders", "true")
-    // HostServerContractTest, run by sdk/native/tests/contract/server-run.sh: the real core on this machine behind the
-    // server. -Pllamabro.host.lib=<host bin dir> -Pllamabro.host.model=<gguf> -Pllamabro.server.dir=<dir>, and
-    // optionally llamabro.server.key and llamabro.server.task (embed); without the first three the test is skipped.
-    listOf("host.lib", "host.model", "server.dir", "server.key", "server.task").forEach { key ->
-        providers.gradleProperty("llamabro.$key").orNull?.let { systemProperty("llamabro.$key", it) }
-    }
-    providers.gradleProperty("llamabro.host.lib").orNull?.let { jvmArgs("-Djava.library.path=$it") }
 }

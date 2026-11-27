@@ -14,7 +14,6 @@ android {
 }
 
 kotlin {
-    explicitApi()
     // built on the hub's transport seam, which apps would have to opt in to (InternalLlamaBroApi, D27)
     compilerOptions { optIn.add("com.suhel.llamabro.InternalLlamaBroApi") }
 }

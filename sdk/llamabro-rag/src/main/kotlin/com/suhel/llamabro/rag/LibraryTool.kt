@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.serializer
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -46,7 +47,8 @@ public fun Library.searchTool(
     onHits: suspend (List<Hit>) -> Unit = {},
 ): TypedTool<SearchArgs, String> {
     val numbering = Numbering()
-    return tool(name, description, SearchArgs.serializer(), String.serializer()) { args ->
+    // the reified call, not `SearchArgs.serializer()`: detekt's analysis has no serialization plugin to make it (F200)
+    return tool(name, description, serializer<SearchArgs>(), String.serializer()) { args ->
         val shown = numbering.number(searchForTool(args.query, limit, reranker))
         onHits(shown)
         shown.asContext(first = shown.firstOrNull()?.rank ?: 1)

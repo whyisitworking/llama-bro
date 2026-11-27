@@ -20,7 +20,6 @@ llamabroBackend {
 }
 
 kotlin {
-    explicitApi()
     compilerOptions { optIn.add("com.suhel.llamabro.InternalLlamaBroApi") }
 }
 
