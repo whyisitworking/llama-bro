@@ -1,0 +1,73 @@
+package com.suhel.llamabro.demo.designsystem.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
+
+/**
+ * A home that is a header over a list of full-width rows (the Chat list layout): the [topBar] and the [header] (on the
+ * gutter, its parts a [Gap.Block] apart, [Gap.Item] under it) float together (D148); the [body], a list, scrolls under
+ * them with the floating layers' heights as its padding. Its rows (a [ChatRow], a [ListRow]) carry their own 16 dp, or
+ * with [gutter] the body is on the gutter (the Models page's cards). A [fab] floats at the bottom end, on the gutter,
+ * clear of the navigation bar and of what floats over the bottom.
+ */
+@Composable
+fun ListHomeScreen(
+    topBar: @Composable () -> Unit,
+    header: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    fab: (@Composable () -> Unit)? = null,
+    gutter: Boolean = false,
+    body: @Composable (PaddingValues) -> Unit,
+) {
+    FloatingFrame(
+        top = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                topBar()
+                Column(
+                    Modifier
+                        .widthIn(max = ContentMaxWidth)
+                        .fillMaxWidth()
+                        .gutterContainer()
+                        .padding(horizontal = DemoSpacing.gutter)
+                        .padding(bottom = DemoSpacing.item),
+                ) {
+                    Column(Modifier.fillMaxWidth().gutterEdge(), Arrangement.spacedBy(Gap.Block.size), content = header)
+                }
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+        // the FAB floats over the list, outside it, so its glass draws the list under it (D148)
+        overlay = { bars ->
+            if (fab != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bars.bottomOnly())
+                        .padding(DemoSpacing.gutter),
+                ) { fab() }
+            }
+        },
+    ) { bars ->
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxWidth()
+                    .then(
+                        if (gutter) Modifier.gutterContainer().padding(horizontal = DemoSpacing.gutter) else Modifier,
+                    ),
+            ) { body(bars) }
+        }
+    }
+}

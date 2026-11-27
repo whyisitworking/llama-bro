@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.designsystem.components
 
-import android.graphics.RuntimeShader
 import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.RequiresApi
@@ -16,11 +15,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -40,9 +36,7 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -50,12 +44,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
@@ -72,7 +64,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
-import com.suhel.llamabro.demo.designsystem.theme.BarGlass
 import com.suhel.llamabro.demo.designsystem.theme.DemoColors
 import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
 import com.suhel.llamabro.demo.designsystem.theme.DemoSize
@@ -89,72 +80,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
-
-/**
- * A page that glass can be drawn over (D148): the layer the page is recorded into ([page], null before Android 12,
- * where nothing can blur), the colour it is drawn on, and where it sits on the screen, so a piece of glass anywhere
- * over it finds the part under itself. Made with [rememberBackdrop]; the page is the content of [backdropSource].
- */
-@Stable
-class Backdrop internal constructor(internal val page: GraphicsLayer?, val pageColor: Color) {
-    internal var origin by mutableStateOf(Offset.Zero)
-}
-
-/**
- * Whether this phone draws a chip's or a panel's glass as a fill ([GlassStyle.bareVeil]) instead of a lens: before
- * Android 13, which has no runtime shaders.
- */
-val GlassFillsInstead: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-
-/** Whether this phone veils a bar's page without blurring it ([BarGlass.bareVeil]): before Android 12. */
-val BarsVeilInstead: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-
-/** A [Backdrop] for a page drawn on [pageColor]. */
-@Composable
-fun rememberBackdrop(pageColor: Color = LocalDemoColors.current.canvas): Backdrop {
-    val page = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) rememberGraphicsLayer() else null
-    return remember(page, pageColor) { Backdrop(page, pageColor) }
-}
-
-/**
- * Makes this content [backdrop]'s page: drawn as usual and recorded once per frame for the glass over it. Glass must
- * not be inside its own page: what it draws would draw itself.
- */
-fun Modifier.backdropSource(backdrop: Backdrop): Modifier {
-    val page = backdrop.page ?: return this
-    // on the screen, as glass finds itself: glass in another window (a sheet's, D176) lines up with the page too
-    return onGloballyPositioned { backdrop.origin = it.positionOnScreen() }
-        .drawWithContent {
-            page.record { this@drawWithContent.drawContent() }
-            drawLayer(page)
-        }
-}
-
-/**
- * The page under the floating layer the content is on (either of a [FloatingFrame]'s bars, its overlay, the Chat list
- * tabs), null off one: the glass there (a [TopBar]'s chips, the message bar, a floating field, a FAB) is drawn over it.
- */
-val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-
-/**
- * The whole window's page, for the bottom sheets' glass (D176), provided by [WindowGlass]. Only glass in a window of
- * its own (a sheet's) may read it: everything in the app's window is inside this page, so glass there drawing it would
- * draw itself. Internal, so the app can't. Null leaves the sheets plain.
- */
-internal val LocalWindowBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-
-/**
- * The app's window as the page under its bottom sheets' glass (D176): [content] fills the window and is recorded once a
- * frame, for the sheets, which open in windows of their own, to draw it as any glass does. Put it at the app's root,
- * around everything a sheet can open over.
- */
-@Composable
-fun WindowGlass(content: @Composable BoxScope.() -> Unit) {
-    val window = rememberBackdrop()
-    CompositionLocalProvider(LocalWindowBackdrop provides window) {
-        Box(Modifier.fillMaxSize().backdropSource(window), content = content)
-    }
-}
 
 /**
  * A piece of glass a floating bar draws in its own passes (D154): where it is on the screen ([rect]), its corners'
@@ -711,141 +636,13 @@ private const val PRESS_RIM_LIFT = 0.35f
  * to the far side, so the whole pane is lit, not a spot.
  */
 private const val PRESS_SHEEN = 0.3f
+
 private const val SHEEN_SPREAD = 1.1f
+
 private const val SHEEN_FALL = 0.45f
+
 private const val SHEEN_FAR = 0.4f
 
 /** The light caught on a lens's rim: light in either theme, as a highlight on glass is; the style sets its strength. */
 @Suppress("DemoRawColour")
 private val GlassLight = Color.White
-
-/**
- * A glass's lens (Android 13 and up): a soft blur, then [LENS] bending and splitting the page toward its rim. The
- * shader is kept; the effect is made afresh for each draw, since it carries the glass's size and style.
- */
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class Lens {
-    private val shader = RuntimeShader(LENS)
-
-    /**
-     * The lens over a glass [width] by [height], its edge bending [bend] times the style's refraction (more while
-     * pressed, D158); with [light] (a weaker phone, D153), without its own blur pass.
-     */
-    @Suppress("LongParameterList") // the shader's inputs, all of them
-    fun effect(
-        width: Float,
-        height: Float,
-        radius: Float,
-        style: GlassStyle,
-        bend: Float,
-        tint: Color,
-        light: Boolean,
-        density: Density,
-    ): RenderEffect {
-        with(density) {
-            shader.setFloatUniform("tint", tint.red, tint.green, tint.blue)
-            shader.setFloatUniform("veil", style.veil)
-            shader.setFloatUniform("size", width, height)
-            shader.setFloatUniform("radius", radius)
-            shader.setFloatUniform("bezel", minOf(style.bezel.toPx(), radius))
-            shader.setFloatUniform("refraction", style.refraction.toPx() * bend)
-            shader.setFloatUniform("dispersion", style.dispersion)
-            shader.setFloatUniform("dome", style.dome)
-            shader.setFloatUniform("vibrancy", style.vibrancy)
-            val bent = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content")
-            val soft = style.blur.toPx()
-            if (light || soft < 1f) return bent.asComposeRenderEffect()
-            val blur =
-                android.graphics.RenderEffect.createBlurEffect(
-                    soft,
-                    soft,
-                    android.graphics.Shader.TileMode.CLAMP,
-                )
-            return android.graphics.RenderEffect
-                .createChainEffect(bent, blur)
-                .asComposeRenderEffect()
-        }
-    }
-}
-
-/**
- * What the inside of a piece of glass does to the page (D177), shared by a lens ([LENS]) and the glass a bar draws in
- * its own passes (D154): `domed` reads the page from nearer the glass's spine the deeper inside it, by up to 30% of the
- * way at the core, so the middle magnifies as a thick pane's dome does while a long pill bulges across its height only;
- * `vivid` makes the colours read through it richer, more saturated and a touch brighter.
- */
-internal const val GLASS_INSIDE = """
-float2 domed(float2 p, float2 centre, float2 halfSize, float depth, float dome) {
-    float m = min(halfSize.x, halfSize.y);
-    float2 spine = centre + clamp(p - centre, -(halfSize - m), halfSize - m);
-    float t = clamp(depth / max(m, 1.0), 0.0, 1.0);
-    return spine + (p - spine) * (1.0 - dome * 0.3 * smoothstep(0.0, 1.0, t));
-}
-
-half3 vivid(half3 c, float vibrancy) {
-    half l = dot(c, half3(0.2126, 0.7152, 0.0722));
-    return clamp(mix(half3(l), c, half(1.0 + vibrancy * 0.8)) * half(1.0 + vibrancy * 0.1), 0.0, 1.0);
-}
-"""
-
-/**
- * A rounded rectangle of glass (`size`, corner `radius`; a circle or a pill): within `bezel` of the rim the page is
- * read from further in, by up to `refraction` at the rim on a squared curve, as a convex edge bends light toward the
- * middle; red bends `dispersion` more and blue as much less, so edges inside the rim fringe with colour. The middle is
- * domed by `dome` and its colours made richer by `vibrancy` ([GLASS_INSIDE], D177). Everywhere the `tint` (the
- * surface) is overlay-blended in by the `veil` share: the page's lights and darks pulled toward the surface, not a film
- * over it.
- */
-private const val LENS =
-    GLASS_INSIDE + """
-uniform shader content;
-uniform float2 size;
-uniform float radius;
-uniform float bezel;
-uniform float refraction;
-uniform float dispersion;
-uniform float3 tint;
-uniform float veil;
-uniform float dome;
-uniform float vibrancy;
-
-half3 overlay(half3 base, half3 over) {
-    return mix(2.0 * base * over, 1.0 - 2.0 * (1.0 - base) * (1.0 - over), step(0.5, base));
-}
-
-half4 veiled(half4 c) {
-    c.rgb = vivid(c.rgb, vibrancy);
-    c.rgb = mix(c.rgb, overlay(c.rgb, half3(tint)), half(veil));
-    return c;
-}
-
-half4 main(float2 p) {
-    float2 c = size * 0.5;
-    float2 rel = p - c;
-    float2 q = abs(rel) - (c - radius);
-    float2 outer = max(q, 0.0);
-    float depth = radius - length(outer) - min(max(q.x, q.y), 0.0);
-    // read inside the glass only: a strong bend at a tight corner can reach past the far side
-    float2 lo = float2(0.5);
-    float2 hi = size - 0.5;
-    float2 at = domed(p, c, c, depth, dome);
-    if (depth >= bezel || depth <= 0.0) {
-        return veiled(content.eval(clamp(at, lo, hi)));
-    }
-    float2 n;
-    if (q.x > 0.0 && q.y > 0.0) {
-        n = normalize(outer);
-    } else if (q.x > q.y) {
-        n = float2(1.0, 0.0);
-    } else {
-        n = float2(0.0, 1.0);
-    }
-    n *= float2(rel.x < 0.0 ? -1.0 : 1.0, rel.y < 0.0 ? -1.0 : 1.0);
-    float k = 1.0 - depth / bezel;
-    float bend = refraction * k * k;
-    half4 g = content.eval(clamp(at - n * bend, lo, hi));
-    half r = content.eval(clamp(at - n * bend * (1.0 + dispersion), lo, hi)).r;
-    half b = content.eval(clamp(at - n * bend * (1.0 - dispersion), lo, hi)).b;
-    return veiled(half4(r, g.g, b, g.a));
-}
-"""

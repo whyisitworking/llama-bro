@@ -1,0 +1,48 @@
+package com.suhel.llamabro.demo.designsystem.components
+
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+
+/**
+ * A setting that is on or off ("Sees images"): a [ListRow] whose whole width toggles it, with a switch at its end and
+ * its caveat as the [subtitle], one muted line. A screen reader hears one switch with the title and its state. The
+ * switch is the one accent (on: the accent track; off: a muted ring on the surface), so it adds no colour (D123).
+ */
+@Composable
+fun SwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    val colors = LocalDemoColors.current
+    ListRow(
+        title,
+        modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        subtitle = subtitle,
+        control = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors =
+                    SwitchDefaults.colors(
+                        checkedThumbColor = colors.onAccent,
+                        checkedTrackColor = colors.accent,
+                        checkedBorderColor = colors.accent,
+                        uncheckedThumbColor = colors.muted,
+                        uncheckedTrackColor = colors.surface,
+                        uncheckedBorderColor = colors.muted,
+                    ),
+            )
+        },
+    )
+}

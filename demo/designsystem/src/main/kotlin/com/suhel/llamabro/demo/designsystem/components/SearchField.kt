@@ -1,0 +1,149 @@
+package com.suhel.llamabro.demo.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import com.suhel.llamabro.demo.designsystem.R
+import com.suhel.llamabro.demo.designsystem.theme.DemoMotion
+import com.suhel.llamabro.demo.designsystem.theme.DemoSize
+import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.theme.DemoType
+import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.theme.LocalGlass
+import com.suhel.llamabro.demo.designsystem.theme.animationsDisabled
+
+/**
+ * A single-line field on the surface with the soft shadow and no edge (D122): a 56 dp pill (Material's search bar)
+ * with a 24 dp [icon] at its start, 16 dp from the edge and 16 dp from the text. A search ("Search any model", "Search
+ * chats") keeps the magnifier; a field for something else names its own icon (the token's key). While [loading], a
+ * band sweeps along the field's own bottom edge, the sweep of [LoadingSlot], drawn inside the field so nothing around
+ * it moves; it is muted, as the accent is kept for the primary action and a download's bar.
+ * With animations off the band holds still in the middle. [trailing] is the field's own action at its end, after
+ * the clear ✕ (a search's filters, an [IconAction]); it stays whether or not there is text, so typing moves nothing.
+ */
+@Composable
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    onSearch: (() -> Unit)? = null,
+    icon: ImageVector = DemoIcons.Search,
+    secret: Boolean = false,
+    loading: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = LocalDemoColors.current
+    val shape = CircleShape
+    val sweep = if (loading && !animationsDisabled()) rememberLoop(DemoMotion.SWEEP_MILLIS) else null
+    // floating over a page (Models, Chats, the drawer), a pill of glass (D148); elsewhere a raised surface
+    val backdrop = LocalBackdrop.current
+    Row(
+        modifier
+            .then(
+                if (backdrop != null) {
+                    Modifier.glass(backdrop, LocalGlass.current.panel).clip(shape)
+                } else {
+                    Modifier.softShadow(shape, colors).clip(shape).background(colors.surface)
+                },
+            ).then(
+                if (loading) {
+                    Modifier
+                        .semantics { stateDescription = "Loading" }
+                        .drawWithContent {
+                            drawContent()
+                            val line = DemoSize.trackThin.toPx()
+                            val band = size.width * DemoMotion.SWEEP_WIDTH_FRACTION
+                            val start =
+                                sweep?.let { -band + it.value * (size.width + band) } ?: ((size.width - band) / 2)
+                            drawRect(colors.muted, Offset(start, size.height - line), Size(band, line))
+                        }
+                } else {
+                    Modifier
+                },
+            ).heightIn(min = DemoSize.field)
+            .padding(horizontal = DemoSpacing.item),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.muted, modifier = Modifier.size(DemoSize.icon))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            textStyle = DemoType.body.copy(color = colors.ink),
+            cursorBrush = SolidColor(colors.accent),
+            // a secret (the token) is masked, never suggested or corrected and ends with Done; a search with Search
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions =
+                if (secret) {
+                    KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    )
+                } else {
+                    KeyboardOptions(imeAction = ImeAction.Search)
+                },
+            keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+            decorationBox = { field ->
+                Box {
+                    // the hint is the field's least important text: soft, so typed words read over it (D123)
+                    if (value.isEmpty()) Text(placeholder, color = colors.soft, style = DemoType.body, maxLines = 1)
+                    field()
+                }
+            },
+        )
+        // whenever there is text, a quiet ✕ clears it; a secret keeps no such shortcut
+        val clear = value.isNotEmpty() && !secret
+        if (clear || trailing != null) {
+            // the field's actions sit together, their 48 dp targets touching rather than an item's gap apart, and
+            // the last glyph keeps the field's inset as the leading icon does: the target's own inset isn't added twice
+            Row(
+                Modifier.offset(x = (DemoSize.target - DemoSize.icon) / 2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (clear) {
+                    IconAction(
+                        DemoIcons.Close,
+                        stringResource(R.string.ds_clear),
+                        { onValueChange("") },
+                        muted = true,
+                        small = true,
+                    )
+                }
+                trailing?.invoke()
+            }
+        }
+    }
+}

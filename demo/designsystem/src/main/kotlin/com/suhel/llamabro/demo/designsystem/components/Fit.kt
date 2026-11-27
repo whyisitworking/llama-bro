@@ -139,8 +139,8 @@ internal fun HintIcons(icons: List<Pair<ImageVector, String>>) {
 @Composable
 internal fun QuietItem(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
-        QuietText(SEPARATOR)
-        QuietText(text)
+        SoftItem(SEPARATOR)
+        SoftItem(text)
     }
 }
 
@@ -148,7 +148,7 @@ private const val SEPARATOR = "·"
 
 /** One quiet item of a line: bodySmall in the soft ink, never wrapping. */
 @Composable
-internal fun QuietText(text: String, modifier: Modifier = Modifier) {
+internal fun SoftItem(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier,

@@ -19,14 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -37,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -57,8 +53,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
-import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.theme.DemoColors
 import com.suhel.llamabro.demo.designsystem.theme.DemoShapes
 import com.suhel.llamabro.demo.designsystem.theme.DemoSize
@@ -66,64 +60,6 @@ import com.suhel.llamabro.demo.designsystem.theme.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.theme.DemoType
 import com.suhel.llamabro.demo.designsystem.theme.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.theme.subtleFill
-
-/** A run of text with its inline marks, as `:app`'s parser produces it; [link] is an http, https or mailto URL. */
-@Immutable
-data class MarkdownSpan(
-    val text: String,
-    val bold: Boolean = false,
-    val italic: Boolean = false,
-    val code: Boolean = false,
-    val link: String? = null,
-    val strike: Boolean = false,
-)
-
-/** How a table column's cells line up, from the GFM delimiter row (`:--`, `:-:`, `--:`); none reads as [Start]. */
-enum class MarkdownAlignment { Start, Center, End }
-
-/** One block of a reply. The parser keeps finished blocks' instances when text is appended, so they don't redraw. */
-@Immutable
-sealed interface MarkdownBlock {
-    @Immutable data class Paragraph(val spans: List<MarkdownSpan>) : MarkdownBlock
-
-    /**
-     * A heading of [level] 1 to 6: 1 and 2 in the screen title role, 3 and deeper in the title role; on a page, two
-     * levels lower ([MarkdownText]).
-     */
-    @Immutable data class Heading(val level: Int, val spans: List<MarkdownSpan>) : MarkdownBlock
-
-    @Immutable data class Code(val language: String?, val text: String) : MarkdownBlock
-
-    /**
-     * One list entry: [spans] is its first paragraph, beside the marker ([index] when [ordered]); [blocks] is what the
-     * item holds under it, hung on the same indent: a nested list's items, more paragraphs, code. [startsList] marks a
-     * list's first item, so a list right after another one keeps a block's gap from it.
-     */
-    @Immutable data class ListItem(
-        val ordered: Boolean,
-        val index: Int,
-        val spans: List<MarkdownSpan>,
-        val blocks: List<MarkdownBlock> = emptyList(),
-        val startsList: Boolean = false,
-    ) : MarkdownBlock
-
-    /** A block quote and the blocks inside it, a nested quote among them. */
-    @Immutable data class Quote(val blocks: List<MarkdownBlock>) : MarkdownBlock
-
-    /** A GFM table: the [header] row's cells, the body [rows] (each as wide as the header), each column's alignment. */
-    @Immutable data class Table(
-        val alignments: List<MarkdownAlignment>,
-        val header: List<List<MarkdownSpan>>,
-        val rows: List<List<List<MarkdownSpan>>>,
-    ) : MarkdownBlock
-
-    /** A thematic break (`---`, `***`, `* * *`). */
-    @Immutable data object Rule : MarkdownBlock
-}
-
-/** A parsed reply: its blocks in order. */
-@Immutable
-data class MarkdownBlocks(val blocks: List<MarkdownBlock>)
 
 /**
  * Renders parsed markdown (parsing stays in `:app`): paragraphs and list items in the body style, headings in the
@@ -478,41 +414,6 @@ private fun rememberSpans(
                     withStyle(style) { append(span.text) }
                 }
             }
-        }
-    }
-}
-
-/**
- * A code block: the [language] (or "Code") and a copy action over the code in monospace, on a fill one step off the
- * canvas, scrolling sideways instead of wrapping.
- */
-@Composable
-fun CodeBlock(code: String, onCopy: () -> Unit, modifier: Modifier = Modifier, language: String? = null) {
-    val colors = LocalDemoColors.current
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(colors.subtleFill, DemoShapes.card)
-            .padding(start = DemoSpacing.item, bottom = DemoSpacing.item),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                language ?: stringResource(R.string.ds_code),
-                Modifier.weight(1f),
-                color = colors.muted,
-                style = DemoType.labelSmall,
-            )
-            IconAction(icon = DemoIcons.Copy, label = stringResource(R.string.ds_copy), onClick = onCopy, muted = true)
-        }
-        // code reads left to right whatever the page's direction: in RTL it would start scrolled to its far end
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                code,
-                Modifier.horizontalScroll(rememberScrollState()).padding(end = DemoSpacing.item),
-                color = colors.ink,
-                style = DemoType.code,
-                softWrap = false,
-            )
         }
     }
 }
