@@ -22,7 +22,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
  * target tall and the action, a quiet underlined word, ends it; the words wrap before the action gives way.
  */
 @Composable
-fun SectionNote(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun SectionNote(text: String, modifier: Modifier = Modifier, action: TextAction? = null) {
     val line = @Composable { textModifier: Modifier ->
         Text(text, textModifier, color = LocalDemoColors.current.muted, style = DemoType.bodySmall)
     }
@@ -36,6 +36,6 @@ fun SectionNote(text: String, modifier: Modifier = Modifier, action: String? = n
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
     ) {
         line(Modifier.weight(1f))
-        QuietButton(action, onAction)
+        QuietButton(action.label, action.onClick)
     }
 }

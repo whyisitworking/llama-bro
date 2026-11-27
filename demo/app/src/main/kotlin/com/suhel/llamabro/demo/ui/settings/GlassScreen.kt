@@ -14,8 +14,9 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.effects.glass.BarsVeilInstead
 import com.suhel.llamabro.demo.designsystem.effects.glass.GlassFillsInstead
 import com.suhel.llamabro.demo.designsystem.effects.glass.GlassPreview
@@ -58,7 +59,7 @@ fun GlassScreen(onChange: (GlassTheme?) -> Unit, onBack: () -> Unit) {
         }
         Section("Glass on the bars") {
             val choices = listOf(null, false, true)
-            SegmentedSwitch(
+            SegmentedButton(
                 listOf("Automatic", "Each its own", "Drawn by the bar"),
                 choices.indexOf(glass.mergedLens),
                 { onChange(glass.copy(mergedLens = choices[it])) },
@@ -68,8 +69,9 @@ fun GlassScreen(onChange: (GlassTheme?) -> Unit, onBack: () -> Unit) {
         // first among the values: the sample at the bottom is right there to press and drag while tuning them (D158)
         Section(
             "Press: how glass answers a finger",
-            action = "Reset".takeIf { glass.press != GlassPress.Default },
-            onAction = { onChange(glass.copy(press = GlassPress.Default)) },
+            action =
+                TextAction("Reset") { onChange(glass.copy(press = GlassPress.Default)) }
+                    .takeIf { glass.press != GlassPress.Default },
         ) {
             SectionNote(
                 if (animationsDisabled()) {

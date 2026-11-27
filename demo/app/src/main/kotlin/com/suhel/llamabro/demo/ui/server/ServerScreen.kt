@@ -20,19 +20,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
 import com.suhel.llamabro.demo.designsystem.components.Notice
+import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.components.WakeHairline
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -144,10 +149,7 @@ fun ServerContent(
 ) {
     Screen(
         topBar = {
-            TopBar(
-                title = { TopBarTitle("Server") },
-                start = actions.onBack?.let { back -> { IconAction(DemoIcons.Back, "Back", onClick = back) } },
-            )
+            TopBar("Server", actions.onBack)
         },
         modifier = modifier.testTag("server_page"),
         bottomBar = { page?.let { Foot(it, actions) } },
@@ -192,33 +194,22 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
 @Composable
 private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
     Stack(DemoSpacing.block) {
-        Text(
-            "Serve a model to the computers on this Wi-Fi.",
-            color = LocalDemoColors.current.ink,
-            style = DemoType.body,
-        )
-        Text(OFF_EXPLAINER, color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)
+        PageIntro("Serve a model to the computers on this Wi-Fi.", detail = OFF_EXPLAINER)
     }
     Section("Model") {
         if (page.models.isEmpty()) {
-            Notice("No models on this phone yet.", action = "Get a model", onAction = actions.onGetModels)
+            Notice("No models on this phone yet.", action = TextAction("Get a model", actions.onGetModels))
         } else {
-            GroupedList(Modifier.testTag("server_models")) {
-                for (model in page.models) {
-                    row(model.key) {
-                        ListRow(
-                            model.name,
-                            subtitle = model.detail,
-                            selected = model.key == page.chosen,
-                            onClick = { actions.onChoose(model.key) },
-                        )
-                    }
-                }
-            }
+            ChoiceList(
+                page.models.map { Choice(it.key, it.name, it.detail) },
+                selected = page.chosen,
+                onSelect = actions.onChoose,
+                modifier = Modifier.testTag("server_models"),
+            )
         }
     }
     Section("Requests at once") {
-        SegmentedSwitch(
+        SegmentedButton(
             page.slotChoices.map(Int::toString),
             page.slotChoices.indexOf(page.slots),
             { actions.onSlots(page.slotChoices[it]) },
@@ -245,8 +236,7 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
     Stack(DemoSpacing.block, Modifier.testTag("server_failed")) {
         Notice(
             "Couldn't start serving: ${page.reason.trimEnd('.')}.",
-            action = "Try again",
-            onAction = actions.onRetry,
+            action = TextAction("Try again", actions.onRetry),
             failure = true,
         )
         QuietButton("Choose another model", actions.onStop)
@@ -280,8 +270,15 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
                 row(url) {
                     ListRow(
                         url,
-                        titleStyle = DemoType.code,
-                        control = { IconAction(DemoIcons.Copy, "Copy $url", { actions.onCopy(url) }, muted = true) },
+                        titleKind = ListRowTitle.Code,
+                        control = {
+                            IconAction(
+                                DemoIcons.Copy,
+                                "Copy $url",
+                                { actions.onCopy(url) },
+                                style = IconActionStyle.Muted,
+                            )
+                        },
                     )
                 }
             }
@@ -296,11 +293,16 @@ private fun Key(key: KeyView, actions: ServerActions) {
             row {
                 ListRow(
                     key.shown,
-                    titleStyle = DemoType.code,
+                    titleKind = ListRowTitle.Code,
                     control = {
                         Inline(DemoSpacing.inline) {
                             QuietButton(if (key.revealed) "Hide" else "Show", { actions.onReveal(!key.revealed) })
-                            IconAction(DemoIcons.Copy, "Copy key", { actions.onCopy(key.copy) }, muted = true)
+                            IconAction(
+                                DemoIcons.Copy,
+                                "Copy key",
+                                { actions.onCopy(key.copy) },
+                                style = IconActionStyle.Muted,
+                            )
                         }
                     },
                 )

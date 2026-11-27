@@ -23,11 +23,19 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 
+/** An [IconAction]'s look: the glyph's size and ink. [Quiet] is the small muted glyph of the actions under a reply. */
+enum class IconActionStyle(internal val small: Boolean, internal val muted: Boolean) {
+    Standard(small = false, muted = false),
+    Muted(small = false, muted = true),
+    Small(small = true, muted = false),
+    Quiet(small = true, muted = true),
+}
+
 /**
- * An icon with a 48 dp touch target; [label] is what a screen reader says. [small] draws the glyph at
- * [DemoSize.iconSmall], for the quiet actions under a reply; the target stays 48 dp. A [mark] puts a small dot in the
- * accent at the glyph's top end (a search's filters changed from their defaults) and is what a screen reader hears as
- * the action's state; the dot is the only sign, so it needs no word beside the icon.
+ * An icon with a 48 dp touch target; [label] is what a screen reader says. The [style] sets the glyph's size
+ * ([DemoSize.icon] or [DemoSize.iconSmall]) and ink (ink or muted); the target stays 48 dp (D184). A [mark] puts a
+ * small dot in the accent at the glyph's top end (a search's filters changed from their defaults) and is what a screen
+ * reader hears as the action's state; the dot is the only sign, so it needs no word beside the icon.
  */
 @Composable
 fun IconAction(
@@ -35,12 +43,11 @@ fun IconAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    muted: Boolean = false,
-    small: Boolean = false,
+    style: IconActionStyle = IconActionStyle.Standard,
     mark: String? = null,
 ) {
     val colors = LocalDemoColors.current
-    val glyph = if (small) DemoSize.iconSmall else DemoSize.icon
+    val glyph = if (style.small) DemoSize.iconSmall else DemoSize.icon
     val backdrop = LocalBackdrop.current.takeIf { LocalGlassChips.current }
     // a chip of glass answers its press itself (D158)
     val presses = if (backdrop != null) remember { MutableInteractionSource() } else null
@@ -56,7 +63,7 @@ fun IconAction(
         Icon(
             icon,
             contentDescription = label,
-            tint = if (muted) colors.muted else colors.ink,
+            tint = if (style.muted) colors.muted else colors.ink,
             modifier = Modifier.size(glyph),
         )
         if (mark != null) {

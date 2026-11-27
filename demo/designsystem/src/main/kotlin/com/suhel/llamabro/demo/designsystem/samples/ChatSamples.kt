@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.effects.TypingDots
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeBlock
@@ -126,14 +127,12 @@ internal fun ChatOpenSamples() {
         )
         SwitchDivider("Switched to Deep")
         StarterChips(listOf("Plan my week", "Explain like I'm 12", "Draft a reply"), onPick = {})
-        LimitLine("Gemma 3 4B can't see images. Deep can.", action = "Switch to Deep", onAction = {})
-        LimitLine("This chat outgrew Qwen3.5 0.8B's memory.", action = "New chat", onAction = {})
+        LimitLine("Gemma 3 4B can't see images. Deep can.", action = TextAction("Switch to Deep") {})
+        LimitLine("This chat outgrew Qwen3.5 0.8B's memory.", action = TextAction("New chat") {})
         LimitLine(
             "Gemma 3 4B needs more memory than this phone has free right now.",
-            action = "Try again",
-            onAction = {},
-            secondAction = "Smaller size",
-            onSecondAction = {},
+            action = TextAction("Try again") {},
+            secondAction = TextAction("Smaller size") {},
         )
         JumpToLatest(visible = true, onClick = {})
     }

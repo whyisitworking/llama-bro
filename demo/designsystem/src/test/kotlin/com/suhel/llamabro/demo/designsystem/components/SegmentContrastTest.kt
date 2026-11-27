@@ -7,15 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
 
-/** S23: the segmented switch's chosen segment is told from its track at 3:1, a control's boundary (WCAG 1.4.11). */
+/** S23, D183: the segmented button's labels read on their fills at 4.5:1 (WCAG 1.4.3), in both themes. */
 class SegmentContrastTest {
     @Test
-    fun theChosenSegmentStandsOffItsTrackInBothThemesOnAScreenAndOnASheet() {
+    fun bothLabelsReadOnTheirFillsInBothThemesOnAScreenAndOnASheet() {
         for ((name, c) in listOf("light" to LightDemoColors, "dark" to DarkDemoColors)) {
             for (onSheet in listOf(false, true)) {
                 val s = segmentColors(c, onSheet)
-                assertTrue("$name sheet=$onSheet edge on track", contrast(s.edge, s.track) >= 3.0)
-                assertTrue("$name sheet=$onSheet edge on the segment", contrast(s.edge, s.raised) >= 3.0)
+                assertTrue("$name sheet=$onSheet chosen label", contrast(s.onChosen, s.chosen) >= 4.5)
+                assertTrue("$name sheet=$onSheet unchosen label", contrast(s.unchosen, s.track) >= 4.5)
             }
         }
     }

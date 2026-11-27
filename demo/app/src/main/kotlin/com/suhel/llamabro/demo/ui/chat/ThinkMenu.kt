@@ -3,9 +3,9 @@ package com.suhel.llamabro.demo.ui.chat
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.suhel.llamabro.demo.chat.Think
+import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 
@@ -19,21 +19,14 @@ fun ThinkMenu(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDismiss: () -
 @Composable
 fun ColumnScope.ThinkMenuContent(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDone: () -> Unit) {
     Section("Think before answering") {
-        GroupedList {
-            for (level in ThinkLevel.entries) {
-                row {
-                    ListRow(
-                        title = level.title(),
-                        subtitle = level.hint(),
-                        selected = level == current,
-                        onClick = {
-                            onPick(level)
-                            onDone()
-                        },
-                    )
-                }
-            }
-        }
+        ChoiceList(
+            ThinkLevel.entries.map { Choice(it, it.title(), it.hint()) },
+            selected = current,
+            onSelect = {
+                onPick(it)
+                onDone()
+            },
+        )
     }
 }
 

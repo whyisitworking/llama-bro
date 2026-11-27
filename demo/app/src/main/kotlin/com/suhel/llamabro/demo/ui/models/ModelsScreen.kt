@@ -32,13 +32,16 @@ import androidx.paging.compose.itemKey
 import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
+import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
@@ -307,7 +310,7 @@ fun ModelsScreen(
                         "Search filters",
                         { filtering = true },
                         Modifier.testTag(MODELS_FILTERS),
-                        muted = true,
+                        style = IconActionStyle.Muted,
                         mark = FILTERS_CHANGED.takeIf { !page.filters.isDefault },
                     )
                 },
@@ -318,8 +321,7 @@ fun ModelsScreen(
                 Notice(
                     text,
                     Modifier.testTag("models_problem"),
-                    action = "OK",
-                    onAction = actions.onDismissProblem,
+                    action = TextAction("OK", actions.onDismissProblem),
                     failure = true,
                 )
             }
@@ -346,7 +348,7 @@ fun ModelsScreen(
 private fun BackSlot(back: (() -> Unit)?) {
     val go by rememberUpdatedState(back)
     FadeThrough(back != null, Modifier.size(DemoSize.target)) { shown ->
-        if (shown) IconAction(DemoIcons.Back, "Back", onClick = { go?.invoke() })
+        if (shown) BackAction({ go?.invoke() })
     }
 }
 
@@ -524,8 +526,7 @@ private fun ModelsList(
                 Notice(
                     MODELS_INTRO,
                     Modifier.listItemMotion(this),
-                    action = "What's a model?",
-                    onAction = onWhatsAModel,
+                    action = TextAction("What's a model?", onWhatsAModel),
                 )
             }
         }
@@ -573,13 +574,17 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
                 Modifier.listItemMotion(this).then(
                     if (item.key == HUB_NOTICE || item.key == HUB_MORE) Modifier.testTag(item.key) else Modifier,
                 ),
-                action = item.action,
-                onAction =
-                    when (item.does) {
-                        LineAction.Retry -> actions.onRetry
-                        LineAction.More -> onMore
-                        LineAction.AnySize -> ({ actions.onFilters { it.copy(size = SizeFilter.Any) } })
-                        LineAction.None -> ({})
+                action =
+                    item.action?.let { label ->
+                        TextAction(
+                            label,
+                            when (item.does) {
+                                LineAction.Retry -> actions.onRetry
+                                LineAction.More -> onMore
+                                LineAction.AnySize -> ({ actions.onFilters { it.copy(size = SizeFilter.Any) } })
+                                LineAction.None -> ({})
+                            },
+                        )
                     },
             )
         }
@@ -588,8 +593,7 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
             SectionNote(
                 item.text,
                 Modifier.listItemMotion(this).testTag(HUB_FILTERS),
-                action = "Reset",
-                onAction = { actions.onFilters { SearchFilters() } },
+                action = TextAction("Reset") { actions.onFilters { SearchFilters() } },
             )
         }
 

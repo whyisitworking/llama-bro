@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.components.LocalOnSheet
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
 /**
@@ -22,14 +23,13 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 fun Section(
     label: String,
     modifier: Modifier = Modifier,
-    action: String? = null,
-    onAction: (() -> Unit)? = null,
+    action: TextAction? = null,
     gap: Dp = DemoSpacing.block,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val labelGap = if (LocalOnSheet.current) DemoSpacing.block else DemoSpacing.inline
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(labelGap)) {
-        SectionLabel(label, action = action, onAction = onAction)
+        SectionLabel(label, action = action)
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), content = content)
     }
 }

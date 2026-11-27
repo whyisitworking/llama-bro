@@ -36,10 +36,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.EdgeChip
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitleSize
@@ -121,7 +123,7 @@ fun ChatContent(
 private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScreenActions) {
     BottomBar {
         // a problem or a note unfolds above the bar when it arrives and folds away when it is fixed or closed
-        Reveal(state.bottom.problem) { LimitLine(it, null, {}, Modifier.testTag("problem_line")) }
+        Reveal(state.bottom.problem) { LimitLine(it, null, Modifier.testTag("problem_line")) }
         Reveal(state.bottom.limit) { LimitRow(it, actions.onLimitAction, actions.onDismissLimit) }
         if (!state.bottom.readOnly) ComposerArea(state.bar.header.name, live, actions)
     }
@@ -147,7 +149,7 @@ private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActio
                     actions.onMenu,
                 )
             } else {
-                IconAction(DemoIcons.Back, "Back", actions.onBack)
+                BackAction(actions.onBack)
             }
         },
         end = {
@@ -434,11 +436,9 @@ private fun StreamingHost(streaming: () -> StreamingItem?, style: MessageStyle, 
 private fun LimitRow(limit: Limit, onAction: (LimitAction) -> Unit, onDismiss: () -> Unit) {
     LimitLine(
         limit.line,
-        limit.actionLabel,
-        onAction = { onAction(limit.action) },
+        TextAction(limit.actionLabel) { onAction(limit.action) },
         modifier = Modifier.testTag("limit_line"),
-        secondAction = limit.secondLabel,
-        onSecondAction = { limit.second?.let(onAction) },
+        secondAction = limit.secondLabel?.let { label -> TextAction(label) { limit.second?.let(onAction) } },
         onDismiss = onDismiss.takeIf { limit.dismissible },
     )
 }
@@ -452,7 +452,7 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
     val draft = live.draft()
     val library = live.library()
     Stack(DemoSpacing.block) {
-        Reveal(draft.editing) { LimitLine("Editing your message", "Cancel", actions.onCancelEdit) }
+        Reveal(draft.editing) { LimitLine("Editing your message", TextAction("Cancel", actions.onCancelEdit)) }
         Composer(
             state = live.composer(),
             placeholder = if (modelName.isEmpty()) "Message" else "Message $modelName",

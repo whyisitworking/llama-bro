@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Constraints
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.foldExit
 import com.suhel.llamabro.demo.designsystem.effects.rowSizeSpec
@@ -113,7 +114,7 @@ fun ModelRow(
         if (onInfo == null) {
             lines()
         } else {
-            InfoOverLines(lines) { IconAction(DemoIcons.Info, "About $name", onInfo, muted = true, small = true) }
+            InfoOverLines(lines) { IconAction(DemoIcons.Info, "About $name", onInfo, style = IconActionStyle.Quiet) }
         }
     }
 }

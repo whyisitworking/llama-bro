@@ -16,12 +16,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /**
- * The actions under a reply (copy, share, regenerate, details): small [IconAction]s whose glyphs line up with the
+ * The actions under a reply (copy, share, regenerate, details): [ReplyAction]s whose glyphs line up with the
  * reply's text edge. Each glyph sits in the middle of its 48 dp target, so the row starts half the difference earlier,
  * mirrored in RTL. With [easeIn] the row eases in under the reply when it is first composed, growing from nothing and
  * fading in (D146), at once with animations off; the caller says so only for a reply that has just finished. Without
@@ -48,4 +51,10 @@ fun ReplyActions(modifier: Modifier = Modifier, easeIn: Boolean = true, content:
             content = content,
         )
     }
+}
+
+/** One action under a reply: a muted 18 dp glyph in a 48 dp target ([IconActionStyle.Quiet], D185). */
+@Composable
+fun ReplyAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconAction(icon, label, onClick, modifier, IconActionStyle.Quiet)
 }

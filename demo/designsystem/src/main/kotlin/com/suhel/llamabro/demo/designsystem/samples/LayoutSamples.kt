@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.BottomTab
 import com.suhel.llamabro.demo.designsystem.components.BottomTabs
 import com.suhel.llamabro.demo.designsystem.components.DemoDrawer
@@ -52,7 +53,7 @@ internal fun LayoutSamples() {
                     TopBarTitle("Portfolio bio", subtitle = "Gemma 3 4B", chevron = true, onClick = {})
                 }
             },
-            start = { IconAction(DemoIcons.Back, "Back", onClick = {}) },
+            start = { BackAction(onBack = {}) },
             divider = true,
         )
         BottomTabs(SampleTabs, selected = 0, onSelect = {})

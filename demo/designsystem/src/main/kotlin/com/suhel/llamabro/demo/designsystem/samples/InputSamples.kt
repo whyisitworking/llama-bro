@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.NumberField
 import com.suhel.llamabro.demo.designsystem.components.SearchField
+import com.suhel.llamabro.demo.designsystem.components.SecretField
 import com.suhel.llamabro.demo.designsystem.components.TextArea
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
@@ -35,9 +37,16 @@ internal fun InputSamples() {
             placeholder = "Search models",
             modifier = Modifier.fillMaxWidth(),
             trailing = {
-                IconAction(DemoIcons.Filter, "Search filters", onClick = {}, muted = true, mark = "Changed")
+                IconAction(
+                    DemoIcons.Filter,
+                    "Search filters",
+                    onClick = {},
+                    style = IconActionStyle.Muted,
+                    mark = "Changed",
+                )
             },
         )
+        SecretField("", onValueChange = {}, placeholder = "Paste your token", modifier = Modifier.fillMaxWidth())
         Inline(DemoSpacing.block) {
             NumberField("1", onValueChange = {}, label = "From", unit = "B", modifier = Modifier.weight(1f))
             NumberField("", onValueChange = {}, label = "To", unit = "B", modifier = Modifier.weight(1f))

@@ -19,10 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -81,10 +78,7 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
     val colors = LocalDemoColors.current
     Screen(
         topBar = {
-            TopBar(
-                title = { TopBarTitle("Docked") },
-                start = { IconAction(DemoIcons.Back, "Back", onClick = onBack) },
-            )
+            TopBar("Docked", onBack)
         },
         modifier = modifier.testTag("docked_page"),
     ) {

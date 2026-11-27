@@ -28,19 +28,24 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.DemoSheetState
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RadioMark
 import com.suhel.llamabro.demo.designsystem.components.RowCard
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SheetReveal
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
 import com.suhel.llamabro.demo.designsystem.components.rememberSheetReveal
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
@@ -309,8 +314,7 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: String? 
         Notice(
             problem,
             Modifier.testTag("sheet_problem"),
-            action = "OK",
-            onAction = actions.onDismissProblem,
+            action = TextAction("OK", actions.onDismissProblem),
             inset = false,
             failure = true,
         )
@@ -403,7 +407,7 @@ private fun OnPhoneActions(chatWith: Boolean, another: Boolean, actions: CardAct
         PrimaryButton("Start a chat", actions.onStartChat, m.testTag("chat_with"), maxLines = 1)
     }
     val more: @Composable (Modifier) -> Unit = { m ->
-        QuietButton(ANOTHER_SIZE, actions.onAnotherSize, m.testTag("another_size"), bordered = true, subtle = true)
+        QuietButton(ANOTHER_SIZE, actions.onAnotherSize, m.testTag("another_size"), QuietButtonStyle.Outlined)
     }
     when {
         chatWith && another && isLargeText() -> {
@@ -486,7 +490,7 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
 private fun CardTopRow(actions: CardActions) {
     Row(Modifier.fillMaxWidth().testTag("card_top_row"), verticalAlignment = Alignment.CenterVertically) {
         actions.onBack?.let { back ->
-            IconAction(DemoIcons.Back, "Back", back, Modifier.testTag("card_back"), small = true)
+            BackAction(back, Modifier.testTag("card_back"), IconActionStyle.Small)
         }
         Spacer(Modifier.weight(1f))
         IconAction(
@@ -494,7 +498,7 @@ private fun CardTopRow(actions: CardActions) {
             "Open on Hugging Face",
             actions.onOpenInBrowser,
             Modifier.testTag("card_open_hub"),
-            small = true,
+            IconActionStyle.Small,
         )
     }
 }
@@ -528,8 +532,7 @@ private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetRe
             is ChoiceNotice.Failed -> {
                 Notice(
                     "Couldn't read this model's sizes.",
-                    action = if (notice.retryable) "Try again" else null,
-                    onAction = actions.onRetry,
+                    action = TextAction("Try again", actions.onRetry).takeIf { notice.retryable },
                     inset = false,
                 )
             }
@@ -540,19 +543,17 @@ private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetRe
 
             is ChoiceNotice.OtherSizes, null -> {
                 choice.alreadyHere?.let { quant -> AlreadyHere(quant, actions.onDoneChoosing) }
-                SegmentedSwitch(
+                SegmentedButton(
                     options = listOf("Basic", "Advanced"),
                     selected = choice.mode.ordinal,
                     onSelect = { actions.onMode(SheetMode.entries[it]) },
                     modifier = Modifier.fillMaxWidth().testTag("mode_switch"),
-                    quiet = true,
                 )
                 ChoiceSizes(choice, actions, reveal)
                 if (notice is ChoiceNotice.OtherSizes) {
                     Notice(
                         "Other sizes need the network.",
-                        action = if (notice.retryable) "Try again" else null,
-                        onAction = actions.onRetry,
+                        action = TextAction("Try again", actions.onRetry).takeIf { notice.retryable },
                         inset = false,
                     )
                 }
@@ -600,7 +601,7 @@ private fun AlreadyHere(quant: String, onDone: () -> Unit) {
             color = LocalDemoColors.current.muted,
             style = DemoType.bodyMedium,
         )
-        QuietButton("Done", onDone, Modifier.testTag("done_choosing"), bordered = true, subtle = true)
+        QuietButton("Done", onDone, Modifier.testTag("done_choosing"), QuietButtonStyle.Outlined)
     }
 }
 
@@ -638,7 +639,7 @@ private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, 
             title = tier.tier.title(),
             subtitle = line,
             // Regular, in the card's quiet type: only the chosen segment above carries weight (D123)
-            titleStyle = DemoType.bodyMedium,
+            titleKind = ListRowTitle.Secondary,
             end = tier.fit?.let { fit -> { FitSymbol(fit.label.level(), fit.label.text()) } },
             control = { RadioMark(selected, enabled = enabled) },
         )

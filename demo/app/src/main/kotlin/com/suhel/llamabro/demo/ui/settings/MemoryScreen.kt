@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.data.KeepLoaded
+import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
@@ -37,18 +39,11 @@ fun MemoryContent(state: MemoryState, onUnload: () -> Unit, onKeep: (KeepLoaded)
     SettingsPage("Memory", onBack, Modifier.testTag("memory_settings")) {
         Section("In memory now") { InMemoryList(state.inMemory, state.replying, onUnload) }
         Section("After you leave the app") {
-            GroupedList {
-                for (choice in KeepLoaded.entries) {
-                    row {
-                        ListRow(
-                            choice.title,
-                            subtitle = choice.subtitle,
-                            selected = state.keep == choice,
-                            onClick = { onKeep(choice) },
-                        )
-                    }
-                }
-            }
+            ChoiceList(
+                KeepLoaded.entries.map { Choice(it, it.title, it.subtitle) },
+                selected = state.keep,
+                onSelect = onKeep,
+            )
         }
     }
 }

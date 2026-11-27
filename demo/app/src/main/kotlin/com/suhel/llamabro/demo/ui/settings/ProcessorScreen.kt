@@ -8,8 +8,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.chat.label
 import com.suhel.llamabro.demo.data.ChipChoice
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.layout.Section
 
@@ -42,18 +42,18 @@ fun ProcessorContent(state: ProcessorState, onChip: (ChipChoice) -> Unit, onBack
  */
 @Composable
 private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
-    GroupedList(Modifier.testTag("runs_on")) {
-        for (choice in ChipChoice.entries) {
-            row {
-                ListRow(
-                    choice.title,
-                    subtitle = choice.kind?.takeIf { it !in state.chips }?.let { MISSING } ?: choice.subtitle,
-                    selected = state.chip == choice,
-                    onClick = { onChip(choice) },
-                )
-            }
-        }
-    }
+    ChoiceList(
+        ChipChoice.entries.map { choice ->
+            Choice(
+                choice,
+                choice.title,
+                choice.kind?.takeIf { it !in state.chips }?.let { MISSING } ?: choice.subtitle,
+            )
+        },
+        selected = state.chip,
+        onSelect = onChip,
+        modifier = Modifier.testTag("runs_on"),
+    )
     state.runsOn?.let { SectionNote(it, Modifier.testTag("runs_on_line")) }
     SectionNote(RELOAD_NOTE)
 }

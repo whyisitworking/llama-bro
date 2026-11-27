@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -46,7 +47,12 @@ fun CodeBlock(code: String, onCopy: () -> Unit, modifier: Modifier = Modifier, l
                 color = colors.muted,
                 style = DemoType.labelSmall,
             )
-            IconAction(icon = DemoIcons.Copy, label = stringResource(R.string.ds_copy), onClick = onCopy, muted = true)
+            IconAction(
+                icon = DemoIcons.Copy,
+                label = stringResource(R.string.ds_copy),
+                onClick = onCopy,
+                style = IconActionStyle.Muted,
+            )
         }
         // code reads left to right whatever the page's direction: in RTL it would start scrolled to its far end
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

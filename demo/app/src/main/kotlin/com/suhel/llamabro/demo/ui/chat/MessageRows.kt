@@ -20,6 +20,8 @@ import com.suhel.llamabro.demo.audio.PlayingClip
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.effects.TypingDots
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -32,6 +34,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ModelBubble
 import com.suhel.llamabro.demo.designsystem.patterns.chat.OpenReply
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ReplyAction
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ReplyActions
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
 import com.suhel.llamabro.demo.designsystem.patterns.chat.SwitchDivider
@@ -134,32 +137,24 @@ private fun ReplyRow(
     val view = ReplyView(item.id, item.blocks, item.reasoning, item.thoughtSeconds, note, item.time, typing = false)
     ReplyLayout(view, style, "reply_message", actions.copyCode, { actions.openMenu(item.position, true) }) {
         // a failed reply says so and offers the way out, like every limit in the app
-        if (item.failure != null) LimitLine(item.failure, "Try again", { actions.regenerate(item.position) })
+        if (item.failure != null) LimitLine(item.failure, TextAction("Try again") { actions.regenerate(item.position) })
         if (item.canContinue) {
-            LimitLine(CUT_LINE, "Continue", { actions.continueReply(item.position) }, Modifier.testTag("cut_line"))
+            LimitLine(
+                CUT_LINE,
+                TextAction("Continue") { actions.continueReply(item.position) },
+                Modifier.testTag("cut_line"),
+            )
         }
         if (item.sources.isNotEmpty()) SourceChips(item.sources, actions.openSource)
         // the row's last line, which eases in once the reply is whole; nothing is reserved for it before
         if (showActions && item.failure == null) {
             ReplyActions(easeIn = easeIn) {
                 SpeakerAction(item, actions)
-                IconAction(DemoIcons.Copy, "Copy reply", { actions.copy(item.text) }, muted = true, small = true)
-                IconAction(DemoIcons.Share, "Share reply", { actions.share(item.position) }, muted = true, small = true)
-                IconAction(
-                    DemoIcons.Regenerate,
-                    "Regenerate reply",
-                    { actions.regenerate(item.position) },
-                    muted = true,
-                    small = true,
-                )
+                ReplyAction(DemoIcons.Copy, "Copy reply", { actions.copy(item.text) })
+                ReplyAction(DemoIcons.Share, "Share reply", { actions.share(item.position) })
+                ReplyAction(DemoIcons.Regenerate, "Regenerate reply", { actions.regenerate(item.position) })
                 if (item.details.isNotEmpty()) {
-                    IconAction(
-                        DemoIcons.Info,
-                        "Reply details",
-                        { actions.details(item.position) },
-                        muted = true,
-                        small = true,
-                    )
+                    ReplyAction(DemoIcons.Info, "Reply details", { actions.details(item.position) })
                 }
             }
         }
@@ -228,8 +223,7 @@ private fun SpeakerAction(item: ReplyItem, actions: MessageActions) {
             DemoIcons.Speaker,
             if (playing) "Stop playing the reply" else "Play the reply",
             { actions.toggleVoice(item.id, speech) },
-            muted = !playing,
-            small = true,
+            style = if (playing) IconActionStyle.Small else IconActionStyle.Quiet,
         )
     } else if (actions.canReadAloud()) {
         val reading = actions.reading() == item.id
@@ -237,8 +231,7 @@ private fun SpeakerAction(item: ReplyItem, actions: MessageActions) {
             DemoIcons.Speaker,
             if (reading) "Stop reading the reply" else "Read the reply aloud",
             { actions.readAloud(item.id, item.text) },
-            muted = !reading,
-            small = true,
+            style = if (reading) IconActionStyle.Small else IconActionStyle.Quiet,
         )
     }
 }

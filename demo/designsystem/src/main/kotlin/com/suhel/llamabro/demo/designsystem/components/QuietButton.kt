@@ -24,46 +24,41 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.vertical
-import com.suhel.llamabro.demo.designsystem.patterns.models.ink
+
+/** How a [QuietButton] looks: [Link] underlined text, [Outlined] a muted hairline pill, [Danger] a danger-ink pill. */
+enum class QuietButtonStyle { Link, Outlined, Danger }
 
 /**
  * A quiet text action in the ink ("Unload", "Reset to the model's defaults"). With no hue to tell it from body text
- * (D69) it is underlined, unless it is [bordered], which gives it the small hairline outline of the download controls,
- * or destructive, which has its own colour. Bordered or not it is [DemoSize.button] tall, the primary's height, and a
- * label too long for its width ellipsises rather than clipping, unless it may wrap ([maxLines]: a
- * dialog's buttons at large font, whose labels are never cut). [subtle] is the model card's quiet secondary (D123): its
- * label at the primary's size and weight (N4), bordered by the faintest line, the hairline (the label says it acts).
+ * (D69) the [QuietButtonStyle.Link] is underlined; [QuietButtonStyle.Outlined] gives it the small hairline outline of
+ * the download controls, and [QuietButtonStyle.Danger] its own colour (D184). Whatever the style it is [DemoSize.button]
+ * tall, the primary's height, and a label too long for its width ellipsises rather than clipping, unless it may wrap
+ * ([maxLines]: a dialog's buttons at large font, whose labels are never cut).
  */
 @Composable
 fun QuietButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    style: QuietButtonStyle = QuietButtonStyle.Link,
     enabled: Boolean = true,
-    bordered: Boolean = false,
-    destructive: Boolean = false,
     maxLines: Int = 1,
-    subtle: Boolean = false,
 ) {
     val colors = LocalDemoColors.current
-    // a bordered button is Material's outlined button, a full pill; a quiet one is text on a small corner
-    val shape = if (bordered) CircleShape else DemoShapes.chip
-    val ink = if (destructive) colors.danger else colors.accent
+    val outlined = style != QuietButtonStyle.Link
+    // an outlined button is Material's outlined button, a full pill; a link is text on a small corner
+    val shape = if (outlined) CircleShape else DemoShapes.chip
+    val ink = if (style == QuietButtonStyle.Danger) colors.danger else colors.accent
     Box(
         modifier
             .minimumInteractiveComponentSize()
             .alpha(if (enabled) 1f else DemoAlpha.DISABLED)
             .clip(shape)
             .then(
-                if (bordered) {
+                if (outlined) {
                     Modifier.border(
                         DemoSize.hairline,
-                        when {
-                            destructive -> colors.danger
-                            subtle -> colors.hairline
-                            else -> colors.muted
-                        },
+                        if (style == QuietButtonStyle.Danger) colors.danger else colors.muted,
                         shape,
                     )
                 } else {
@@ -71,19 +66,14 @@ fun QuietButton(
                 },
             ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = DemoSize.button)
-            .padding(horizontal = if (bordered) DemoSpacing.item else DemoSpacing.block, vertical = DemoSpacing.block),
+            .padding(horizontal = if (outlined) DemoSpacing.item else DemoSpacing.block, vertical = DemoSpacing.block),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text,
             color = ink,
-            // unbordered, the ink-coloured label has no hue to say it acts, so it is underlined, like a link
-            style =
-                when {
-                    subtle -> DemoType.title
-                    bordered || destructive -> DemoType.label
-                    else -> DemoType.label.underlined()
-                },
+            // a link's ink-coloured label has no hue to say it acts, so it is underlined
+            style = if (outlined) DemoType.label else DemoType.label.underlined(),
             textAlign = TextAlign.Center,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,

@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,16 +12,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,24 +25,23 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
-import com.suhel.llamabro.demo.designsystem.layout.vertical
+
+/** A [ListRow]'s title: [Standard], [Code] (a URL, a key), or [Secondary] (bodyMedium, under a card's state line). */
+enum class ListRowTitle { Standard, Code, Secondary }
 
 /**
  * A list row (Material's list item): an optional [leading] icon, the [title] over an optional [subtitle], then at the
- * end [trailing] text, an [end] slot, a [control], a check when [selected], and a [chevron] when it opens a page. One
- * line is 56 dp
- * tall ([dense], 48 dp: still a whole touch target), two lines 72 dp. 16 dp sits between its parts and 16 dp inside
- * its own edges, so a row belongs in something that has no padding of its own: a [GroupedList], a card, the drawer.
- * The title is the same weight on every row; emphasis is for a card's title, not a row's. [titleStyle] steps it down
- * where the surface's one title-sized line is something else (a model card's sizes, under its state line).
+ * end [trailing] text, an [end] slot, a [control] and a [chevron] when it opens a page. One line is 56 dp tall, two
+ * lines 72 dp. 16 dp sits between its parts and 16 dp inside its own edges, so a row belongs in something that has no
+ * padding of its own: a [GroupedList], a card, the drawer. The title is the same weight on every row; emphasis is for
+ * a card's title, not a row's. [titleKind] steps it aside where the surface's one title-sized line is something else
+ * (a model card's sizes, under its state line; a URL or a key). A row that picks one of several is a [ChoiceRow].
  *
  * The title never loses its words to what follows it. [trailing] and [end] are text and status
  * marks (a time, a chip, a fit): below large font they sit at the end and a long title wraps beside them; at large
  * font ([isLargeText]) they move under the title and its subtitle. A [control] (a switch, a button such as "Unload")
- * acts on the row, so it stays at the end at every font scale and the title wraps beside it, as do the check and the
- * chevron.
+ * acts on the row, so it stays at the end at every font scale and the title wraps beside it, as does the chevron.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListRow(
     title: String,
@@ -57,79 +49,38 @@ fun ListRow(
     subtitle: String? = null,
     leading: ImageVector? = null,
     trailing: String? = null,
-    selected: Boolean = false,
-    chevron: Boolean = false,
-    dense: Boolean = false,
     onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
+    chevron: Boolean = false,
+    titleKind: ListRowTitle = ListRowTitle.Standard,
     end: (@Composable () -> Unit)? = null,
     control: (@Composable () -> Unit)? = null,
-    titleStyle: TextStyle = DemoType.title,
 ) {
     val colors = LocalDemoColors.current
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
-            .then(
-                if (onClick != null || onLongClick != null) {
-                    Modifier.combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick)
-                } else {
-                    Modifier
-                },
-            ).heightIn(
-                min =
-                    when {
-                        subtitle != null -> DemoSize.rowTwoLine
-
-                        // a dense row is one touch target tall
-                        dense -> DemoSize.target
-
-                        else -> DemoSize.field
-                    },
-            ).padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = if (subtitle != null) DemoSize.rowTwoLine else DemoSize.field)
+            .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
         if (leading != null) {
             Icon(leading, contentDescription = null, tint = colors.ink, modifier = Modifier.size(DemoSize.icon))
         }
-        val large = isLargeText()
-        TitleFirst(
-            stacked = large,
+        RowText(
+            title = title,
+            subtitle = subtitle,
             modifier = Modifier.weight(1f),
-            title = {
-                Text(
-                    title,
-                    color = colors.ink,
-                    style = titleStyle,
-                    maxLines = TITLE_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            subtitle = {
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        color = colors.muted,
-                        style = DemoType.bodyMedium,
-                        // at large font a settings line ("The model in memory, and when it's freed") needs a third
-                        maxLines = if (large) SUBTITLE_LINES_LARGE else SUBTITLE_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
+            titleStyle =
+                when (titleKind) {
+                    ListRowTitle.Standard -> DemoType.title
+                    ListRowTitle.Code -> DemoType.code
+                    ListRowTitle.Secondary -> DemoType.bodyMedium
+                },
             trailing = if (trailing != null || end != null) ({ RowTrailing(trailing, end) }) else null,
         )
         if (control != null) control()
-        if (selected) {
-            Icon(
-                DemoIcons.Check,
-                contentDescription = null,
-                tint = colors.accent,
-                modifier = Modifier.size(DemoSize.icon),
-            )
-        }
         if (chevron) {
             Icon(
                 DemoIcons.ChevronRight,
@@ -141,9 +92,48 @@ fun ListRow(
     }
 }
 
+/** A row's words: the [title] over its [subtitle] with the [trailing] part beside or, at large font, under them. */
+@Composable
+internal fun RowText(
+    title: String,
+    subtitle: String?,
+    modifier: Modifier,
+    titleStyle: TextStyle,
+    trailing: (@Composable () -> Unit)?,
+) {
+    val colors = LocalDemoColors.current
+    val large = isLargeText()
+    TitleFirst(
+        stacked = large,
+        modifier = modifier,
+        title = {
+            Text(
+                title,
+                color = colors.ink,
+                style = titleStyle,
+                maxLines = TITLE_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        subtitle = {
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    color = colors.muted,
+                    style = DemoType.bodyMedium,
+                    // at large font a settings line ("The model in memory, and when it's freed") needs a third
+                    maxLines = if (large) SUBTITLE_LINES_LARGE else SUBTITLE_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        trailing = trailing,
+    )
+}
+
 /** A row's [trailing] text and its [end] slot, side by side; the text ellipsises before the slot gives way. */
 @Composable
-private fun RowTrailing(trailing: String?, end: (@Composable () -> Unit)?) {
+internal fun RowTrailing(trailing: String?, end: (@Composable () -> Unit)?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),

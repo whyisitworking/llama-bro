@@ -6,8 +6,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.VoiceTurns
+import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.RuledLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
@@ -87,64 +88,42 @@ fun VoiceContent(
                 SectionNote("Talk with a model that speaks once, and its voices show here.")
             } else {
                 val chosen = state.voice?.takeIf { it in state.voices } ?: state.voices.first()
-                GroupedList {
-                    for (voice in state.voices) {
-                        row {
-                            ListRow(voice.replaceFirstChar { it.uppercase() }, selected = voice == chosen, onClick = {
-                                onVoice(voice)
-                            })
-                        }
-                    }
-                }
+                ChoiceList(
+                    state.voices.map { Choice(it, it.replaceFirstChar { first -> first.uppercase() }) },
+                    selected = chosen,
+                    onSelect = onVoice,
+                )
                 SectionNote("A model without this voice speaks with its own first one.")
             }
         }
         TalkingSection(state.turns, state.interruptByTalking, talking)
         Section("Captions") {
-            GroupedList {
-                row {
-                    ListRow(
-                        "Caption what you say",
-                        subtitle = "Your words show as you talk and stay in the chat",
-                        selected = state.captionYou,
-                        onClick = { onCaption(true) },
-                    )
-                }
-                row {
-                    ListRow(
+            ChoiceList(
+                listOf(
+                    Choice(true, "Caption what you say", "Your words show as you talk and stay in the chat"),
+                    Choice(
+                        false,
                         "Don't caption",
-                        subtitle = "Uses less memory; your turns stay as voice messages; changing it reloads the model",
-                        selected = !state.captionYou,
-                        onClick = { onCaption(false) },
-                    )
-                }
-            }
+                        "Uses less memory; your turns stay as voice messages; changing it reloads the model",
+                    ),
+                ),
+                selected = state.captionYou,
+                onSelect = onCaption,
+            )
         }
         RuledLabel("In the message bar")
         Section("Dictation") {
-            GroupedList {
-                row {
-                    ListRow(
-                        "Automatic",
-                        subtitle = "The model tells which language you speak",
-                        selected = state.dictationLanguage == null,
-                        onClick = { onDictationLanguage(null) },
-                    )
-                }
-                row {
-                    ListRow(
-                        state.phoneLanguage.name,
-                        subtitle = "Your phone's language",
-                        selected = state.dictationLanguage == state.phoneLanguage.code,
-                        onClick = { onDictationLanguage(state.phoneLanguage.code) },
-                    )
-                }
-                // chosen before the phone's language changed: it stays, shown as chosen, until another is picked
-                val other = state.dictationLanguage?.takeIf { it != state.phoneLanguage.code }
-                if (other != null) {
-                    row { ListRow(PhoneLanguage.of(other).name, selected = true, onClick = {}) }
-                }
-            }
+            // one chosen before the phone's language changed stays, shown as chosen, until another is picked
+            val other = state.dictationLanguage?.takeIf { it != state.phoneLanguage.code }
+            ChoiceList(
+                listOfNotNull(
+                    Choice<String?>(null, "Automatic", "The model tells which language you speak"),
+                    Choice(state.phoneLanguage.code, state.phoneLanguage.name, "Your phone's language"),
+                    other?.let { Choice(it, PhoneLanguage.of(it).name) },
+                ),
+                selected = state.dictationLanguage,
+                onSelect = onDictationLanguage,
+            )
             SectionNote("Tap the mic in a chat to dictate; hold it to send a voice message.")
         }
     }
@@ -154,24 +133,18 @@ fun VoiceContent(
 @Composable
 private fun TalkingSection(turns: VoiceTurns, interrupt: Boolean, actions: TalkingActions) {
     Section("Talking") {
-        GroupedList {
-            row {
-                ListRow(
-                    "Tap to talk",
-                    subtitle = "Tap to start and tap to send, or hold while you talk",
-                    selected = turns == VoiceTurns.TapToTalk,
-                    onClick = { actions.onTurns(VoiceTurns.TapToTalk) },
-                )
-            }
-            row {
-                ListRow(
+        ChoiceList(
+            listOf(
+                Choice(VoiceTurns.TapToTalk, "Tap to talk", "Tap to start and tap to send, or hold while you talk"),
+                Choice(
+                    VoiceTurns.HandsFree,
                     "Hands-free",
-                    subtitle = "A pause of about a second sends; it listens again after each reply",
-                    selected = turns == VoiceTurns.HandsFree,
-                    onClick = { actions.onTurns(VoiceTurns.HandsFree) },
-                )
-            }
-        }
+                    "A pause of about a second sends; it listens again after each reply",
+                ),
+            ),
+            selected = turns,
+            onSelect = actions.onTurns,
+        )
         SectionNote(
             "Hands-free: a long pause ends your turn, and a noisy room can start one. Tap to send at once. " +
                 "Changes apply the next time voice mode opens.",

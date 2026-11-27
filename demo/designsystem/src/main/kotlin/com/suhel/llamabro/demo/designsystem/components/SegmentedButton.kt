@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -21,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.suhel.llamabro.demo.designsystem.effects.softShadow
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -30,17 +28,18 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
-/** The fills of a [SegmentedSwitch]: its [track], the chosen segment's [raised] fill and that segment's [edge]. */
+/**
+ * The fills of a [SegmentedButton]: its [track], the chosen segment's [chosen] fill and the [onChosen] label on it,
+ * and the [unchosen] label on the track.
+ */
 @Immutable
-internal class SegmentColors(val track: Color, val raised: Color, val edge: Color)
+internal class SegmentColors(val track: Color, val chosen: Color, val onChosen: Color, val unchosen: Color)
 
 /**
- * The chosen segment is raised, lighter than the track in either theme (white on the hairline in light; the hairline on
- * the surface in dark). In dark the track is the surface, like the cards around it: the canvas would vanish into the
- * page. On a sheet, whose background is the surface, the track is the canvas. A raised fill alone is near-white on
- * near-white, so the chosen segment also has an edge in the accent, which holds 3:1 on the track
- * and the fill in both themes, a control's boundary (WCAG 1.4.11). The edge is a selected card's outline, the same
- * width and tone on the segment's own shape (D125), so "Basic" chosen and "Recommended" chosen read as one signal.
+ * The chosen segment is filled with the accent and its label is [DemoColors.onAccent] (D183): a fill, not a shadow or
+ * an outline, says which is chosen, at the contrast of the primary button. In dark the track is the surface, like the
+ * cards around it: the canvas would vanish into the page. On a sheet, whose background is the surface, the track is
+ * the canvas.
  */
 internal fun segmentColors(colors: DemoColors, onSheet: Boolean): SegmentColors =
     SegmentColors(
@@ -50,25 +49,25 @@ internal fun segmentColors(colors: DemoColors, onSheet: Boolean): SegmentColors 
                 colors.isDark -> colors.surface
                 else -> colors.hairline
             },
-        raised = if (colors.isDark) colors.hairline else colors.surface,
-        edge = colors.accent,
+        chosen = colors.accent,
+        onChosen = colors.onAccent,
+        unchosen = colors.muted,
     )
 
-/** Two or three exclusive options side by side ("Basic" / "Advanced"): the chosen one raised and edged on the track. */
+/**
+ * Two to four short peers side by side ("Basic" / "Advanced"; Material's single-choice segmented button, D183): the
+ * chosen segment filled with the accent, the rest quiet on the track. Each segment is a radio button to a screen
+ * reader. More than four, or words that long, are a [ChoiceList].
+ */
 @Composable
-fun SegmentedSwitch(
-    options: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    quiet: Boolean = false,
-) {
+fun SegmentedButton(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    require(options.size in 2..4) { "A segmented button has 2 to 4 segments, not ${options.size}" }
     val colors = LocalDemoColors.current
     val segment = segmentColors(colors, LocalOnSheet.current)
     val large = isLargeText()
     Row(
         modifier
-            // every segment the height of the tallest, so a wrapped label leaves the raised one whole
+            // every segment the height of the tallest, so a wrapped label leaves the chosen one whole
             .height(IntrinsicSize.Min)
             // segments are 40 dp in a 4 dp inset: a 48 dp control; the track's corner is the segment's plus the inset
             .clip(DemoShapes.card)
@@ -84,26 +83,17 @@ fun SegmentedSwitch(
                     .weight(1f)
                     .fillMaxHeight()
                     .heightIn(min = DemoSize.control)
-                    .then(
-                        if (on) {
-                            Modifier
-                                .softShadow(shape, colors)
-                                .background(segment.raised, shape)
-                                .border(DemoSize.selectedStroke, segment.edge, shape)
-                        } else {
-                            Modifier.background(Color.Transparent)
-                        },
-                    ).clip(shape)
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) })
+                    .clip(shape)
+                    .background(if (on) segment.chosen else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(index) })
                     .padding(horizontal = DemoSpacing.block),
                 contentAlignment = Alignment.Center,
             ) {
                 // at large font a label wraps ("Not / thinking") rather than lose its end
                 Text(
                     option,
-                    color = if (on) colors.ink else colors.muted,
-                    // quiet (D123): only the chosen segment keeps the label's weight, the one emphasis on the card
-                    style = if (quiet && !on) DemoType.bodyMedium else DemoType.label,
+                    color = if (on) segment.onChosen else segment.unchosen,
+                    style = DemoType.label,
                     textAlign = TextAlign.Center,
                     maxLines = if (large) 2 else 1,
                     overflow = TextOverflow.Ellipsis,

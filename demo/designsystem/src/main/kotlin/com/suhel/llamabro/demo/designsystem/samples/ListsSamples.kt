@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.components.StatusPill
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.layout.Section
@@ -37,15 +38,15 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
 @Composable
 internal fun ListsSamples() {
     SampleFrame {
-        SectionLabel("Picked for your phone", action = "What's a model?", onAction = {})
+        SectionLabel("Picked for your phone", action = TextAction("What's a model?") {})
         SectionLabel("On this phone", note = "6.1 GB · 120 GB free")
         // the Models page's quiet label (D123)
         SectionLabel("On this phone", note = "6.1 GB · 120 GB free", quiet = true)
         SectionNote("Changing this reloads the model.")
         // a label's note with its way back: the search's filters, named, and Reset (models-search design §5)
         SectionLabel("From Hugging Face", quiet = true)
-        SectionNote("Newest · Any size · Sees images", action = "Reset")
-        Notice("Couldn't reach Hugging Face.", action = "Try again")
+        SectionNote("Newest · Any size · Sees images", action = TextAction("Reset") {})
+        Notice("Couldn't reach Hugging Face.", action = TextAction("Try again") {})
         Notice("No models match \"llama 70b\".")
         StatusPill("On this phone")
         GroupedList {

@@ -81,7 +81,7 @@ class LargeTextAndNoticeTest {
     @Test
     fun aNoticeShowsItsActionAndCallsIt() {
         var tapped = 0
-        show { Notice("Couldn't reach Hugging Face.", action = "Try again", onAction = { tapped++ }) }
+        show { Notice("Couldn't reach Hugging Face.", action = TextAction("Try again") { tapped++ }) }
         rule.onNodeWithText("Couldn't reach Hugging Face.").assertExists()
         rule.onNodeWithText("Try again").performClick()
         assertEquals(1, tapped)
@@ -185,7 +185,7 @@ class LargeTextAndNoticeTest {
         show {
             androidx.compose.foundation.layout.Column {
                 PrimaryButton("Start a chat", onClick = {}, Modifier.testTag("primary"))
-                QuietButton("Cancel", onClick = {}, Modifier.testTag("bordered"), bordered = true)
+                QuietButton("Cancel", onClick = {}, Modifier.testTag("bordered"), QuietButtonStyle.Outlined)
                 QuietButton("Unload", onClick = {}, Modifier.testTag("quiet"))
             }
         }
@@ -196,7 +196,7 @@ class LargeTextAndNoticeTest {
 
     @Test
     fun atLargeTextASectionLabelPutsItsActionUnderTheLabel() {
-        show(fontScale = 2f) { SectionLabel("Suggested for this phone", action = "What's a model?") }
+        show(fontScale = 2f) { SectionLabel("Suggested for this phone", action = TextAction("What's a model?") {}) }
         val label = rule.onNodeWithText("SUGGESTED FOR THIS PHONE")
         assertFalse("the label is cut", label.layout().ellipsised())
         val action = rule.onNodeWithText("What's a model?").getBoundsInRoot()
@@ -262,7 +262,7 @@ class LargeTextAndNoticeTest {
         // beside the line at 2x the action left the words a column a few letters wide, breaking them mid-word
         val line = "Qwen3.5 4B is using more memory than was free. Android may close apps in the background."
         show(fontScale = 2f) {
-            LimitLine(line, "Smaller size", onAction = {}, modifier = Modifier.width(328.dp), onDismiss = {})
+            LimitLine(line, TextAction("Smaller size") {}, modifier = Modifier.width(328.dp), onDismiss = {})
         }
         val text = rule.onNodeWithText(line).getBoundsInRoot()
         assertTrue(rule.onNodeWithText("Smaller size").getBoundsInRoot().top >= text.bottom)

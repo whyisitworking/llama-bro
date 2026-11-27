@@ -16,12 +16,14 @@ import com.suhel.llamabro.demo.chat.kTokens
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.data.settings.Knob
+import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupScope
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
@@ -101,18 +103,12 @@ fun InferenceContent(
  */
 @Composable
 private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> Unit) {
-    GroupedList(Modifier.testTag("context_length")) {
-        for (choice in ContextChoice.entries) {
-            row {
-                ListRow(
-                    choice.title,
-                    subtitle = choice.subtitle,
-                    selected = state.context == choice,
-                    onClick = { onContext(choice) },
-                )
-            }
-        }
-    }
+    ChoiceList(
+        ContextChoice.entries.map { Choice(it, it.title, it.subtitle) },
+        selected = state.context,
+        onSelect = onContext,
+        modifier = Modifier.testTag("context_length"),
+    )
     state.contextLine?.let { SectionNote(it, Modifier.testTag("context_line")) }
     SectionNote(CONTEXT_NOTE)
     SectionNote(RELOAD_NOTE)
@@ -124,18 +120,12 @@ private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> U
  */
 @Composable
 private fun ReplyLengthList(chosen: ReplyLength, onLength: (ReplyLength) -> Unit) {
-    GroupedList(Modifier.testTag("reply_length")) {
-        for (choice in ReplyLength.entries) {
-            row {
-                ListRow(
-                    choice.title,
-                    subtitle = choice.subtitle,
-                    selected = chosen == choice,
-                    onClick = { onLength(choice) },
-                )
-            }
-        }
-    }
+    ChoiceList(
+        ReplyLength.entries.map { Choice(it, it.title, it.subtitle) },
+        selected = chosen,
+        onSelect = onLength,
+        modifier = Modifier.testTag("reply_length"),
+    )
     SectionNote(LENGTH_NOTE)
 }
 
@@ -222,7 +212,7 @@ fun InferenceModelContent(
     SettingsPage(name, onBack, Modifier.testTag("inference_model")) {
         if (twoModes) {
             Section("Recommended values for") {
-                SegmentedSwitch(listOf("Thinking", "Not thinking"), if (thinks) 0 else 1, { thinks = it == 0 })
+                SegmentedButton(listOf("Thinking", "Not thinking"), if (thinks) 0 else 1, { thinks = it == 0 })
             }
         }
         Section("Values") {

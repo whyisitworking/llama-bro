@@ -47,12 +47,12 @@ import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /**
  * A single-line field on the surface with the soft shadow and no edge (D122): a 56 dp pill (Material's search bar)
- * with a 24 dp [icon] at its start, 16 dp from the edge and 16 dp from the text. A search ("Search any model", "Search
- * chats") keeps the magnifier; a field for something else names its own icon (the token's key). While [loading], a
- * band sweeps along the field's own bottom edge, the sweep of [LoadingSlot], drawn inside the field so nothing around
- * it moves; it is muted, as the accent is kept for the primary action and a download's bar.
- * With animations off the band holds still in the middle. [trailing] is the field's own action at its end, after
+ * with the magnifier, 24 dp, at its start, 16 dp from the edge and 16 dp from the text ("Search any model", "Search
+ * chats"). While [loading], a band sweeps along the field's own bottom edge, the sweep of [LoadingSlot], drawn inside
+ * the field so nothing around it moves; it is muted, as the accent is kept for the primary action and a download's
+ * bar. With animations off the band holds still in the middle. [trailing] is the field's own action at its end, after
  * the clear ✕ (a search's filters, an [IconAction]); it stays whether or not there is text, so typing moves nothing.
+ * A secret is a [SecretField].
  */
 @Composable
 fun SearchField(
@@ -61,10 +61,59 @@ fun SearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     onSearch: (() -> Unit)? = null,
-    icon: ImageVector = DemoIcons.Search,
-    secret: Boolean = false,
     loading: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+) {
+    FieldPill(
+        value,
+        onValueChange,
+        placeholder,
+        modifier,
+        icon = DemoIcons.Search,
+        secret = false,
+        loading = loading,
+        onAction = onSearch,
+        trailing = trailing,
+    )
+}
+
+/**
+ * A field for a secret (a token): masked, never suggested or corrected, ending with Done ([onDone]), the key icon at
+ * its start, and no clear ✕, so nothing of it is shown or offered back (D185). Otherwise a [SearchField]'s pill.
+ */
+@Composable
+fun SecretField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    onDone: (() -> Unit)? = null,
+) {
+    FieldPill(
+        value,
+        onValueChange,
+        placeholder,
+        modifier,
+        icon = DemoIcons.Key,
+        secret = true,
+        loading = false,
+        onAction = onDone,
+        trailing = null,
+    )
+}
+
+/** The pill [SearchField] and [SecretField] share: [onAction] is the keyboard's Search, or Done for a [secret]. */
+@Composable
+private fun FieldPill(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier,
+    icon: ImageVector,
+    secret: Boolean,
+    loading: Boolean,
+    onAction: (() -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
 ) {
     val colors = LocalDemoColors.current
     val shape = CircleShape
@@ -119,7 +168,8 @@ fun SearchField(
                 } else {
                     KeyboardOptions(imeAction = ImeAction.Search)
                 },
-            keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+            keyboardActions =
+                KeyboardActions(onSearch = { onAction?.invoke() }, onDone = { onAction?.invoke() }),
             decorationBox = { field ->
                 Box {
                     // the hint is the field's least important text: soft, so typed words read over it (D123)
@@ -142,8 +192,7 @@ fun SearchField(
                         DemoIcons.Close,
                         stringResource(R.string.ds_clear),
                         { onValueChange("") },
-                        muted = true,
-                        small = true,
+                        style = IconActionStyle.Quiet,
                     )
                 }
                 trailing?.invoke()

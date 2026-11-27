@@ -36,7 +36,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.SearchField
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.sheetHeld
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
@@ -223,7 +225,7 @@ class ModelsPageMotionTest {
     fun aNoticesActionIsABorderedButtonAndItsLineCanSitOnTheGutter() {
         show {
             Column(Modifier.width(360.dp).testTag("box")) {
-                Notice("Other sizes need the network.", action = "Try again", inset = false)
+                Notice("Other sizes need the network.", action = TextAction("Try again") {}, inset = false)
             }
         }
         val action = rule.onNodeWithText("Try again")
@@ -331,7 +333,7 @@ class ModelsPageMotionTest {
     /** A bordered quiet button is the shared button height. */
     @Test
     fun aBorderedButtonIsTheButtonHeight() {
-        show { QuietButton("Done", {}, Modifier.testTag("done"), bordered = true) }
+        show { QuietButton("Done", {}, Modifier.testTag("done"), QuietButtonStyle.Outlined) }
         assertEquals(DemoSize.button, rule.onNodeWithTag("done").getBoundsInRoot().height)
     }
 

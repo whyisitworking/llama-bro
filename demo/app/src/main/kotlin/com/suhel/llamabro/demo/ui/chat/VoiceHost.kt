@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.chat.LimitAction
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceDialog
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoicePhase
@@ -58,8 +59,7 @@ fun VoiceHost(
                 {
                     LimitLine(
                         line.line,
-                        line.actionLabel,
-                        onAction = {
+                        TextAction(line.actionLabel) {
                             if (line.action == LimitAction.Retry) conversation.retry() else onLimitAction(line.action)
                         },
                         modifier = Modifier.testTag("voice_limit"),

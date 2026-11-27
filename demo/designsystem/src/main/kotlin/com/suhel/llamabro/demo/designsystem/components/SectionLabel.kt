@@ -18,7 +18,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
- * A small uppercase section heading ("Picked for your phone", "Today"), with an optional link at the end ("What's a
+ * A small uppercase section heading ("Picked for your phone", "Today"), with an optional [action] at the end ("What's a
  * model?") or a muted [note] there instead ("6.1 GB · 120 GB free", what the section's models take). It is inset by the
  * cards' and rows' own padding ([DemoSpacing.item]), on a screen and on a sheet alike, so it starts where the text of
  * the cards and rows under it starts, not on the edge of their surface; [inset] false puts it on the gutter, where a
@@ -30,8 +30,7 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
-    action: String? = null,
-    onAction: (() -> Unit)? = null,
+    action: TextAction? = null,
     note: String? = null,
     inset: Boolean = true,
     quiet: Boolean = false,
@@ -45,7 +44,7 @@ fun SectionLabel(
     if (isLargeText()) {
         Column(edge) {
             Text(heading, color = headingInk, style = headingStyle)
-            if (action != null) QuietButton(text = action, onClick = onAction ?: {})
+            if (action != null) QuietButton(text = action.label, onClick = action.onClick)
             if (note != null) Text(note, color = noteInk, style = DemoType.bodySmall)
         }
         return
@@ -61,7 +60,7 @@ fun SectionLabel(
         )
         // with an action the row is the action's 48 dp, like Material's list subheader: a target that reaches past
         // its row is cut by the parent's bounds, and accessibility services see only what's left (F130)
-        if (action != null) QuietButton(text = action, onClick = onAction ?: {})
+        if (action != null) QuietButton(text = action.label, onClick = action.onClick)
         // the note ends where the rows' text ends, inset like the heading
         if (note != null) {
             Text(

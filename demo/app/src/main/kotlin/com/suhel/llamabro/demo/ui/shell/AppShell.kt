@@ -40,6 +40,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.BottomTabs
 import com.suhel.llamabro.demo.designsystem.components.DemoDrawer
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -477,7 +478,7 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
                     if (chrome.layout == AppLayout.Sidebar) {
                         IconAction(DemoIcons.Menu, "Chats", onClick = chrome.onMenu)
                     } else {
-                        IconAction(DemoIcons.Back, "Back", onClick = chrome.onBack)
+                        BackAction(chrome.onBack)
                     }
                 },
             )

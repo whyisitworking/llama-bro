@@ -245,7 +245,11 @@ internal fun LimitLinePreview(
 @Composable
 private fun ChatContentLimit(limit: Limit) {
     com.suhel.llamabro.demo.designsystem.patterns.chat
-        .LimitLine(limit.line, limit.actionLabel, onAction = {})
+        .LimitLine(
+            limit.line,
+            com.suhel.llamabro.demo.designsystem.components
+                .TextAction(limit.actionLabel) {},
+        )
 }
 
 @DemoPreviews

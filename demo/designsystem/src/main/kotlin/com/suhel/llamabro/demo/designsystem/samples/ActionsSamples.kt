@@ -7,13 +7,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.DemoFab
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 
@@ -29,35 +32,45 @@ internal fun ActionsSamples() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietButton("What's a model?", onClick = {})
             QuietButton("Get more models", onClick = {})
-            QuietButton("Pause", onClick = {}, bordered = true)
+            QuietButton("Pause", onClick = {}, style = QuietButtonStyle.Outlined)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton("Keep", onClick = {}, style = QuietButtonStyle.Outlined)
+            QuietButton("Remove", onClick = {}, style = QuietButtonStyle.Danger)
         }
         Row {
             IconAction(DemoIcons.Menu, "Chats", onClick = {})
-            IconAction(DemoIcons.Back, "Back", onClick = {})
+            BackAction(onBack = {})
             IconAction(DemoIcons.NewChat, "New chat", onClick = {})
             IconAction(DemoIcons.Copy, "Copy", onClick = {})
             IconAction(DemoIcons.Share, "Share", onClick = {})
-            IconAction(DemoIcons.Regenerate, "Regenerate", onClick = {}, muted = true)
+            IconAction(DemoIcons.Regenerate, "Regenerate", onClick = {}, style = IconActionStyle.Muted)
             // a search's filters, plain and changed from their defaults (the dot)
-            IconAction(DemoIcons.Filter, "Search filters", onClick = {}, muted = true)
-            IconAction(DemoIcons.Filter, "Search filters", onClick = {}, muted = true, mark = "Changed")
+            IconAction(DemoIcons.Filter, "Search filters", onClick = {}, style = IconActionStyle.Muted)
+            IconAction(
+                DemoIcons.Filter,
+                "Search filters",
+                onClick = {},
+                style = IconActionStyle.Muted,
+                mark = "Changed",
+            )
         }
         // a model card's top row: Back on a card a link opened, and the card's page on Hugging Face at its end
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            IconAction(DemoIcons.Back, "Back", onClick = {}, small = true)
-            IconAction(DemoIcons.OpenExternal, "Open on Hugging Face", onClick = {}, small = true)
+            BackAction(onBack = {}, style = IconActionStyle.Small)
+            IconAction(DemoIcons.OpenExternal, "Open on Hugging Face", onClick = {}, style = IconActionStyle.Small)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             DemoFab("New chat", DemoIcons.NewChat, onClick = {})
         }
-        SegmentedSwitch(
+        SegmentedButton(
             listOf("System", "Light", "Dark"),
             selected = 0,
             onSelect = {},
             modifier = Modifier.fillMaxWidth(),
         )
         SheetFrame {
-            SegmentedSwitch(
+            SegmentedButton(
                 listOf("Basic", "Advanced"),
                 selected = 1,
                 onSelect = {},

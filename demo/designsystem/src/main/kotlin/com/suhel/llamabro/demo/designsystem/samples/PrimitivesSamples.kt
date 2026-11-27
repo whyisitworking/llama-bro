@@ -8,10 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
-import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -30,10 +27,7 @@ internal fun ScreenSamples() {
     val colors = LocalDemoColors.current
     Screen(
         topBar = {
-            TopBar(
-                title = { TopBarTitle("Models") },
-                start = { IconAction(DemoIcons.Back, "Back", onClick = {}) },
-            )
+            TopBar("Models", onBack = {})
         },
         modifier = Modifier.height(480.dp).background(colors.canvas),
         scrolls = false,

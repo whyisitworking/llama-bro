@@ -19,7 +19,9 @@ import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -34,11 +36,9 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 @Composable
 fun LimitLine(
     text: String,
-    action: String?,
-    onAction: () -> Unit,
+    action: TextAction?,
     modifier: Modifier = Modifier,
-    secondAction: String? = null,
-    onSecondAction: () -> Unit = {},
+    secondAction: TextAction? = null,
     onDismiss: (() -> Unit)? = null,
 ) {
     val colors = LocalDemoColors.current
@@ -68,10 +68,10 @@ fun LimitLine(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (secondAction != null) {
-                        QuietButton(text = secondAction, onClick = onSecondAction)
+                        QuietButton(text = secondAction.label, onClick = secondAction.onClick)
                         Spacer(Modifier.width(DemoSpacing.block))
                     }
-                    QuietButton(text = action, onClick = onAction)
+                    QuietButton(text = action.label, onClick = action.onClick)
                     if (onDismiss != null) DismissAction(onDismiss)
                 }
             }
@@ -80,7 +80,7 @@ fun LimitLine(
                 Text(text, Modifier.weight(1f), color = colors.ink, style = DemoType.bodyMedium)
                 if (action != null) {
                     Spacer(Modifier.width(DemoSpacing.block))
-                    QuietButton(text = action, onClick = onAction)
+                    QuietButton(text = action.label, onClick = action.onClick)
                 }
                 if (onDismiss != null) DismissAction(onDismiss)
             }
@@ -91,5 +91,5 @@ fun LimitLine(
 /** The small muted ✕ that closes a [LimitLine] note. */
 @Composable
 private fun DismissAction(onDismiss: () -> Unit) {
-    IconAction(DemoIcons.Close, stringResource(R.string.ds_dismiss), onDismiss, muted = true, small = true)
+    IconAction(DemoIcons.Close, stringResource(R.string.ds_dismiss), onDismiss, style = IconActionStyle.Quiet)
 }

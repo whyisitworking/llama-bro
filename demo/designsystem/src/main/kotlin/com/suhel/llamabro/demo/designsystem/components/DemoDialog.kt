@@ -129,13 +129,17 @@ private fun DialogButtons(
 ) {
     val confirm: @Composable (Modifier) -> Unit = { m ->
         if (danger) {
-            QuietButton(confirmLabel, onConfirm, m, bordered = true, destructive = true, maxLines = Int.MAX_VALUE)
+            QuietButton(confirmLabel, onConfirm, m, QuietButtonStyle.Danger, maxLines = Int.MAX_VALUE)
         } else {
             PrimaryButton(confirmLabel, onConfirm, m)
         }
     }
     val dismiss: @Composable (Modifier) -> Unit = { m ->
-        if (dismissLabel != null) QuietButton(dismissLabel, onDismiss, m, bordered = true, maxLines = Int.MAX_VALUE)
+        if (dismissLabel !=
+            null
+        ) {
+            QuietButton(dismissLabel, onDismiss, m, QuietButtonStyle.Outlined, maxLines = Int.MAX_VALUE)
+        }
     }
     if (isLargeText()) {
         Column(

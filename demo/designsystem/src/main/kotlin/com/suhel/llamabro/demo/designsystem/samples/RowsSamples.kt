@@ -1,12 +1,16 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
 import androidx.compose.runtime.Composable
+import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceList
+import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.layout.Section
@@ -80,10 +84,28 @@ internal fun RowsSheetSamples() {
     SampleFrame {
         SheetFrame {
             Section("Think before answering") {
+                ChoiceList(
+                    listOf(
+                        Choice(0, "Off", "Answers straight away"),
+                        Choice(1, "Quick", "A short think first"),
+                        Choice(2, "Deep", "Takes as long as it needs"),
+                        Choice(3, "Longer", "Not on this phone", enabled = false),
+                    ),
+                    selected = 0,
+                    onSelect = {},
+                )
+            }
+            Section("Delete in place") {
                 GroupedList {
-                    row { ListRow("Off", subtitle = "Answers straight away", selected = true, onClick = {}) }
-                    row { ListRow("Quick", subtitle = "A short think first", onClick = {}) }
-                    row { ListRow("Deep", subtitle = "Takes as long as it needs", onClick = {}) }
+                    row {
+                        ConfirmInPlace(
+                            asking = true,
+                            question = "Delete this chat?",
+                            confirm = TextAction("Delete") {},
+                            onCancel = {},
+                            detail = "Its messages go with it.",
+                        ) { ListRow("Plant care") }
+                    }
                 }
             }
             GroupedList {

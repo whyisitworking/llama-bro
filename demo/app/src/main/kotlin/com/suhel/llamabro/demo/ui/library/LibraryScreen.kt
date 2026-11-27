@@ -21,11 +21,12 @@ import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.LoadingSlot
 import com.suhel.llamabro.demo.designsystem.components.Notice
+import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.ThinBar
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -110,10 +111,7 @@ internal const val REMOVE_TEXT = "Its passages leave the library. The file stays
 fun LibraryContent(page: LibraryPage?, actions: LibraryActions, modifier: Modifier = Modifier) {
     Screen(
         topBar = {
-            TopBar(
-                title = { TopBarTitle("Library") },
-                start = actions.onBack?.let { back -> { IconAction(DemoIcons.Back, "Back", onClick = back) } },
-            )
+            TopBar("Library", actions.onBack)
         },
         modifier = modifier.testTag("library_page"),
         bottomBar = {
@@ -136,13 +134,18 @@ fun LibraryContent(page: LibraryPage?, actions: LibraryActions, modifier: Modifi
 @Composable
 private fun LibraryPageContent(page: LibraryPage, actions: LibraryActions) {
     Stack(DemoSpacing.block) {
-        Text("Your documents, searchable on this phone.", color = LocalDemoColors.current.ink, style = DemoType.body)
-        Text(INTRO, color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)
+        PageIntro("Your documents, searchable on this phone.", detail = INTRO)
     }
     EmbedderState(page.embedder, actions)
-    page.mismatch?.let { Notice(it.text, Modifier.testTag("library_mismatch"), it.action, actions.onRebuild) }
+    page.mismatch?.let {
+        Notice(
+            it.text,
+            Modifier.testTag("library_mismatch"),
+            TextAction(it.action, actions.onRebuild),
+        )
+    }
     page.work?.let { Work(it) }
-    page.notice?.let { Notice(it, Modifier.testTag("library_notice"), "OK", actions.onDismissNotice) }
+    page.notice?.let { Notice(it, Modifier.testTag("library_notice"), TextAction("OK", actions.onDismissNotice)) }
     Section("Documents") {
         if (page.documents.isEmpty()) {
             Notice("No documents yet.")
@@ -163,8 +166,7 @@ private fun EmbedderState(line: EmbedderLine, actions: LibraryActions) {
             Notice(
                 "Indexing needs ${line.name}, a small model (${line.size}).",
                 Modifier.testTag("library_get_embedder"),
-                "Get",
-                actions.onGetEmbedder,
+                TextAction("Get", actions.onGetEmbedder),
             )
         }
 

@@ -37,8 +37,7 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 fun Notice(
     text: String,
     modifier: Modifier = Modifier,
-    action: String? = null,
-    onAction: () -> Unit = {},
+    action: TextAction? = null,
     inset: Boolean = true,
     failure: Boolean = false,
 ) {
@@ -67,7 +66,7 @@ fun Notice(
         isLargeText() -> {
             Column(edge, verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
                 line(Modifier)
-                QuietButton(action, onAction, bordered = true)
+                QuietButton(action.label, action.onClick, style = QuietButtonStyle.Outlined)
             }
         }
 
@@ -78,7 +77,7 @@ fun Notice(
                 horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
             ) {
                 line(Modifier.weight(1f))
-                QuietButton(action, onAction, bordered = true)
+                QuietButton(action.label, action.onClick, style = QuietButtonStyle.Outlined)
             }
         }
     }

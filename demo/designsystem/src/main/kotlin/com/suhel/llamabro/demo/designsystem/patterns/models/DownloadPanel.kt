@@ -36,6 +36,7 @@ import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.IconAction
+import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.effects.rememberFadeThrough
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -119,8 +120,7 @@ fun DownloadPanel(
             DemoIcons.Close,
             stringResource(R.string.ds_cancel),
             onClick = onCancel,
-            muted = true,
-            small = compact,
+            style = if (compact) IconActionStyle.Quiet else IconActionStyle.Muted,
         )
     }
 }

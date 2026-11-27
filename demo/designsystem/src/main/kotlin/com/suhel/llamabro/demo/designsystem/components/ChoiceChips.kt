@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,8 +26,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /**
  * One choice among a few short options ("Most downloaded", "Newest"): chips that wrap onto as many lines as they need,
- * the chosen one in the one selection outline (D125), the accent at [DemoSize.selectedStroke], its label in the ink;
- * the others on a hairline with a muted label. Each is a radio button to a screen reader, and a whole touch target.
+ * the chosen one filled with the accent and its label in the on-accent ink (D183: an outline is for picture cards); the
+ * others on a hairline with a muted label. Each is a radio button to a screen reader, and a whole touch target.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,10 +43,12 @@ fun ChoiceChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                 Modifier
                     .minimumInteractiveComponentSize()
                     .clip(CircleShape)
-                    .border(
-                        if (on) DemoSize.selectedStroke else DemoSize.hairline,
-                        if (on) colors.accent else colors.hairline,
-                        CircleShape,
+                    .then(
+                        if (on) {
+                            Modifier.background(colors.accent)
+                        } else {
+                            Modifier.border(DemoSize.hairline, colors.hairline, CircleShape)
+                        },
                     ).selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(index) })
                     .heightIn(min = DemoSize.chip)
                     .padding(horizontal = DemoSpacing.compact),
@@ -53,7 +56,7 @@ fun ChoiceChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
             ) {
                 Text(
                     option,
-                    color = if (on) colors.ink else colors.muted,
+                    color = if (on) colors.onAccent else colors.muted,
                     style = DemoType.label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

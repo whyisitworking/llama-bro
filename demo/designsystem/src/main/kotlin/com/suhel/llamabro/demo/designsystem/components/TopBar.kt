@@ -66,3 +66,22 @@ fun TopBar(
         }
     }
 }
+
+/**
+ * A top bar with a [BackAction] when [onBack] is not null, and the page's [title] ([TopBarTitle]) after it; with no
+ * Back the title starts on the gutter. [end] is as in the bar above (D185).
+ */
+@Composable
+fun TopBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    end: (@Composable RowScope.() -> Unit)? = null,
+) {
+    TopBar(
+        title = { TopBarTitle(title) },
+        modifier = modifier,
+        start = onBack?.let { back -> { BackAction(back) } },
+        end = end,
+    )
+}

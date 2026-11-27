@@ -3,7 +3,7 @@ package com.suhel.llamabro.demo.ui.settings
 import android.content.Context
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,20 +15,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.AppLayout
-import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.ChoiceRow
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.SearchField
-import com.suhel.llamabro.demo.designsystem.components.SegmentedSwitch
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
+import com.suhel.llamabro.demo.designsystem.components.QuietText
+import com.suhel.llamabro.demo.designsystem.components.SecretField
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextArea
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.foundation.DemoType
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
@@ -54,10 +53,7 @@ fun SettingsPage(
 ) {
     Screen(
         topBar = {
-            TopBar(
-                title = { TopBarTitle(title) },
-                start = { IconAction(DemoIcons.Back, "Back", onClick = onBack) },
-            )
+            TopBar(title, onBack)
         },
         modifier = modifier,
         bottomBar = bottomBar,
@@ -208,7 +204,7 @@ fun AppearanceContent(
         }
         Section("Theme") {
             val modes = ThemeMode.entries
-            SegmentedSwitch(
+            SegmentedButton(
                 modes.map { it.name },
                 modes.indexOf(theme),
                 { onTheme(modes[it]) },
@@ -291,27 +287,27 @@ fun DefaultModelContent(
     onBack: () -> Unit,
 ) {
     SettingsPage("Default model", onBack) {
-        GroupedList {
+        GroupedList(Modifier.selectableGroup()) {
             row {
-                ListRow(
+                ChoiceRow(
                     "Last used",
-                    subtitle = "New chats start with the model you used last",
                     selected = defaultModel == null,
                     onClick = { onPin(null) },
+                    subtitle = "New chats start with the model you used last",
                 )
             }
         }
         if (library.isNotEmpty()) {
             Section("On this phone") {
-                GroupedList {
+                GroupedList(Modifier.selectableGroup()) {
                     for (model in library) {
                         row {
-                            ListRow(
+                            ChoiceRow(
                                 model.name,
-                                // the one size, the file and its image reader (models-page design §7)
-                                subtitle = Format.sizeInGb(model.totalBytes),
                                 selected = defaultModel == model.key.toString(),
                                 onClick = { onPin(model.key.toString()) },
+                                // the one size, the file and its image reader (models-page design §7)
+                                subtitle = Format.sizeInGb(model.totalBytes),
                             )
                         }
                     }
@@ -350,31 +346,22 @@ fun TokenContent(
 ) {
     SettingsPage("Hugging Face token", onBack) {
         Stack(DemoSpacing.item) {
-            Text(
+            PageIntro(
                 "Some models on Hugging Face need you to sign in. Paste a read token here. It's saved privately on " +
                     "this phone and sent only to Hugging Face.",
-                color = LocalDemoColors.current.muted,
-                style = DemoType.body,
             )
-            SearchField(
+            SecretField(
                 text,
                 onText,
                 if (hasToken) "A token is saved" else "Paste your token",
                 Modifier.fillMaxWidth().testTag("token_field"),
-                icon = DemoIcons.Key,
-                secret = true,
             )
             PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("token_save"), enabled = text.isNotBlank())
         }
         if (hasToken) {
             Stack(DemoSpacing.block) {
-                Text(
-                    "Saved privately on this phone",
-                    color = LocalDemoColors.current.muted,
-                    style = DemoType.bodyMedium,
-                    modifier = Modifier.testTag("token_saved"),
-                )
-                QuietButton("Remove", onRemove, Modifier.testTag("token_remove"), bordered = true, destructive = true)
+                QuietText("Saved privately on this phone", Modifier.testTag("token_saved"))
+                QuietButton("Remove", onRemove, Modifier.testTag("token_remove"), QuietButtonStyle.Danger)
             }
         }
     }
