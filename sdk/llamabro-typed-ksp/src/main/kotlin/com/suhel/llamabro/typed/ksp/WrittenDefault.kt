@@ -40,6 +40,7 @@ internal fun writtenDefault(param: KSValueParameter): String? {
         } catch (_: IOException) {
             return null
         }
+    // the offset of the line's first character, counting `\n` only: lineSequence() would also split on `\r`
     var line = 0
     repeat(location.lineNumber - 1) { line = text.indexOf('\n', line) + 1 }
     val name = param.name?.asString() ?: return null

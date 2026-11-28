@@ -126,7 +126,7 @@ public interface ServedModels {
     public suspend fun acquire(id: String?): ServedLease   // throws ModelUnavailable for an unknown id
 }
 
-ServerConfig { host = "127.0.0.1"; port = 8080; apiKey = null; cors = Cors.None; routes = Routes.Default; maxBodyBytes = 32 MiB; advertise = null }
+ServerConfig { host = "127.0.0.1"; port = 8080; apiKey = null; cors = Cors.None; routes = Routes.Default; maxBodyBytes = 32 MiB; workDir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "llamabro-server"; advertise = null }
 ```
 
 Defaults follow upstream's `llama-server`: localhost only and no key unless the app sets one, because the SDK makes

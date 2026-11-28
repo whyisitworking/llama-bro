@@ -505,7 +505,9 @@ val hits = library.search("How many days of leave?", limit = 6)       // [Hit(ti
 `id`; `remove(id)` and `documents()` do the rest. A `Hit` knows its document and the offsets of the passage in its text.
 Pass `reranker = rerankerModel` to `search` to order the best few with a reranker. A folder built by one embedder, or
 one `EmbeddingFormat`, throws `IndexMismatch` when opened with another; `Library.rebuild(…)` embeds it again, and
-`Library.contents(fs, dir)` lists it without loading a model.
+`Library.contents(fs, dir)` lists it without loading a model. `close()` returns at once; in the next release,
+`closeAndJoin()` also waits for a write already under way, so the folder can then be deleted or rebuilt
+([D209](../docs/decisions.md#d209)).
 
 To let the model ask for passages when it needs them, give the conversation the library's search tool. It numbers the
 passages so the reply can cite `[1]`, and `onHits` hands you what the model was shown:

@@ -50,7 +50,6 @@ public class Library internal constructor(
     private var store: LibraryStore,
 ) : AutoCloseable {
     private val mutex = Mutex()
-    private var failed = false
 
     @Volatile
     private var closed = false
@@ -70,13 +69,13 @@ public class Library internal constructor(
             val embedded =
                 Ingest(embedder, chunker).embed(chunks) { done, of -> emit(IngestProgress.Embedded(done, of)) }
             val (passages, vectors) = embedded.unzip()
-            writing { store.commit(document.id, document.title, document.source, passages, vectors) }
+            locked { store.commit(document.id, document.title, document.source, passages, vectors) }
             emit(IngestProgress.Saved)
         }
 
     /** Removes [documentId] and its passages; nothing if it isn't in the library. A failed write is as in [add]. */
     public suspend fun remove(documentId: String) {
-        writing { store.remove(documentId) }
+        locked { store.remove(documentId) }
     }
 
     /** The documents, in the order they were added (a replaced one moves to the end). */
@@ -89,9 +88,23 @@ public class Library internal constructor(
     internal suspend fun embedQuery(query: String): FloatArray =
         embedder.embed(identity.format.queryPrefix + query, Normalization.Euclidean)
 
-    /** Closes the library; later calls throw [IllegalStateException]. Its files are already whole on disk. */
+    /**
+     * Closes the library and returns at once; later calls throw [IllegalStateException]. A write already inside the
+     * mutex still finishes: every step of it leaves the folder whole, but one may still be under way, so use
+     * [closeAndJoin] before deleting or rebuilding the folder.
+     */
     override fun close() {
         closed = true
+    }
+
+    /**
+     * [close], then suspends until a write in progress has finished: after it returns nothing is writing to the folder
+     * ([D209](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d209)), so it may be deleted or
+     * rebuilt.
+     */
+    public suspend fun closeAndJoin() {
+        close()
+        mutex.withLock { }
     }
 
     private fun checkOpen() = check(!closed) { "the library is closed" }
@@ -101,24 +114,10 @@ public class Library internal constructor(
         mutex.withLock {
             checkOpen()
             withContext(Dispatchers.IO) {
-                if (failed || store.needsReopen) {
-                    store = LibraryStore(fs, dir).apply { open(identity) }
-                    failed = false
-                }
+                if (store.needsReopen) store = LibraryStore(fs, dir).apply { open(identity) }
                 block()
             }
         }
-
-    private suspend fun writing(block: suspend () -> Unit) {
-        locked {
-            try {
-                block()
-            } catch (e: IOException) {
-                failed = true
-                throw e
-            }
-        }
-    }
 
     public companion object {
         /**
@@ -215,7 +214,7 @@ public class Library internal constructor(
                                     emit(IngestProgress.Embedded(done + n, done + of + left))
                                 }
                             val (chunks, vectors) = embedded.unzip()
-                            library.writing {
+                            library.locked {
                                 library.store.commit(document.id, document.title, document.source, chunks, vectors)
                             }
                             done += embedded.size

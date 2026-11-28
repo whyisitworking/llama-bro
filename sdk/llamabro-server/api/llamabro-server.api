@@ -98,7 +98,7 @@ public final class com/suhel/llamabro/server/ServerConfig {
 	public final fun getPort ()I
 	public final fun getRoutes ()Lcom/suhel/llamabro/server/Routes;
 	public final fun getThrottle ()Lcom/suhel/llamabro/server/Throttle;
-	public final fun getWorkDir ()Lkotlinx/io/files/Path;
+	public final fun getWorkDir ()Lokio/Path;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -113,7 +113,7 @@ public final class com/suhel/llamabro/server/ServerConfig$Builder {
 	public final fun getPort ()I
 	public final fun getRoutes ()Lcom/suhel/llamabro/server/Routes;
 	public final fun getThrottle ()Lcom/suhel/llamabro/server/Throttle;
-	public final fun getWorkDir ()Lkotlinx/io/files/Path;
+	public final fun getWorkDir ()Lokio/Path;
 	public final fun setAdvertise (Lcom/suhel/llamabro/server/Advertise;)V
 	public final fun setApiKey (Ljava/lang/String;)V
 	public final fun setCors (Lcom/suhel/llamabro/server/Cors;)V
@@ -124,7 +124,7 @@ public final class com/suhel/llamabro/server/ServerConfig$Builder {
 	public final fun setPort (I)V
 	public final fun setRoutes (Lcom/suhel/llamabro/server/Routes;)V
 	public final fun setThrottle (Lcom/suhel/llamabro/server/Throttle;)V
-	public final fun setWorkDir (Lkotlinx/io/files/Path;)V
+	public final fun setWorkDir (Lokio/Path;)V
 }
 
 public final class com/suhel/llamabro/server/ServerConfig$Companion {
@@ -197,10 +197,7 @@ public abstract interface class com/suhel/llamabro/server/ServerState {
 }
 
 public final class com/suhel/llamabro/server/ServerState$Failed : com/suhel/llamabro/server/ServerState {
-	public fun <init> (Ljava/lang/Throwable;)V
 	public final fun component1 ()Ljava/lang/Throwable;
-	public final fun copy (Ljava/lang/Throwable;)Lcom/suhel/llamabro/server/ServerState$Failed;
-	public static synthetic fun copy$default (Lcom/suhel/llamabro/server/ServerState$Failed;Ljava/lang/Throwable;ILjava/lang/Object;)Lcom/suhel/llamabro/server/ServerState$Failed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getReason ()Ljava/lang/Throwable;
 	public fun hashCode ()I
@@ -208,10 +205,7 @@ public final class com/suhel/llamabro/server/ServerState$Failed : com/suhel/llam
 }
 
 public final class com/suhel/llamabro/server/ServerState$Serving : com/suhel/llamabro/server/ServerState {
-	public fun <init> (I)V
 	public final fun component1 ()I
-	public final fun copy (I)Lcom/suhel/llamabro/server/ServerState$Serving;
-	public static synthetic fun copy$default (Lcom/suhel/llamabro/server/ServerState$Serving;IILjava/lang/Object;)Lcom/suhel/llamabro/server/ServerState$Serving;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPort ()I
 	public fun hashCode ()I

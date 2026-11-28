@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -88,7 +89,7 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                runCatching { server.stopSuspend(0, 0) }
+                withContext(NonCancellable) { runCatching { server.stopSuspend(0, 0) } }
                 withdraw()
                 mutableState.value = ServerState.Failed(e)
             }
@@ -139,9 +140,8 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
         install(HttpRequestLifecycle) { cancelCallOnClose = true }
         // one throttle for the key and the pairing routes, for as long as this server runs
         val wrongKeys = config.throttle.takeIf { it.enabled && config.apiKey != null }?.let { WrongKeys(it.clock) }
-        val onRejected = { client: String, path: String, status: Int, reason: String ->
+        val onRejected: (String, String, Int, String) -> Unit = { client, path, status, reason ->
             mutableEvents.tryEmit(ServerEvent.Rejected(client, path, status, reason))
-            Unit
         }
         install(ApiKeyAuth) {
             apiKey = config.apiKey
@@ -159,28 +159,27 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
             pairing?.let { with(it) { pairing() } }
             // as upstream answers a load balancer's probe
             get("/health") { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
-            get("/v1/models") {
-                val listed = models.list()
-                val body =
-                    buildJsonObject {
-                        put("object", "list")
-                        putJsonArray("data") {
-                            listed.forEach { model ->
-                                add(
-                                    buildJsonObject {
-                                        put("id", model.id)
-                                        put("object", "model")
-                                        put("created", model.created)
-                                        put("owned_by", "llamabro")
-                                    },
-                                )
-                            }
-                        }
-                    }
-                call.respondText(body.toString(), ContentType.Application.Json)
-            }
+            get("/v1/models") { call.respondText(modelList(models.list()).toString(), ContentType.Application.Json) }
             with(audioRoutes) { audio(config) }
             with(forwarding) { modelRoutes(config) }
         }
     }
 }
+
+/** OpenAI's model list, as llama-server answers `GET /v1/models`. */
+private fun modelList(listed: List<ServedModel>): JsonObject =
+    buildJsonObject {
+        put("object", "list")
+        putJsonArray("data") {
+            listed.forEach { model ->
+                add(
+                    buildJsonObject {
+                        put("id", model.id)
+                        put("object", "model")
+                        put("created", model.created)
+                        put("owned_by", "llamabro")
+                    },
+                )
+            }
+        }
+    }

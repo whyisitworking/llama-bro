@@ -3,6 +3,7 @@ package com.suhel.llamabro.server
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.InternalLlamaBroApi
 import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.spi.METRICS_CONTENT_TYPE
 import com.suhel.llamabro.spi.RawPart
 import com.suhel.llamabro.spi.exchange
 import io.ktor.http.ContentType
@@ -158,7 +159,7 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
 
     private companion object {
         const val EVENT_STREAM = "text/event-stream"
-        val METRICS = ContentType.parse("text/plain; version=0.0.4")
+        val METRICS = ContentType.parse(METRICS_CONTENT_TYPE)
     }
 }
 

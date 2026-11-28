@@ -10,6 +10,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
+// kotlinx.io here is Ktor's buffer type (Ktor 3 is built on it), not file I/O, which is Okio (D208)
+
 /** A request body after the checks: the bytes to forward and their JSON, or why the request is turned away. */
 internal sealed interface GuardedBody {
     /** [json] is null for an empty body, which llama-server answers itself. */

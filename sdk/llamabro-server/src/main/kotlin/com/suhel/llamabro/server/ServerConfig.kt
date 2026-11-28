@@ -1,7 +1,8 @@
 package com.suhel.llamabro.server
 
 import com.suhel.llamabro.Endpoint
-import kotlinx.io.files.Path
+import okio.FileSystem
+import okio.Path
 
 /**
  * How a [LlamaBroServer] listens: `ServerConfig { host = "0.0.0.0"; apiKey = "secret" }`. The defaults follow
@@ -97,7 +98,7 @@ public class ServerConfig internal constructor(
                 Cors.None,
                 Routes.Default,
                 32L * 1024 * 1024,
-                Path(System.getProperty("java.io.tmpdir").orEmpty(), "llamabro-server"),
+                FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "llamabro-server",
                 null,
                 KeyMatching.Exact,
                 Throttle.Default,

@@ -6,12 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okio.FileSystem
+import okio.Path.Companion.toPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,6 +25,7 @@ class AudioRoutesTest {
     @get:Rule
     val temp = TemporaryFolder()
 
+    private val workPath get() = temp.root.path.toPath() / "work"
     private val transcriptions = "/v1/audio/transcriptions"
     private val speech = "/v1/audio/speech"
     private val boundary = "llamabro-test-boundary"
@@ -48,7 +49,7 @@ class AudioRoutesTest {
     private fun config(configure: ServerConfig.Builder.() -> Unit = {}) =
         ServerConfig {
             port = 0
-            workDir = Path(temp.root.path, "work")
+            workDir = workPath
             configure()
         }
 
@@ -121,8 +122,46 @@ class AudioRoutesTest {
             .jsonObject
 
     private fun workFiles(): List<String> {
-        val dir = Path(temp.root.path, "work")
-        return if (SystemFileSystem.exists(dir)) SystemFileSystem.list(dir).map { it.name } else emptyList()
+        val dir = workPath
+        return if (FileSystem.SYSTEM.exists(dir)) FileSystem.SYSTEM.list(dir).map { it.name } else emptyList()
+    }
+
+    @Test
+    fun theDefaultWorkDirIsUnderTheTemporaryDirectory() {
+        val tmpdir = checkNotNull(System.getProperty("java.io.tmpdir"))
+        assertEquals(tmpdir.toPath() / "llamabro-server", ServerConfig.Default.workDir)
+    }
+
+    @Test
+    fun anUploadUnderTheDefaultConfigLivesInTheTemporaryDirectoryOnlyForTheRequest() {
+        val served = hearing { transcript("ok") }
+        val defaultDir = ServerConfig.Default.workDir
+
+        fun uploads() =
+            if (FileSystem.SYSTEM.exists(defaultDir)) {
+                FileSystem.SYSTEM
+                    .list(defaultDir)
+                    .map { it.name }
+                    .filter { it.startsWith("upload-") }
+            } else {
+                emptyList()
+            }
+        val before = uploads().toSet()
+        val during = mutableListOf<String>()
+        // the lease is taken after the upload is written and before the request ends
+        val models =
+            object : ServedModels by served {
+                override suspend fun acquire(id: String?): ServedLease {
+                    during += uploads().filter { it !in before }
+                    return served.acquire(id)
+                }
+            }
+        withServer(ServerConfig { port = 0 }, models) { _, port ->
+            assertEquals(200, upload(port, multipart(emptyMap())).status)
+            eventually { served.released.get() == 1 }
+        }
+        assertEquals(1, during.size)
+        assertTrue(uploads().none { it in during })
     }
 
     @Test
@@ -192,7 +231,7 @@ class AudioRoutesTest {
             assertEquals(200, upload(port, multipart(emptyMap())).status)
             eventually { models.released.get() == 1 }
             // the folder was made for the upload and nothing is left in it
-            assertTrue(SystemFileSystem.exists(Path(temp.root.path, "work")))
+            assertTrue(FileSystem.SYSTEM.exists(workPath))
             assertEquals(emptyList<String>(), workFiles())
         }
         // a cut transcript with no maxTokens fails inside transcribe: the file must go on that path too

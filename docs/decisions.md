@@ -77,6 +77,8 @@ its amendments to know what holds now.
 | [D204](#d204) Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal` | 2026-11-27 | |
 | [D205](#d205) A refusal keeps llama-server's status | 2026-11-27 | |
 | [D211](#d211) Sampling's fields are typed, from one table | 2026-11-28 | |
+| [D208](#d208) Okio is the SDK's file library | 2026-11-28 | |
+| [D209](#d209) A library can be closed and joined | 2026-11-28 | |
 
 **Hub**
 
@@ -3373,5 +3375,31 @@ once; equality, the hash and the text form come from the table too. Options the 
 Consequences: An upstream sampling field is one property in each class and one table row. The public API and the wire
 JSON are unchanged.
 
-Next free IDs: D212, F202. Stage 6 holds D208–D210 until it lands; its records follow in the
+<a id="d208"></a>
+### D208. Okio is the SDK's file library
+
+Status: Decided (2026-11-28).
+
+Context: `llamabro-rag` reads and writes its folder with Okio, and `llamabro-server` wrote its upload files with
+kotlinx-io, so the public API had two `Path` types. rag's crash tests depend on Okio's `FakeFileSystem` and
+`ForwardingFileSystem`; the server's use of kotlinx-io for files was three calls.
+Decision: Okio for file I/O in every SDK module. `ServerConfig.workDir` is an `okio.Path`, by default
+`FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "llamabro-server"`. kotlinx-io stays only as Ktor's buffer type inside the
+server.
+Consequences: One `Path` type across the public API, and rag keeps its fake and forwarding file systems. An app that set
+`workDir` changes its type.
+
+<a id="d209"></a>
+### D209. A library can be closed and joined
+
+Status: Decided (2026-11-28).
+
+Context: `Library.close()` sets a flag that every operation checks under the library's mutex, and the store holds no
+file open between calls, so a closed library refuses new work. But `close()` returned while a commit already inside the
+mutex could still be writing, so an app that deleted or rebuilt the folder right after it raced that write.
+Decision: `Library.closeAndJoin()` closes and then waits for an operation already inside the mutex to finish, as
+`Model.closeAndJoin` does; `close()` stays non-blocking.
+Consequences: An app deletes or rebuilds a library's folder only after `closeAndJoin`.
+
+Next free IDs: D212, F202. Stage 6 holds D210 until it lands; its records follow in the
 order they are written, not by number.

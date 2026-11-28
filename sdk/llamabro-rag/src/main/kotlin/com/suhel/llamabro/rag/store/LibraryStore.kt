@@ -34,6 +34,7 @@ import okio.utf8Size
  * Not thread-safe: one coroutine at a time ([open] first). The public library guards it with a mutex. Its I/O blocks
  * the caller's thread, so the caller picks the dispatcher.
  */
+@Suppress("TooManyFunctions") // one folder format: each function is a step of a read or a crash-safe write
 internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
     private val manifestPath = dir / "manifest.json"
     private val nextManifestPath = dir / "manifest.next"

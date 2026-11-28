@@ -14,7 +14,7 @@ import com.suhel.llamabro.ModelInfo
  * @property normalization how each vector was scaled: `euclidean`, `taxicab`, `max-abs-int16`, `none` or `p<n>`.
  * @property format the instruction text put before queries and passages.
  */
-public data class EmbedderIdentity(
+public data class EmbedderIdentity internal constructor(
     val modelName: String,
     val fileBytes: Long,
     val dimensions: Int,

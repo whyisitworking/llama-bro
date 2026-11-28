@@ -44,7 +44,7 @@ public class Chunker(
         val room = maxTokens - prefixTokens
         val chunks = ArrayList<Chunk>()
         for (section in markdownSections(text)) {
-            val pieces = splitter.pieces(section.start, section.end, 0).toMutableList()
+            val pieces = splitter.pieces(section.start, section.end, Cut.Paragraph).toMutableList()
             for (range in pack(splitter, pieces, room, (overlap * room).toInt())) {
                 val start = (range.start until range.end).firstOrNull { !text[it].isWhitespace() } ?: continue
                 val end = (range.end downTo start + 1).first { !text[it - 1].isWhitespace() }

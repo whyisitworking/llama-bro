@@ -10,7 +10,7 @@ package com.suhel.llamabro.rag
  * @property headings the Markdown headings above it, outermost first, so a hit can say "Handbook > Leave"; empty
  * before the first heading and in plain text.
  */
-public data class Chunk(
+public data class Chunk internal constructor(
     val documentId: String,
     val index: Int,
     val text: String,

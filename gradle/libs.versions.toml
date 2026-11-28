@@ -38,9 +38,9 @@ paging = "3.4.1"
 kotlinxCoroutines = "1.10.2"
 # the server module (llamabro-server): CIO engine, pure Kotlin
 ktor = "3.6.2"
-# the version Ktor brings; ServerConfig.workDir names its Path type
+# the version Ktor brings; the server uses its buffer type only, file I/O is Okio (D208)
 kotlinxIo = "0.9.3"
-# the RAG module (llamabro-rag): its store reads and writes through Okio
+# the SDK's file library (D208): the RAG store, and the server's ServerConfig.workDir and uploads
 okio = "3.18.2"
 work = "2.12.0"
 leakcanary = "2.14"

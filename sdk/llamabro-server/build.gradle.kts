@@ -16,8 +16,10 @@ android {
 
 dependencies {
     api(project(":llamabro"))
-    // ServerConfig.workDir is a kotlinx-io Path
-    api(libs.kotlinx.io.core)
+    // ServerConfig.workDir is an Okio Path (D208)
+    api(libs.okio)
+    // Ktor's buffer type (BodyGuard)
+    implementation(libs.kotlinx.io.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)

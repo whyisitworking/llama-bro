@@ -16,7 +16,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.serializer
@@ -169,10 +171,11 @@ private class SchemaWriter(private val json: Json) {
 
     private fun withRange(value: JsonObject, range: LbRange, path: String): JsonObject {
         require(range.min <= range.max) { refusal(path, "@LbRange's min ${range.min} is above its max ${range.max}") }
-        val out = LinkedHashMap(value)
-        if (range.min != Long.MIN_VALUE) out["minimum"] = JsonPrimitive(range.min)
-        if (range.max != Long.MAX_VALUE) out["maximum"] = JsonPrimitive(range.max)
-        return JsonObject(out)
+        return buildJsonObject {
+            value.forEach { (k, v) -> put(k, v) }
+            if (range.min != Long.MIN_VALUE) put("minimum", JsonPrimitive(range.min))
+            if (range.max != Long.MAX_VALUE) put("maximum", JsonPrimitive(range.max))
+        }
     }
 
     /**
@@ -185,10 +188,11 @@ private class SchemaWriter(private val json: Json) {
         require(max == null || min <= max) {
             refusal(path, "@LbRange leaves no value a ${serialName.substringAfterLast('.')} can hold")
         }
-        val out = LinkedHashMap(value.filterKeys { it != "minimum" && it != "maximum" })
-        out["minimum"] = JsonPrimitive(min)
-        max?.let { out["maximum"] = JsonPrimitive(it) }
-        return JsonObject(out)
+        return buildJsonObject {
+            value.forEach { (k, v) -> if (k != "minimum" && k != "maximum") put(k, v) }
+            put("minimum", JsonPrimitive(min))
+            max?.let { put("maximum", JsonPrimitive(it)) }
+        }
     }
 
     /**
@@ -196,7 +200,7 @@ private class SchemaWriter(private val json: Json) {
      * an `Int`, which only fails when decoded (D88). A `Long`'s range is llama.cpp's unbounded integer, so a `Long`
      * gets only the bounds the annotation sets (F158).
      */
-    private fun writeRange(out: MutableMap<String, JsonElement>, range: LbRange?, kind: PrimitiveKind, path: String) {
+    private fun writeRange(out: JsonObjectBuilder, range: LbRange?, kind: PrimitiveKind, path: String) {
         range?.let {
             require(it.min <= it.max) { refusal(path, "@LbRange's min ${it.min} is above its max ${it.max}") }
         }
@@ -204,8 +208,8 @@ private class SchemaWriter(private val json: Json) {
         val min = maxOf(range?.min ?: Long.MIN_VALUE, typeMin)
         val max = minOf(range?.max ?: Long.MAX_VALUE, typeMax)
         require(min <= max) { refusal(path, "@LbRange leaves no value ${signedName(kind)} can hold") }
-        if (min != Long.MIN_VALUE) out["minimum"] = JsonPrimitive(min)
-        if (max != Long.MAX_VALUE) out["maximum"] = JsonPrimitive(max)
+        if (min != Long.MIN_VALUE) out.put("minimum", JsonPrimitive(min))
+        if (max != Long.MAX_VALUE) out.put("maximum", JsonPrimitive(max))
     }
 
     private fun signedName(kind: PrimitiveKind) =
@@ -228,53 +232,52 @@ private class SchemaWriter(private val json: Json) {
         description: String?,
         path: String,
         annotations: List<Annotation>,
-    ): JsonObject {
-        val out = LinkedHashMap<String, JsonElement>()
-        when (kind) {
-            PrimitiveKind.BOOLEAN -> {
-                checkAnnotations(path, annotations, "a boolean")
-                out["type"] = str("boolean")
-                out.describe(description)
-            }
-
-            PrimitiveKind.BYTE, PrimitiveKind.SHORT, PrimitiveKind.INT, PrimitiveKind.LONG -> {
-                checkAnnotations(path, annotations, "an integer", LbRange::class)
-                out["type"] = str("integer")
-                out.describe(description)
-                writeRange(out, annotations.find<LbRange>(), kind, path)
-            }
-
-            PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> {
-                // no decimal bounds: llama.cpp's grammar ignores them (F143)
-                checkAnnotations(path, annotations, "a decimal number")
-                out["type"] = str("number")
-                out.describe(description)
-            }
-
-            PrimitiveKind.CHAR -> {
-                checkAnnotations(path, annotations, "a character")
-                out["type"] = str("string")
-                out.describe(description)
-                out["minLength"] = JsonPrimitive(1)
-                out["maxLength"] = JsonPrimitive(1)
-            }
-
-            PrimitiveKind.STRING -> {
-                checkAnnotations(path, annotations, "a string", LbLength::class, LbPattern::class)
-                out["type"] = str("string")
-                out.describe(description)
-                annotations.find<LbLength>()?.let { length ->
-                    require(length.min in 0..length.max) {
-                        refusal(path, "@LbLength with min ${length.min} and max ${length.max}")
-                    }
-                    if (length.min != 0) out["minLength"] = JsonPrimitive(length.min)
-                    if (length.max != Int.MAX_VALUE) out["maxLength"] = JsonPrimitive(length.max)
+    ): JsonObject =
+        buildJsonObject {
+            when (kind) {
+                PrimitiveKind.BOOLEAN -> {
+                    checkAnnotations(path, annotations, "a boolean")
+                    put("type", str("boolean"))
+                    describe(description)
                 }
-                annotations.find<LbPattern>()?.let { out["pattern"] = str(it.regex) }
+
+                PrimitiveKind.BYTE, PrimitiveKind.SHORT, PrimitiveKind.INT, PrimitiveKind.LONG -> {
+                    checkAnnotations(path, annotations, "an integer", LbRange::class)
+                    put("type", str("integer"))
+                    describe(description)
+                    writeRange(this, annotations.find<LbRange>(), kind, path)
+                }
+
+                PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> {
+                    // no decimal bounds: llama.cpp's grammar ignores them (F143)
+                    checkAnnotations(path, annotations, "a decimal number")
+                    put("type", str("number"))
+                    describe(description)
+                }
+
+                PrimitiveKind.CHAR -> {
+                    checkAnnotations(path, annotations, "a character")
+                    put("type", str("string"))
+                    describe(description)
+                    put("minLength", JsonPrimitive(1))
+                    put("maxLength", JsonPrimitive(1))
+                }
+
+                PrimitiveKind.STRING -> {
+                    checkAnnotations(path, annotations, "a string", LbLength::class, LbPattern::class)
+                    put("type", str("string"))
+                    describe(description)
+                    annotations.find<LbLength>()?.let { length ->
+                        require(length.min in 0..length.max) {
+                            refusal(path, "@LbLength with min ${length.min} and max ${length.max}")
+                        }
+                        if (length.min != 0) put("minLength", JsonPrimitive(length.min))
+                        if (length.max != Int.MAX_VALUE) put("maxLength", JsonPrimitive(length.max))
+                    }
+                    annotations.find<LbPattern>()?.let { put("pattern", str(it.regex)) }
+                }
             }
         }
-        return JsonObject(out)
-    }
 
     private fun enumeration(
         descriptor: SerialDescriptor,
@@ -283,11 +286,11 @@ private class SchemaWriter(private val json: Json) {
         annotations: List<Annotation>,
     ): JsonObject {
         checkAnnotations(path, annotations, "an enum")
-        val out = LinkedHashMap<String, JsonElement>()
-        out["type"] = str("string")
-        out.describe(description)
-        out["enum"] = JsonArray(descriptor.elementNames().map(::str))
-        return JsonObject(out)
+        return buildJsonObject {
+            put("type", str("string"))
+            describe(description)
+            put("enum", JsonArray(descriptor.elementNames().map(::str)))
+        }
     }
 
     private fun list(
@@ -298,16 +301,17 @@ private class SchemaWriter(private val json: Json) {
         stack: List<SerialDescriptor>,
     ): JsonObject {
         checkAnnotations(path, annotations, "a list", LbItems::class)
-        val out = LinkedHashMap<String, JsonElement>()
-        out["type"] = str("array")
-        out.describe(description)
-        out["items"] = schema(descriptor.getElementDescriptor(0), "$path[]", emptyList(), stack)
-        annotations.find<LbItems>()?.let { items ->
-            require(items.min in 0..items.max) { refusal(path, "@LbItems with min ${items.min} and max ${items.max}") }
-            if (items.min != 0) out["minItems"] = JsonPrimitive(items.min)
-            if (items.max != Int.MAX_VALUE) out["maxItems"] = JsonPrimitive(items.max)
+        return buildJsonObject {
+            put("type", str("array"))
+            describe(description)
+            put("items", schema(descriptor.getElementDescriptor(0), "$path[]", emptyList(), stack))
+            annotations.find<LbItems>()?.let { items ->
+                val ordered = items.min in 0..items.max
+                require(ordered) { refusal(path, "@LbItems with min ${items.min} and max ${items.max}") }
+                if (items.min != 0) put("minItems", JsonPrimitive(items.min))
+                if (items.max != Int.MAX_VALUE) put("maxItems", JsonPrimitive(items.max))
+            }
         }
-        return JsonObject(out)
     }
 
     private fun map(
@@ -322,11 +326,11 @@ private class SchemaWriter(private val json: Json) {
         require(!key.isNullable && key.kind == PrimitiveKind.STRING) {
             refusal(path, "a map keyed by ${key.serialName}; JSON object keys are strings, so only Map<String, V> fits")
         }
-        val out = LinkedHashMap<String, JsonElement>()
-        out["type"] = str("object")
-        out.describe(description)
-        out["additionalProperties"] = schema(descriptor.getElementDescriptor(1), "$path{}", emptyList(), stack)
-        return JsonObject(out)
+        return buildJsonObject {
+            put("type", str("object"))
+            describe(description)
+            put("additionalProperties", schema(descriptor.getElementDescriptor(1), "$path{}", emptyList(), stack))
+        }
     }
 
     private fun objectOf(
@@ -374,13 +378,13 @@ private class SchemaWriter(private val json: Json) {
                 descriptor.isElementOptional(i) || (element.isNullable && !json.configuration.explicitNulls)
             if (!optional) required += name
         }
-        val out = LinkedHashMap<String, JsonElement>()
-        out["type"] = str("object")
-        out.describe(description)
-        out["properties"] = JsonObject(properties)
-        if (required.isNotEmpty()) out["required"] = JsonArray(required.map(::str))
-        out["additionalProperties"] = JsonPrimitive(false)
-        return JsonObject(out)
+        return buildJsonObject {
+            put("type", str("object"))
+            describe(description)
+            put("properties", JsonObject(properties))
+            if (required.isNotEmpty()) put("required", JsonArray(required.map(::str)))
+            put("additionalProperties", JsonPrimitive(false))
+        }
     }
 
     private fun sealed(
@@ -435,10 +439,10 @@ private class SchemaWriter(private val json: Json) {
                     }
                 }
             }
-        val out = LinkedHashMap<String, JsonElement>()
-        out.describe(description)
-        out["anyOf"] = JsonArray(variants)
-        return JsonObject(out)
+        return buildJsonObject {
+            describe(description)
+            put("anyOf", JsonArray(variants))
+        }
     }
 
     private fun checkAnnotations(
@@ -475,8 +479,9 @@ private fun List<Annotation>.description(): String? = filterIsInstance<LbDescrip
 
 private inline fun <reified A : Annotation> List<Annotation>.find(): A? = filterIsInstance<A>().firstOrNull()
 
-private fun MutableMap<String, JsonElement>.describe(description: String?) {
-    if (description != null) this["description"] = str(description)
+/** Adds the `description` key when there is one; the call sits where the key belongs in the schema text. */
+private fun JsonObjectBuilder.describe(description: String?) {
+    if (description != null) put("description", str(description))
 }
 
 /** The largest value of each unsigned type; a `ULong`'s is above any `Long` (and any [LbRange]), so it has none. */

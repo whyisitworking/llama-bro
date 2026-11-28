@@ -1937,6 +1937,7 @@ public final class com/suhel/llamabro/spi/NativeError$Companion {
 }
 
 public final class com/suhel/llamabro/spi/RawExchangeKt {
+	public static final field METRICS_CONTENT_TYPE Ljava/lang/String;
 	public static final fun exchange (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/Endpoint;[BLjava/util/Map;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun exchange$default (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/Endpoint;[BLjava/util/Map;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 }

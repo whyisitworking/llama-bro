@@ -33,6 +33,13 @@ public fun Model.exchange(
         }
     }
 
+/**
+ * The content type of `/metrics`, as upstream sets it (`server-context.cpp`): [exchange] reports it in a
+ * [RawPart.Head], and a server answering that route itself uses the same string.
+ */
+@InternalLlamaBroApi
+public const val METRICS_CONTENT_TYPE: String = "text/plain; version=0.0.4"
+
 /** What [exchange] emits. */
 @InternalLlamaBroApi
 public sealed interface RawPart {

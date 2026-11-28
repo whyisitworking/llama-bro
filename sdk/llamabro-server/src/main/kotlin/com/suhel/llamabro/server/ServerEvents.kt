@@ -7,10 +7,10 @@ public sealed interface ServerState {
     public data object Starting : ServerState
 
     /** Listening on [port], the real one when the config asked for 0. */
-    public data class Serving(val port: Int) : ServerState
+    public data class Serving internal constructor(val port: Int) : ServerState
 
     /** [LlamaBroServer.start] could not bind, e.g. the port is in use. */
-    public data class Failed(val reason: Throwable) : ServerState
+    public data class Failed internal constructor(val reason: Throwable) : ServerState
 }
 
 /** What the server did, for an app's request log. */

@@ -6,6 +6,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **Breaking, `llamabro-server`: `ServerConfig.workDir` is an `okio.Path`** (D208), as rag's folders are; Okio is the
+  SDK's one file library. **Breaking:** `ServerState.Serving` and `Failed` have internal constructors and `copy`; only
+  the server makes them (D206).
+- **`llamabro-rag`: `Library.closeAndJoin()`** (D209) waits for a write already under way, so a folder can be deleted or
+  rebuilt safely after it. **Breaking:** `Chunk`, `EmbedderIdentity` and `LibraryContents` have internal constructors
+  and `copy`; only the library makes them (D206).
 - **Breaking: `LbToolError` and `LbToolAbort` moved to `com.suhel.llamabro.chat`** (D204), from `conversation`, so
   `ChatEvent.Done.abort` no longer ties the two packages together. Change the imports.
 - **A conversation's settings are fixed when it is created** (D202). Using its builder after `conversation { }` or

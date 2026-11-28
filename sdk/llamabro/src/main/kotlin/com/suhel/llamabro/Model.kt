@@ -19,6 +19,7 @@ import com.suhel.llamabro.internal.RealtimeLink
 import com.suhel.llamabro.internal.RuntimeDispatchers
 import com.suhel.llamabro.spi.EngineAttachment
 import com.suhel.llamabro.spi.EngineModel
+import com.suhel.llamabro.spi.METRICS_CONTENT_TYPE
 import com.suhel.llamabro.spi.NativeError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -144,7 +145,7 @@ public class Model internal constructor(
     /** The content type follows from the route and the body, as upstream sets it, errors included. */
     internal fun contentTypeOf(endpoint: Endpoint, body: ByteArray, status: Int): String =
         when {
-            endpoint == Endpoint.Metrics -> "text/plain; version=0.0.4"
+            endpoint == Endpoint.Metrics -> METRICS_CONTENT_TYPE
             status == HttpStatus.OK && isStreamBody(body.decodeToString()) -> "text/event-stream"
             else -> "application/json"
         }

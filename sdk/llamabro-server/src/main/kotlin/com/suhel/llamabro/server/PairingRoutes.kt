@@ -11,6 +11,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -100,31 +101,32 @@ internal class PairingRoutes(
                 return@get
             }
             call.noStore()
-            call.respondJson(
-                buildJsonObject {
-                    when (state) {
-                        Pairings.State.Pending -> {
-                            put("state", "pending")
-                        }
-
-                        Pairings.State.Denied -> {
-                            put("state", "denied")
-                        }
-
-                        Pairings.State.Expired -> {
-                            put("state", "expired")
-                        }
-
-                        is Pairings.State.Approved -> {
-                            put("state", "approved")
-                            put("key", state.key)
-                            put("baseUrl", call.baseUrl())
-                        }
-                    }
-                }.toString(),
-            )
+            call.respondJson(pollAnswer(state, call).toString())
         }
     }
+
+    private fun pollAnswer(state: Pairings.State, call: ApplicationCall): JsonObject =
+        buildJsonObject {
+            when (state) {
+                Pairings.State.Pending -> {
+                    put("state", "pending")
+                }
+
+                Pairings.State.Denied -> {
+                    put("state", "denied")
+                }
+
+                Pairings.State.Expired -> {
+                    put("state", "expired")
+                }
+
+                is Pairings.State.Approved -> {
+                    put("state", "approved")
+                    put("key", state.key)
+                    put("baseUrl", call.baseUrl())
+                }
+            }
+        }
 
     /**
      * Whether the call may go on: not throttled (a [guessed] call is recorded as a wrong guess in the same step), and

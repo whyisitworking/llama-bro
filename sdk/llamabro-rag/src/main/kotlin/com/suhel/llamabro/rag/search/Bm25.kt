@@ -115,15 +115,16 @@ internal class Bm25 {
                 if (rowTerms[row] == null) continue
                 val tf = list.frequencies[i]
                 val norm = K1 * (1 - B + B * lengths[row] / average)
-                scores[row] = (scores[row] ?: 0.0) + idf * tf * (K1 + 1) / (tf + norm)
+                scores[row] = scores.getOrElse(row) { 0.0 } + idf * tf * (K1 + 1) / (tf + norm)
             }
         }
-        return scores.entries
-            .sortedWith(compareByDescending<Map.Entry<Int, Double>> { it.value }.thenBy { it.key })
+        return scores
+            .bestFirst()
             .take(k)
             .map { it.key to it.value.toFloat() }
     }
 
+    // primitive arrays, so estimatedBytes counts what is held and reading a posting list boxes nothing
     private class Postings {
         var rows = IntArray(INITIAL)
         var frequencies = IntArray(INITIAL)
