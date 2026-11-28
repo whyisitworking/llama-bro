@@ -64,7 +64,7 @@ its amendments to know what holds now.
 | [D115](#d115-the-bridges-own-errors-carry-a-code-upstreams-matched-words-are-pinned-against-its-source) The bridge's own errors carry a code; upstream's matched words are pinned against its source | 2026-11-19 | |
 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) One error model: a missing capability is `NotSupported` on every path, an unreadable reply is… | 2026-11-24 | |
 | [D163](#d163) Serving over the network is a separate, opt-in module, `llamabro-server`; core stays socket-free | 2026-11-26 | |
-| [D164](#d164) `llamabro-server`'s defaults follow upstream; the routes that change the shared model are off | 2026-11-26 | [D214](#d214) |
+| [D164](#d164) `llamabro-server`'s defaults follow upstream; the routes that change the shared model are off | 2026-11-26 | [D214](#d214), [D215](#d215) |
 | [D165](#d165) Media in a served request must be a `data:` URL or raw base64; a body must be JSON and under `maxBodyBytes` | 2026-11-26 | |
 | [D167](#d167) `llamabro-rag` is a separate optional module: pure Kotlin, exact search behind `VectorStore` | 2026-11-26 | |
 | [D168](#d168) A library is a folder whose manifest is written last; a crash leaves the last good library | 2026-11-26 | |
@@ -83,6 +83,7 @@ its amendments to know what holds now.
 | [D208](#d208) Okio is the SDK's file library for new code and the paths rag and the server expose | 2026-11-28 | |
 | [D209](#d209) A library can be closed and joined | 2026-11-28 | |
 | [D214](#d214) With a key, only the health routes are open, as upstream's are | 2026-11-28 | |
+| [D215](#d215) CORS, preflight, key headers and route aliases follow llama-server | 2026-11-28 | |
 
 **Hub**
 
@@ -3474,4 +3475,32 @@ implementing runs' probes of the C API (60 init, fit and load cases, 129 request
 byte-identical answers before and after. One behaviour changes: the capture of llama.cpp's error lines that a failed
 load reports now ends with the load, where it used to grow on the worker thread for the model's whole life.
 
-Next free IDs: D215, F203. Stage 6's records follow in the order they were written, not by number.
+<a id="d215"></a>
+### D215. CORS, preflight, key headers and route aliases follow llama-server
+
+Status: Decided (2026-11-28). Amends D164.
+
+Context: Three of `llamabro-server`'s answers differed from llama-server at the pinned build. Upstream answers every
+`OPTIONS` with a blank 200 before its key check, on any path (`tools/server/server-http.cpp`); it reads the key from
+`Authorization`, stripping `Bearer ` only when present, and from `x-api-key` only when `Authorization` is empty; and it
+serves unprefixed aliases of its routes (`/models`, `/completions`, `/chat/completions`, `/responses`, `/embedding`,
+`/rerank`, `/reranking`, `/audio/*` and others, `tools/server/server.cpp`). D164 had required every presented key to be
+right.
+Decision: The server does the same. Every `OPTIONS` gets a blank 200 before the key check. Under `Cors.Any` every
+reply, preflight and errors included, echoes the request's Origin, as upstream's default `*` does, so a browser reads
+a 401 as a 401. Under `Cors.None`, as upstream's `--cors localhost` (`request_origin_is_allowed` and
+`request_host_is_allowed`), no reply carries `Allow-Origin`, a request whose Origin is not its Host is refused with
+403, so is a cross-site fetch without one unless it navigates to `/`, and on a loopback bind a `Host` that isn't a
+loopback name is refused, against DNS rebinding. The 403 is upstream's `permission_error` without its pointer to
+`--cors-origins`, a flag the SDK doesn't have, and the app's log gets a `Rejected` event for it. One key is read, `Authorization` first. Each upstream alias of a route the server serves is served
+with that route's gating and guards; `/tts`, upstream's own handler, is not. One deviation: under `Cors.Any` the
+preflight lists the request headers it allows instead of upstream's `*`, which never covers `Authorization` (F203).
+Consequences: A bare key works and a non-Bearer `Authorization`, from a proxy say, hides a right `x-api-key`, as
+upstream. Clients written for upstream's unprefixed paths work unchanged. Under `Cors.None` a page or WebView on another
+origin is now refused; the default stays `Cors.None`, which is upstream's `localhost` mode rather than its `*` default,
+because the SDK leaves opening the server to browsers to the app (D164). As in upstream, the rebinding guard applies
+only on a loopback bind: on a LAN bind a page rebound to the phone's address counts as same-origin, so a server open to
+the network needs a key. Ktor's CORS plugin is gone with its one-day preflight cache, so browsers preflight more often,
+as they do against upstream.
+
+Next free IDs: D216, F204. Stage 6's records follow in the order they were written, not by number.

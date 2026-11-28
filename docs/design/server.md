@@ -145,10 +145,13 @@ no policy for the app. The demo sets both.
 | `POST /v1/audio/transcriptions` | multipart → `Model.transcribe` | on, when the model hears |
 | `POST /v1/audio/speech` | `Model.speak`, streamed | on, when the model speaks |
 | `POST /props`, `/lora-adapters`, `/slots/:id` | `exchange` | **off**: they change or save the shared model. Upstream gates two of them the same way: `POST /props` needs `--props` (`endpoint_props`), slot save and restore need `--slot-save-path` (`server-context.cpp`) |
+| Upstream's unprefixed aliases (`/models`, `/completions`, `/chat/completions`, `/chat/completions/input_tokens`, `/responses`, `/responses/input_tokens`, `/embedding`, `/rerank`, `/reranking`, `/v1/reranking`, `/audio/transcriptions`, `/audio/speech`) | as their target | as their target (D215) |
 | `/v1/realtime` | | not in v1 |
 
 **Request checks**, before a body reaches the model:
-- The key: `Authorization: Bearer <key>` or `x-api-key` (Anthropic clients send that), compared in constant time;
+- The origin, under `Cors.None`: a cross-origin request is refused with 403 before the key is read (D215).
+- The key: `Authorization` (with or without `Bearer `), or `x-api-key` when `Authorization` is empty (Anthropic
+  clients send that), compared in constant time; every `OPTIONS` is answered 200 before the check (D215);
   with a key, only `/health` and `/v1/health` stay open, as upstream's `--api-key` leaves them at b12653 (D214).
 - Media: every `image_url`, `input_audio` and file part must be a `data:` URL. `file://`, `http(s)://` and anything
   else get a 400 in OpenAI's error shape. This closes the media-folder read (anti-goals) and stops the phone being
@@ -159,7 +162,10 @@ no policy for the app. The demo sets both.
 **Concurrency:** as upstream: a request beyond the model's slots (`-np`) waits in llama-server's own task queue,
 with no extra queue or 503 of ours. A request whose client disconnects is cancelled.
 
-**CORS:** `Cors.None` by default; `Cors.Any` lets a browser on the laptop (`npx llama-chat`) call the phone.
+**CORS (D215):** every `OPTIONS` gets a blank 200 before any check. `Cors.None`, the default, behaves as upstream's
+`--cors localhost`: no `Allow-Origin`, a cross-origin request is refused with 403, and on a loopback bind a `Host` that
+isn't a loopback name is refused too. `Cors.Any` lets a browser on the laptop (`npx llama-chat`) call the phone: every
+reply echoes the request's Origin, and the preflight lists the headers it allows (F203).
 
 **Discovery:** `advertise = Advertise("Llama Bro")` registers `_http._tcp` and a `_llamabro._tcp` record through
 Android's `NsdManager` while serving, so it shows up as `<name>` in a laptop's DNS-SD (Bonjour) browser. This is Android

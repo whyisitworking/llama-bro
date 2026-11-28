@@ -85,6 +85,43 @@ class PairingTest {
         }
     }
 
+    // Cors.None guards the pairing page too: its own origin pairs, another site's request is refused (D215)
+    @Test
+    fun pairingUnderCorsNoneWantsTheSameOrigin() =
+        withServer(
+            ServerConfig {
+                port = 0
+                apiKey = "K7QM4RTX9HCD2WNB"
+                keyMatching = KeyMatching.Typable
+                pairing = approver
+            },
+        ) { _, port ->
+            val same = mapOf("Origin" to "http://127.0.0.1:$port")
+            val started = pair(port, same)
+            assertEquals(200, started.status)
+            val id = json(started.body).text("id")
+            val asked = approver.next()
+            assertEquals(200, call(port, "/pair/$id", headers = same).status)
+            asked.answer.complete(true)
+            assertEquals("approved", answered(port, id).text("state"))
+            val other = mapOf("Origin" to "http://evil.example")
+            assertEquals(403, pair(port, other).status)
+            assertEquals(403, call(port, "/pair/$id", headers = other).status)
+            assertEquals(403, call(port, "/pair/$id", headers = mapOf("Sec-Fetch-Site" to "cross-site")).status)
+        }
+
+    // every OPTIONS is answered before the key and the pairing routes (D215)
+    @Test
+    fun optionsOnThePairingPathsIsABlank200() =
+        withServer(pairing()) { _, port ->
+            listOf("/", "/pair", "/pair/anything").forEach {
+                val reply = call(port, it, method = "OPTIONS")
+                assertEquals(it, 200, reply.status)
+                assertEquals(it, "", reply.body)
+            }
+            assertTrue(approver.asked.tryReceive().isFailure)
+        }
+
     @Test
     fun pairGivesFourDigitCode() =
         withServer(pairing()) { _, port ->

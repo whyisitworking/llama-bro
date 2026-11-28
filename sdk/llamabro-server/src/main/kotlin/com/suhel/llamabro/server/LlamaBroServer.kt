@@ -1,16 +1,25 @@
 package com.suhel.llamabro.server
 
+import com.suhel.llamabro.Endpoint
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.IllegalHeaderValueException
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.http.HttpRequestLifecycle
-import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
+import io.ktor.server.response.header
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
@@ -31,15 +40,21 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
+private const val ALLOW_ORIGIN = "Access-Control-Allow-Origin"
+
+// the list this server's preflight answer named before D215: upstream's `*` never covers Authorization (F203)
+private const val ALLOW_HEADERS = "authorization, x-api-key, anthropic-version, content-type"
 private const val STOP_TIMEOUT_MILLIS = 2_000L
 private const val EVENT_BUFFER = 64
 private val SERVICE_TYPES = listOf("_http._tcp", "_llamabro._tcp")
 
 /**
  * llama-server's HTTP API in front of the models [models] serves, in this process: `GET /health`, `GET /v1/health`,
- * `GET /v1/models` and the model routes, behind the key and CORS settings of [config]; with a key, only the two
- * health paths are open
- * ([design](https://github.com/whyisitworking/llama-bro/blob/main/docs/design/server.md)).
+ * `GET /v1/models` and the model routes, and the unprefixed aliases upstream also registers (`/chat/completions`,
+ * `/models`, `/audio/speech` and the rest), behind the key and CORS settings of [config]. With a key, only the two
+ * health paths are open, and every OPTIONS request is answered blank before the key is looked at, whatever its path
+ * ([D215](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d215),
+ * [design](https://github.com/whyisitworking/llama-bro/blob/main/docs/design/server.md)).
  */
 public class LlamaBroServer(private val config: ServerConfig, private val models: ServedModels) {
     private val mutableState = MutableStateFlow<ServerState>(ServerState.Stopped)
@@ -125,25 +140,32 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
     }
 
     private fun Application.serve(config: ServerConfig, models: ServedModels) {
-        // CORS first, so a preflight is answered before the key check could refuse it
-        if (config.cors == Cors.Any) {
-            install(CORS) {
-                anyHost()
-                allowNonSimpleContentTypes = true
-                HttpMethod.DefaultMethods.forEach { allowMethod(it) }
-                allowHeader(HttpHeaders.Authorization)
-                allowHeader("x-api-key")
-                allowHeader("anthropic-version")
-                allowHeader(HttpHeaders.ContentType)
+        val onRejected: (String, String, Int, String) -> Unit = { client, path, status, reason ->
+            mutableEvents.tryEmit(ServerEvent.Rejected(client, path, status, reason))
+        }
+        // before the plugins below, no routing and no key check (D215), in upstream's order: Any echoes the Origin on
+        // every reply, errors too, as upstream's pre-routing handler does, with an empty value when there is none;
+        // every OPTIONS is answered blank; None refuses a cross-origin request with 403, before the key can
+        intercept(ApplicationCallPipeline.Setup) {
+            if (config.cors == Cors.Any) call.echoOrigin()
+            if (call.request.httpMethod == HttpMethod.Options) {
+                call.respondOptions()
+                finish()
+            } else if (config.cors == Cors.None && !call.sameOriginOnly(call.request.path() == "/")) {
+                onRejected(
+                    call.request.local.remoteAddress,
+                    call.request.path(),
+                    HttpStatusCode.Forbidden.value,
+                    "cross-origin request",
+                )
+                call.respondError(HttpStatusCode.Forbidden, "Cross-origin request not allowed", ErrorType.PERMISSION)
+                finish()
             }
         }
         // a client that hangs up cancels its call, so the model stops even while it has nothing to write (prefill)
         install(HttpRequestLifecycle) { cancelCallOnClose = true }
         // one throttle for the key and the pairing routes, for as long as this server runs
         val wrongKeys = config.throttle.takeIf { it.enabled && config.apiKey != null }?.let { WrongKeys(it.clock) }
-        val onRejected: (String, String, Int, String) -> Unit = { client, path, status, reason ->
-            mutableEvents.tryEmit(ServerEvent.Rejected(client, path, status, reason))
-        }
         install(ApiKeyAuth) {
             apiKey = config.apiKey
             keyMatching = config.keyMatching
@@ -162,11 +184,39 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
             listOf("/health", "/v1/health").forEach { path ->
                 get(path) { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
             }
-            get("/v1/models") { call.respondText(modelList(models.list()).toString(), ContentType.Application.Json) }
+            routeTable.filter { it.endpoint == Endpoint.Models }.forEach { served ->
+                get(served.path) { call.respondText(modelList(models.list()).toString(), ContentType.Application.Json) }
+            }
             with(audioRoutes) { audio(config) }
             with(forwarding) { modelRoutes(config) }
         }
     }
+}
+
+/**
+ * Echoes the request's `Origin` as `Access-Control-Allow-Origin`, empty when there is none, as upstream does. A value
+ * Ktor refuses as a header (a control character) is left out, as upstream's httplib drops a field it finds invalid
+ * (`set_header`, httplib.cpp), instead of failing the call with a 500.
+ */
+private fun ApplicationCall.echoOrigin() {
+    try {
+        response.header(ALLOW_ORIGIN, request.headers[HttpHeaders.Origin].orEmpty())
+    } catch (_: IllegalHeaderValueException) {
+        // no header
+    }
+}
+
+/**
+ * Upstream's answer to any OPTIONS request (server-http.cpp, the pre-routing handler, D215): a blank 200 with its
+ * default CORS headers. The allowed headers are a list, not upstream's `*` (F203). Under [Cors.None] no origin is
+ * allowed (none is set in the Setup step), as upstream's `localhost` does, so a browser still refuses the page.
+ */
+private suspend fun ApplicationCall.respondOptions() {
+    response.header("Access-Control-Allow-Credentials", "true")
+    response.header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+    // not upstream's `*`: it never covers Authorization, and with credentials it is a literal name (F203)
+    response.header("Access-Control-Allow-Headers", ALLOW_HEADERS)
+    respondBytes(ByteArray(0), ContentType.Text.Html)
 }
 
 /** OpenAI's model list, as llama-server answers `GET /v1/models`. */

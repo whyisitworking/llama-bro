@@ -102,6 +102,22 @@ class ThrottleTest {
         }
 
     @Test
+    fun anEmptyXApiKeyIsNotAGuess() =
+        withServer(keyed()) { _, port ->
+            repeat(10) { assertEquals(401, guarded(port, mapOf("x-api-key" to "")).status) }
+            assertEquals(404, guarded(port, right).status)
+        }
+
+    // upstream answers every OPTIONS before its key check, so a blocked address still gets its preflight (D215)
+    @Test
+    fun aBlockedAddressStillGetsItsOptionsAnswer() =
+        withServer(keyed()) { _, port ->
+            wrongKeys(port, 5)
+            assertEquals(429, guarded(port, right).status)
+            assertEquals(200, call(port, "/v1/chat/completions", method = "OPTIONS").status)
+        }
+
+    @Test
     fun aMissingKeyIsNotAGuess() =
         withServer(keyed()) { _, port ->
             repeat(10) { assertEquals(401, guarded(port, emptyMap()).status) }

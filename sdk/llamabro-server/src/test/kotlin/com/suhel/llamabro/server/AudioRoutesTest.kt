@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -210,6 +211,22 @@ class AudioRoutesTest {
             assertEquals(400, call(port, transcriptions, "POST", body = "{}").status)
             assertEquals(0, models.acquired.get())
             assertEquals(emptyList<String>(), workFiles())
+        }
+    }
+
+    // upstream also registers both without /v1 (D215): same handlers, so the same answers
+    @Test
+    fun theUnprefixedAudioPathsAreTheSameRoutes() {
+        val models = hearing { transcript("never") }
+        withServer(config(), models) { _, port ->
+            listOf(transcriptions to "/audio/transcriptions", speech to "/audio/speech").forEach { (prefixed, bare) ->
+                val expected = call(port, prefixed, "POST", body = "{}")
+                val reply = call(port, bare, "POST", body = "{}")
+                assertEquals(bare, expected.status, reply.status)
+                assertEquals(bare, expected.body, reply.body)
+                // each target answers (400 for an empty body), so equal statuses can't both be a missing route
+                assertNotEquals(bare, 404, reply.status)
+            }
         }
     }
 

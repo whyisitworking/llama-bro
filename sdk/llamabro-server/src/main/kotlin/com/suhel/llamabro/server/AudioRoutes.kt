@@ -44,10 +44,13 @@ internal class AudioRoutes(
     private val emit: (ServerEvent) -> Unit,
     private val nextId: () -> Long,
 ) {
-    /** Registers both routes for [config]. */
+    /** Registers both routes for [config], each also unprefixed as upstream does (`/audio/speech`; D215). */
     fun Route.audio(config: ServerConfig) {
-        post("/v1/audio/transcriptions") { transcriptions(call, config) }
-        post("/v1/audio/speech") { speech(call, config) }
+        listOf(
+            "/v1/audio/transcriptions",
+            "/audio/transcriptions",
+        ).forEach { post(it) { transcriptions(call, config) } }
+        listOf("/v1/audio/speech", "/audio/speech").forEach { post(it) { speech(call, config) } }
     }
 
     private suspend fun transcriptions(call: ApplicationCall, config: ServerConfig) {

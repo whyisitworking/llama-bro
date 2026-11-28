@@ -967,7 +967,8 @@ Some choices are the server's, each a deviation from upstream with its reason in
   read the phone's files or use it to reach the network.
 - `POST /props`, `POST /lora-adapters` and `POST /slots/:id` change or save the shared model, so they are off until
   `routes = Routes.Default.enable(…)` turns one on.
-- `cors = Cors.Any` lets a browser page on another origin call the server; the default sends no CORS headers.
+- `cors = Cors.Any` lets a browser page on another origin call the server; the default, `Cors.None`, refuses a
+  cross-origin request with 403, as llama-server's `--cors localhost` does.
 - The body is capped at `maxBodyBytes` (32 MiB).
 
 For a key a person types, `keyMatching = KeyMatching.Typable` ignores case, spaces and dashes, and wrong keys are

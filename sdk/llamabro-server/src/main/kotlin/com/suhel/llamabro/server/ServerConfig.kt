@@ -16,10 +16,13 @@ public class ServerConfig internal constructor(
     /** The port to bind; 0 picks a free one, reported by [ServerState.Serving]. */
     public val port: Int,
     /**
-     * Null lets every client in. Else a client sends it as `Authorization: Bearer` or `x-api-key`, and every route
-     * needs it but `/health` and `/v1/health`, as upstream's
-     * ([D214](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d214)), a browser's preflight,
-     * and the pairing routes when [pairing] is set.
+     * Null lets every client in. Else a client sends it in `Authorization`, with or without `Bearer `, or in
+     * `x-api-key` when `Authorization` is empty or absent, as upstream reads them; a wrong `Authorization` is refused
+     * beside a right `x-api-key`
+     * ([D215](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d215)). Every route needs it
+     * but `/health` and `/v1/health`, as upstream's
+     * ([D214](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d214)), any OPTIONS request
+     * (answered blank before the key is looked at, as upstream does), and the pairing routes when [pairing] is set.
      */
     public val apiKey: String?,
     /** Which browsers may call the server. */
@@ -176,10 +179,21 @@ private val crockfordAliases = mapOf('O' to '0', 'I' to '1', 'L' to '1')
 
 /** Which browsers may call the server. */
 public enum class Cors {
-    /** No CORS headers, as upstream: a page on another origin can't read the answers. */
+    /**
+     * Same origin only, as upstream's `--cors localhost`: a request from another origin gets 403, whatever its key,
+     * and none is allowed to read an answer. A request without an `Origin` passes, unless the browser marks it
+     * cross-site, and a server reached on a loopback address answers only a loopback `Host`. An OPTIONS request is
+     * still answered blank before all that
+     * ([D215](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d215)).
+     */
     None,
 
-    /** Any origin, so a browser on a laptop (`npx llama-chat`) can call the device. */
+    /**
+     * Any origin, so a browser on a laptop (`npx llama-chat`) can call the device: every reply, an error too, echoes
+     * the request's `Origin` as `Access-Control-Allow-Origin`, as upstream's default does, and an OPTIONS request is
+     * answered blank before the key is looked at
+     * ([D215](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d215)).
+     */
     Any,
 }
 

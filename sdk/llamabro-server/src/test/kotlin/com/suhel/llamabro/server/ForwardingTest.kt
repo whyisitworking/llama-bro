@@ -174,6 +174,50 @@ class ForwardingTest {
     }
 
     @Test
+    fun anAliasForwardsAsItsTargetDoes() {
+        // one queued answer per request
+        val models = served { repeat(7) { raw(200, """{"ok":true}""") } }
+        withServer(models = models) { _, port ->
+            listOf(
+                "/chat/completions" to "chat",
+                "/completions" to "completion",
+                "/responses" to "responses",
+                "/embedding" to "embeddings_native",
+                "/rerank" to "rerank",
+                "/reranking" to "rerank",
+                "/v1/reranking" to "rerank",
+            ).forEach { (path, route) ->
+                val reply = call(port, path, "POST", body = """{"model":"alpha"}""")
+                assertEquals(path, 200, reply.status)
+                assertEquals(
+                    path,
+                    route,
+                    models.fake.rawRequests
+                        .last()
+                        .route,
+                )
+            }
+            val listed = call(port, "/models")
+            assertEquals(call(port, "/v1/models").body, listed.body)
+        }
+    }
+
+    @Test
+    fun anAliasKeepsTheBodyGuard() =
+        withServer(
+            ServerConfig {
+                port = 0
+                maxBodyBytes = 8
+            },
+            served { },
+        ) { _, port ->
+            assertEquals(
+                413,
+                call(port, "/chat/completions", "POST", body = """{"model":"alpha","messages":[]}""").status,
+            )
+        }
+
+    @Test
     fun unknownPathIs404InOpenAiShape() =
         withServer(models = served { }) { _, port ->
             val reply = call(port, "/v2/nothing", "POST", body = "{}")

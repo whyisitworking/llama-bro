@@ -1,7 +1,7 @@
 # Findings
 
 > **Related:** the [decision records](../decisions.md) (`D<n>`), the [research history](history.md), which summarises each phase, and the experiments under [`research/`](../../research/).
-> **Status:** living document, updated 2026-11-28 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200; upstream statuses: F201; JNI log listener: F202)
+> **Status:** living document, updated 2026-11-28 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200; upstream statuses: F201; JNI log listener: F202; CORS wildcards: F203)
 
 Labels such as P1, PA, PF, PD and PH name the project's phases, and W1 to W9 the workstreams of a phase; the
 [research history](history.md#summary-of-the-phases) summarises each. "Task <n>", "T<n>" and "Feeds:" name the steps
@@ -2549,10 +2549,28 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   added. Unverified: whether a host test JVM ever starts two runtimes at once.
 - **Feeds:** the comment in `lb_jni.cpp`.
 
+## CORS wildcards (F203)
+
+<a id="f203"></a>
+### F203. `Access-Control-Allow-Headers: *` never allows `Authorization`
+
+- **Finding:** A preflight answered with `Access-Control-Allow-Headers: *` does not let a browser send `Authorization`:
+  that header is never covered by the wildcard, and in a request with credentials `*` is read as a literal header
+  name. llama-server's preflight sends `*` with `Access-Control-Allow-Credentials: true`, so a page on another origin
+  that sends `Authorization: Bearer` fails its preflight.
+- **Evidence:** MDN, Access-Control-Allow-Headers (read 2026-11-28): "The `Authorization` header doesn't accept
+  wildcard and always needs to be listed explicitly", and "In requests with credentials, it is treated as the literal
+  header name `*` without special semantics." Upstream's defaults: `common/common.h` (`*` headers, credentials on);
+  its preflight: `tools/server/server-http.cpp`.
+- **Means:** Under `Cors.Any` the server lists the headers it allows (`Authorization`, `x-api-key`,
+  `anthropic-version`, `Content-Type`), as it did before D215.
+- **Feeds:** D215.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F203 | `Access-Control-Allow-Headers: *` never allows `Authorization` | D215 |
 | F202 | The JNI log listener is touched only by Kotlin's one runtime, one call at a time | lb_jni.cpp |
 | F201 | At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error` | D205 |
 | F200 | Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes | D201 |
