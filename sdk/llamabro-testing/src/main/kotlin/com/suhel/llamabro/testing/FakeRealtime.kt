@@ -26,6 +26,13 @@ internal abstract class FakeRealtimeRequest(protected val fake: FakeLlamaBro, pr
     EngineRequest {
     private val open = AtomicBoolean(true)
 
+    init {
+        fake.requests.add(this)
+    }
+
+    /** The server ends the session: its events complete. */
+    internal fun finish() = end()
+
     final override fun send(message: ByteArray): Int =
         synchronized(this) {
             if (!open.get()) return NativeError.CANCELLED
@@ -47,12 +54,18 @@ internal abstract class FakeRealtimeRequest(protected val fake: FakeLlamaBro, pr
     protected fun event(json: String) = sink.onChunk(200, json.toByteArray(Charsets.UTF_8))
 
     protected fun end() {
-        if (open.compareAndSet(true, false)) sink.onDone()
+        if (open.compareAndSet(true, false)) {
+            fake.requests.remove(this)
+            sink.onDone()
+        }
     }
 
     final override fun cancel() {
         synchronized(this) {
-            if (open.compareAndSet(true, false)) sink.onCancelled()
+            if (open.compareAndSet(true, false)) {
+                fake.requests.remove(this)
+                sink.onCancelled()
+            }
         }
     }
 
@@ -69,6 +82,12 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
     private var items = 0
     private var voiceName: String? = null
     private var language: String? = null
+
+    // a reply that starts on release (FakeLlamaBro.VoiceReply.startsOnRelease)
+    private var pending: FakeLlamaBro.VoiceReply? = null
+
+    // a reply held open (FakeLlamaBro.VoiceReply.holdUntilCancelled): its id and the text it has said so far
+    private var heldReply: Pair<String, String>? = null
 
     init {
         event("""{"type":"session.created","session":${session()}}""")
@@ -88,15 +107,7 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
             }
 
             "input_audio_buffer.commit" -> {
-                if (!hasAudio) {
-                    event(error("input_audio_buffer.commit: the buffer is empty", COMMIT_EMPTY))
-                } else {
-                    hasAudio = false
-                    event(
-                        """{"type":"input_audio_buffer.committed","previous_item_id":null,""" +
-                            """"item_id":"item_${++items}"}""",
-                    )
-                }
+                commit()
             }
 
             "conversation.item.create" -> {
@@ -108,7 +119,11 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
             }
 
             "response.cancel" -> {
-                Unit // replies are sent whole, so there is nothing left to stop
+                // replies are sent whole, so there is something to stop only for one held open
+                heldReply?.let { (id, text) ->
+                    heldReply = null
+                    event(done(id, text, "cancelled", 1))
+                }
             }
 
             else -> {
@@ -117,10 +132,43 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
         }
     }
 
+    private fun commit() {
+        if (!hasAudio) {
+            event(error("input_audio_buffer.commit: the buffer is empty", COMMIT_EMPTY))
+        } else {
+            hasAudio = false
+            event(
+                """{"type":"input_audio_buffer.committed","previous_item_id":null,""" +
+                    """"item_id":"item_${++items}"}""",
+            )
+        }
+    }
+
     private fun reply() {
         val next =
             synchronized(fake.lock) { fake.voiceQueue.removeFirstOrNull() }
                 ?: return event(error("FakeLlamaBro: no voice reply scripted", "server_error"))
+        synchronized(fake.lock) { fake.voiceErrors.removeFirstOrNull() }?.let { (type, message) ->
+            event(error(message, type))
+        }
+        if (next.deferred) {
+            pending = next
+        } else {
+            play(next)
+        }
+    }
+
+    /** The reply that was queued to start on release starts now (`FakeLlamaBro.releaseVoiceReply`). */
+    internal fun release() {
+        synchronized(this) {
+            pending?.let {
+                pending = null
+                play(it)
+            }
+        }
+    }
+
+    private fun play(next: FakeLlamaBro.VoiceReply) {
         val id = "resp_${++items}"
         event("""{"type":"response.created","response":{"id":"$id","status":"in_progress","output":[]}}""")
         val text = StringBuilder()
@@ -136,13 +184,17 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
                 event("""{"type":"response.output_audio.delta","response_id":"$id","delta":"$b64"}""")
             }
         }
-        val tokens = next.outputTokens ?: maxOf(1, text.length / 4)
-        event(
-            """{"type":"response.done","response":{"id":"$id","status":"completed","output":[{"type":"message",""" +
-                """"role":"assistant","content":[{"type":"output_text","text":${q(text.toString())}}]}],""" +
-                """"usage":{"output_tokens":$tokens}}}""",
-        )
+        if (next.held) {
+            heldReply = id to text.toString()
+            return
+        }
+        event(done(id, text.toString(), "completed", next.outputTokens ?: maxOf(1, text.length / 4)))
     }
+
+    private fun done(id: String, text: String, status: String, tokens: Int) =
+        """{"type":"response.done","response":{"id":"$id","status":"$status","output":[{"type":"message",""" +
+            """"role":"assistant","content":[{"type":"output_text","text":${q(text)}}]}],""" +
+            """"usage":{"output_tokens":$tokens}}}"""
 
     private fun session(): String =
         """{"id":"sess_fake","type":"realtime","audio":{"input":{"format":{"type":"audio/pcm","rate":16000}},""" +

@@ -168,19 +168,6 @@ class SettingsRepositoryTest {
             assertNull(again.voicePrefs().name)
         }
 
-    @Test fun voiceModeIsTapToTalkWithoutInterruptingUntilChosen() =
-        runBlocking {
-            val first = repository()
-            assertEquals(VoiceTurns.TapToTalk, first.voicePrefs().turns)
-            assertFalse(first.voicePrefs().interruptByTalking)
-            first.voice.setVoiceTurns(VoiceTurns.HandsFree)
-            first.voice.setInterruptByTalking(true)
-            restart()
-            val again = repository()
-            assertEquals(VoiceTurns.HandsFree, again.voicePrefs().turns)
-            assertTrue(again.voicePrefs().interruptByTalking)
-        }
-
     @Test fun dictationsLanguageAndTheMicHintAreKeptWithTheVoiceSettings() =
         runBlocking {
             val first = repository()

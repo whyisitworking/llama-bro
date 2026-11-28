@@ -21,7 +21,7 @@ internal fun BrandSamples() {
             Logo(72.dp, Modifier.padding(bottom = 12.dp))
             EmptyLine("What's on your mind?")
         }
-        ModelName("Qwen3.5 0.8B", realName = "by Alibaba · by Alibaba Qwen")
+        ModelName("Qwen3.5 0.8B", realName = "by Alibaba Qwen")
         ModelName("Qwen3.5 4B")
     }
 }

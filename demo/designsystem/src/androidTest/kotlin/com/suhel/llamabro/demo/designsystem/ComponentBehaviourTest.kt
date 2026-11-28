@@ -401,7 +401,12 @@ class ComponentBehaviourTest {
     @Test
     fun aRevealKeepsItsLastLineWhileItFoldsAway() {
         var note by mutableStateOf<String?>("Gemma 3 4B may not fit")
-        rule.setContent { DemoTheme(ThemeMode.Light) { Reveal(note) { Text(it) } } }
+        rule.setContent {
+            // motion on, whatever the phone's animation settings are: the fold is the thing under test
+            CompositionLocalProvider(LocalAnimatorDurationScale provides 1f) {
+                DemoTheme(ThemeMode.Light) { Reveal(note) { Text(it) } }
+            }
+        }
         rule.onNodeWithText("Gemma 3 4B may not fit").assertIsDisplayed()
         rule.mainClock.autoAdvance = false
         note = null

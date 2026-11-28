@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.models.DownloadScheduler
 import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.testing.FakeDiscovery
+import com.suhel.llamabro.demo.testing.ScriptedRoom
 import com.suhel.llamabro.demo.testing.TestConfig
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
@@ -47,6 +48,9 @@ class World(private val realDownloads: Boolean = false) : Closeable {
      */
     val holdReplies = MutableStateFlow(false)
 
+    /** Voice mode's room (D191): quiet, until a journey has someone say a turn. */
+    val room = ScriptedRoom()
+
     /** The person's library (docs/design/rag.md): empty, so the **+** is the photo picker, until a journey fills it. */
     val library = JourneyLibrary(engine)
 
@@ -68,17 +72,18 @@ class World(private val realDownloads: Boolean = false) : Closeable {
      * the fake server.
      */
     fun config(asksForNotifications: Boolean = false): TestConfig =
-        TestConfig.fresh(
-            llamaBro = engine.llamaBro,
-            hub = if (realDownloads) null else hub.hub,
-            scheduler = if (realDownloads) null else downloads,
-            discovery = discovery,
-            asksForNotifications = asksForNotifications,
-            chatLibrary = library,
-            streamer = { convo, text, images, options ->
-                sdkStream(convo, text, images, options).onStart { holdReplies.first { !it } }
-            },
-        )
+        TestConfig
+            .fresh(
+                llamaBro = engine.llamaBro,
+                hub = if (realDownloads) null else hub.hub,
+                scheduler = if (realDownloads) null else downloads,
+                discovery = discovery,
+                asksForNotifications = asksForNotifications,
+                chatLibrary = library,
+                streamer = { convo, text, images, options ->
+                    sdkStream(convo, text, images, options).onStart { holdReplies.first { !it } }
+                },
+            ).copy(voiceMicrophone = { room.open() })
 
     override fun close() = hub.close()
 }

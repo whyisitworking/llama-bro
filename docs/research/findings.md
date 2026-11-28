@@ -2514,10 +2514,26 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   scrolled clear of the bar, is checked whole.
 - **Feeds:** the demo's accessibility checks (`withAccessibilityChecks`).
 
+<a id="f194"></a>
+### F194. Upstream's `input_audio_buffer.clear` keeps the audio, so a turn streamed to a session can't be taken back
+
+- **Finding:** The realtime server answers `input_audio_buffer.clear` with `cleared` and leaves what was appended in the
+  conversation: `tools/server/server-realtime.cpp:812-814` at b12653, with the comment "the audio already went into the
+  conversation". A turn that voice mode streamed to the session (the ear sends it once its speech is confirmed, 300 ms)
+  can't be discarded afterwards: a discard would leave the model holding words the chat never shows, and the next answer
+  would reply to both.
+- **Evidence:** A read of the source at b12653 (2026-11-28); no run. `TurnListener.mute` is written to it.
+- **Means:** Muting voice mode's microphone mid-turn sends a turn already confirmed as speech, and drops one that is not
+  yet confirmed, since the ear holds that back from the session (D191). The alternatives, holding all audio back until the
+  turn ends or closing and reopening the session, would delay every reply by the turn's encode time (undoing D147's
+  streaming) or lose the conversation (D100).
+- **Feeds:** D191.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F194 | Upstream's `input_audio_buffer.clear` keeps the audio, so a turn streamed to a session can't be taken back | D191 |
 | F193 | A row slid under a floating bar is reported to accessibility as the sliver beside the bar | `withAccessibilityChecks` |
 | F192 | A glass sheet costs about 1.5 ms of CPU a frame while it slides, and stays inside every budget | D176 |
 | F191 | Retrieval on our docs: hybrid at 256 tokens finds 44 of 47 in the top 5 (tied by BM25 at 512); dense weakest; jina-reranker-tiny did not improve recall on this set; defaults kept | rag.md, Chunker, search |

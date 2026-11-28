@@ -21,6 +21,9 @@ enum class LimitAction {
     OpenProcessorSettings,
     OpenAppSettings,
 
+    /** A note with nothing to do about it: the line just goes (voice mode's, D191). */
+    Dismiss,
+
     /** Server mode holds another model: stop serving it, then the chat's turn goes on (docs/design/server.md §3). */
     StopServing,
 }
@@ -122,10 +125,20 @@ object Limits {
             dismissible = true,
         )
 
-    /** The microphone permission was refused (D76): Android's own page for the app is where it is given. */
-    fun microphone() =
+    /** Another app or a call took the microphone from voice mode (D191): a note, nothing to retry. */
+    fun microphoneTaken() = Limit("Another app or a call took the microphone.", LimitAction.Dismiss, "Got it")
+
+    /**
+     * The microphone permission was refused (D76): Android's own page for the app is where it is given. In voice mode
+     * ([forVoiceMode], D191) the line says what the microphone is for there.
+     */
+    fun microphone(forVoiceMode: Boolean = false) =
         Limit(
-            "Llama Bro needs the microphone for voice messages.",
+            if (forVoiceMode) {
+                "Llama Bro needs the microphone to hear you."
+            } else {
+                "Llama Bro needs the microphone for voice messages."
+            },
             LimitAction.OpenAppSettings,
             "Open settings",
             dismissible = true,

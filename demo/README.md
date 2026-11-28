@@ -13,8 +13,9 @@ integration tests of the public API.
 - Chat with streaming replies, markdown and code blocks, a thought fold ("Thought for 8 s"), think levels (Off, Quick,
   Balanced, Deep), image input for models that can see, edit and regenerate, share and copy, and a divider when the
   model is switched mid-chat.
-- Voice mode for a model that talks (LFM3 Omni 2B): hold to talk, a spoken reply with captions, and each turn kept in
-  the chat as a captioned voice message and a reply that plays again (D100).
+- Voice mode for a model that talks (LFM3 Omni 2B): one microphone that listens by itself (a pause sends, talking over a
+  reply interrupts it), a spoken reply with captions, and each turn kept in the chat as a captioned voice message and a
+  reply that plays again (D100, D191).
 - Dictation: a tap on the microphone writes speech into the message bar as it is spoken, and a hold records a voice
   message (D140). A reply to a typed message can be read aloud on a model that speaks (D141).
 - A Server page that serves a downloaded model to the other devices on the Wi-Fi with llama-server's API, with a key you

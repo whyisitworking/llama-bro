@@ -5,6 +5,7 @@ public final class com/suhel/llamabro/testing/FakeLlamaBro : java/lang/AutoClose
 	public fun close ()V
 	public final fun contextExceeded (II)V
 	public final fun embeddings ([[F)V
+	public final fun endRealtimeSessions ()V
 	public final fun error (ILjava/lang/String;Ljava/lang/String;)V
 	public final fun failLoad (Lcom/suhel/llamabro/LlamaBroException$ModelLoadFailed$Reason;Ljava/lang/String;I)V
 	public static synthetic fun failLoad$default (Lcom/suhel/llamabro/testing/FakeLlamaBro;Lcom/suhel/llamabro/LlamaBroException$ModelLoadFailed$Reason;Ljava/lang/String;IILjava/lang/Object;)V
@@ -32,6 +33,7 @@ public final class com/suhel/llamabro/testing/FakeLlamaBro : java/lang/AutoClose
 	public final fun ranking ([F)V
 	public final fun raw (I[Ljava/lang/String;Z)V
 	public static synthetic fun raw$default (Lcom/suhel/llamabro/testing/FakeLlamaBro;I[Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun releaseVoiceReply ()V
 	public final fun reply (Lkotlin/jvm/functions/Function1;)V
 	public final fun setContextSize (I)V
 	public final fun setLoadMillis (J)V
@@ -47,6 +49,7 @@ public final class com/suhel/llamabro/testing/FakeLlamaBro : java/lang/AutoClose
 	public final fun transcript (Ljava/lang/String;Z)V
 	public static synthetic fun transcript$default (Lcom/suhel/llamabro/testing/FakeLlamaBro;Ljava/lang/String;ZILjava/lang/Object;)V
 	public final fun transcription (Ljava/lang/String;)V
+	public final fun voiceErrorBeforeNextReply (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun voiceReply (Lkotlin/jvm/functions/Function1;)V
 }
 
@@ -77,7 +80,9 @@ public final class com/suhel/llamabro/testing/FakeLlamaBro$Reply {
 
 public final class com/suhel/llamabro/testing/FakeLlamaBro$VoiceReply {
 	public final fun audio ([S)V
+	public final fun holdUntilCancelled ()V
 	public final fun outputTokens (I)V
+	public final fun startsOnRelease ()V
 	public final fun text (Ljava/lang/String;)V
 }
 

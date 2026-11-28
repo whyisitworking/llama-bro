@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.voice
 import com.suhel.llamabro.demo.audio.EchoGuard
 import com.suhel.llamabro.demo.audio.TurnDetector
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,14 +105,14 @@ class HandsFreeEarTest {
                     ear.hear(SPEECH, -15.0, TurnDetector.START_SPEECH_MS) +
                     ear.hear(ROOM, -50.0, TurnDetector.END_PAUSE_MS)
             }
-        assertEquals(HandsFreeEar.Word.GiveUp, words.last())
+        assertEquals(HandsFreeEar.Word.Noisy, words.last())
         assertEquals(HandsFreeEar.MAX_DISCARDS - 1, words.count { it == HandsFreeEar.Word.Discard })
     }
 
     @Test fun twoMinutesWithNoTurnGiveUp() {
         val ear = HandsFreeEar(floorDb = -50.0)
         assertEquals(emptyList<HandsFreeEar.Word>(), ear.hear(ROOM, -50.0, HandsFreeEar.IDLE_MS - block))
-        assertEquals(listOf(HandsFreeEar.Word.GiveUp), ear.hear(ROOM, -50.0, block))
+        assertEquals(listOf(HandsFreeEar.Word.Quiet), ear.hear(ROOM, -50.0, block))
     }
 
     @Test fun underAReplyTheWaitIsNotCounted() {
@@ -120,16 +121,57 @@ class HandsFreeEarTest {
         assertEquals(emptyList<HandsFreeEar.Word>(), ear.hear(ROOM, -50.0, HandsFreeEar.IDLE_MS, -20.0))
     }
 
-    @Test fun aPressStartsTheTurnAtOnceKeepsWhatCameBeforeAndAPauseDoesNotEndIt() {
+    @Test fun isConfirmedOnlyAfterEnoughSpeech() {
         val ear = HandsFreeEar(floorDb = -50.0)
-        ear.hear(ROOM, -50.0, 200)
-        ear.press()
-        // a quiet, short "yes", too short to start a turn by itself, then a long pause while the button is held
-        assertEquals(emptyList<HandsFreeEar.Word>(), ear.hear(SPEECH, -40.0, 200))
-        assertEquals(emptyList<HandsFreeEar.Word>(), ear.hear(ROOM, -50.0, 2 * TurnDetector.END_PAUSE_MS))
-        val sent = ear.flush().markers()
-        assertEquals(listOf(ROOM, ROOM, ROOM, ROOM, SPEECH, SPEECH, SPEECH, SPEECH), sent.take(8))
-        assertEquals(sent, ear.heard()!!.blocks.markers())
+        assertFalse(ear.isConfirmed)
+        ear.hear(ROOM, -50.0, 500)
+        assertEquals(listOf(HandsFreeEar.Word.Start), ear.hear(SPEECH, -15.0, TurnDetector.START_SPEECH_MS))
+        // started, but not yet enough speech to be the person's: a mute would drop it
+        assertFalse(ear.isConfirmed)
+        ear.hear(SPEECH, -15.0, 600)
+        // judged against the turn's own floor, so the breath after the speech is what shows it stands out
+        ear.hear(ROOM, -50.0, block)
+        assertTrue(ear.isConfirmed)
+    }
+
+    @Test fun droppingAnUnconfirmedTurnLeavesAConfirmedOneAlone() {
+        val ear = HandsFreeEar(floorDb = -50.0)
+        ear.hear(ROOM, -50.0, 500)
+        ear.hear(SPEECH, -15.0, TurnDetector.START_SPEECH_MS + 600)
+        ear.hear(ROOM, -50.0, block)
+        assertTrue(ear.isConfirmed)
+        val blocks = ear.turn!!.blocks.size
+        ear.dropUnconfirmedTurn()
+        assertTrue(ear.isConfirmed)
+        assertEquals(blocks, ear.turn!!.blocks.size)
+    }
+
+    @Test fun afterADroppedTurnAFreshOneStartsBehindTheEchoGuardAndIsNoDiscard() {
+        val ear = HandsFreeEar(floorDb = -50.0)
+        ear.hear(ROOM, -50.0, 500)
+        assertEquals(listOf(HandsFreeEar.Word.Start), ear.hear(SPEECH, -15.0, TurnDetector.START_SPEECH_MS))
+        ear.dropUnconfirmedTurn()
+        assertNull(ear.turn)
+        ear.watching = true
+        // the reply's echo through the warm-up and a while longer: no word, and no turn of the burst's
+        assertEquals(emptyList<HandsFreeEar.Word>(), ear.hear(ECHO, -30.0, EchoGuard.ECHO_WARM_UP_MS + 1_000, -20.0))
+        assertEquals(
+            listOf(HandsFreeEar.Word.Start),
+            ear.hear(SPEECH, -5.0, TurnDetector.INTERRUPT_SPEECH_MS, -20.0),
+        )
+    }
+
+    @Test fun droppedTurnsAreNotCountedAsNoise() {
+        val ear = HandsFreeEar(floorDb = -50.0)
+        repeat(HandsFreeEar.MAX_DISCARDS) {
+            ear.hear(ROOM, -50.0, 500)
+            assertEquals(listOf(HandsFreeEar.Word.Start), ear.hear(SPEECH, -15.0, TurnDetector.START_SPEECH_MS))
+            ear.dropUnconfirmedTurn()
+        }
+        // one burst that ends by itself is the first discard: the ear has not given up
+        ear.hear(ROOM, -50.0, 500)
+        assertEquals(listOf(HandsFreeEar.Word.Start), ear.hear(SPEECH, -15.0, TurnDetector.START_SPEECH_MS))
+        assertEquals(listOf(HandsFreeEar.Word.Discard), ear.hear(ROOM, -50.0, TurnDetector.END_PAUSE_MS))
     }
 
     private companion object {

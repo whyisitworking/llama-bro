@@ -85,7 +85,7 @@ class TestDemoApp : DemoApp() {
             microphone = c.microphone,
             voiceMicrophone = c.voiceMicrophone,
             speech = c.speech,
-            voiceSpeech = { rate, _ -> c.speech(rate) },
+            voiceSpeech = { rate, _ -> PacedSpeech(rate) },
             voiceFocus = { SessionFocus.None },
             chatLibraryOverride = c.chatLibrary,
         )

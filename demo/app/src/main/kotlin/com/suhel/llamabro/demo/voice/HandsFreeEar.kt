@@ -12,9 +12,8 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
  * word isn't lost to the time it takes to tell speech from the room. A turn the detector started is held back from the
  * session until its speech, judged against the turn's own floor (its quietest level since it started, so a noise that
  * switches on can't count the quiet before it), comes to [MIN_SPEECH_MS]: noise that started one is dropped with
- * nothing sent, and after [MAX_DISCARDS] of those in a row, or [IDLE_MS] with no turn, the ear gives up.
- * A press of the talk button ([press]) starts the turn at once and holds it until the release. The room's floor starts
- * at [floorDb] when the last ear knew it.
+ * nothing sent, and after [MAX_DISCARDS] of those in a row, or [IDLE_MS] with no turn, the ear gives up (D191). The
+ * room's floor starts at [floorDb] when the last ear knew it.
  */
 internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double? = null) {
     /** What a block made of the turn. */
@@ -30,8 +29,11 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         /** The turn ended with too little speech in it: noise, dropped. */
         Discard,
 
-        /** Too much noise or too long a wait: the ear stops, and voice mode waits for a tap. */
-        GiveUp,
+        /** Too long a wait with no turn: the ear stops, and voice mode mutes itself (D191). */
+        Quiet,
+
+        /** Too many turns of noise in a row: the ear stops, and voice mode mutes itself (D191). */
+        Noisy,
     }
 
     private class Block(val pcm: ShortArray, val db: Double)
@@ -51,13 +53,12 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
     private var discards = 0
     private var idleMs = 0
 
-    /** The turn being heard, once speech (or a press) started it. */
+    /** The turn being heard, once speech started it. */
     var turn: PcmBuffer? = null
         private set
 
-    /** The talk button holds the turn: a pause doesn't end it, and the release sends it. */
-    var held: Boolean = false
-        private set
+    /** Enough speech has been heard in the turn for it to be the person's: it is going to the session as it comes. */
+    val isConfirmed: Boolean get() = turn != null && confirmed
 
     /** Whether a reply is playing: a turn then interrupts it. What was kept before is the other side's: it goes. */
     var watching: Boolean
@@ -77,7 +78,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
      */
     fun take(chunk: ShortArray, db: Double, playbackDb: Double = Levels.SILENCE_DB, decide: Boolean = true): Word {
         if (!keep(chunk, db)) return Word.Nothing
-        if (!decide || held) return Word.Nothing
+        if (!decide) return Word.Nothing
         val wasWatching = detector.watching
         if (!wasWatching && !confirmed) idleMs += blockMs
         return when (detector.push(db, playbackDb)) {
@@ -93,7 +94,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
             }
 
             TurnDetector.Heard.Nothing -> {
-                if (idleMs >= IDLE_MS) Word.GiveUp else Word.Nothing
+                if (idleMs >= IDLE_MS) Word.Quiet else Word.Nothing
             }
         }
     }
@@ -119,14 +120,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         return true
     }
 
-    /** The talk button went down: the turn starts now, with what was kept before (none of a reply's), and is sent. */
-    fun press() {
-        held = true
-        if (turn == null) begin(if (watching) 0 else BEFORE_BLOCKS)
-        confirm()
-    }
-
-    /** A tap ends the turn: whatever it heard is the person's, and is sent. */
+    /** Muting ends the turn: whatever it heard is the person's, and is sent (F194). */
     fun send() {
         if (turn == null) return
         confirm()
@@ -163,6 +157,20 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         turn?.let { forSession += it.blocks }
     }
 
+    /**
+     * A reply starts under a turn that is only a sound so far: it is dropped, and not counted as noise ([discards]), so
+     * that the ear under the reply starts fresh behind the echo guard, and speech that goes on interrupts it.
+     */
+    fun dropUnconfirmedTurn() {
+        if (turn == null || confirmed) return
+        turn = null
+        tail = -1
+        turnFloorDb = Double.POSITIVE_INFINITY
+        levels.clear()
+        before.clear()
+        detector.abandonTurn()
+    }
+
     private fun discard(): Word {
         turn = null
         tail = -1
@@ -170,7 +178,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         levels.clear()
         before.clear()
         discards++
-        return if (discards >= MAX_DISCARDS) Word.GiveUp else Word.Discard
+        return if (discards >= MAX_DISCARDS) Word.Noisy else Word.Discard
     }
 
     companion object {
@@ -187,7 +195,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         /** Speech a started turn needs to be the person's and not the room's. */
         const val MIN_SPEECH_MS = 300
 
-        /** Turns of noise in a row after which the ear gives up. */
+        /** Turns of noise in a row after which the ear gives up, and voice mode mutes (D191). */
         const val MAX_DISCARDS = 3
 
         /** How long the ear waits for a turn before it gives up: two minutes. */

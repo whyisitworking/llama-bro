@@ -77,6 +77,8 @@ class TokensTest {
             assertTrue("$name text on a primary button", contrast(c.onAccent, c.accent) >= 4.5)
             assertTrue("$name label of a disabled button", contrast(c.muted, c.hairline) >= 4.5)
             assertTrue("$name accent on its soft fill", contrast(c.accent, c.accentSoft) >= 4.5)
+            // D191: the voice view's mic, on and muted
+            assertTrue("$name ink on the muted mic's soft fill", contrast(c.ink, c.accentSoft) >= 4.5)
             assertTrue("$name ink on the user's bubble", contrast(c.ink, c.bubble) >= 4.5)
             assertTrue("$name reply on a bubble", contrast(c.reply, c.bubble) >= 4.5)
             assertTrue("$name muted (the time) on the user's bubble", contrast(c.muted, c.bubble) >= 4.5)

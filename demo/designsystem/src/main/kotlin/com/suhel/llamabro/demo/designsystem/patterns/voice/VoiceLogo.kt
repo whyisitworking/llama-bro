@@ -23,11 +23,11 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /**
- * The logo at the voice view's size (D100, D161), alive with the conversation: still while the [phase] is
- * [VoicePhase.Ready]; while [VoicePhase.Listening] it swells with the voice's [level] (0 to 1) and a warm glow behind
- * it brightens with it; while [VoicePhase.Thinking] that glow breathes; while [VoicePhase.Speaking] it moves
- * with the reply's [level]. With animations off it holds still in every phase, and the screen's state line carries the
- * meaning.
+ * The logo at the voice view's size (D100, D161, D191), alive with the conversation: still while the [phase] is
+ * [VoicePhase.Idle] (muted reads as not hearing from the logo alone); while [VoicePhase.Listening] it swells with the
+ * voice's [level] (0 to 1) and a warm glow behind it brightens with it; while [VoicePhase.Thinking], or
+ * [VoicePhase.Opening] as the model loads, that glow breathes; while [VoicePhase.Speaking] it moves with the reply's
+ * [level]. With animations off it holds still in every phase, and the screen's state line carries the meaning.
  */
 @Composable
 internal fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Modifier) {
@@ -51,7 +51,7 @@ internal fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Mod
         tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard),
         label = "logo heard",
     )
-    val breathing = phase == VoicePhase.Thinking && !still
+    val breathing = (phase == VoicePhase.Thinking || phase == VoicePhase.Opening) && !still
     val breath =
         if (breathing) {
             rememberInfiniteTransition(label = "logo glow")

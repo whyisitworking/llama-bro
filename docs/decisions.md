@@ -163,7 +163,7 @@ its amendments to know what holds now.
 | [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) |
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
-| [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190) |
+| [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190), [D191](#d191) |
 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | |
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
@@ -188,7 +188,7 @@ its amendments to know what holds now.
 | [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | |
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
 | [D146](#d146-a-reply-is-one-row-while-it-is-written-and-once-it-is-saved-and-its-actions-ease-in) A reply is one row while it is written and once it is saved, and its actions ease in | 2026-11-24 | |
-| [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | [D190](#d190) |
+| [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | [D190](#d190), [D191](#d191) |
 | [D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) Pages scroll edge to edge under floating bars; the drawer holds still under the page | 2026-11-24 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger), [D187](#d187), [D188](#d188) |
 | [D149](#d149-the-demos-debug-build-installs-beside-the-release-with-its-own-name-and-icon) The demo's debug build installs beside the release, with its own name and icon | 2026-11-24 | |
 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model), [D180](#d180), [D181](#d181) |
@@ -202,7 +202,7 @@ its amendments to know what holds now.
 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger) Pressed glass swells and lights up under the finger | 2026-11-25 | |
 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model) The Sidebar chat's title is small: its name over its model | 2026-11-25 | [D187](#d187) |
 | [D160](#d160-screens-move-along-one-axis-as-they-fade-through) Screens move along one axis as they fade through | 2026-11-25 | |
-| [D161](#d161-the-logo-replaces-the-orb) The logo replaces the orb | 2026-11-26 | |
+| [D161](#d161-the-logo-replaces-the-orb) The logo replaces the orb | 2026-11-26 | [D191](#d191) |
 | [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) A bar's copy of the page is as much smaller as its blur can hide | 2026-11-26 | |
 | [D175](#d175-a-bars-blur-lingers-as-a-light-blur-before-the-page-turns-sharp) A bar's blur lingers as a light blur before the page turns sharp | 2026-11-26 | |
 | [D176](#d176-the-bottom-sheets-are-glass-over-the-whole-window) The bottom sheets are glass over the whole window | 2026-11-26 | |
@@ -219,7 +219,8 @@ its amendments to know what holds now.
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
-| [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | |
+| [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
+| [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
 
 **Repository and process**
 
@@ -3269,4 +3270,38 @@ Tap to talk until the thresholds are tuned on the phone (`docs/design/hands-free
 Consequences: Amends D147 ("changes apply the next time voice mode opens"; the interrupt setting still does). The gestures,
 tap and hold, are unchanged. The goldens of VoiceMode changed with the switch row.
 
-Next free IDs: D191, F194.
+<a id="d191"></a>
+### D191. Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply
+
+Status: Decided (2026-11-28). Amends D100, D147, D161 and D190.
+
+Context: Voice mode had two ways to take a turn (tap or hold, and hands-free), a Stop button, a Hands-free switch in the
+view and an Interrupt by talking setting (D100, D147, D190). The maintainer found the switch foreign to the theme and
+asked for the model to be interrupted naturally, as ChatGPT's and Gemini Live's voice modes do. Hands-free round 1 on the
+phone was "fine".
+Decision: The voice view has one control, a microphone toggle (80 dp; on: the accent fill with the on-accent mic;
+muted: the tonal hairline fill, as for what is off elsewhere, with the slashed mic). On, voice mode listens by itself (D147's ear): a pause sends the
+turn, and speech over a reply's echo stops the reply and becomes the next turn. Muted, the microphone is closed. It
+starts on each time voice mode opens and is kept across leaving the screen. Muting mid-turn sends a turn already
+heard as speech, since its audio is already in upstream's conversation (F194), and drops one that is not. Voice mode
+mutes itself, saying why, after two quiet minutes, three noise turns in a row, or a microphone or session that
+fails; the next tap on the mic retries. The logo stops the reply while the model thinks or speaks (a stop before the
+reply starts cancels it as it starts). The state line and the hint always say what the state does; the hints name the
+logo ("Tap the llama to stop"). Settings › Voice loses Tap to talk / Hands-free and Interrupt by talking; their saved
+values are ignored. The session always asks for communication routing, so the phone's echo cancellation has the reply as
+its reference.
+Light logo: the maintainer chose a logo with colour in the light theme too (amending D161's Consequences, "the light
+theme's logo has no colour, only the ink"). `Logo` draws the icon's artwork (`logo_llama_glow`) in both themes; in the
+light theme the traced outline (`logo_llama_outline`, the icon's monochrome layer, the same llama at the same scale) is
+drawn over it tinted with the ink, a hair bolder (0.6 of the icon's 108 units) so that no warm edge shows past it, and the
+artwork's alpha is cut at a quarter so that its faint haze goes; the outline is crisp and the glow is inside it. It applies wherever the logo shows:
+voice mode and the empty chat.
+Consequences: Amends D100 (hold or tap to talk, the Stop button), D147 (Tap to talk the default, the interrupt
+switch, "the talk button still overrides", "voice mode waits for a tap" after giving up, routing only with the
+interrupt on) and D190 (the switch, the hints). Everyone is in communication mode during voice mode: the volume keys
+move the call volume while a reply plays, and replies sound like a call's voice (accepted, 2026-11-28). The loudspeaker
+without headphones is the risk: round 2 of the tuning note is the acceptance check; if a reply stops itself there, the
+fallback is decided by the route (no interruption on the bare loudspeaker, said in the hint), never by a setting. The
+goldens of the voice view are one per state, light and dark.
+
+Next free IDs: D192, F195.

@@ -79,6 +79,8 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
     internal val rerank = mutableListOf<String>()
     internal val transcribe = mutableListOf<String>()
     internal val voiceQueue = ArrayDeque<VoiceReply>()
+    internal val voiceErrors = ArrayDeque<Pair<String, String>>()
+    internal val requests = java.util.concurrent.CopyOnWriteArrayList<FakeRealtimeRequest>()
     internal val realtime = mutableListOf<String>()
     internal val transcriptionQueue = ArrayDeque<String>()
     internal val speechQueue = ArrayDeque<Pair<ShortArray, Int>>()
@@ -227,6 +229,24 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
     }
 
     /**
+     * An error event of [type] with [message] comes before the next voice reply's events, whatever the error was about:
+     * for the app's handling of errors that come between a turn and its reply.
+     */
+    public fun voiceErrorBeforeNextReply(type: String, message: String) {
+        synchronized(lock) { voiceErrors += type to message }
+    }
+
+    /** The reply queued with [VoiceReply.startsOnRelease] starts now, in each voice session waiting with one. */
+    public fun releaseVoiceReply() {
+        requests.filterIsInstance<FakeVoiceConversation>().forEach { it.release() }
+    }
+
+    /** The server ends every realtime session that is open, as when it goes away: their events complete. */
+    public fun endRealtimeSessions() {
+        requests.forEach { it.finish() }
+    }
+
+    /**
      * Queues the text of the next item of a transcription session: sent as its delta and its completed transcript
      * when the item is committed. With none queued the session answers with an error event.
      */
@@ -352,6 +372,26 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
         /** The next piece of the reply's speech: 16-bit mono PCM at 24 kHz, as LFM3 speaks. */
         public fun audio(pcm: ShortArray) {
             parts += pcm.copyOf()
+        }
+
+        internal var held = false
+
+        /**
+         * Leaves the reply unfinished after its text and speech: no `response.done` comes until the session cancels it
+         * (`response.cancel`), as upstream's reply that is still being made does; the done event then says cancelled.
+         */
+        public fun holdUntilCancelled() {
+            held = true
+        }
+
+        internal var deferred = false
+
+        /**
+         * Starts the reply (`response.created`, then its text and speech) only when [releaseVoiceReply] is called,
+         * not when it is asked for: the person's side has time to act between a turn and its reply.
+         */
+        public fun startsOnRelease() {
+            deferred = true
         }
 
         internal var outputTokens: Int? = null

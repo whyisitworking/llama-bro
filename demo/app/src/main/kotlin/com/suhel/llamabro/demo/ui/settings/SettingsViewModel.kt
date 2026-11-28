@@ -18,7 +18,6 @@ import com.suhel.llamabro.demo.data.KeepLoaded
 import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
-import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
@@ -159,11 +158,6 @@ class SettingsViewModel(
     fun setVoice(voice: String) = viewModelScope.launch { settings.voice.setVoice(voice) }.let { }
 
     fun setCaptionYou(caption: Boolean) = viewModelScope.launch { settings.voice.setCaptionYou(caption) }.let { }
-
-    fun setVoiceTurns(turns: VoiceTurns) = viewModelScope.launch { settings.voice.setVoiceTurns(turns) }.let { }
-
-    fun setInterruptByTalking(interrupt: Boolean) =
-        viewModelScope.launch { settings.voice.setInterruptByTalking(interrupt) }.let { }
 
     /** The phone's language, offered for dictation (D140); read once, as the app's locale stands when it opens. */
     val phoneLanguage: PhoneLanguage =

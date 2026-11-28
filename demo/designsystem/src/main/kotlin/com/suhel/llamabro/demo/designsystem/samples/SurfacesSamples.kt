@@ -73,7 +73,7 @@ internal fun SheetSamples() {
     val c = LocalDemoColors.current
     SampleFrame {
         SheetFrame {
-            ModelName("Qwen3.5 0.8B", realName = "by Alibaba · by Alibaba Qwen")
+            ModelName("Qwen3.5 0.8B", realName = "by Alibaba Qwen")
             Text(
                 "Small and quick. Good for short questions, quick rewrites and casual chat. For long documents or " +
                     "tricky reasoning, Gemma 3 4B or Deep do better.",

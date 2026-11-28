@@ -133,7 +133,7 @@ class VoiceFocusTest {
         focus.release()
     }
 
-    @Test fun withInterruptByTalkingRepliesPlayAsACallsVoiceOnTheLoudspeakerInCommunicationMode() {
+    @Test fun aCommunicationSessionsRepliesPlayAsACallsVoiceOnTheLoudspeakerInCommunicationMode() {
         audio.setAvailableCommunicationDevices(listOf(earpiece, speaker))
         val focus = VoiceFocus(context).apply { take(communication = true) }
         assertTrue(focus.communication)

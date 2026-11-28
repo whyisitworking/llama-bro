@@ -4,13 +4,14 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.FakeChatDao
+import com.suhel.llamabro.demo.chat.Limit
+import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.StoredMessage
-import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -18,6 +19,7 @@ import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,8 +59,9 @@ abstract class VoiceConversationFixture {
 
     // no folder yet, as on a phone where nothing was recorded before voice mode
     protected val audio by lazy { AudioStore(File(folder.root, "audio")) }
+    protected val dao = FakeChatDao()
     protected val chats by lazy {
-        ChatRepository(FakeChatDao(), ImageStore(File(folder.root, "images")), System::currentTimeMillis, audio)
+        ChatRepository(dao, ImageStore(File(folder.root, "images")), System::currentTimeMillis, audio)
     }
     protected val host by lazy { ModelHost(fake.llamaBro, { testHub.hub.installedModel(it) }, scope) }
     protected val models by lazy { ModelRepository(testHub.hub, settings, FakeScheduler(), scope, host) }
@@ -67,6 +70,12 @@ abstract class VoiceConversationFixture {
     protected val mic = ScriptedMic()
     protected val speaker = ScriptedSpeaker()
     protected var micFails = false
+
+    // the model can't be loaded: the hold says so with a line, as the engine's does
+    protected var loadFails = false
+
+    // while set, the model's load waits for it: a test acts while voice mode is still opening
+    protected var loadGate: CompletableDeferred<Unit>? = null
 
     @After fun stop() {
         opened.forEach { it.close() }
@@ -87,13 +96,21 @@ abstract class VoiceConversationFixture {
                 chatId,
                 omni,
                 "LFM3 Omni 2B",
-                { slots, limit -> engine.holdModel(omni, "LFM3 Omni 2B", slots, limit) },
+                { slots, limit ->
+                    loadGate?.await()
+                    if (loadFails) {
+                        limit.value = Limit("LFM3 Omni 2B couldn't load.", LimitAction.Retry, "Retry")
+                        null
+                    } else {
+                        engine.holdModel(omni, "LFM3 Omni 2B", slots, limit)
+                    }
+                },
                 settings,
                 chats,
                 audio,
                 microphone = {
                     check(!micFails) { "the microphone could not be opened" }
-                    mic.also { it.reopen() }
+                    mic.open()
                 },
                 speech = { speaker },
                 scope = scope,
@@ -106,21 +123,18 @@ abstract class VoiceConversationFixture {
 
     protected suspend fun rows(chatId: Long): List<StoredMessage> = chats.messages(chatId).first()
 
-    /** Holds the talk button for half a second of speech: ten 50 ms blocks, well over a tap. */
-    protected suspend fun say(voice: VoiceConversation) {
-        mic.reads.set(0)
-        mic.allow(10)
-        voice.talkStart()
-        eventually("the microphone is heard") { mic.reads.get() >= 10 }
-        voice.talkEnd()
+    /** One spoken turn (a quiet room, speech, the pause that ends it), sent once the microphone has read it. */
+    protected suspend fun say() {
+        val before = commits()
+        scriptATurn()
+        eventually("the turn is sent") { commits() == before + 1 }
     }
 
     protected fun sentTypes() = fake.realtimeEvents.map { it.substringAfter("\"type\":\"").substringBefore('"') }
 
-    /** Hands-free voice mode (D147), captions off so that each turn is one commit and one row. */
-    protected suspend fun handsFree() {
+    /** Captions off, so that each turn is one commit and one row. */
+    protected suspend fun quietCaptions() {
         settings.voice.setCaptionYou(false)
-        settings.voice.setVoiceTurns(VoiceTurns.HandsFree)
     }
 
     protected fun commits() = sentTypes().count { it == "input_audio_buffer.commit" }

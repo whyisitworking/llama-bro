@@ -11,13 +11,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Voice mode (D100): tap or hold to talk, the session, its focus and its replies. */
+/** Voice mode (D100, D191): the session, its focus, its turns and its replies. */
 class VoiceConversationTest : VoiceConversationFixture() {
     @Test fun aSpokenTurnIsSavedWithItsCaptionAndTheSpokenReply() =
         runBlocking {
@@ -31,10 +32,10 @@ class VoiceConversationTest : VoiceConversationFixture() {
             val (chatId, voice) = conversation()
             voice.open()
             eventually("the session opened") { voice.ui.value.voice == "female" }
-            say(voice)
+            say()
             eventually("the reply is saved") { rows(chatId).size == 2 }
             eventually("the caption is saved") { rows(chatId)[0].text.isNotEmpty() }
-            eventually("back to ready") { voice.ui.value.phase == VoiceStage.Ready }
+            eventually("listening again") { voice.ui.value.phase == VoiceStage.Listening }
 
             val (user, reply) = rows(chatId)
             assertEquals(MessageKind.User, user.kind)
@@ -63,10 +64,11 @@ class VoiceConversationTest : VoiceConversationFixture() {
 
     @Test fun withoutCaptionsTheModelLoadsWithOneSlotAndTheTurnHasNoText() =
         runBlocking {
-            settings.voice.setCaptionYou(false)
+            quietCaptions()
             fake.voiceReply { text("Hi.") }
             val (chatId, voice) = conversation()
-            say(voice)
+            voice.open()
+            say()
             eventually("the reply is saved") { rows(chatId).size == 2 }
             assertEquals("", rows(chatId)[0].text)
             assertNull(rows(chatId)[1].voice)
@@ -74,49 +76,59 @@ class VoiceConversationTest : VoiceConversationFixture() {
             voice.close()
         }
 
-    @Test fun aTapIsNotATurn() =
+    @Test fun aBlipShorterThanATurnSendsNothing() =
         runBlocking {
             val (chatId, voice) = conversation()
+            // 150 ms of loud blocks in a quiet room: under what starts a turn
+            mic.script(QUIET, 6)
+            mic.script(SPEECH, 3)
+            mic.script(QUIET, 20)
             voice.open()
-            eventually("open") { voice.ui.value.voice != null }
-            // one 50 ms block at most, under a fifth of a second however late the release is handled
-            mic.allow(1)
-            voice.talkStart()
-            voice.talkEnd()
-            // Ready after the microphone closed is the tap's end; a turn would have gone to Thinking with a row
-            eventually("the tap is over") { mic.closedOnce && voice.ui.value.phase == VoiceStage.Ready }
+            eventually("all of it read") { mic.reads.get() == 29 }
+            letAWrongActionLand()
             assertTrue(rows(chatId).isEmpty())
-            assertTrue("input_audio_buffer.commit" !in sentTypes())
-            assertEquals(VoiceStage.Ready, voice.ui.value.phase)
+            assertEquals(0, appends())
+            assertEquals(0, commits())
+            assertEquals(VoiceStage.Listening, voice.ui.value.phase)
+            assertFalse(voice.ui.value.hearing)
             voice.close()
         }
 
-    @Test fun aReleaseWhileTheModelLoadsEndsTheTurnRatherThanLeavingTheMicrophoneOn() =
-        runBlocking {
-            fake.loadMillis = 400
-            val (chatId, voice) = conversation()
-            mic.allow(1)
-            voice.talkStart()
-            voice.talkEnd()
-            eventually("the model is held and the turn is over") {
-                engine.replying.value && mic.closedOnce && voice.ui.value.phase == VoiceStage.Ready
-            }
-            assertTrue(rows(chatId).isEmpty())
-            voice.close()
-        }
-
-    @Test fun stopEndsThePlaybackAndPressingTalkInterrupts() =
+    @Test fun stopReplyWhileSpeakingKeepsWhatWasSaidAndListensOn() =
         runBlocking {
             fake.transcript("One.")
             fake.voiceReply { audio(ShortArray(4_800)) }
             speaker.holdDrain = CompletableDeferred()
             val (chatId, voice) = conversation()
-            say(voice)
+            voice.open()
+            say()
             eventually("speaking") { voice.ui.value.phase == VoiceStage.Speaking }
-            voice.stop()
-            eventually("ready") { voice.ui.value.phase == VoiceStage.Ready }
+            voice.stopReply()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
             assertTrue(speaker.stops.get() > 0)
             eventually("the reply is kept") { rows(chatId).size == 2 }
+            voice.close()
+        }
+
+    @Test fun stopReplyOnAReplyThatIsStillBeingMadeCancelsItAndMarksItStopped() =
+        runBlocking {
+            quietCaptions()
+            fake.voiceReply {
+                text("Once upon a time.")
+                audio(ShortArray(4_800))
+                holdUntilCancelled()
+            }
+            speaker.holdDrain = CompletableDeferred()
+            val (chatId, voice) = conversation()
+            voice.open()
+            say()
+            eventually("speaking") { voice.ui.value.phase == VoiceStage.Speaking }
+            voice.stopReply()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
+            eventually("the server was told") { "response.cancel" in sentTypes() }
+            eventually("the reply is kept, stopped") { rows(chatId).size == 2 }
+            assertEquals(MessageState.Stopped, rows(chatId)[1].state)
+            assertEquals("Once upon a time.", rows(chatId)[1].text)
             voice.close()
         }
 
@@ -126,29 +138,44 @@ class VoiceConversationTest : VoiceConversationFixture() {
             fake.voiceReply { repeat(5) { audio(ShortArray(4_800)) } }
             speaker.blockWrites = CountDownLatch(1)
             val (_, voice) = conversation()
-            say(voice)
+            voice.open()
+            say()
             eventually("speaking") { voice.ui.value.phase == VoiceStage.Speaking && speaker.played.get() > 0 }
-            voice.stop()
-            eventually("ready") { voice.ui.value.phase == VoiceStage.Ready }
+            voice.stopReply()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
             assertEquals("speech played on after Stop", 0, speaker.writesAfterStop.get())
             voice.close()
         }
 
-    @Test fun pausingLetsTheModelGoAndTheNextTalkOpensAgain() =
+    @Test fun pausingLetsTheModelGoAndComingBackOpensAgain() =
         runBlocking {
             fake.transcript("First.")
             fake.voiceReply { text("A.") }
             fake.transcript("Second.")
             fake.voiceReply { text("B.") }
             val (chatId, voice) = conversation()
-            say(voice)
+            voice.open()
+            say()
             eventually("the first reply") { rows(chatId).size == 2 }
             voice.pause()
             eventually("the model is free to go") { !engine.replying.value }
-            say(voice)
+            voice.resume()
+            say()
             eventually("the second reply") { rows(chatId).size == 4 }
             assertEquals(2, sentTypes().count { it == "session.update" })
             assertEquals(listOf("First.", "A.", "Second.", "B."), rows(chatId).map { it.text })
+            voice.close()
+        }
+
+    @Test fun aSessionTheModelRefusesSaysVoiceCouldntStartAndMutes() =
+        runBlocking {
+            // a model that doesn't hear refuses a voice session
+            fake.supportsAudio = false
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("the line") { voice.limit.value != null }
+            assertEquals("Voice couldn't start.", voice.limit.value?.line)
+            eventually("muted") { voice.ui.value.mutedBy == MicOff.Problem }
             voice.close()
         }
 
@@ -175,62 +202,50 @@ class VoiceConversationTest : VoiceConversationFixture() {
         runBlocking {
             micFails = true
             val (_, voice) = conversation()
-            voice.talkStart()
+            voice.open()
             eventually("the line") { voice.limit.value != null }
-            assertEquals(Limits.microphone(), voice.limit.value)
-            assertEquals(VoiceStage.Ready, voice.ui.value.phase)
+            assertEquals(Limits.microphone(forVoiceMode = true), voice.limit.value)
+            eventually("muted, saying so") { voice.ui.value.mutedBy == MicOff.Problem }
+            assertEquals(VoiceStage.Idle, voice.ui.value.phase)
             voice.close()
         }
 
-    @Test fun theBlockBeingReadAtTheReleaseIsPartOfTheTurn() =
+    @Test fun theBlockBeingReadAtAMuteIsPartOfTheSentTurn() =
         runBlocking {
-            settings.voice.setCaptionYou(false)
+            quietCaptions()
             fake.voiceReply { text("Hi.") }
             val (chatId, voice) = conversation()
             val gate = CountDownLatch(1)
-            mic.reads.set(0)
-            mic.allow(10)
+            // a room, speech and a breath, with no pause yet: the turn is confirmed and still going
+            mic.script(QUIET, 6)
+            mic.script(SPEECH, 10)
+            mic.script(QUIET, 3)
             mic.gate = gate
-            val released = CountDownLatch(1)
-            voice.stoppingListening = { released.countDown() }
-            voice.talkStart()
-            // ten blocks heard, and the eleventh being read when the button comes up
+            voice.open()
+            // nineteen blocks heard by the ear, and the twentieth being read when the microphone is muted
             assertTrue(mic.atGate.await(5, TimeUnit.SECONDS))
-            voice.talkEnd()
-            // the read returns only once the release has told the reader to stop: a reader cancelled there would drop
-            // the block it was reading
-            assertTrue(released.await(5, TimeUnit.SECONDS))
+            eventually("the turn is heard") { appends() == 19 }
+            voice.setMic(false)
+            // the mute step has run (it sent the turn) while the read is still waiting at the gate: the read returns
+            // only after the reader was told to stop, and a reader cancelled there would drop the block it was reading
+            eventually("the mute sent the turn") { voice.ui.value.phase == VoiceStage.Thinking }
             gate.countDown()
             eventually("the turn is saved") { rows(chatId).isNotEmpty() }
             val clip = rows(chatId)[0].voice!!
-            assertEquals(11, mic.reads.get())
-            assertEquals(550L, clip.millis) // 11 blocks of 50 ms
-            assertEquals(44L + 11 * 800 * 2, clip.file.length())
-            assertEquals(11, sentTypes().count { it == "input_audio_buffer.append" })
-            voice.close()
-        }
-
-    @Test fun tapToTalkOpensNoMicrophoneUntilAPressAndComingBackOpensNone() =
-        runBlocking {
-            val (_, voice) = conversation()
-            voice.open()
-            eventually("open") { voice.ui.value.voice != null }
-            voice.resume()
-            letAWrongActionLand()
-            assertEquals(0, mic.opens.get())
-            assertEquals(VoiceStage.Ready, voice.ui.value.phase)
+            assertEquals(20, mic.reads.get())
+            assertEquals(1_000L, clip.millis) // 20 blocks of 50 ms
+            assertEquals(44L + 20 * 800 * 2, clip.file.length())
+            assertEquals(20, appends())
             voice.close()
         }
 
     @Test fun theSessionHoldsOneFocusFromItsOpeningToItsEnd() =
         runBlocking {
-            settings.voice.setInterruptByTalking(true)
             val focus = CountingFocus()
             val (_, voice) = conversation(focus)
             voice.open()
             eventually("open") { voice.ui.value.voice != null }
             assertEquals(1, focus.takes.get())
-            assertEquals(true, focus.asked)
             voice.pause()
             eventually("released") { focus.releases.get() == 1 }
             voice.pause()
@@ -244,16 +259,17 @@ class VoiceConversationTest : VoiceConversationFixture() {
 
     @Test fun stoppingAReplyTheServerHasFinishedSendsNoCancel() =
         runBlocking {
-            settings.voice.setCaptionYou(false)
+            quietCaptions()
             fake.voiceReply { audio(ShortArray(4_800)) }
             speaker.holdDrain = CompletableDeferred()
             val (chatId, voice) = conversation()
-            say(voice)
+            voice.open()
+            say()
             eventually("saved while it still plays") {
                 rows(chatId).size == 2 && voice.ui.value.phase == VoiceStage.Speaking
             }
-            voice.stop()
-            eventually("ready") { voice.ui.value.phase == VoiceStage.Ready }
+            voice.stopReply()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
             assertTrue("response.cancel" !in sentTypes())
             assertTrue(speaker.stops.get() > 0)
             voice.close()
@@ -271,14 +287,13 @@ class VoiceConversationTest : VoiceConversationFixture() {
             voice.close()
         }
 
-    @Test fun theSessionTellsTheViewWhetherTalkingInterrupts() =
+    @Test fun theSessionAlwaysAsksForCallRouting() =
         runBlocking {
-            settings.voice.setInterruptByTalking(true)
-            val (_, voice) = conversation()
-            assertEquals(false, voice.ui.value.interruptByTalking)
+            val focus = CountingFocus()
+            val (_, voice) = conversation(focus)
             voice.open()
             eventually("open") { voice.ui.value.voice != null }
-            assertTrue(voice.ui.value.interruptByTalking)
+            assertEquals(true, focus.asked)
             voice.close()
         }
 

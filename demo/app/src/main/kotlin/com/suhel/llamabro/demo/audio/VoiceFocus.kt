@@ -22,8 +22,8 @@ interface SessionFocus {
 
     /**
      * Replies play as a call's voice, the playback the phone's echo cancellation takes back out of the voice-call
-     * microphone: asked for while talking interrupts a reply, and held only when the call's voice reaches the
-     * loudspeaker or a headset.
+     * microphone: always asked for by voice mode (D191), and held only when the call's voice reaches the loudspeaker
+     * or a headset.
      */
     val communication: Boolean
 

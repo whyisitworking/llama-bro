@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.audio.levelsOf
 import com.suhel.llamabro.demo.chat.Instructions
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.LimitAction
+import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.chat.ModelHold
 import com.suhel.llamabro.demo.chat.holdUncancelled
 import com.suhel.llamabro.demo.chat.key
@@ -25,7 +26,6 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.NewVoice
 import com.suhel.llamabro.demo.data.SettingsRepository
-import com.suhel.llamabro.demo.data.VoiceTurns
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.voiceSession
 import kotlinx.coroutines.CancellationException
@@ -39,48 +39,70 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Where a voice conversation is (D100): waiting for the person, hearing them, before the reply, or speaking it. */
-enum class VoiceStage { Ready, Listening, Thinking, Speaking }
+/** Where a voice conversation is (D100, D191). */
+enum class VoiceStage {
+    /** The model is loading and the session opening. */
+    Opening,
 
-/** What voice mode shows (D100): the phase, the orb's level, the person's last words, the reply's caption. */
+    /** The microphone is open and no reply is in flight. */
+    Listening,
+
+    /** A turn was sent and the reply hasn't started to play. */
+    Thinking,
+
+    /** The reply is playing. */
+    Speaking,
+
+    /** Nothing is in flight and the microphone is closed: muted, or the session is closed (left the screen). */
+    Idle,
+}
+
+/** Why the microphone is off (D191): the person muted it, or voice mode did and says why. */
+enum class MicOff { You, Quiet, Noise, Problem }
+
+/**
+ * What voice mode shows (D100, D191): the phase, the orb's level, the person's last words, the reply's caption and the
+ * microphone: on, or off for [mutedBy]. `phase == Listening` implies [micOn], and `hearing` implies
+ * `phase == Listening`.
+ */
 data class VoiceUi(
-    val phase: VoiceStage = VoiceStage.Ready,
+    val phase: VoiceStage = VoiceStage.Opening,
     val level: Float = 0f,
     val userWords: String? = null,
     val caption: String = "",
     /** The voice the model speaks with, once the session has opened. */
     val voice: String? = null,
-    /** What is being heard ends on its own at a pause (hands-free, D147), so the hint says so. */
-    val sendsOnPause: Boolean = false,
-    /** Turns end at a pause (Settings › Voice, or the switch in the view, D190): the setting as it is now. */
-    val handsFree: Boolean = false,
-    /** Talking over a reply stops it: as the session opened with it (D147), so the hint tells the truth (D190). */
-    val interruptByTalking: Boolean = false,
-)
+    /** Why the microphone is off (D191), or null while it is on. */
+    val mutedBy: MicOff? = null,
+    /** The ear has heard a turn start (speech), so a pause will send it. */
+    val hearing: Boolean = false,
+) {
+    /** The microphone toggle as the person sees it (D191): derived from [mutedBy], so the two can't disagree. */
+    val micOn: Boolean get() = mutedBy == null
+}
 
 /**
- * One chat's voice mode (D100): a spoken conversation with [key]'s model through the SDK's voice session (D98), hold
- * or tap to talk, or hands-free (D147). Each turn is saved to chat [chatId] as an ordinary message: the person's as a
- * voice message whose text is its caption (D99), the reply as its text with its speech. The session opens on [open]
- * and again on the first talk after [pause] (leaving the screen); [close] ends it for good.
+ * One chat's voice mode (D100, D191): a spoken conversation with [key]'s model through the SDK's voice session (D98),
+ * with one microphone. While it is on, voice mode listens by itself (D147): a pause sends the turn, and talking over a
+ * reply stops it. Each turn is saved to chat [chatId] as an ordinary message: the person's as a voice message whose
+ * text is its caption (D99), the reply as its text with its speech. The session opens on [open] and again on coming
+ * back after [pause] (leaving the screen) when the microphone is on; [close] ends it for good.
  *
  * An actor ([Steps]): every change of state is a step on one thread of [dispatcher], run to its end one at a time and
- * in the order asked, so a release that comes while the model is still loading waits for the press before it. The
+ * in the order asked, so a mute that comes while the model is still loading waits for the opening before it. The
  * session's events, the captions and the player's end come in as steps too. The microphone side is a [TurnListener]
  * in the same actor. The microphone and the speaker block, so they run on [io] and hand their results back.
  * [microphone] and [speech] open the phone's audio, under [focus], which the session holds from its opening to its end
  * (D147); tests pass their own.
  */
-@Suppress("LongParameterList") // seams the tests replace, passed in
+@Suppress("LongParameterList", "TooManyFunctions") // seams the tests replace, passed in; an actor: one function a step
 class VoiceConversation(
     private val chatId: Long,
     private val key: HfModel,
@@ -117,12 +139,18 @@ class VoiceConversation(
     // read by the microphone's reader too, for the echo guard
     @Volatile private var output: SpeechOutput? = null
 
-    // turns end at a pause: Settings › Voice's choice, followed live (D190); talking over a reply stops it, as it was
-    // when the session opened (D147)
-    private var handsFree = false
-    private var interrupting = false
-    private var modes: Job? = null
-    private val choices = Channel<Boolean>(Channel.CONFLATED)
+    // the person's intent for the microphone (D191): on when voice mode opens, kept across leaving the screen. It is
+    // the view's own flag, one atomic value with the phase, and read by every step, so a session that finishes
+    // opening after a mute opens no microphone
+    private val micWanted: Boolean get() = _ui.value.micOn
+
+    // a turn was committed and its reply hasn't started; and a stop that came in that gap, cancelling the reply as it
+    // starts
+    private var awaiting = false
+    private var cancelOnStart = false
+
+    // a reply is being waited for or made: nothing else is in flight until it is over
+    private val replying: Boolean get() = reply != null || awaiting
 
     private val isOpen: Boolean get() = session != null && !closed
 
@@ -139,20 +167,33 @@ class VoiceConversation(
                     session?.append(chunk)
                 }
 
-                override suspend fun onInterrupt() = stopReply()
+                override suspend fun onInterrupt() = endReply()
 
                 override suspend fun onTurn(turn: PcmBuffer) = sendTurn(turn)
+
+                override suspend fun onGaveUp(why: TurnListener.EarEnd) {
+                    val reason =
+                        when (why) {
+                            TurnListener.EarEnd.Quiet -> {
+                                MicOff.Quiet
+                            }
+
+                            TurnListener.EarEnd.Noise -> {
+                                MicOff.Noise
+                            }
+
+                            TurnListener.EarEnd.Lost -> {
+                                // not a retry: nothing is wrong with the app, someone else has the microphone
+                                limit.value = Limits.microphoneTaken()
+                                MicOff.Problem
+                            }
+                        }
+                    mute(reason)
+                }
 
                 override fun playbackDb(): Double = output?.let { VoiceRecorder.levelDb(it.level) } ?: Levels.SILENCE_DB
             },
         )
-
-    /** Called when listening has been told to stop, before it is waited for: a test's sign that a release arrived. */
-    internal var stoppingListening: () -> Unit
-        get() = listener.stoppingListening
-        set(value) {
-            listener.stoppingListening = value
-        }
 
     private var reply: Reply? = null
     private var meter: Job? = null
@@ -173,152 +214,180 @@ class VoiceConversation(
         var done = false
     }
 
-    /**
-     * Opens the session and, from the first look at Settings › Voice until [close], follows its choice of how turns
-     * end (D190): the running session switches between Tap to talk and hands-free at once. Hands-free starts
-     * listening if voice mode is idle; Tap to talk closes an ear that is only waiting. A turn begun, a reply being
-     * spoken and a press held go on as they were; the next of each follows the new mode.
-     */
+    /** Opens the session, and listens when the microphone is on (D191). */
     fun open() {
-        steps.run {
-            if (modes == null && !closed) {
-                modes =
-                    scope.launch {
-                        // the switch's choices reach the settings one at a time, in the order made
-                        launch {
-                            for (on in choices) {
-                                settings.voice.setVoiceTurns(if (on) VoiceTurns.HandsFree else VoiceTurns.TapToTalk)
-                            }
-                        }
-                        settings.settings
-                            .map { it.voice.turns == VoiceTurns.HandsFree }
-                            .distinctUntilChanged()
-                            .collect { on ->
-                                _ui.update { it.copy(handsFree = on) }
-                                steps
-                                    .run {
-                                        if (on != handsFree) {
-                                            handsFree = on
-                                            when {
-                                                !isOpen -> {
-                                                    Unit
-                                                }
-
-                                                on -> {
-                                                    listenAgain()
-                                                }
-
-                                                reply == null && listener.isWaiting -> {
-                                                    listener.stop()
-                                                    _ui.update {
-                                                        if (it.phase == VoiceStage.Listening) {
-                                                            it.copy(
-                                                                phase = VoiceStage.Ready,
-                                                                level = 0f,
-                                                                sendsOnPause = false,
-                                                            )
-                                                        } else {
-                                                            it
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }.join()
-                            }
-                    }
-            }
-            if (ensureSession()) listenAgain()
-        }
+        steps.run { if (ensureSession()) listenAgain() }
     }
 
     /**
-     * Hands-free on or off, as the switch in the view says (D190): shown at once, even while the model loads, then
-     * saved in Settings › Voice, which [open]'s watcher applies to the running session. Quick taps are saved in order,
-     * and a tap that comes before the last is saved is dropped for it.
+     * The microphone toggle (D191). Shown at once, even while the model loads; the steps that follow read the intent,
+     * so a session that opens after a mute opens no microphone. Muting closes the microphone: a turn already heard as
+     * speech is sent (F194), a shorter one dropped, a reply in flight plays on. Unmuting listens again, and under a
+     * reply being spoken arms talking over it. Muting twice or unmuting twice does nothing the second time.
      */
-    fun setHandsFree(on: Boolean) {
-        _ui.update { it.copy(handsFree = on) }
-        choices.trySend(on)
-    }
+    fun setMic(on: Boolean) {
+        // a tap after a microphone problem is a retry
+        if (on && _ui.value.mutedBy == MicOff.Problem) limit.value = null
+        _ui.update {
+            when {
+                on -> {
+                    it.copy(mutedBy = null)
+                }
 
-    /** The line's button: the line goes, and the session opens again if it had closed. */
-    fun retry() {
-        limit.value = null
-        open()
-    }
+                // the ear is about to close: listening is over for the view now, the step below says what comes next
+                it.phase == VoiceStage.Listening -> {
+                    it.copy(mutedBy = MicOff.You, phase = VoiceStage.Idle, level = 0f, hearing = false)
+                }
 
-    /**
-     * The talk button went down: stop a reply being made, then listen until the release or the next tap (D100).
-     * Hands-free, the turn starts at once on the ear's microphone, with what it kept from before the press (D147).
-     */
-    fun talkStart() {
-        steps.run {
-            // an ear that hasn't heard a turn start gives way to the press, or, hands-free, takes it; one that has is
-            // that turn
-            if (listener.isWaiting) {
-                if (!handsFree) {
-                    listener.stop()
-                } else {
-                    if (reply != null) stopReply()
-                    listener.press()
-                    return@run
+                else -> {
+                    it.copy(mutedBy = MicOff.You)
                 }
             }
-            if (listener.isListening) return@run
-            if (reply != null) stopReply()
-            if (!ensureSession()) return@run
-            if (handsFree) listener.startEar(held = true) else listener.startHeld(session)
         }
-    }
-
-    /** Hands-free, voice mode listens again once a reply is over (D147); one that a tap stopped waits for a tap. */
-    private suspend fun listenAgain() {
-        if (!handsFree || !isOpen) return
-        if (reply == null && !listener.isListening && _ui.value.phase == VoiceStage.Ready) listener.startEar()
+        // a tap that a later tap has undone is stale by the time its step runs: only the last intent acts
+        steps.run {
+            if (micWanted == on) {
+                if (on) unmute() else mute(MicOff.You)
+            }
+        }
     }
 
     /**
-     * The talk button came up, or was tapped again: the turn goes to the model, which answers (D100). Hands-free, the
-     * turn ends at once, without waiting for the pause; with no speech heard yet, listening stops until a tap (D147).
+     * The line's button: the line goes; if the microphone was off for a problem it is on again and the session opens
+     * again if it had closed (D191). A line the microphone has nothing to do with leaves it as it is.
      */
-    fun talkEnd() {
-        steps.run { listener.endHeld()?.let { sendTurn(it) } }
+    fun retry() {
+        limit.value = null
+        if (_ui.value.mutedBy == MicOff.Problem) {
+            setMic(true)
+            open()
+        }
     }
 
-    /** A turn heard: saved to the chat and committed, so the model answers; a tap's worth is nothing to send. */
+    /** A line with nothing to retry (a note, "Got it"): it goes, and nothing else changes. */
+    fun dismissLimit() {
+        limit.value = null
+    }
+
+    /** The microphone off, for [reason]: the person's tap, or voice mode's own, which says why (D191). */
+    private suspend fun mute(reason: MicOff) {
+        _ui.update {
+            // the ear is about to close: listening is over for the view now
+            if (it.phase == VoiceStage.Listening) {
+                it.copy(mutedBy = reason, hearing = false, phase = VoiceStage.Idle, level = 0f)
+            } else {
+                it.copy(mutedBy = reason, hearing = false)
+            }
+        }
+        if (listener.mute()) {
+            // the turn the mute sent is the reply being waited for
+            awaiting = true
+            _ui.update { it.copy(phase = VoiceStage.Thinking, level = 0f) }
+        } else {
+            settle()
+        }
+    }
+
+    /** The microphone on again: the session opened if it had closed, then listening, or the ear under a reply. */
+    private suspend fun unmute() {
+        if (!ensureSession()) return
+        val r = reply
+        when {
+            r != null -> {
+                if (r.player != null && !listener.isListening) openEar(watching = true)
+            }
+
+            !awaiting -> {
+                listenAgain()
+            }
+        }
+    }
+
+    /** Listens for the next turn, if the microphone is on and nothing is in flight; Idle when that is not so. */
+    private suspend fun listenAgain() {
+        if (!isOpen) return
+        if (micWanted && !replying && !listener.isListening) openEar(watching = false)
+        settle()
+    }
+
+    /** An ear opened; a microphone that can't be opened mutes, with the limit line saying why. */
+    private suspend fun openEar(watching: Boolean) {
+        if (!listener.startEar(watching)) mute(MicOff.Problem)
+    }
+
+    /**
+     * Nothing in flight: the phase follows the ear, Listening while one is open (with the mic on) and Idle when none
+     * is. Total, so a tap that was undone before its step ran can't leave the view saying Idle over an open ear.
+     */
+    private fun settle() {
+        if (replying) return
+        val listens = listener.isListening
+        _ui.update {
+            when {
+                listens && it.micOn && it.phase != VoiceStage.Listening -> {
+                    it.copy(
+                        phase = VoiceStage.Listening,
+                        level = 0f,
+                    )
+                }
+
+                listens -> {
+                    it
+                }
+
+                else -> {
+                    it.copy(phase = VoiceStage.Idle, level = 0f, hearing = false)
+                }
+            }
+        }
+    }
+
+    /** A turn heard: saved to the chat and committed, so the model answers; a blip's worth is nothing to send. */
     private suspend fun sendTurn(samples: PcmBuffer) {
         if (samples.size * MILLIS_PER_SECOND < MIN_TURN_MILLIS * listener.rate) {
-            _ui.update { it.copy(phase = VoiceStage.Ready, level = 0f) }
+            listenAgain()
             return
         }
+        awaiting = true
         // a turn whose recording can't be kept (the disk is full) still goes to the model; the chat says so
         saveClip(samples, listener.rate)?.let { voice ->
             val row = chats.append(chatId, NewMessage(MessageKind.User, "", sentAt = clock(), voice = voice))
             captions?.add(row, audio.file(voice.name))
         }
         _ui.update {
-            it.copy(phase = VoiceStage.Thinking, level = 0f, userWords = null, caption = "", sendsOnPause = false)
+            it.copy(phase = VoiceStage.Thinking, level = 0f, userWords = null, caption = "", hearing = false)
         }
         session?.commit()
     }
 
-    /** Back on the screen (D147): hands-free listens again by itself; Tap to talk waits for the press, as before. */
+    /** Back on the screen (D191): voice mode listens again if the microphone was on; muted, it stays closed. */
     fun resume() {
-        steps.run { if (handsFree && ensureSession()) listenAgain() }
+        steps.run { if (micWanted && ensureSession()) listenAgain() }
     }
 
-    /** Stop: the reply ends where it is, kept as Stop keeps a written one. */
-    fun stop() {
+    /**
+     * The llama (D191): the reply ends where it is, kept as Stop keeps a written one; one that has not started yet is
+     * cancelled as it starts. A no-op when nothing is in flight.
+     */
+    fun stopReply() {
         steps.run {
-            stopReply()
+            when {
+                reply != null -> {
+                    endReply()
+                }
+
+                awaiting -> {
+                    awaiting = false
+                    cancelOnStart = true
+                }
+            }
             listenAgain()
         }
     }
 
     /**
-     * Leaving the screen (Home, a call, the lock, D100): recording and playback stop as Stop does, and the session
-     * closes and lets the model go; the next talk opens a new one.
+     * Leaving the screen (Home, a call, the lock, D100): recording and playback stop, and the session closes and lets
+     * the model go. The microphone's intent is kept: coming back listens again if it was on (D191).
      */
     fun pause() {
         steps.run { endSession() }
@@ -328,21 +397,23 @@ class VoiceConversation(
     fun close() {
         steps.run {
             closed = true
-            modes?.cancel()
-            modes = null
             endSession()
         }
     }
 
-    /** The session, opened (and the model held) if it isn't; false when it couldn't be, with [limit] saying why. */
+    /** The session, opened (and the model held) if it isn't; false when it couldn't be, which mutes with the line. */
     private suspend fun ensureSession(): Boolean {
         if (closed) return false
         if (session != null) return true
+        _ui.update { it.copy(phase = VoiceStage.Opening, level = 0f) }
+        if (openSession()) return true
+        mute(MicOff.Problem)
+        return false
+    }
+
+    private suspend fun openSession(): Boolean {
         limit.value = null
         val now = settings.settings.first()
-        handsFree = now.voice.turns == VoiceTurns.HandsFree
-        interrupting = now.voice.interruptByTalking
-        _ui.update { it.copy(handsFree = handsFree, interruptByTalking = interrupting) }
         val lease = holdUncancelled { hold(if (now.voice.captionYou) 2 else 1, limit) } ?: return false
         val info = lease.model.info
         val voice = now.voice.name?.takeIf { it in info.voices } ?: info.voices.firstOrNull()
@@ -355,7 +426,7 @@ class VoiceConversation(
                         listOfNotNull(INSTRUCTION, Instructions.system(now.instructionsAbout, now.instructionsStyle))
                             .joinToString("\n\n")
                     maxOutputTokens = MAX_REPLY_TOKENS
-                    // the microphone opens only at the first talk, so its rate is checked against this one then
+                    // the microphone opens after the session, so its rate is checked against this one then
                     inputSampleRate = TurnListener.INPUT_RATE
                 }
             } catch (e: CancellationException) {
@@ -363,13 +434,14 @@ class VoiceConversation(
                 throw e
             } catch (expected: LlamaBroException) {
                 lease.release()
-                limit.value = Limit("$name couldn't start talking. Try again.", LimitAction.Retry, "Retry")
+                limit.value = Limit("Voice couldn't start.", LimitAction.Retry, "Retry")
                 return false
             }
         held = lease
         session = opened
-        // before the speaker is made: it plays as a call's voice when talking interrupts a reply (D147)
-        focus.take(communication = interrupting)
+        // before the speaker is made: it plays as a call's voice, so the phone's echo cancellation can take it out of
+        // the microphone under it (D147, D191)
+        focus.take(communication = true)
         if (now.voice.captionYou) {
             captions =
                 TurnCaptions(lease.model, scope, confined) { row, text ->
@@ -389,13 +461,18 @@ class VoiceConversation(
                 // one event at a time, each a step: a session that has ended since takes none of them
                 opened.events.collect { event -> steps.run { if (session === opened) onEvent(event) }.join() }
             } catch (expected: LlamaBroException) {
-                // the model was closed under the session: the next talk opens a new one
+                // the model was closed under the session: it ends here too, as below
             }
             steps.run {
                 if (session === opened) {
                     // the server ended it: this collector is done, so it mustn't be cancelled while it tidies up
                     events = null
                     endSession()
+                    // the microphone must not say On over nothing (D191): it mutes, and Retry opens a new session
+                    if (!closed) {
+                        limit.value = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Retry")
+                        mute(MicOff.Problem)
+                    }
                 }
             }
         }
@@ -403,22 +480,40 @@ class VoiceConversation(
     private suspend fun onEvent(event: VoiceEvent) {
         when (event) {
             is VoiceEvent.TurnCommitted -> Unit
-            is VoiceEvent.ReplyStarted -> reply = Reply(event.replyId)
+            is VoiceEvent.ReplyStarted -> onReplyStarted(event)
             is VoiceEvent.ReplyText -> onReplyText(event)
             is VoiceEvent.ReplyAudio -> onReplyAudio(event)
             is VoiceEvent.ReplyDone -> onReplyDone(event)
-            is VoiceEvent.Error -> onError(event)
+            is VoiceEvent.Error -> onError()
             is VoiceEvent.Other -> Unit
         }
     }
 
     /**
-     * The person's words, captioned: kept as their voice message's text, and shown under the orb while the session
+     * The person's words, captioned: kept as their voice message's text, and shown under the logo while the session
      * they were said in ([from]) is still the one open.
      */
     private suspend fun onCaption(from: VoiceSession, row: Long, text: String) {
         if (text.isNotEmpty()) chats.update(row, MessageChange(text = text))
         if (session === from) _ui.update { it.copy(userWords = text.ifEmpty { null }) }
+    }
+
+    private suspend fun onReplyStarted(event: VoiceEvent.ReplyStarted) {
+        reply = Reply(event.replyId)
+        if (cancelOnStart) {
+            // stopped while it was being made (D191): it is cancelled now, and saves nothing of what it had not said
+            cancelOnStart = false
+            endReply()
+            listenAgain()
+        } else if (listener.hasConfirmedTurn) {
+            // the person had been talking before the reply began: that is talking over it, so the reply that starts
+            // is stopped, kept as a stopped one is, and their turn goes on
+            awaiting = false
+            endReply()
+        } else {
+            awaiting = false
+            listener.replyStarted()
+        }
     }
 
     private fun onReplyText(event: VoiceEvent.ReplyText) {
@@ -447,17 +542,18 @@ class VoiceConversation(
     }
 
     /**
-     * A short tap's empty commit and a caption that failed leave the conversation as it was; others say so, and
-     * hands-free listens again for the next try.
+     * An error ends the wait for a reply, and says so; voice mode listens again for the next try if the microphone is
+     * on. (An empty commit, which upstream refuses with its own error, can't come from here: a turn is committed only
+     * after its audio was appended, and the SDK asks for no reply after a commit with none.)
      */
-    private suspend fun onError(event: VoiceEvent.Error) {
-        if (event.type in QUIET_ERRORS) return
-        limit.value = Limit("$name couldn't answer that. Try again.", LimitAction.Retry, "Retry")
-        _ui.update { if (it.phase == VoiceStage.Thinking) it.copy(phase = VoiceStage.Ready) else it }
+    private suspend fun onError() {
+        limit.value = Limit("Voice couldn't answer that.", LimitAction.Retry, "Retry")
+        awaiting = false
+        cancelOnStart = false
         listenAgain()
     }
 
-    /** The reply's speech plays as it arrives, on [io]; the orb follows what plays. */
+    /** The reply's speech plays as it arrives, on [io]; the logo follows what plays. */
     private fun startPlayback(r: Reply) {
         val out = output ?: return
         val queue = Channel<ShortArray>(Channel.UNLIMITED)
@@ -472,7 +568,7 @@ class VoiceConversation(
             }
         r.player =
             scope.launch(io) {
-                var first = interrupting
+                var first = true
                 for (pcm in queue) {
                     ensureActive() // a stopped reply plays nothing more of what was queued
                     out.write(pcm)
@@ -480,9 +576,7 @@ class VoiceConversation(
                         // the ear opens once the speaker plays, so the guard learns from the reply's first words
                         first = false
                         steps.run {
-                            if (reply === r && !listener.isListening && isOpen) {
-                                listener.startEar(watching = true, staysOpen = handsFree)
-                            }
+                            if (watchesUnder(r)) openEar(watching = true)
                         }
                     }
                 }
@@ -494,27 +588,23 @@ class VoiceConversation(
             }
     }
 
-    /** The reply has been made and spoken (or stopped): back to ready, unless another turn began meanwhile. */
+    /** The ear under [r] opens once the speaker plays: when voice mode is open with the mic on and nothing listens. */
+    private fun watchesUnder(r: Reply): Boolean = reply === r && isOpen && micWanted && !listener.isListening
+
+    /**
+     * The reply has been made and spoken (or stopped): the ear that listened under it listens on, and what is next is
+     * the caller's [listenAgain].
+     */
     private fun finishReply(r: Reply) {
         if (reply !== r) return
         reply = null
         meter?.cancel()
         meter = null
-        _ui.update {
-            if (it.phase == VoiceStage.Speaking ||
-                it.phase == VoiceStage.Thinking
-            ) {
-                it.copy(phase = VoiceStage.Ready, level = 0f)
-            } else {
-                it
-            }
-        }
-        // the ear that listened for an interruption: hands-free it waits for the next turn, else it closes
-        listener.replyEnded(staysOpen = handsFree)
+        listener.replyEnded()
     }
 
-    /** Stops the reply being made or spoken: what it said so far is kept, marked as stopped. */
-    private suspend fun stopReply() {
+    /** Ends the reply being made or spoken: what it said so far is kept, marked as stopped. */
+    private suspend fun endReply() {
         val r = reply ?: return
         // a reply the server has finished is only playing out: a cancel would reach nothing
         if (!r.done) session?.cancelReply()
@@ -551,7 +641,9 @@ class VoiceConversation(
     /** Ends the session: the turn being recorded is dropped, the reply stops, and the model is let go. */
     private suspend fun endSession() {
         listener.stop()
-        stopReply()
+        endReply()
+        awaiting = false
+        cancelOnStart = false
         events?.cancel()
         events = null
         session?.close()
@@ -563,7 +655,7 @@ class VoiceConversation(
         captions = null
         held?.release()
         held = null
-        _ui.update { it.copy(phase = VoiceStage.Ready, level = 0f) }
+        _ui.update { it.copy(phase = VoiceStage.Idle, level = 0f, hearing = false) }
     }
 
     /**
@@ -586,7 +678,8 @@ class VoiceConversation(
                 )
             }
         } catch (expected: IOException) {
-            limit.value = Limit("This turn couldn't be kept in the chat. Free some space.", LimitAction.Retry, "Got it")
+            limit.value =
+                Limit("This turn couldn't be kept in the chat. Free some space.", LimitAction.Dismiss, "Got it")
             null
         }
 
@@ -616,11 +709,10 @@ class VoiceConversation(
 
         private const val OUT_RATE = 24_000
 
-        /** Under a fifth of a second is a tap, not something said. */
+        /** Under a fifth of a second is a blip, not something said. */
         private const val MIN_TURN_MILLIS = 200L
 
         private const val METER_MILLIS = 50L
-        private val QUIET_ERRORS = setOf("input_audio_buffer_commit_empty")
     }
 }
 

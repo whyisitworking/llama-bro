@@ -12,11 +12,13 @@ import java.util.concurrent.atomic.AtomicInteger
 // voice mode's test microphone, speaker and focus (VoiceConversationTest)
 
 /**
- * A microphone giving a quiet tone in 50 ms blocks until it is closed, but only as many as the test [allow]s: how
- * long a press lasts is then the test's choice, not the speed of the machine running it.
+ * The microphone the tests script, as the phone gives one: each open ([open]) is a handle of its own, with its own
+ * closed flag, so a conversation that closes late (its close is a step) closes only the handle it was given, not the
+ * one a later conversation opened; and only the newest handle reads the script. Quiet blocks of 50 ms, until closed,
+ * but only as many as the test [allow]s; blocks of a level each come from [script].
  */
-class ScriptedMic : SampleSource {
-    override val rate = 16_000
+class ScriptedMic {
+    val rate = 16_000
     val reads = AtomicInteger()
     private val allowed = AtomicInteger()
 
@@ -31,22 +33,50 @@ class ScriptedMic : SampleSource {
         repeat(blocks) { script.add(level) }
     }
 
-    @Volatile private var closed = false
-
     /** How many times voice mode has opened it. */
     val opens = AtomicInteger()
 
-    fun reopen() {
-        closed = false
-        opens.incrementAndGet()
-    }
+    /** How many times a handle has been closed: once for each open, however listening ended. */
+    val closes = AtomicInteger()
+
+    @Volatile var closedOnce = false
+
+    /** The microphone is taken by another app or a call: the newest handle's next read says it has ended. */
+    @Volatile var lost = false
 
     /** With a gate, the first read past the allowed ones waits at it, then gives a block: one read under way. */
     @Volatile var gate: CountDownLatch? = null
     val atGate = CountDownLatch(1)
 
-    override fun read(buffer: ShortArray): Int {
-        if (closed) return -1
+    @Volatile private var newest: Handle? = null
+
+    /** A new microphone, as the phone's gives one; the one before it hears nothing more. */
+    fun open(): SampleSource {
+        lost = false
+        opens.incrementAndGet()
+        return Handle().also { newest = it }
+    }
+
+    private inner class Handle : SampleSource {
+        override val rate: Int get() = this@ScriptedMic.rate
+
+        @Volatile private var closed = false
+
+        override fun read(buffer: ShortArray): Int {
+            if (closed || newest !== this || lost) return -1
+            return readNewest(buffer)
+        }
+
+        override fun close() {
+            // closing is once for each handle, whenever it comes
+            if (closed) return
+            closed = true
+            closedOnce = true
+            closes.incrementAndGet()
+        }
+    }
+
+    private fun readNewest(buffer: ShortArray): Int {
         if (allowed.getAndUpdate { maxOf(it - 1, 0) } == 0) {
             script.poll()?.let { level ->
                 reads.incrementAndGet()
@@ -69,17 +99,6 @@ class ScriptedMic : SampleSource {
         buffer.fill(500)
         return buffer.size
     }
-
-    @Volatile var closedOnce = false
-
-    /** How many times it has been closed: once for each open, however listening ended. */
-    val closes = AtomicInteger()
-
-    override fun close() {
-        closed = true
-        closedOnce = true
-        closes.incrementAndGet()
-    }
 }
 
 /**
@@ -101,7 +120,11 @@ class ScriptedSpeaker : SpeechOutput {
 
     @Volatile var blockWrites: CountDownLatch? = null
 
+    /** Called as each write begins, on the player's thread: for invariants that must hold while a reply plays. */
+    @Volatile var onWrite: (() -> Unit)? = null
+
     override fun write(pcm: ShortArray) {
+        onWrite?.invoke()
         if (stops.get() > 0) writesAfterStop.incrementAndGet()
         played.addAndGet(pcm.size)
         if (writes.incrementAndGet() > 1) blockWrites?.await(5, TimeUnit.SECONDS)
@@ -114,7 +137,11 @@ class ScriptedSpeaker : SpeechOutput {
         holdDrain?.await()
     }
 
+    /** Called as the reply is stopped, before it is counted: what the session had heard by then. */
+    @Volatile var onStop: (() -> Unit)? = null
+
     override fun stop() {
+        onStop?.invoke()
         stops.incrementAndGet()
         holdDrain?.complete(Unit)
         blockWrites?.countDown()

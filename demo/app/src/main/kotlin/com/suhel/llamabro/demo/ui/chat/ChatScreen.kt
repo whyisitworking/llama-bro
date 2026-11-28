@@ -289,6 +289,7 @@ private fun limitAction(
         LimitAction.CloseOtherAppsAndRetry, LimitAction.Retry -> vm.retry()
         LimitAction.OpenAppSettings -> openAppSettings(context)
         LimitAction.StopServing -> vm.serving.stopAndRetry()
+        LimitAction.Dismiss -> vm.notes.close(vm.limit.value)
     }
 }
 

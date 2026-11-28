@@ -172,6 +172,12 @@ internal class TurnDetector(
     /** The room's noise level in dBFS, as heard so far: where the next listener starts. */
     val floorDb: Double get() = room.floorDb
 
+    /** Ends an open turn without it having ended: the next speech starts a new one. */
+    fun abandonTurn() {
+        turn = null
+        speechMs = 0
+    }
+
     /** The unbroken speech that started the last turn, in milliseconds. */
     var startRunMs: Int = 0
         private set
