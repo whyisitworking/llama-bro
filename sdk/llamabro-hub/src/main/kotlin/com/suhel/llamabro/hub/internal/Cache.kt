@@ -56,13 +56,9 @@ internal class Cache(private val layout: CacheLayout, private val onPhase: (HubP
                     }
                 }
 
-                tag == null -> {
-                    repoDir.isDirectory && repoDir.deleteRecursively()
-                }
+                tag == null -> repoDir.isDirectory && repoDir.deleteRecursively()
 
-                else -> {
-                    removeTag(model.repo, tag)
-                }
+                else -> removeTag(model.repo, tag)
             }
         val plans = removePlans(model)
         // A removed selection's unfinished downloads go too, unless another selection still plans them. Each under its

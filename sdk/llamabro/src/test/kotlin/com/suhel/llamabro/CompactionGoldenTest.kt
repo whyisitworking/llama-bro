@@ -28,13 +28,9 @@ class CompactionGoldenTest {
 
     private fun toMessage(o: JsonObject): Message =
         when (str(o, "type")) {
-            "system" -> {
-                Message.System(str(o, "content"))
-            }
+            "system" -> Message.System(str(o, "content"))
 
-            "compaction" -> {
-                Message.Compaction(str(o, "content"), (o["kept"] as? JsonPrimitive)?.int ?: 0)
-            }
+            "compaction" -> Message.Compaction(str(o, "content"), (o["kept"] as? JsonPrimitive)?.int ?: 0)
 
             else -> {
                 when (str(o, "role")) {

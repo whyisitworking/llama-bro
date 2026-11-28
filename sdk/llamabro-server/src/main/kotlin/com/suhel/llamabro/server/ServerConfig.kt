@@ -159,9 +159,7 @@ public enum class KeyMatching {
 
     internal fun normalise(key: String): String =
         when (this) {
-            Exact -> {
-                key
-            }
+            Exact -> key
 
             Typable -> {
                 key

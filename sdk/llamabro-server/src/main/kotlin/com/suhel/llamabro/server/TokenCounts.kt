@@ -54,9 +54,7 @@ internal class TokenCounts(private val streaming: Boolean) {
             val timings = holder["timings"] as? JsonObject
             val usage = holder["usage"] as? JsonObject
             when {
-                timings != null -> {
-                    Counts(timings.int("prompt_n"), timings.int("predicted_n"))
-                }
+                timings != null -> Counts(timings.int("prompt_n"), timings.int("predicted_n"))
 
                 usage != null -> {
                     Counts(
@@ -65,9 +63,7 @@ internal class TokenCounts(private val streaming: Boolean) {
                     )
                 }
 
-                else -> {
-                    null
-                }
+                else -> null
             }
         }
 

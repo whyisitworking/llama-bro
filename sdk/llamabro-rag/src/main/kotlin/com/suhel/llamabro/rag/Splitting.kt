@@ -101,13 +101,9 @@ internal class Splitter(
         val chars = end - start
         val estimate = (chars + CHARS_PER_TOKEN - 1) / CHARS_PER_TOKEN
         return when {
-            counter is TokenCounter.Estimate -> {
-                Piece(start, end, estimate)
-            }
+            counter is TokenCounter.Estimate -> Piece(start, end, estimate)
 
-            chars > max * TOO_LONG_CHARS_PER_TOKEN -> {
-                Piece(start, end, max + 1)
-            }
+            chars > max * TOO_LONG_CHARS_PER_TOKEN -> Piece(start, end, max + 1)
 
             else -> {
                 val guess = if ((start until end).all { text[it].code < WIDE_SCRIPTS }) estimate else chars

@@ -72,18 +72,14 @@ internal class ReplyStreamer(
                 reply.value = draft.shown()
             }
 
-            is ChatEvent.ToolCallReceived -> {
-                draft.calls += ev.call
-            }
+            is ChatEvent.ToolCallReceived -> draft.calls += ev.call
 
             is ChatEvent.Done -> {
                 draft.done = ev
                 ev.timings?.let { contextUsage.value = ContextUsage.of(it, model.info.contextSize) }
             }
 
-            else -> {
-                Unit
-            }
+            else -> Unit
         }
     }
 

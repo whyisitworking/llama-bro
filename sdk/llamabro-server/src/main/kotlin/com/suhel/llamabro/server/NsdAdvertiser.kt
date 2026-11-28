@@ -90,18 +90,14 @@ internal class RegistrationLifecycle(private val withdraw: () -> Unit) {
     @Synchronized
     fun stop() {
         when (state) {
-            State.Pending -> {
-                stopRequested = true
-            }
+            State.Pending -> stopRequested = true
 
             State.Registered -> {
                 state = State.Done
                 withdraw()
             }
 
-            State.Done -> {
-                Unit
-            }
+            State.Done -> Unit
         }
     }
 }

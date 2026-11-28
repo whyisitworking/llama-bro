@@ -117,9 +117,7 @@ class MainActivity : ComponentActivity() {
                             status.text = "Ready to download $model"
                         }
 
-                        is DownloadState.Partial -> {
-                            showBytes("Paused", state.bytesDone, state.bytesTotal)
-                        }
+                        is DownloadState.Partial -> showBytes("Paused", state.bytesDone, state.bytesTotal)
 
                         is DownloadState.Downloading -> {
                             val point = state.progress
@@ -131,9 +129,7 @@ class MainActivity : ComponentActivity() {
                             status.text = "Download complete: $model"
                         }
 
-                        is DownloadState.Failed -> {
-                            status.text = "Download failed: ${state.error.message}"
-                        }
+                        is DownloadState.Failed -> status.text = "Download failed: ${state.error.message}"
                     }
                 }
             }

@@ -85,9 +85,7 @@ internal class ActiveCall<T>(val scope: ProducerScope<T>, private val chunks: Ch
                 } else {
                     for (payload in parser.feed(data)) {
                         when {
-                            payload == "[DONE]" -> {
-                                Unit
-                            }
+                            payload == "[DONE]" -> Unit
 
                             // the flow completes at the terminal event
                             ErrorMapping.isErrorPayload(payload) -> {
@@ -95,9 +93,7 @@ internal class ActiveCall<T>(val scope: ProducerScope<T>, private val chunks: Ch
                                 return
                             }
 
-                            else -> {
-                                scope.trySend(chunks.of(payload))
-                            }
+                            else -> scope.trySend(chunks.of(payload))
                         }
                     }
                 }

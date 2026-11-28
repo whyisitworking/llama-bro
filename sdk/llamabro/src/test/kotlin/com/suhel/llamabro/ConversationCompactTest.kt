@@ -93,9 +93,7 @@ class ConversationCompactTest {
         val queue = ArrayDeque(replies.toList())
         model.onRequest = { r ->
             when {
-                r.endpoint == "chat" && isPreEncode(r.body) -> {
-                    r.chunk("{}")
-                }
+                r.endpoint == "chat" && isPreEncode(r.body) -> r.chunk("{}")
 
                 r.endpoint == "chat" -> {
                     val next = queue.removeFirst()
@@ -108,9 +106,7 @@ class ConversationCompactTest {
                     }
                 }
 
-                else -> {
-                    r.chunk("{}")
-                }
+                else -> r.chunk("{}")
             }
             r.done()
         }

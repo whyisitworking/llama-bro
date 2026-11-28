@@ -102,9 +102,7 @@ public class Chunker(
                     first++
                 }
 
-                pieces[next].exact -> {
-                    break
-                }
+                pieces[next].exact -> break
 
                 else -> {
                     pieces.addAll(next, splitter.resplit(pieces.removeAt(next)))

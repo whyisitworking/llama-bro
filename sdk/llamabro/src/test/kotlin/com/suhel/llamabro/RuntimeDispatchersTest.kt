@@ -40,9 +40,11 @@ class RuntimeDispatchersTest {
             val preEncodeThreads = mutableListOf<String>()
             engine.model.onRequest = { r ->
                 when {
-                    r.endpoint == "chat" && r.body.contains("\"n_predict\":0") -> {
-                        synchronized(preEncodeThreads) { preEncodeThreads += threadName() }
-                    }
+                    r.endpoint == "chat" && r.body.contains("\"n_predict\":0") ->
+                        synchronized(preEncodeThreads) {
+                            preEncodeThreads +=
+                                threadName()
+                        }
 
                     r.endpoint == "chat" -> {
                         Replies.text("a1").forEach { r.chunk(it) }

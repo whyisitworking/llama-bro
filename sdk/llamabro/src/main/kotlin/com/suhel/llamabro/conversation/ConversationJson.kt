@@ -169,9 +169,7 @@ internal object ConversationJson {
 
     private fun message(o: JsonObject): Message =
         when (val role = o.stringOrNull("role")) {
-            "system" -> {
-                Message.System(o.need("text"))
-            }
+            "system" -> Message.System(o.need("text"))
 
             "user" -> {
                 Message.User(
@@ -199,17 +197,11 @@ internal object ConversationJson {
                 )
             }
 
-            "tool" -> {
-                Message.ToolResult(o.need("tool_call_id"), o.need("content"))
-            }
+            "tool" -> Message.ToolResult(o.need("tool_call_id"), o.need("content"))
 
-            "compaction" -> {
-                Message.Compaction(o.need("summary"), o["kept"]?.jsonPrimitive?.int ?: 0)
-            }
+            "compaction" -> Message.Compaction(o.need("summary"), o["kept"]?.jsonPrimitive?.int ?: 0)
 
-            else -> {
-                throw IllegalArgumentException("unknown message role: $role")
-            }
+            else -> throw IllegalArgumentException("unknown message role: $role")
         }
 
     private fun JsonObject.need(key: String): String =

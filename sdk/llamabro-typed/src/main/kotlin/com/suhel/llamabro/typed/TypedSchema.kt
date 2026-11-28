@@ -99,21 +99,13 @@ private class SchemaWriter(private val json: Json) {
         }
         val description = annotations.description() ?: descriptor.annotations.description()
         return when (val kind = descriptor.kind) {
-            is PrimitiveKind -> {
-                primitive(kind, description, path, annotations)
-            }
+            is PrimitiveKind -> primitive(kind, description, path, annotations)
 
-            SerialKind.ENUM -> {
-                enumeration(descriptor, description, path, annotations)
-            }
+            SerialKind.ENUM -> enumeration(descriptor, description, path, annotations)
 
-            StructureKind.LIST -> {
-                list(descriptor, description, path, annotations, stack)
-            }
+            StructureKind.LIST -> list(descriptor, description, path, annotations, stack)
 
-            StructureKind.MAP -> {
-                map(descriptor, description, path, annotations, stack)
-            }
+            StructureKind.MAP -> map(descriptor, description, path, annotations, stack)
 
             StructureKind.CLASS, StructureKind.OBJECT -> {
                 checkAnnotations(path, annotations, "an object")
@@ -434,9 +426,9 @@ private class SchemaWriter(private val json: Json) {
                         )
                     }
 
-                    else -> {
-                        throw IllegalArgumentException(refusal(variantPath, "a sealed subclass that is not an object"))
-                    }
+                    else -> throw IllegalArgumentException(
+                        refusal(variantPath, "a sealed subclass that is not an object"),
+                    )
                 }
             }
         return buildJsonObject {

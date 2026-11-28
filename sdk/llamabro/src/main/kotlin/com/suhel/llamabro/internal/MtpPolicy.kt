@@ -17,13 +17,9 @@ internal object MtpPolicy {
                     "Speculative.Mtp(4), about 1.5x decode"
             }
 
-            DeviceKind.Gpu -> {
-                "speculative decoding (MTP, n-gram, DFlash) aborts the OpenCL GPU backend"
-            }
+            DeviceKind.Gpu -> "speculative decoding (MTP, n-gram, DFlash) aborts the OpenCL GPU backend"
 
-            DeviceKind.Cpu -> {
-                "MTP measured slower or no faster on the CPU"
-            }
+            DeviceKind.Cpu -> "MTP measured slower or no faster on the CPU"
         }
 
     /** Drafted batches abort ggml-opencl on the first drafted batch (F67, F80). */

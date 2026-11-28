@@ -44,34 +44,37 @@ internal object ErrorMapping {
                 )
             }
 
-            "invalid_request_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"))
-            }
+            "invalid_request_error" -> LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"))
 
             // each type has one status upstream (format_error_response, D205), so a "not found" isn't a bad request
-            "not_found_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"), httpStatus = 404)
-            }
+            "not_found_error" ->
+                LlamaBroException.InvalidRequest(
+                    message,
+                    code = error.stringOrNull("lb_code"),
+                    httpStatus = 404,
+                )
 
-            "authentication_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"), httpStatus = 401)
-            }
+            "authentication_error" ->
+                LlamaBroException.InvalidRequest(
+                    message,
+                    code = error.stringOrNull("lb_code"),
+                    httpStatus = 401,
+                )
 
-            "permission_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"), httpStatus = 403)
-            }
+            "permission_error" ->
+                LlamaBroException.InvalidRequest(
+                    message,
+                    code = error.stringOrNull("lb_code"),
+                    httpStatus = 403,
+                )
 
-            "not_supported_error" -> {
-                LlamaBroException.NotSupported(message)
-            }
+            "not_supported_error" -> LlamaBroException.NotSupported(message)
 
-            "unavailable_error" -> {
-                LlamaBroException.Unavailable(message)
-            }
+            "unavailable_error" -> LlamaBroException.Unavailable(message)
 
-            else -> {
-                inputTooLong(message) ?: undecodable(status, message) ?: LlamaBroException.ServerError(status, message)
-            }
+            else ->
+                inputTooLong(message) ?: undecodable(status, message)
+                    ?: LlamaBroException.ServerError(status, message)
         }
     }
 

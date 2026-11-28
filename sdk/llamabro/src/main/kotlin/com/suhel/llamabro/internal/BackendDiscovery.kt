@@ -61,13 +61,9 @@ internal object BackendDiscovery {
                 failed += Backend(name, loaded = false, error = reason, devices = emptyList())
             }
             when {
-                name.isEmpty() || name == "cpu" -> {
-                    fail("invalid backend name in <meta-data> $key")
-                }
+                name.isEmpty() || name == "cpu" -> fail("invalid backend name in <meta-data> $key")
 
-                value !is String || value.isBlank() -> {
-                    fail("<meta-data> $key must name the backend's installer class")
-                }
+                value !is String || value.isBlank() -> fail("<meta-data> $key must name the backend's installer class")
 
                 else -> {
                     try {

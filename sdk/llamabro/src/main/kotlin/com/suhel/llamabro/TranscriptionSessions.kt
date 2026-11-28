@@ -52,17 +52,11 @@ public suspend fun Model.transcriptionSession(
                     null
                 }
 
-                "session.updated" -> {
-                    createdType?.let { session(link, events, event, it == "transcription", scope) }
-                }
+                "session.updated" -> createdType?.let { session(link, events, event, it == "transcription", scope) }
 
-                "error" -> {
-                    throw refusal(event, created = createdType != null)
-                }
+                "error" -> throw refusal(event, created = createdType != null)
 
-                else -> {
-                    null
-                }
+                else -> null
             }
         },
         decode = RealtimeJson::decodeTranscription,

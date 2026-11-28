@@ -43,13 +43,9 @@ private val walk =
                 }
             }
 
-            is JsonArray -> {
-                element.firstNotNullOfOrNull { callRecursive(it) }
-            }
+            is JsonArray -> element.firstNotNullOfOrNull { callRecursive(it) }
 
-            is JsonPrimitive -> {
-                null
-            }
+            is JsonPrimitive -> null
         }
     }
 

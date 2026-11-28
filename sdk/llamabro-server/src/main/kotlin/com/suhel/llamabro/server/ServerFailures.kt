@@ -18,17 +18,15 @@ internal class FailureReply(val status: HttpStatusCode, val type: String, val ex
  */
 internal fun failureReply(failure: Throwable): FailureReply? =
     when (failure) {
-        is LlamaBroException.ServerError -> {
-            serverFailure(failure.httpStatus)
-        }
+        is LlamaBroException.ServerError -> serverFailure(failure.httpStatus)
 
-        is LlamaBroException.ModelClosed, is LlamaBroException.Unavailable -> {
-            FailureReply(HttpStatusCode.ServiceUnavailable, ErrorType.UNAVAILABLE)
-        }
+        is LlamaBroException.ModelClosed, is LlamaBroException.Unavailable ->
+            FailureReply(
+                HttpStatusCode.ServiceUnavailable,
+                ErrorType.UNAVAILABLE,
+            )
 
-        is LlamaBroException.NotSupported -> {
-            FailureReply(HttpStatusCode.NotImplemented, ErrorType.NOT_SUPPORTED)
-        }
+        is LlamaBroException.NotSupported -> FailureReply(HttpStatusCode.NotImplemented, ErrorType.NOT_SUPPORTED)
 
         is LlamaBroException.ContextExceeded -> {
             val counts =
@@ -39,22 +37,24 @@ internal fun failureReply(failure: Throwable): FailureReply? =
             FailureReply(HttpStatusCode.BadRequest, ErrorType.EXCEED_CONTEXT_SIZE, counts)
         }
 
-        is LlamaBroException.InvalidRequest -> {
-            FailureReply(HttpStatusCode.fromValue(failure.httpStatus), typeFor(failure.httpStatus))
-        }
+        is LlamaBroException.InvalidRequest ->
+            FailureReply(
+                HttpStatusCode.fromValue(failure.httpStatus),
+                typeFor(failure.httpStatus),
+            )
 
-        is IllegalArgumentException, is IllegalStateException -> {
-            FailureReply(HttpStatusCode.BadRequest, ErrorType.INVALID_REQUEST)
-        }
+        is IllegalArgumentException, is IllegalStateException ->
+            FailureReply(
+                HttpStatusCode.BadRequest,
+                ErrorType.INVALID_REQUEST,
+            )
 
         is LlamaBroException -> {
             // includes InputTooLong: upstream's send_error for it is ERROR_TYPE_SERVER
             FailureReply(HttpStatusCode.InternalServerError, ErrorType.SERVER)
         }
 
-        else -> {
-            null
-        }
+        else -> null
     }
 
 /** Answers with [failureReply]'s status and type, and reports the status to [onStatus]; rethrows what isn't ours. */

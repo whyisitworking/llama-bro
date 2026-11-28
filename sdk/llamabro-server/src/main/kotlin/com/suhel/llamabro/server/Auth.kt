@@ -83,9 +83,7 @@ internal val ApiKeyAuth =
             val guessed = !ok && presented(authorization, xApiKey).isNotEmpty()
             val wait = wrongKeys?.check(call.request.local.remoteAddress, ok, guessed)
             when {
-                wait != null -> {
-                    call.respondThrottled(wait, onRejected)
-                }
+                wait != null -> call.respondThrottled(wait, onRejected)
 
                 !ok -> {
                     val status = HttpStatusCode.Unauthorized

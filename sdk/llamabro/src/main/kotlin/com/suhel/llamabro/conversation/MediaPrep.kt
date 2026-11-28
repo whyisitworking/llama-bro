@@ -81,9 +81,7 @@ internal object MediaPrep {
             map { c ->
                 val bytes = descriptorOf(c)?.let(read)
                 when {
-                    bytes == null -> {
-                        c
-                    }
+                    bytes == null -> c
 
                     c is Content.Image -> {
                         replaced = true

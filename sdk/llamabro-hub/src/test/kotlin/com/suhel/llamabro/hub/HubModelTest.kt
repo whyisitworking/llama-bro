@@ -394,9 +394,7 @@ internal class HubModelTest {
             lateinit var onPhase: (HubPhase) -> Unit
             onPhase = { phase ->
                 when {
-                    phase == HubPhase.LockWait -> {
-                        waitingOrDone.countDown()
-                    }
+                    phase == HubPhase.LockWait -> waitingOrDone.countDown()
 
                     phase == HubPhase.ReclaimRead && competitor == null -> {
                         competitor =

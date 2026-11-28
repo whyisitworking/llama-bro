@@ -168,13 +168,9 @@ internal class Bm25 {
                         result += c.toString()
                     }
 
-                    c.isLetterOrDigit() -> {
-                        word.append(c.lowercaseChar())
-                    }
+                    c.isLetterOrDigit() -> word.append(c.lowercaseChar())
 
-                    else -> {
-                        flush()
-                    }
+                    else -> flush()
                 }
             }
             flush()

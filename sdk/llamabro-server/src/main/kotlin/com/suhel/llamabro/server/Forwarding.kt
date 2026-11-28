@@ -65,9 +65,7 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
         // the checks come before a model is asked for: a refused request never holds a lease
         val body =
             when (val guarded = call.guardedBody(served.method == HttpMethod.Post, maxBodyBytes)) {
-                is GuardedBody.Passed -> {
-                    guarded
-                }
+                is GuardedBody.Passed -> guarded
 
                 is GuardedBody.Refused -> {
                     emit(ServerEvent.Rejected(client, request.path(), guarded.status.value, guarded.reason))

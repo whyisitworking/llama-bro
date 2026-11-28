@@ -141,9 +141,7 @@ internal class ScriptedHub(endpoint: String) : Transport {
     private fun api(url: String, id: String, history: List<Commit>, tail: List<String>): Response {
         val latest = history.last()
         return when {
-            tail.isEmpty() -> {
-                answer(url, OK, info(id, latest).toString())
-            }
+            tail.isEmpty() -> answer(url, OK, info(id, latest).toString())
 
             tail == listOf("refs") -> {
                 val refs =
@@ -165,9 +163,7 @@ internal class ScriptedHub(endpoint: String) : Transport {
                     ?: notFound(url)
             }
 
-            else -> {
-                notFound(url)
-            }
+            else -> notFound(url)
         }
     }
 

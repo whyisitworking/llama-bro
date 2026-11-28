@@ -45,9 +45,7 @@ internal object Media {
     fun check(info: ModelInfo, content: List<Content>) {
         for (c in content) {
             when (c) {
-                is Content.Text -> {
-                    Unit
-                }
+                is Content.Text -> Unit
 
                 is Content.Image -> {
                     if (!info.supportsVision) {
@@ -59,9 +57,7 @@ internal object Media {
                     }
                 }
 
-                is Content.Audio -> {
-                    checkAudio(info, c.source)
-                }
+                is Content.Audio -> checkAudio(info, c.source)
             }
         }
     }

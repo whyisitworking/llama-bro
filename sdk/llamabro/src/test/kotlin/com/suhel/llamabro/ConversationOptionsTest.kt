@@ -214,9 +214,7 @@ class ConversationOptionsTest {
             val queue = ArrayDeque(listOf(Replies.text("a1")))
             engine.model.onRequest = { r ->
                 when {
-                    r.endpoint == "chat" && r.body.contains("\"n_predict\":0") -> {
-                        Unit
-                    }
+                    r.endpoint == "chat" && r.body.contains("\"n_predict\":0") -> Unit
 
                     // left open
                     r.endpoint == "chat" -> {

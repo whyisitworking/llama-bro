@@ -62,9 +62,7 @@ internal class Compactor(
                         if (streamSummary) out.emit(ev)
                     }
 
-                    is ChatEvent.Done -> {
-                        done = ev
-                    }
+                    is ChatEvent.Done -> done = ev
 
                     else -> {
                         if (streamSummary) out.emit(ev)

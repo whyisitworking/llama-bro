@@ -93,17 +93,11 @@ internal object ChatJson {
 
     private fun parseToolChoice(e: JsonElement): ToolChoice =
         when {
-            e is JsonPrimitive && e.content == "auto" -> {
-                ToolChoice.Auto
-            }
+            e is JsonPrimitive && e.content == "auto" -> ToolChoice.Auto
 
-            e is JsonPrimitive && e.content == "none" -> {
-                ToolChoice.None
-            }
+            e is JsonPrimitive && e.content == "none" -> ToolChoice.None
 
-            e is JsonPrimitive && e.content == "required" -> {
-                ToolChoice.Required
-            }
+            e is JsonPrimitive && e.content == "required" -> ToolChoice.Required
 
             else -> {
                 ToolChoice.Function(
@@ -118,9 +112,7 @@ internal object ChatJson {
 
     private fun parseResponseFormat(o: JsonObject): ResponseFormat =
         when (o["type"]?.jsonPrimitive?.content) {
-            "json_object" -> {
-                ResponseFormat.JsonObject
-            }
+            "json_object" -> ResponseFormat.JsonObject
 
             else -> {
                 val s = o.getValue("json_schema").jsonObject
@@ -151,9 +143,7 @@ internal object ChatJson {
                 }
             }
 
-            is Message.Assistant -> {
-                assistantMessage(m)
-            }
+            is Message.Assistant -> assistantMessage(m)
 
             is Message.ToolResult -> {
                 buildJsonObject {
@@ -163,9 +153,9 @@ internal object ChatJson {
                 }
             }
 
-            is Message.Compaction -> {
-                throw IllegalArgumentException("a Compaction message is never sent; send the conversation's model view")
-            }
+            is Message.Compaction -> throw IllegalArgumentException(
+                "a Compaction message is never sent; send the conversation's model view",
+            )
         }
 
     private fun assistantMessage(m: Message.Assistant): JsonObject =
@@ -242,17 +232,11 @@ internal object ChatJson {
 
     private fun toolChoice(c: ToolChoice): JsonElement =
         when (c) {
-            ToolChoice.Auto -> {
-                JsonPrimitive("auto")
-            }
+            ToolChoice.Auto -> JsonPrimitive("auto")
 
-            ToolChoice.None -> {
-                JsonPrimitive("none")
-            }
+            ToolChoice.None -> JsonPrimitive("none")
 
-            ToolChoice.Required -> {
-                JsonPrimitive("required")
-            }
+            ToolChoice.Required -> JsonPrimitive("required")
 
             is ToolChoice.Function -> {
                 buildJsonObject {
@@ -264,9 +248,7 @@ internal object ChatJson {
 
     private fun responseFormat(f: ResponseFormat): JsonObject =
         when (f) {
-            ResponseFormat.JsonObject -> {
-                buildJsonObject { put("type", "json_object") }
-            }
+            ResponseFormat.JsonObject -> buildJsonObject { put("type", "json_object") }
 
             is ResponseFormat.JsonSchema -> {
                 buildJsonObject {

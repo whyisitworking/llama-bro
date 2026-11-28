@@ -134,17 +134,18 @@ internal object RealtimeJson {
     fun decode(event: JsonObject, text: String): VoiceEvent {
         val type = type(event)
         return when (type) {
-            "input_audio_buffer.committed" -> {
-                VoiceEvent.TurnCommitted(event.stringOrNull("item_id").orEmpty())
-            }
+            "input_audio_buffer.committed" -> VoiceEvent.TurnCommitted(event.stringOrNull("item_id").orEmpty())
 
-            "response.created" -> {
-                VoiceEvent.ReplyStarted((event["response"] as? JsonObject)?.stringOrNull("id").orEmpty())
-            }
+            "response.created" ->
+                VoiceEvent.ReplyStarted(
+                    (event["response"] as? JsonObject)?.stringOrNull("id").orEmpty(),
+                )
 
-            "response.output_text.delta" -> {
-                VoiceEvent.ReplyText(event.stringOrNull("response_id").orEmpty(), event.stringOrNull("delta").orEmpty())
-            }
+            "response.output_text.delta" ->
+                VoiceEvent.ReplyText(
+                    event.stringOrNull("response_id").orEmpty(),
+                    event.stringOrNull("delta").orEmpty(),
+                )
 
             "response.output_audio.delta" -> {
                 VoiceEvent.ReplyAudio(
@@ -153,18 +154,14 @@ internal object RealtimeJson {
                 )
             }
 
-            "response.done" -> {
-                done(event["response"] as? JsonObject ?: JsonObject(emptyMap()))
-            }
+            "response.done" -> done(event["response"] as? JsonObject ?: JsonObject(emptyMap()))
 
             "error" -> {
                 val error = event["error"] as? JsonObject ?: JsonObject(emptyMap())
                 VoiceEvent.Error(error.stringOrNull("type").orEmpty(), error.stringOrNull("message").orEmpty())
             }
 
-            else -> {
-                VoiceEvent.Other(type, text)
-            }
+            else -> VoiceEvent.Other(type, text)
         }
     }
 
@@ -173,26 +170,26 @@ internal object RealtimeJson {
         val type = type(event)
         val item = event.stringOrNull("item_id").orEmpty()
         return when (type) {
-            "input_audio_buffer.committed" -> {
-                TranscriptionEvent.Committed(item)
-            }
+            "input_audio_buffer.committed" -> TranscriptionEvent.Committed(item)
 
-            "conversation.item.input_audio_transcription.delta" -> {
-                TranscriptionEvent.Text(item, event.stringOrNull("delta").orEmpty())
-            }
+            "conversation.item.input_audio_transcription.delta" ->
+                TranscriptionEvent.Text(
+                    item,
+                    event.stringOrNull("delta").orEmpty(),
+                )
 
-            "conversation.item.input_audio_transcription.completed" -> {
-                TranscriptionEvent.Done(item, event.stringOrNull("transcript").orEmpty())
-            }
+            "conversation.item.input_audio_transcription.completed" ->
+                TranscriptionEvent.Done(
+                    item,
+                    event.stringOrNull("transcript").orEmpty(),
+                )
 
             "error" -> {
                 val error = event["error"] as? JsonObject ?: JsonObject(emptyMap())
                 TranscriptionEvent.Error(error.stringOrNull("type").orEmpty(), error.stringOrNull("message").orEmpty())
             }
 
-            else -> {
-                TranscriptionEvent.Other(type, text)
-            }
+            else -> TranscriptionEvent.Other(type, text)
         }
     }
 

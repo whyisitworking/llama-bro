@@ -86,9 +86,7 @@ internal class AudioRoutes(
     private suspend fun speech(call: ApplicationCall, config: ServerConfig) {
         val body =
             when (val guarded = call.guardedBody(true, config.maxBodyBytes)) {
-                is GuardedBody.Passed -> {
-                    guarded
-                }
+                is GuardedBody.Passed -> guarded
 
                 is GuardedBody.Refused -> {
                     reject(call, Refusal(guarded.status, guarded.message, guarded.reason))

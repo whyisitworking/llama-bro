@@ -90,9 +90,7 @@ private suspend fun ApplicationCall.readForm(upload: Path, maxBytes: Long): Map<
                         hasFile = true
                     }
 
-                    part is PartData.FormItem -> {
-                        received = fields.add(part, received, maxBytes)
-                    }
+                    part is PartData.FormItem -> received = fields.add(part, received, maxBytes)
                 }
             } finally {
                 part.dispose()

@@ -298,22 +298,16 @@ internal class DeviceFallback(
 private fun speculativeOf(requested: Speculative, kind: DeviceKind, source: ModelSource): Pair<Speculative, String> {
     val result =
         when (requested) {
-            Speculative.Off -> {
-                Speculative.Off to "off: ${MtpPolicy.reason(kind)}"
-            }
+            Speculative.Off -> Speculative.Off to "off: ${MtpPolicy.reason(kind)}"
 
-            is Speculative.Mtp -> {
-                requested to "MTP: set by the app"
-            }
+            is Speculative.Mtp -> requested to "MTP: set by the app"
 
             is Speculative.Ngram -> {
                 requested to
                     (if (requested.then != null) "n-gram, then MTP: set by the app" else "n-gram: set by the app")
             }
 
-            is Speculative.DFlash -> {
-                requested to "DFlash draft: set by the app"
-            }
+            is Speculative.DFlash -> requested to "DFlash draft: set by the app"
         }
     val unusedDraft = (source as? FileSource)?.draft != null && requested !is Speculative.DFlash
     return if (unusedDraft) {
@@ -330,13 +324,10 @@ private fun contextOf(infoJson: String, requested: ContextSize): Pair<Int, Strin
     val fit = info["ctx_fit"] as? JsonObject
     val reason =
         when {
-            requested is ContextSize.Fixed -> {
-                "set by the app"
-            }
+            requested is ContextSize.Fixed -> "set by the app"
 
-            fit == null -> {
+            fit == null ->
                 "min(${(requested as? ContextSize.UpTo)?.maxTokens ?: ContextSize.AUTO_CEILING}, the training context): no memory figure to fit to"
-            }
 
             else -> {
                 fun num(key: String) = fit[key]?.jsonPrimitive?.long

@@ -145,9 +145,7 @@ internal class AgentLoop(
      */
     private suspend fun answer(out: FlowCollector<ChatEvent>, call: ToolCall, outcome: ToolOutcome): LbToolAbort? =
         when (outcome) {
-            is ToolOutcome.Aborted -> {
-                outcome.abort
-            }
+            is ToolOutcome.Aborted -> outcome.abort
 
             is ToolOutcome.Result -> {
                 append(Message.ToolResult(call.id, outcome.text))

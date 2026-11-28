@@ -108,17 +108,11 @@ internal class PairingRoutes(
     private fun pollAnswer(state: Pairings.State, call: ApplicationCall): JsonObject =
         buildJsonObject {
             when (state) {
-                Pairings.State.Pending -> {
-                    put("state", "pending")
-                }
+                Pairings.State.Pending -> put("state", "pending")
 
-                Pairings.State.Denied -> {
-                    put("state", "denied")
-                }
+                Pairings.State.Denied -> put("state", "denied")
 
-                Pairings.State.Expired -> {
-                    put("state", "expired")
-                }
+                Pairings.State.Expired -> put("state", "expired")
 
                 is Pairings.State.Approved -> {
                     put("state", "approved")
@@ -137,21 +131,15 @@ internal class PairingRoutes(
         val host = request.headers[HttpHeaders.Host].orEmpty()
         val origin = request.headers[HttpHeaders.Origin]
         when {
-            wait != null -> {
-                respondThrottled(wait, onRejected)
-            }
+            wait != null -> respondThrottled(wait, onRejected)
 
             !isLanHost(host) || (origin != null && origin != "http://$host") -> {
                 refuse(HttpStatusCode.Forbidden, "pairing from another site", ErrorType.PERMISSION)
             }
 
-            guessed -> {
-                refuse(HttpStatusCode.NotFound, "no such pairing", ErrorType.NOT_FOUND)
-            }
+            guessed -> refuse(HttpStatusCode.NotFound, "no such pairing", ErrorType.NOT_FOUND)
 
-            else -> {
-                return true
-            }
+            else -> return true
         }
         return false
     }

@@ -16,9 +16,7 @@ internal fun defaultProblem(name: String, nullable: Boolean, written: String?): 
                 "arguments class with the default on its property"
         }
 
-        nullable && written == "null" -> {
-            null
-        }
+        nullable && written == "null" -> null
 
         else -> {
             "parameter $name has a default other than = null: a separate parameter is optional only as a " +

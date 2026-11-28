@@ -91,9 +91,7 @@ private fun JsonObjectBuilder.putContext(config: ModelConfig, memoryBudgetMib: L
             memoryBudgetMib?.let { put("memory_budget_mib", it) }
         }
 
-        is ContextSize.Fixed -> {
-            put("n_ctx", c.tokens)
-        }
+        is ContextSize.Fixed -> put("n_ctx", c.tokens)
     }
 }
 
@@ -111,18 +109,14 @@ private fun JsonObjectBuilder.putBatching(config: ModelConfig, slotSavePath: Str
 
 private fun JsonObjectBuilder.putTask(config: ModelConfig) {
     when (val t = config.task) {
-        ModelTask.Generate -> {
-            Unit
-        }
+        ModelTask.Generate -> Unit
 
         is ModelTask.Embedding -> {
             put("embeddings", true)
             t.pooling.nativeName?.let { put("pooling", it) }
         }
 
-        ModelTask.Rerank -> {
-            put("reranking", true)
-        }
+        ModelTask.Rerank -> put("reranking", true)
     }
 }
 
@@ -144,21 +138,17 @@ private fun JsonObjectBuilder.putLoraAdapters(config: ModelConfig) {
 /** Off sends no setting: upstream's plain decoding (F67). */
 private fun JsonObjectBuilder.putSpeculative(config: ModelConfig) {
     when (val s = config.speculative) {
-        Speculative.Off -> {
-            Unit
-        }
+        Speculative.Off -> Unit
 
-        is Speculative.Mtp -> {
-            put("speculative", speculation("mtp") { put("n_max", s.draftMax) })
-        }
+        is Speculative.Mtp -> put("speculative", speculation("mtp") { put("n_max", s.draftMax) })
 
-        is Speculative.Ngram -> {
-            put("speculative", speculation("ngram") { s.then?.let { put("mtp_n_max", it.draftMax) } })
-        }
+        is Speculative.Ngram ->
+            put(
+                "speculative",
+                speculation("ngram") { s.then?.let { put("mtp_n_max", it.draftMax) } },
+            )
 
-        is Speculative.DFlash -> {
-            put("speculative", speculation("dflash") { put("n_max", s.draftMax) })
-        }
+        is Speculative.DFlash -> put("speculative", speculation("dflash") { put("n_max", s.draftMax) })
     }
 }
 
