@@ -8,8 +8,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 - **Breaking, `llamabro-server`: with a key, `/v1/models` needs it** (D214), as llama-server's does at the pinned
   build; `/health` and the new `/v1/health` stay open. A client that listed models without the key gets 401.
-- **Breaking, `llamabro-server`: `ServerConfig.workDir` is an `okio.Path`** (D208), as rag's folders are; Okio is the
-  SDK's one file library. **Breaking:** `ServerState.Serving` and `Failed` have internal constructors and `copy`; only
+- **Breaking, `llamabro-server`: `ServerConfig.workDir` is an `okio.Path`** (D208), as rag's folders are; Okio, not
+  kotlinx-io, is the SDK's file library for new code. **Breaking:** `ServerState.Serving` and `Failed` have internal constructors and `copy`; only
   the server makes them (D206).
 - **`llamabro-rag`: `Library.closeAndJoin()`** (D209) waits for a write already under way, so a folder can be deleted or
   rebuilt safely after it. **Breaking:** `Chunk`, `EmbedderIdentity` and `LibraryContents` have internal constructors
@@ -31,8 +31,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   are `==`, and a `StateFlow` holding one no longer emits an equal value again. Their constructors and `copy` stay
   internal.
 - **`llamabro-hub`: the User-Agent names the SDK's version and the llama.cpp build** (D207), not `0.0.0-dev`.
-- **A `/slots` error counts as idle** for a conversation's pre-encode, as tools/ui does, so the next reply's prompt is
-  still prepared. The realtime sessions read their events' strings strictly, as upstream sends them.
+- **A `/slots` error counts as idle** for a conversation's pre-encode, as tools/ui's `chat.service.ts` does, so the
+  next reply's prompt is still prepared.
+- **Strict string fields:** the realtime sessions, `ModelInfo.chatTemplate` and a JSON schema's `name` read a field only
+  when it is a JSON string; a number or `null` there now reads as absent, not as its text.
+- **Internal API (`@InternalLlamaBroApi`):** `Model.exchange` and `RawPart` moved to `com.suhel.llamabro.spi`, and
+  `spi.METRICS_CONTENT_TYPE` is new.
 
 ## 2.1.1-alpha
 

@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The package roles of D204: `chat` depends on no other API package, and `spi` on nothing internal. */
+/** The package roles of D204: `chat` imports neither `conversation` nor `audio`, and `spi` nothing internal. */
 class PackageLayeringTest {
     private val root = File("src/main/kotlin/com/suhel/llamabro")
 

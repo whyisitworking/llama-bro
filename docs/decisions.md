@@ -80,7 +80,7 @@ its amendments to know what holds now.
 | [D204](#d204) Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal` | 2026-11-27 | |
 | [D205](#d205) A refusal keeps llama-server's status | 2026-11-27 | |
 | [D211](#d211) Sampling's fields are typed, from one table | 2026-11-28 | |
-| [D208](#d208) Okio is the SDK's file library | 2026-11-28 | |
+| [D208](#d208) Okio is the SDK's file library for new code and the paths rag and the server expose | 2026-11-28 | |
 | [D209](#d209) A library can be closed and joined | 2026-11-28 | |
 | [D214](#d214) With a key, only the health routes are open, as upstream's are | 2026-11-28 | |
 
@@ -3259,7 +3259,9 @@ Decision: `llamabro.library` sets explicit API, the copy-visibility flag, the te
 module has them, and forwards every `llamabro.*` Gradle property to its tests; `llamabro.native` sets the NDK, the ABI
 and its lint exception for the core and the backends. `sdk/modules.gradle.kts` is the only list of modules. The BOM, the
 aggregate tasks (`sdkApiCheck`, `sdkApiDump`, `sdkLint`, `sdkUnitTest`, `sdkAssembleRelease`, `checkPureAars`,
-`backendsLint`, `backendsUnitTest`), `check.sh` and CI derive theirs from the conventions a module applies.
+`backendsLint`, `backendsUnitTest`) derive theirs from the conventions a module applies, and `check.sh` and CI run
+those tasks; `check.sh`'s AAR step still names the core, the two backends and hub-work for the checks particular to
+them.
 Consequences: A new module is one line plus its conventions. The AAR check covers every library without native code.
 `check.sh` has no `hub-api` step: `api` checks every module with an API dump.
 
@@ -3349,7 +3351,8 @@ Status: Decided (2026-11-27). Amends D104.
 Context: `ChatEvent.Done.abort` in `chat` named `conversation.LbToolAbort`, so `chat` and `conversation` depended on each
 other. `openRealtime` and `WavStream` sat in the root API package, and `Model.exchange` and `RawPart`, a seam only
 `llamabro-server` uses, too.
-Decision: `LbToolError` and `LbToolAbort` move to `chat`, so `chat` depends on no other API package. `Model.exchange` and
+Decision: `LbToolError` and `LbToolAbort` move to `chat`, so `chat` imports neither `conversation` nor `audio` (it
+still uses the root's `MediaSource`). `Model.exchange` and
 `RawPart` move to `spi`, D104's package for what only other Llama Bro modules use, under the same opt-in; `spi` imports
 nothing from `internal`. `openRealtime` and `WavStream` move to `internal`. The root package keeps the entry points.
 `PackageLayeringTest` checks both rules.
@@ -3384,18 +3387,20 @@ Consequences: An upstream sampling field is one property in each class and one t
 JSON are unchanged.
 
 <a id="d208"></a>
-### D208. Okio is the SDK's file library
+### D208. Okio is the SDK's file library for new code and the paths rag and the server expose
 
 Status: Decided (2026-11-28).
 
 Context: `llamabro-rag` reads and writes its folder with Okio, and `llamabro-server` wrote its upload files with
 kotlinx-io, so the public API had two `Path` types. rag's crash tests depend on Okio's `FakeFileSystem` and
 `ForwardingFileSystem`; the server's use of kotlinx-io for files was three calls.
-Decision: Okio for file I/O in every SDK module. `ServerConfig.workDir` is an `okio.Path`, by default
-`FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "llamabro-server"`. kotlinx-io stays only as Ktor's buffer type inside the
-server.
-Consequences: One `Path` type across the public API, and rag keeps its fake and forwarding file systems. An app that set
-`workDir` changes its type.
+Decision: Okio, not kotlinx-io, is the SDK's file library: rag's folders, the server's uploads and
+`ServerConfig.workDir`, an `okio.Path` by default `FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "llamabro-server"`, and any
+new file code. kotlinx-io stays only as Ktor's buffer type inside the server. The hub, the testing modules and the
+backends keep their `java.io`/`java.nio` code, and `HubConfig.cacheDir` and `LlamaBro.withEngine` keep `java.io.File`,
+as CLAUDE.md's multiplatform rule leaves existing code.
+Consequences: rag and the server share one `Path` type, and rag keeps its fake and forwarding file systems. An app that
+set `workDir` changes its type. Moving the hub to Okio would change `HubConfig.cacheDir`, an open question.
 
 <a id="d209"></a>
 ### D209. A library can be closed and joined
