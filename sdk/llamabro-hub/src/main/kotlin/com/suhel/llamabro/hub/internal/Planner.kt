@@ -82,8 +82,8 @@ internal class Planner(
                 chosen += found.files
                 offline = offline || found.offline
             }
-            val plan = HubPlan(model, listing.commit, chosen, offline, notesFor(listing))
-            plan.partialBytes = lookup.partialBytes(chosen)
+            val plan =
+                HubPlan(model, listing.commit, chosen, offline, notesFor(listing), lookup.partialBytes(chosen))
             if (!offline && record) plans.write(plan, options)
             plan
         }

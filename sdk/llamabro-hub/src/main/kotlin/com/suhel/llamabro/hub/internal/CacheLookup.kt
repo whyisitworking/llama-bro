@@ -10,10 +10,15 @@ internal class CacheLookup(private val cacheDir: File) {
     fun hubFiles(files: List<RepoFile>, role: HubFile.Role, repo: String, commit: String): List<HubFile> =
         files.map { file ->
             val snapshot = File(File(cacheDir, repoFolder(repo)), "snapshots/$commit/${file.path}")
-            HubFile(file.path, role, file.sizeBytes, file.oid, snapshot.exists()).also {
-                it.sourceRepo = repo
-                it.sourceCommit = commit
-            }
+            HubFile(
+                file.path,
+                role,
+                file.sizeBytes,
+                file.oid,
+                snapshot.exists(),
+                sourceRepo = repo,
+                sourceCommit = commit,
+            )
         }
 
     /** Bytes of the files still to fetch that are already on disk, whole or in part. */

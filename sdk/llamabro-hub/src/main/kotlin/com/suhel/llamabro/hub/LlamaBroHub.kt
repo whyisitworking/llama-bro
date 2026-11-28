@@ -309,23 +309,27 @@ public class LlamaBroHub internal constructor(
     public fun download(model: HfModel, configure: PlanOptions.() -> Unit = {}): Flow<DownloadProgress> {
         val options = PlanOptions().apply(configure)
         val key = states.key(model, options)
-        val state = states.track(key, model, options)
+        // for its side effect: the selection is remembered and its state started before the first write
+        @Suppress("IgnoredReturnValue")
+        states.track(key, model, options)
         return transfers
             .join(key, run = { emit -> transfer(model, options, emit) }, onIdle = {
-                states.settleIdle(state, model, options)
+                states.settleIdle(key, model, options)
             })
             .onEach { update ->
-                state.value =
+                states.set(
+                    key,
                     if (update.phase == DownloadPhase.Complete) {
                         DownloadState.Complete
                     } else {
                         DownloadState.Downloading(update)
-                    }
+                    },
+                )
             }.catch { error ->
                 // Only the transfer's own failures: a collector's exceptions pass through untouched. A delete sets the
                 // state from disk itself, whenever this collector gets here.
                 if (error is HubException && error.cause !is DeletedWhileDownloading) {
-                    state.value = DownloadState.Failed(error)
+                    states.set(key, DownloadState.Failed(error))
                 }
                 throw error
             }

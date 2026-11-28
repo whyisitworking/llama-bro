@@ -146,6 +146,18 @@ gradle() { (cd "$root" && ./gradlew -p sdk "$@"); }
 step_quality() { (cd "$root" && ./gradlew qualityCheck); }
 
 step_scripts() {
+    # llama.build names the build once (D207); the submodule's tag, when it has one here, must agree
+    local tag build
+    build="$(tr -d '[:space:]' < "$native/llama.build")"
+    local sub="$native/third_party/llama.cpp" top
+    # only when the submodule is itself a checkout: from a plain folder git would describe the outer repository
+    top="$(git -C "$sub" rev-parse --show-toplevel 2>/dev/null)" || top=""
+    if [ "$top" = "$(cd "$sub" 2>/dev/null && pwd -P)" ] && [ -n "$top" ] &&
+        tag="$(git -C "$sub" describe --tags --exact-match 2>/dev/null)"; then
+        [ "$tag" = "$build" ] || { echo "llama.build says $build, the submodule is at $tag"; return 1; }
+    else
+        echo "llama.build: the submodule has no tag here, not compared"
+    fi
     bash "$sdk/scripts/tests/device-preflight-test.sh" && bash "$sdk/scripts/tests/installed-guard-test.sh" &&
         bash "$sdk/scripts/tests/bench-sh-test.sh" &&
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&

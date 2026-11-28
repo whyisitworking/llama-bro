@@ -89,10 +89,15 @@ internal class GgufHeaderTest {
                 val listing = Resolver(server.apiUrl, cache, transport, JvmStorage()).list("test/largeheader")
                 val file = listing.files.single()
                 val selected =
-                    HubFile(file.path, HubFile.Role.Model, file.sizeBytes, file.oid, false).also {
-                        it.sourceRepo = "test/largeheader"
-                        it.sourceCommit = listing.commit
-                    }
+                    HubFile(
+                        file.path,
+                        HubFile.Role.Model,
+                        file.sizeBytes,
+                        file.oid,
+                        false,
+                        sourceRepo = "test/largeheader",
+                        sourceCommit = listing.commit,
+                    )
                 server.reset()
                 val stub = File(cache, "stub/${selected.path}")
                 val header = HeaderFetch(server.apiUrl, transport).fetch(selected, stub)
@@ -158,10 +163,15 @@ internal class GgufHeaderTest {
                     val listing = Resolver(server.apiUrl, cache, transport, JvmStorage()).list(repo)
                     val file = listing.files.single()
                     val selected =
-                        HubFile(file.path, HubFile.Role.Model, file.sizeBytes, file.oid, false).also {
-                            it.sourceRepo = repo
-                            it.sourceCommit = listing.commit
-                        }
+                        HubFile(
+                            file.path,
+                            HubFile.Role.Model,
+                            file.sizeBytes,
+                            file.oid,
+                            false,
+                            sourceRepo = repo,
+                            sourceCommit = listing.commit,
+                        )
                     try {
                         HeaderFetch(server.apiUrl, transport).fetch(selected, File(cache, "stub/$repo.gguf"))
                         Assert.fail("$repo should fail")

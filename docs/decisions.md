@@ -56,7 +56,7 @@ its amendments to know what holds now.
 | [D84](#d84-audio-and-images-reach-the-model-from-a-file-a-descriptor-or-bytes-the-bridge-writes-chat-medias-base64-transcribe-returns-typedstring) Audio and images reach the model from a file, a descriptor or bytes; the bridge writes chat… | 2026-11-16 | [D87](#d87-a-chats-path-attachments-reach-llama-server-as-file-links-in-the-sdks-media-folder-bytes-and-descriptors-keep-base64), [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) |
 | [D87](#d87-a-chats-path-attachments-reach-llama-server-as-file-links-in-the-sdks-media-folder-bytes-and-descriptors-keep-base64) A chat's path attachments reach llama-server as file:// links in the SDK's media folder; bytes… | 2026-11-17 | |
 | [D88](#d88-typed-output-and-tools-after-w6s-review-integer-bounds-by-default-askagain-valueornull-results-with-every-field) Typed output and tools after W6's review: integer bounds by default, `askAgain`, `valueOrNull`,… | 2026-11-17 | |
-| [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | [D200](#d200) |
+| [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | [D200](#d200), [D206](#d206) |
 | [D103](#d103-one-error-rule-a-call-or-flow-fails-with-a-llamabroexception-only-misuse-throws-kotlins-own-exceptions) One error rule: a call or flow fails with a `LlamaBroException`; only misuse throws Kotlin's own… | 2026-11-19 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts), [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) |
 | [D104](#d104-the-engine-and-backend-seams-are-a-spi-package-internal-is-kotlin-internal) The engine and backend seams are a `spi` package; `internal` is Kotlin-internal | 2026-11-19 | |
 | [D105](#d105-api-shape-a-sealed-modelsource-internal-speech-endpoints-long-seeds-typedtext-no-jvm-annotations) API shape: a sealed `ModelSource`, internal speech endpoints, `Long` seeds, `Typed.text`, no… | 2026-11-19 | |
@@ -71,6 +71,7 @@ its amendments to know what holds now.
 | [D172](#d172) The search tool numbers passages on across its calls and tells the app what the model saw (`onHits`) | 2026-11-26 | |
 | [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | |
 | [D174](#d174) A computer pairs from its browser and the phone approves it; the key goes to that page once | 2026-11-26 | |
+| [D206](#d206) One constructor rule for every module's value types | 2026-11-27 | |
 
 **Hub**
 
@@ -126,6 +127,7 @@ its amendments to know what holds now.
 | [D94](#d94-patch-0006-rides-on-upstreams-two-output-flags-an-output-that-asks-for-embeddings-only-skips-the-lm-head) Patch 0006 rides on upstream's two output flags: an output that asks for embeddings only skips… | 2026-11-18 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) |
 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) Patch 0006 is dropped: speech computes the text head on every frame again | 2026-11-19 | |
 | [D112](#d112-the-vulkan-recipe-leaves-the-live-build-for-researchvulkan-adreno) The Vulkan recipe leaves the live build for research/vulkan-adreno | 2026-11-19 | |
+| [D207](#d207) The llama.cpp build is named in one file, and the hub's User-Agent names the real versions | 2026-11-27 | |
 
 **Voice**
 
@@ -3234,15 +3236,15 @@ changed with it. The fallbacks are what the design system's samples show, since 
 
 Status: Decided (2026-11-27). Amends D102.
 
-Context: Explicit API was switched on in ten build scripts, the copy-visibility flag D102 needs in two (not in rag or the
-server), the test runner in four, consumer rules in six, the forwarding of `llamabro.*` properties to host tests in five,
-and the NDK and ABI in two. The list of modules was kept in five places, and they had drifted: the AAR check skipped the
-server, rag and the testing modules, and the publishing guide counted ten modules without rag.
-Decision: `llamabro.library` sets explicit API, the copy-visibility flag, the test runner, the consumer rules when a module
-has them, and forwards every `llamabro.*` Gradle property to its tests; `llamabro.native` sets the NDK, the ABI and its lint
-exception for the core and the backends. `sdk/modules.gradle.kts` is the only list of modules. The BOM, the aggregate tasks
-(`sdkApiCheck`, `sdkApiDump`, `sdkLint`, `sdkUnitTest`, `sdkAssembleRelease`, `checkPureAars`, `backendsLint`,
-`backendsUnitTest`), `check.sh` and CI derive theirs from the conventions a module applies.
+Context: Explicit API was switched on in ten build scripts, the copy-visibility flag D102 needs in two (not in rag or
+the server), the test runner in four, consumer rules in six, the forwarding of `llamabro.*` properties to host tests in
+five, and the NDK and ABI in two. The list of modules was kept in five places, and they had drifted: the AAR check
+skipped the server, rag and the testing modules, and the publishing guide counted ten modules without rag.
+Decision: `llamabro.library` sets explicit API, the copy-visibility flag, the test runner, the consumer rules when a
+module has them, and forwards every `llamabro.*` Gradle property to its tests; `llamabro.native` sets the NDK, the ABI
+and its lint exception for the core and the backends. `sdk/modules.gradle.kts` is the only list of modules. The BOM, the
+aggregate tasks (`sdkApiCheck`, `sdkApiDump`, `sdkLint`, `sdkUnitTest`, `sdkAssembleRelease`, `checkPureAars`,
+`backendsLint`, `backendsUnitTest`), `check.sh` and CI derive theirs from the conventions a module applies.
 Consequences: A new module is one line plus its conventions. The AAR check covers every library without native code.
 `check.sh` has no `hub-api` step: `api` checks every module with an API dump.
 
@@ -3251,13 +3253,47 @@ Consequences: A new module is one line plus its conventions. The AAR check cover
 
 Status: Decided (2026-11-27).
 
-Context: ktlint's `when-entry-bracing` wraps every entry of a `when` in braces once one of them needs them, about 300 lines
-in the SDK. The review proposed turning it off "as the design system does", but only `DemoIcons.kt` had it off. Detekt's
-type resolution could not see `BuildConfig` or a serializer the compiler plugin generates, so files using them were analysed
-partly blind (F200).
+Context: ktlint's `when-entry-bracing` wraps every entry of a `when` in braces once one of them needs them, about 300
+lines in the SDK. The review proposed turning it off "as the design system does", but only `DemoIcons.kt` had it off.
+Detekt's type resolution could not see `BuildConfig` or a serializer the compiler plugin generates, so files using them
+were analysed partly blind (F200).
 Decision: `when-entry-bracing` is off under `sdk/`, and an entry with one short statement carries no braces. Detekt's
-type-resolving tasks in SDK modules get the variant's javac output, which holds `BuildConfig`, on their classpath. SDK code
-asks for a generated serializer with `serializer<T>()`, which analysis resolves, not `T.serializer()`.
+type-resolving tasks in SDK modules get the variant's javac output, which holds `BuildConfig`, on their classpath. SDK
+code asks for a generated serializer with `serializer<T>()`, which analysis resolves, not `T.serializer()`.
 Consequences: SDK modules are analysed with full types. The demo keeps its setup until its own stage.
 
-Next free IDs: D202, F201 (the stage 6 block, from D200 and F200).
+<a id="d206"></a>
+### D206. One constructor rule for every module's value types
+
+Status: Decided (2026-11-27). Amends D102.
+
+Context: D102 made the core's results data classes with internal constructors. The hub kept sixteen value types as plain
+classes without `equals`, with mutable internal state in public results (`HubPlan.partialBytes`, `HubFile.sourceRepo`
+and `sourceCommit`, `HubException.Network.unreachable`), and rag's and the server's data classes had public
+constructors.
+Decision: Every module follows D102. A result, event or progress value is a data class. One that only the SDK makes has
+an internal constructor, so its `copy` is internal too (the copy-visibility flag every library now sets, D200), and its
+state is set in the constructor, never afterwards. A value an app hands to the SDK keeps a public way to build it, a
+constructor or a factory such as `HfModel(...)` or `DraftRequest.dflash()`. So does a result an app must fake in its own
+tests when the class that produces it is concrete and no testing artifact exists: rag's `DocumentInfo`, `Hit` and
+`IngestProgress`, the server's events and `PairingRequest`. The hub's results, which `llamabro-hub-testing` fakes, rag's
+`LibraryContents`, `Chunk` and `EmbedderIdentity`, and the server's state values get internal constructors.
+Consequences: Equal hub results compare equal, so a `StateFlow` holding one no longer emits an equal value again, and
+code that swaps a state only if it is still the one it read compares by a generation, not by the value. A testing
+artifact for rag or the server would let their remaining results go internal.
+
+<a id="d207"></a>
+### D207. The llama.cpp build is named in one file, and the hub's User-Agent names the real versions
+
+Status: Decided (2026-11-27).
+
+Context: The pinned build was typed by hand in the native build, the native tests, the hub's golden test and the hub's
+User-Agent, which also said `0.0.0-dev` for the SDK's version.
+Decision: `sdk/native/llama.build` holds the build (`b12653`). CMake reads it for `lb_version`, the build info and the
+native tests; the hub's build writes it and the SDK version into a resource, from which the User-Agent is
+`llamabro-hub/<version> (llama.cpp <build>)`. The scripts check compares the file with the submodule's tag when the
+checkout has one.
+Consequences: An upgrade edits one line, plus the demo's About row until the demo reads the SDK's.
+
+Next free IDs: D211, F202. Stage 6 holds D202–D205 and D208–D210 and F201 until it lands; its records follow in the
+order they are written, not by number.

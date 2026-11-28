@@ -58,7 +58,7 @@ public class SearchOptions internal constructor() {
  * page, so a later page can hold more uploads of a model already shown: for an endless list, merge each page's results
  * into the earlier ones by [SearchResult.id], ignoring case.
  */
-public class SearchPage internal constructor(
+public data class SearchPage internal constructor(
     /** The models on this page, in the order of their first repo. */
     public val results: List<SearchResult>,
     /** Pass to [LlamaBroHub.search] for the next page; null on the last one. */
@@ -72,7 +72,7 @@ public class SearchPage internal constructor(
  * outlives the process, and pass back. The hub follows it only on its own endpoint. The Hub may expire it: a refused
  * cursor fails as a first page does, and the search starts again from its first page.
  */
-public class SearchCursor(
+public data class SearchCursor(
     /** The cursor as the Hub gave it: a URL on the hub's endpoint. */
     public val value: String,
 ) {
@@ -86,7 +86,7 @@ public class SearchCursor(
  * base ([F146](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f146)). Grouping is
  * within one page: a later page can hold more uploads of the same model.
  */
-public class SearchResult internal constructor(
+public data class SearchResult internal constructor(
     /** The original's repo id (`Qwen/Qwen3-4B`) for grouped uploads, else the repo's own id. */
     public val id: String,
     /** The repos found, in the Hub's order; each is a GGUF repo to pass to [LlamaBroHub.files]. */
@@ -105,7 +105,7 @@ public class SearchResult internal constructor(
 }
 
 /** One GGUF repo in a [SearchResult]. */
-public class SearchRepo internal constructor(
+public data class SearchRepo internal constructor(
     /** The repo id, `owner/name`. */
     public val id: String,
     /** Downloads in the last 30 days, as the Hub counts them. */
@@ -132,7 +132,7 @@ public class SearchRepo internal constructor(
 }
 
 /** The facts the Hub lists about a repo's GGUF files, read from the search list alone, with no extra request. */
-public class GgufSummary internal constructor(
+public data class GgufSummary internal constructor(
     /** The parameter count of the repo's GGUF (the Hub's `gguf.total`). */
     public val parameters: Long,
     /** The model architecture (`qwen35`, `llama`, `bert`). */
@@ -147,7 +147,7 @@ public class GgufSummary internal constructor(
  * A repo's GGUF files as [LlamaBroHub.files] lists them: sizes, and no verdict on whether they fit
  * ([D68](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d68)).
  */
-public class RepoFiles internal constructor(
+public data class RepoFiles internal constructor(
     /** The repo id. */
     public val repo: String,
     /** The commit listed. */
@@ -163,7 +163,7 @@ public class RepoFiles internal constructor(
 }
 
 /** One quantisation of a model in [RepoFiles]. */
-public class Quantization internal constructor(
+public data class Quantization internal constructor(
     /** The quantisation's name from the file name, such as `Q4_K_M`, or the file's name when it has none. */
     public val name: String,
     /** The file, or a split file's first part. */
@@ -192,7 +192,7 @@ public class Quantization internal constructor(
  * ([F17](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f17)); the app chooses whether
  * to use [fromBaseModel] instead. Fields a source doesn't set stay null in its [Sampling].
  */
-public class RecommendedSampling internal constructor(
+public data class RecommendedSampling internal constructor(
     /** The GGUF header's `general.sampling.*`: what the model runs with unless the app sets its own. */
     public val fromFile: Sampling?,
     /**

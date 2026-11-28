@@ -18,6 +18,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.Properties
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.coroutineContext
 
@@ -116,7 +117,7 @@ internal class HttpTransport(
             useCaches = false
             connectTimeout = connectTimeoutMs
             readTimeout = readTimeoutMs
-            setRequestProperty("User-Agent", "llamabro-hub/0.0.0-dev (llama.cpp b12653)")
+            setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept-Encoding", "identity")
             if (rangeHeader != null) setRequestProperty("Range", rangeHeader)
             for ((name, value) in headers) {
@@ -205,5 +206,18 @@ internal class HttpTransport(
         const val MAX_REDIRECTS = 10
         val OWNED_HEADERS = setOf("authorization", "range", "user-agent", "accept-encoding")
         val warnedInvalidToken = AtomicBoolean(false)
+
+        // The versions come from build.properties, which the hub's build writes from the catalog and llama.build
+        // (D207).
+        // An app's packaging may drop the resource; the request goes out anyway, naming what it can.
+        val USER_AGENT: String by lazy {
+            val props = Properties()
+            HttpTransport::class.java
+                .getResourceAsStream("/com/suhel/llamabro/hub/build.properties")
+                ?.use { props.load(it) }
+            val version = props.getProperty("version")
+            val llamaCpp = props.getProperty("llamaCpp") ?: "unknown"
+            "llamabro-hub${if (version != null) "/$version" else ""} (llama.cpp $llamaCpp)"
+        }
     }
 }

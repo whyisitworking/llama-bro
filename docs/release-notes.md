@@ -6,6 +6,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **`llamabro-hub`: results compare by value** (D206). `HubPlan`, `HubFile`, `SearchPage`, `SearchResult`,
+  `CachedModel`, `ModelCapabilities`, the `DownloadState`s and the other results are data classes: two equal results
+  are `==`, and a `StateFlow` holding one no longer emits an equal value again. Their constructors and `copy` stay
+  internal.
+- **`llamabro-hub`: the User-Agent names the SDK's version and the llama.cpp build** (D207), not `0.0.0-dev`.
+
 ## 2.1.1-alpha
 
 No change to the SDK's API or behaviour; the modules are republished at the new version.

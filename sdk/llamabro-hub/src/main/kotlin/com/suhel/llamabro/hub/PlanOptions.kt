@@ -14,7 +14,7 @@ public class PlanOptions internal constructor() {
 }
 
 /** Requests DFlash drafting, optionally from another Hub reference. */
-public class DraftRequest private constructor(
+public data class DraftRequest private constructor(
     /** Repository or exact file supplying the draft; null uses the main repository. */
     public val from: HfModel?,
 ) {

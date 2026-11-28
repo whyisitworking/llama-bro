@@ -264,7 +264,7 @@ static void log_callback_can_reenter() {
 }
 
 static void version_names_build() {
-    LB_CHECK(std::string(lb_version()) == "llamabro " LB_TEST_VERSION " llama.cpp b12653");
+    LB_CHECK(std::string(lb_version()) == "llamabro " LB_TEST_VERSION " llama.cpp " LB_TEST_LLAMA_BUILD);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -296,8 +296,8 @@ static void props_build_info_names_llama_build() {
     lb_model * model = load_test_model({{"n_ctx", 512}});
     const std::string build_info = model_info(model).at("props").value("build_info", "");
     std::fprintf(stderr, "build_info: %s\n", build_info.c_str());
-    LB_CHECK(build_info.find("b12653") != std::string::npos);
-    LB_CHECK(build_info.find("7d9b931") != std::string::npos);
+    LB_CHECK(build_info.find(LB_TEST_LLAMA_BUILD) != std::string::npos);
+    LB_CHECK(build_info.find(LB_TEST_LLAMA_COMMIT) != std::string::npos);
     lb_model_free(model);
 }
 

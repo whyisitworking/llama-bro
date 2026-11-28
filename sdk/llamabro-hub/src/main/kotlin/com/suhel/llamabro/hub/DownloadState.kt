@@ -8,14 +8,15 @@ public sealed interface DownloadState {
     public data object Absent : DownloadState
 
     /** Some selected bytes are present, but the download is incomplete. */
-    public class Partial internal constructor(public val bytesDone: Long, public val bytesTotal: Long) : DownloadState
+    public data class Partial internal constructor(public val bytesDone: Long, public val bytesTotal: Long) :
+        DownloadState
 
     /** A transfer is currently running in this process. */
-    public class Downloading internal constructor(public val progress: DownloadProgress) : DownloadState
+    public data class Downloading internal constructor(public val progress: DownloadProgress) : DownloadState
 
     /** All selected files are present locally. */
     public data object Complete : DownloadState
 
     /** The last transfer ended with [error]. */
-    public class Failed internal constructor(public val error: HubException) : DownloadState
+    public data class Failed internal constructor(public val error: HubException) : DownloadState
 }

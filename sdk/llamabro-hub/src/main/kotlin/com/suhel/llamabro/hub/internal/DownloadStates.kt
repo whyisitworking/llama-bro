@@ -33,8 +33,26 @@ internal class DownloadStates(
     private val lookup: CacheLookup,
     private val planner: Planner,
     logger: Logger?,
+    /** Tests: runs after a settle's disk read, before it is applied; the window a newer state can land in. */
+    private val afterSettleRead: () -> Unit = {},
 ) {
-    private val states = ConcurrentHashMap<String, MutableStateFlow<DownloadState>>()
+    /**
+     * A selection's state and a count of the writes made to it. Every write goes through [set] (or the two below),
+     * under the slot's monitor, so "still the state I read" is a comparison of counts, not of values: two equal
+     * `Downloading` states are different writes.
+     */
+    private class Slot(val flow: MutableStateFlow<DownloadState>) {
+        var generation = 0L
+
+        fun write(value: DownloadState) {
+            synchronized(this) {
+                flow.value = value
+                generation++
+            }
+        }
+    }
+
+    private val states = ConcurrentHashMap<String, Slot>()
     private val loads = ConcurrentHashMap<String, Job>()
     private val selections = ConcurrentHashMap<String, Pair<HfModel, PlanOptions>>()
     private val scope =
@@ -49,8 +67,11 @@ internal class DownloadStates(
     /** The state of the selection under [key], remembering the selection; started (and read from disk) on first use. */
     fun track(key: String, model: HfModel, options: PlanOptions): MutableStateFlow<DownloadState> {
         selections.putIfAbsent(key, model to options)
-        return stateFor(key, model, options)
+        return stateFor(key, model, options).flow
     }
+
+    /** Sets the state under [key] (tracked first); counts as a write for [settleIdle]. */
+    fun set(key: String, value: DownloadState) = states.getValue(key).write(value)
 
     /** Tests: waits until the state's first read from disk is done. */
     suspend fun awaitLoaded(model: HfModel, options: PlanOptions) {
@@ -65,15 +86,20 @@ internal class DownloadStates(
     fun selectionOf(key: String): Pair<HfModel, PlanOptions>? = selections[key]
 
     /**
-     * A download that ended without completing leaves [state] as the disk says, but only if it is still `Downloading`
-     * as [current] read it then: a state something else has since moved (a delete's refresh) is left alone.
+     * A download that ended without completing leaves the state as the disk says, but only if it is `Downloading`
+     * now and nothing writes it before the disk read is applied: the write count read here must still be the count
+     * when the swap is made, both under the slot's monitor. A newer state, even one equal to the one read (a data
+     * class), or a delete's refresh, is left alone. Returns the job applying it, or null when nothing was to settle.
      */
-    fun settleIdle(state: MutableStateFlow<DownloadState>, model: HfModel, options: PlanOptions) {
-        val current = state.value
-        if (current is DownloadState.Downloading) {
-            scope.launch {
-                state.compareAndSet(current, diskState(model, options))
-            }
+    fun settleIdle(key: String, model: HfModel, options: PlanOptions): Job? {
+        val slot = states[key] ?: return null
+        val read =
+            synchronized(slot) { if (slot.flow.value is DownloadState.Downloading) slot.generation else null }
+                ?: return null
+        return scope.launch {
+            val disk = diskState(model, options)
+            afterSettleRead()
+            synchronized(slot) { if (slot.generation == read) slot.write(disk) }
         }
     }
 
@@ -83,19 +109,19 @@ internal class DownloadStates(
             val (selected, options) = selection
             if (selected.repo == deleted.repo || options.draft?.from?.repo == deleted.repo) {
                 loads[key]?.cancelAndJoin()
-                states[key]?.value = diskState(selected, options)
+                states[key]?.write(diskState(selected, options))
             }
         }
     }
 
-    private fun stateFor(key: String, model: HfModel, options: PlanOptions): MutableStateFlow<DownloadState> =
+    private fun stateFor(key: String, model: HfModel, options: PlanOptions): Slot =
         states.computeIfAbsent(key) {
-            MutableStateFlow<DownloadState>(DownloadState.Absent).also { flow ->
+            Slot(MutableStateFlow(DownloadState.Absent)).also { slot ->
                 loads[key] =
                     scope.launch {
                         val loaded = diskState(model, options)
                         ensureActive() // delete cancels a read it would otherwise race (it sets the state itself)
-                        flow.compareAndSet(DownloadState.Absent, loaded)
+                        synchronized(slot) { if (slot.flow.value == DownloadState.Absent) slot.write(loaded) }
                     }
             }
         }
