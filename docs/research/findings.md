@@ -2529,10 +2529,34 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   streaming) or lose the conversation (D100).
 - **Feeds:** D191.
 
+<a id="f195"></a>
+### F195. Voice mode's hold on the model could outlive its session, and a model release then waited forever
+
+- **Finding:** Voice mode let the model go only at the end of `endSession`, run as a step of its actor on the app's
+  scope. Two things could stop it before that line: a step cancelled with the scope (cancelled at a join inside the
+  step, or never started because it was queued behind one), and an exception while saving the stopped reply. The hold
+  then stayed, and `ModelHost.release`, which waits for every lease, never returned.
+- **Evidence:** The phone-test journey `VoiceModeJourneys.theMicMutesAndNothingIsHeardUntilItIsOn` started at 13:51:04
+  and was still in `AppContainer.close` at `host.release()` when a debugger attached at 17:15. Of the three voice
+  journeys it is the only one that ends with voice mode open; the other two tap "Close voice mode" first. At its
+  teardown the activity's stop asked for the session to end while the scripted microphone's reader was inside a 50 ms
+  block (`ScriptedRoom`), and the container cancelled its scope during that wait. Host tests in `VoiceConversationTest`
+  reproduce each path: `theSessionEndsAndTheModelIsLetGoWhenTheScopeIsCancelledWhileLeavingTheScreen`,
+  `theModelIsLetGoWhenTheScopeEndsBeforeAnyStepEndsTheSession`,
+  `aReplyThatCantBeSavedAsTheSessionEndsStillLetsTheModelGo` and
+  `aSessionTheServerEndsWhileItsReplyCantBeSavedStillMutesAndSaysWhy`.
+- **Means:** The session's teardown runs in a `finally`, so a failed save or a cancelled join still closes the session,
+  lets the model go and, when the server ended the session, mutes the microphone. The hold also has an owner coroutine
+  in the scope, started so that its `finally` runs even when the scope is already cancelled, which covers a step that
+  never runs. In the app the scope is never cancelled, so only the exception path could happen there: the model then
+  stayed loaded, and a load of another model waited for it.
+- **Feeds:** `VoiceConversation`, `AppContainer.close`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F195 | Voice mode's hold on the model could outlive its session, and a model release then waited forever | `VoiceConversation`, `AppContainer.close` |
 | F194 | Upstream's `input_audio_buffer.clear` keeps the audio, so a turn streamed to a session can't be taken back | D191 |
 | F193 | A row slid under a floating bar is reported to accessibility as the sliver beside the bar | `withAccessibilityChecks` |
 | F192 | A glass sheet costs about 1.5 ms of CPU a frame while it slides, and stays inside every budget | D176 |

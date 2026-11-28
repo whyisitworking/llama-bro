@@ -31,8 +31,10 @@ import com.suhel.llamabro.voiceSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -133,6 +135,10 @@ class VoiceConversation(
     val limit = MutableStateFlow<Limit?>(null)
 
     private var held: ModelHold? = null
+
+    // the hold's owner in [scope]: a step that would end the session may never run (the scope cancelled while it waits
+    // its turn), and the model must still be let go when the scope ends (F195)
+    private var holding: Job? = null
     private var session: VoiceSession? = null
     private var events: Job? = null
 
@@ -438,6 +444,7 @@ class VoiceConversation(
                 return false
             }
         held = lease
+        holding = keep(lease)
         session = opened
         // before the speaker is made: it plays as a call's voice, so the phone's echo cancellation can take it out of
         // the microphone under it (D147, D191)
@@ -467,15 +474,33 @@ class VoiceConversation(
                 if (session === opened) {
                     // the server ended it: this collector is done, so it mustn't be cancelled while it tidies up
                     events = null
-                    endSession()
-                    // the microphone must not say On over nothing (D191): it mutes, and Retry opens a new session
-                    if (!closed) {
-                        limit.value = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Retry")
-                        mute(MicOff.Problem)
+                    // the microphone must not say On over nothing (D191), even when ending the session failed: it
+                    // mutes, and Retry opens a new session. What ending it threw stays the error reported.
+                    try {
+                        endSession()
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught") e: Throwable,
+                    ) {
+                        try {
+                            stoppedTalking()
+                        } catch (
+                            @Suppress("TooGenericExceptionCaught") also: Throwable,
+                        ) {
+                            e.addSuppressed(also)
+                        }
+                        throw e
                     }
+                    stoppedTalking()
                 }
             }
         }
+
+    /** The server ended the session: unless voice mode is closing, the microphone mutes and the line says why. */
+    private suspend fun stoppedTalking() {
+        if (closed) return
+        limit.value = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Retry")
+        mute(MicOff.Problem)
+    }
 
     private suspend fun onEvent(event: VoiceEvent) {
         when (event) {
@@ -616,8 +641,12 @@ class VoiceConversation(
         output?.stop()
         r.player?.join()
         output?.stop()
-        saveReply(r, stopped = true)
-        finishReply(r)
+        try {
+            saveReply(r, stopped = true)
+        } finally {
+            // a reply the store refused is still over: nothing may wait on it
+            finishReply(r)
+        }
     }
 
     private suspend fun saveReply(r: Reply, stopped: Boolean) {
@@ -640,23 +669,50 @@ class VoiceConversation(
 
     /** Ends the session: the turn being recorded is dropped, the reply stops, and the model is let go. */
     private suspend fun endSession() {
-        listener.stop()
-        endReply()
-        awaiting = false
-        cancelOnStart = false
-        events?.cancel()
-        events = null
-        session?.close()
-        session = null
-        output?.close()
-        output = null
-        focus.release()
-        captions?.close()
-        captions = null
-        held?.release()
-        held = null
-        _ui.update { it.copy(phase = VoiceStage.Idle, level = 0f, hearing = false) }
+        try {
+            listener.stop()
+            endReply()
+        } finally {
+            // the session ends even when saving its reply fails or the step is cancelled at a join (F195)
+            awaiting = false
+            cancelOnStart = false
+            try {
+                events?.cancel()
+                events = null
+                session?.close()
+                session = null
+                val out = output
+                output = null
+                // a player cancelled but not yet ended may still be writing, and a track must not be released under a
+                // write: it closes once the player has ended (at once when it has)
+                reply?.player?.invokeOnCompletion { out?.close() } ?: out?.close()
+                focus.release()
+                captions?.close()
+                captions = null
+            } finally {
+                // after the session is closed, so the model isn't closed under it; and even when a close throws (F195)
+                held?.release()
+                held = null
+                holding?.cancel()
+                holding = null
+                _ui.update { it.copy(phase = VoiceStage.Idle, level = 0f, hearing = false) }
+            }
+        }
     }
+
+    /**
+     * [lease] released when the session ends or [scope] does, even when no step is left to end it: one cancelled before
+     * it starts never runs (F195). UNDISPATCHED runs its body even in a cancelled scope, here up to the first
+     * suspension, so its `finally` runs.
+     */
+    private fun keep(lease: ModelHold): Job =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                lease.release()
+            }
+        }
 
     /**
      * A clip in the [AudioStore] as a 16-bit mono WAV at [rate], with its length and the bubble's levels, written on

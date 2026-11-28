@@ -592,7 +592,9 @@ class AppContainer(
     fun close() {
         scope.cancel()
         // a write already under way (a stopped reply is saved even when cancelled) must finish before the database
-        // closes; the turns end first, so the model's leases are released and closing it doesn't wait for a reply
+        // closes. The join also ends the model's leases, so closing it doesn't wait for a reply: a chat turn's and a
+        // reading aloud's in their `finally`, voice mode's in its session's `finally` or, when no step is left to end
+        // the session, in its keeper (F195). Dictation's hold goes when its view model is cleared, not with the scope.
         runBlocking { scope.coroutineContext[Job]?.join() }
         // the server's lease too, or the release below would wait for it
         runBlocking { server.stop() }

@@ -7,15 +7,20 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Voice mode (D100, D191): the session, its focus, its turns and its replies. */
@@ -306,5 +311,93 @@ class VoiceConversationTest : VoiceConversationFixture() {
             val setup = fake.realtimeEvents.first()
             assertTrue(setup, setup.contains("Never repeat their words back.\\n\\nAbout me: I am a pilot."))
             voice.close()
+        }
+
+    @Test fun theSessionEndsAndTheModelIsLetGoWhenTheScopeIsCancelledWhileLeavingTheScreen() =
+        runBlocking {
+            quietCaptions()
+            val focus = CountingFocus()
+            // the actor on one thread of our own: a task queued there after a step runs once the step has suspended
+            val actor = Executors.newSingleThreadExecutor()
+            try {
+                val (_, voice) = conversation(focus, actor.asCoroutineDispatcher())
+                voice.open()
+                eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
+                // a read under way, as a phone's microphone is mid-block when the screen goes
+                val gate = CountDownLatch(1)
+                mic.gate = gate
+                assertTrue(mic.atGate.await(5, TimeUnit.SECONDS))
+                // the activity stops: the pause's step starts ending the session and waits for the read to finish
+                voice.pause()
+                withContext(actor.asCoroutineDispatcher()) {}
+                assertEquals("the session ended before the read did", 0, focus.releases.get())
+                // the view model is cleared, then the app's container cancels its scope (the journeys' teardown,
+                // AppContainer.close): the pause's step is cancelled at that wait, and the close's never runs
+                voice.close()
+                scope.cancel()
+                gate.countDown()
+                scope.coroutineContext.job.join()
+                assertEquals("the session's focus is still held", 1, focus.releases.get())
+                assertTrue("the model is still held", withTimeoutOrNull(2_000) { host.release() } == true)
+            } finally {
+                actor.shutdown()
+            }
+        }
+
+    @Test fun aReplyThatCantBeSavedAsTheSessionEndsStillLetsTheModelGo() =
+        runBlocking {
+            quietCaptions()
+            fake.voiceReply {
+                text("Once upon a time.")
+                holdUntilCancelled()
+            }
+            val (chatId, voice) = conversation()
+            voice.open()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
+            say()
+            eventually("the reply is being made") { voice.ui.value.caption != "" }
+            // the stopped reply is saved as the session ends, and the store refuses it
+            dao.beforeInsertMessage = { throw IllegalStateException("database or disk is full") }
+            voice.close()
+            assertTrue("the model is still held", withTimeoutOrNull(2_000) { host.release() } == true)
+            // the session has ended: voice mode says so, and only the person's turn is in the chat
+            eventually("ended") { voice.ui.value.phase == VoiceStage.Idle }
+            assertEquals(listOf(MessageKind.User), rows(chatId).map { it.kind })
+        }
+
+    @Test fun aSessionTheServerEndsWhileItsReplyCantBeSavedStillMutesAndSaysWhy() =
+        runBlocking {
+            quietCaptions()
+            fake.voiceReply {
+                text("Once upon a time.")
+                holdUntilCancelled()
+            }
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
+            say()
+            eventually("the reply is being made") { voice.ui.value.caption != "" }
+            dao.beforeInsertMessage = { throw IllegalStateException("database or disk is full") }
+            // the server ends the session, and saving the reply it cut short fails
+            fake.endRealtimeSessions()
+            // the microphone doesn't say On over nothing: it mutes, the line says why, and the model is let go
+            eventually("muted, saying why") { voice.ui.value.mutedBy == MicOff.Problem }
+            assertEquals(VoiceStage.Idle, voice.ui.value.phase)
+            assertEquals("LFM3 Omni 2B stopped talking. Try again.", voice.limit.value?.line)
+            assertTrue("the model is still held", withTimeoutOrNull(2_000) { host.release() } == true)
+            voice.close()
+        }
+
+    @Test fun theModelIsLetGoWhenTheScopeEndsBeforeAnyStepEndsTheSession() =
+        runBlocking {
+            quietCaptions()
+            val (_, voice) = conversation()
+            voice.open()
+            eventually("listening") { voice.ui.value.phase == VoiceStage.Listening }
+            // the scope ends with the session open: the close asked after it is a step that never runs
+            scope.cancel()
+            voice.close()
+            scope.coroutineContext.job.join()
+            assertTrue("the model is still held", withTimeoutOrNull(2_000) { host.release() } == true)
         }
 }
