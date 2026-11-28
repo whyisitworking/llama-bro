@@ -187,6 +187,9 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.robolectric)
+    // the debug PDF screen's sample screenshots (src/testDebug), drawn with the design system's own capture
+    testDebugImplementation(libs.roborazzi)
+    testDebugImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.work.testing)
     // host Compose tests of the model card's layout, under Robolectric
