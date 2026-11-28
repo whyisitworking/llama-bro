@@ -28,8 +28,8 @@ int64_t lb_config_memory_budget_mib(const json & cfg);
 // upstream's linear interpolation between them. Sets params.n_ctx; `report` gets the numbers. When even the minimum
 // doesn't fit: false with `insufficient` set.
 // `n_ctx_cap` (>0) bounds the result: ContextSize.Auto's 16384 or an app's UpTo(n) (D34).
-bool lb_fit_auto_ctx(common_params & params, int64_t budget_bytes, json & report, bool & insufficient, std::string & err,
-                     uint32_t n_ctx_cap = 0);
+bool lb_fit_auto_ctx(common_params & params, int64_t budget_bytes, json & report, bool & insufficient,
+                     std::string & err, uint32_t n_ctx_cap = 0);
 
 // The same draft-aware dry-run measurement used by auto fit, for one exact total context size.
 int64_t lb_measure_ctx(common_params & params, uint32_t n_ctx, uint32_t * n_ctx_train = nullptr,

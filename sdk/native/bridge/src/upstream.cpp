@@ -32,7 +32,7 @@ server_http_context::handler_t ex_wrapper(server_http_context::handler_t func) {
         try {
             json error_data = format_error_response(message, error);
             res->status = json_value(error_data, "code", 500);
-            res->data = safe_json_to_str({{ "error", error_data }});
+            res->data = safe_json_to_str({{"error", error_data}});
             SRV_WRN("got exception: %s\n", res->data.c_str());
         } catch (const std::exception & e) {
             SRV_ERR("got another exception: %s | while handling exception: %s\n", e.what(), message.c_str());
@@ -65,14 +65,13 @@ bool server_prepare_params(common_params & params) {
 
     // size the KV pool from --kv-unified-per-slot, unless the user pinned it with -c
     // or with -c 0 for max context
-    const bool ctx_pool_auto_sized = params.kv_unified_per_slot > 0 &&
-                                     params.n_ctx == 0 &&
-                                     (uint32_t) params.fit_params_min_ctx != UINT32_MAX;
+    const bool ctx_pool_auto_sized =
+        params.kv_unified_per_slot > 0 && params.n_ctx == 0 && (uint32_t) params.fit_params_min_ctx != UINT32_MAX;
 
     if (ctx_pool_auto_sized) {
         params.n_ctx = params.n_parallel * params.kv_unified_per_slot;
-        SRV_INF("--kv-unified-per-slot: sizing KV pool to n_parallel * kv_unified_per_slot = %d * %d = %d\n", params.n_parallel,
-                params.kv_unified_per_slot, params.n_ctx);
+        SRV_INF("--kv-unified-per-slot: sizing KV pool to n_parallel * kv_unified_per_slot = %d * %d = %d\n",
+                params.n_parallel, params.kv_unified_per_slot, params.n_ctx);
     }
 
     // for consistency between server router mode and single-model mode, we set the same model name as alias

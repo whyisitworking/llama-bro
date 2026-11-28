@@ -5,9 +5,9 @@
 
 #include <string>
 
-using json = common_json;  // same alias as tools/server/server-common.h
+using json = common_json;                 // same alias as tools/server/server-common.h
 
-char * lb_strdup(const std::string & s);                            // malloc'd copy; free with lb_string_free
+char * lb_strdup(const std::string & s);  // malloc'd copy; free with lb_string_free
 // The text of a JSON the bridge returns: invalid UTF-8 (a GGUF's metadata, a file name) is replaced, never thrown
 char * lb_json_strdup(const json & j);
 // {"error": message}, plus "code" when given (lb_model_load: "file_not_found", "insufficient_memory"; lb_fit_estimate: "file_not_found")

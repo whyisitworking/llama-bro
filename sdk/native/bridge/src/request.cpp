@@ -47,9 +47,9 @@
 #include <unistd.h>
 
 struct lb_request {
-    std::atomic<int> refs{2};          // caller + thread
+    std::atomic<int> refs{2};           // caller + thread
     std::atomic<bool> stop{false};
-    std::function<bool()> should_stop; // server_http_req keeps a reference to this
+    std::function<bool()> should_stop;  // server_http_req keeps a reference to this
     lb_request_cb cb = nullptr;
     void * user = nullptr;
 
@@ -60,7 +60,7 @@ struct lb_request {
     std::deque<std::string> inbox;
     bool rt_closed = false;     // the connection is closed, by either side
     bool server_ended = false;  // the handler closed it first: DONE, even if a cancel follows
-    std::mutex cb_mtx;       // the handler sends from two threads (its reader and its result loop)
+    std::mutex cb_mtx;          // the handler sends from two threads (its reader and its result loop)
 
     void request_stop() {
         stop.store(true);
@@ -145,9 +145,7 @@ int read_fd(int fd, Buffer & out) {
     return 0;
 }
 
-std::string fd_error(int fd, int e) {
-    return "cannot read descriptor " + std::to_string(fd) + ": " + std::strerror(e);
-}
+std::string fd_error(int fd, int e) { return "cannot read descriptor " + std::to_string(fd) + ": " + std::strerror(e); }
 
 bool read_path(const char * path, raw_buffer & out, std::string & err) {
     const int fd = open(path, O_RDONLY | O_CLOEXEC);
@@ -168,9 +166,9 @@ bool read_path(const char * path, raw_buffer & out, std::string & err) {
 bool is_audio_file(const char * buf, size_t len) {
     if (len < 12) return false;
     const bool is_wav = memcmp(buf, "RIFF", 4) == 0 && memcmp(buf + 8, "WAVE", 4) == 0;
-    const bool is_mp3 = (memcmp(buf, "ID3", 3) == 0 ||
-                         ((unsigned char) buf[0] == 0xFF && ((unsigned char) buf[1] & 0xE0) == 0xE0 &&
-                          ((unsigned char) buf[1] & 0x06) != 0));
+    const bool is_mp3 =
+        (memcmp(buf, "ID3", 3) == 0 || ((unsigned char) buf[0] == 0xFF && ((unsigned char) buf[1] & 0xE0) == 0xE0 &&
+                                        ((unsigned char) buf[1] & 0x06) != 0));
     const bool is_flac = memcmp(buf, "fLaC", 4) == 0;
     return is_wav || is_mp3 || is_flac;
 }
@@ -352,7 +350,7 @@ void run_request(lb_model * m, lb_request * r, server_http_context::handler_t ha
                 error_data["lb_code"] = "attachment";
                 auto res = std::make_unique<server_http_res>();
                 res->status = json_value(error_data, "code", 400);
-                res->data = safe_json_to_str({{ "error", error_data }});
+                res->data = safe_json_to_str({{"error", error_data}});
                 return res;
             }
             if (!uploads) {
@@ -362,15 +360,16 @@ void run_request(lb_model * m, lb_request * r, server_http_context::handler_t ha
             }
             return nullptr;
         };
-        const server_http_req no_req{ {}, {}, {}, {}, {}, {}, r->should_stop };
+        const server_http_req no_req{{}, {}, {}, {}, {}, {}, r->should_stop};
         server_http_res_ptr failed = ex_wrapper(prepare)(no_req);
         if (uploads && !failed) {
-            for (auto & a : atts) files[a.name] = uploaded_file{ std::move(a.data), a.filename, a.mime };
+            for (auto & a : atts) files[a.name] = uploaded_file{std::move(a.data), a.filename, a.mime};
         }
 
         // req must outlive the response: a stream keeps a pointer to it (server-stream.cpp:611-629)
-        server_http_req req{ std::move(params), {}, route.upstream_path, std::move(query), std::move(body), std::move(files),
-                             r->should_stop };
+        server_http_req req{
+            std::move(params), {}, route.upstream_path, std::move(query), std::move(body), std::move(files),
+            r->should_stop};
         // ex_wrapper turns exceptions into an error response
         server_http_res_ptr res = failed ? std::move(failed) : handler(req);
         const int status = res->status;
@@ -444,7 +443,7 @@ void run_realtime(lb_model * m, lb_request * r, server_http_context::ws_handler_
     {
         mem_conn conn(r);
         // req must outlive the handler, as an HTTP worker's does
-        const server_http_req req{ std::move(params), {}, route.upstream_path, std::move(query), {}, {}, r->should_stop };
+        const server_http_req req{std::move(params), {}, route.upstream_path, std::move(query), {}, {}, r->should_stop};
         try {
             handler(req, conn);  // returns once the conversation has ended, its threads joined
         } catch (const std::exception & e) {
@@ -473,15 +472,14 @@ int lb_attachments_live() { return g_live_attachments.load(); }
 
 extern "C" {
 
-lb_status lb_model_request(lb_model * m, const char * endpoint, const char * params_json,
-                           const char * body, size_t body_len, lb_request_cb cb, void * user,
-                           lb_request ** out, char ** error_json) {
+lb_status lb_model_request(lb_model * m, const char * endpoint, const char * params_json, const char * body,
+                           size_t body_len, lb_request_cb cb, void * user, lb_request ** out, char ** error_json) {
     return lb_model_request_with(m, endpoint, params_json, body, body_len, nullptr, 0, cb, user, out, error_json);
 }
 
-lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char * params_json,
-                                const char * body, size_t body_len, const lb_attachment * atts, size_t n_atts,
-                                lb_request_cb cb, void * user, lb_request ** out, char ** error_json) {
+lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char * params_json, const char * body,
+                                size_t body_len, const lb_attachment * atts, size_t n_atts, lb_request_cb cb,
+                                void * user, lb_request ** out, char ** error_json) {
     return lb_guard(LB_ERR_INTERNAL, error_json, [&]() -> lb_status {
         if (error_json) *error_json = nullptr;
         if (out) *out = nullptr;
@@ -493,7 +491,8 @@ lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char 
         if (!endpoint) return refuse(LB_ERR_INVALID_ARG, "endpoint is NULL");
         if (!cb) return refuse(LB_ERR_INVALID_ARG, "cb is NULL");
         if (!out) return refuse(LB_ERR_INVALID_ARG, "out is NULL");
-        if (n_atts > 0 && !atts) return refuse(LB_ERR_INVALID_ARG, "atts is NULL but n_atts is " + std::to_string(n_atts));
+        if (n_atts > 0 && !atts)
+            return refuse(LB_ERR_INVALID_ARG, "atts is NULL but n_atts is " + std::to_string(n_atts));
 
         const lb_route * route = lb_find_route(endpoint);
         const bool realtime = route && route->body == lb_body::websocket;
@@ -501,9 +500,11 @@ lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char 
         if (realtime) {
             // a WebSocket: no body or attachments, the client's events come through lb_request_send
             if (body_len > 0 || n_atts > 0) {
-                return refuse(LB_ERR_INVALID_ARG, "realtime takes no body or attachments: send events with lb_request_send");
+                return refuse(LB_ERR_INVALID_ARG,
+                              "realtime takes no body or attachments: send events with lb_request_send");
             }
-            if (!m->routes || !m->routes->ws_realtime) return refuse(LB_ERR_INVALID_ARG, "this model has no realtime route");
+            if (!m->routes || !m->routes->ws_realtime)
+                return refuse(LB_ERR_INVALID_ARG, "this model has no realtime route");
         } else if (it == m->endpoints.end()) {
             return refuse(LB_ERR_INVALID_ARG, std::string("unknown endpoint \"") + endpoint + "\"");
         }
@@ -518,7 +519,8 @@ lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char 
             const int sources = (a.path ? 1 : 0) + (a.fd >= 0 ? 1 : 0) + (a.data ? 1 : 0);
             if (sources == 0) return refuse(LB_ERR_INVALID_ARG, named + " has no source: set one of path, fd or data");
             if (sources > 1) {
-                return refuse(LB_ERR_INVALID_ARG, named + " has more than one source: set only one of path, fd or data");
+                return refuse(LB_ERR_INVALID_ARG,
+                              named + " has more than one source: set only one of path, fd or data");
             }
             if (!transcription && (!a.mime || !*a.mime)) {  // a data URL needs its type
                 return refuse(LB_ERR_INVALID_ARG, named + " has no mime, which this endpoint needs");
@@ -575,13 +577,17 @@ lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char 
                         att_error = "attachment \"" + b.name + "\": " + err;
                     }
                 } else if (a.fd >= 0) {
-                    if (const int e = read_fd(a.fd, b.data)) att_error = "attachment \"" + b.name + "\": " + fd_error(a.fd, e);
+                    if (const int e = read_fd(a.fd, b.data))
+                        att_error = "attachment \"" + b.name + "\": " + fd_error(a.fd, e);
                 } else {
                     b.data.assign(a.data, a.data + a.len);
                 }
                 const bool audio = transcription || b.mime.rfind("audio/", 0) == 0;
-                if (att_error.empty() && audio && !is_audio_file(reinterpret_cast<const char *>(b.data.data()), b.data.size())) {
-                    att_error = "attachment \"" + b.name + "\" is not WAV, MP3 or FLAC audio, the formats llama.cpp decodes; record WAV or convert it first";
+                if (att_error.empty() && audio &&
+                    !is_audio_file(reinterpret_cast<const char *>(b.data.data()), b.data.size())) {
+                    att_error =
+                        "attachment \"" + b.name +
+                        "\" is not WAV, MP3 or FLAC audio, the formats llama.cpp decodes; record WAV or convert it first";
                 }
             }
         } catch (const std::bad_alloc &) {
@@ -606,11 +612,13 @@ lb_status lb_model_request_with(lb_model * m, const char * endpoint, const char 
         try {
             if (realtime) {
                 std::thread(run_realtime, m, r, m->routes->ws_realtime, std::cref(*route), std::move(params),
-                            std::move(query)).detach();
+                            std::move(query))
+                    .detach();
             } else {
                 std::thread(run_request, m, r, it->second, std::cref(*route), std::move(params), std::move(query),
                             std::string(body ? body : "", body ? body_len : 0), std::move(read), std::move(att_error),
-                            std::move(links)).detach();
+                            std::move(links))
+                    .detach();
             }
         } catch (...) {
             std::lock_guard<std::mutex> lk(m->mtx);

@@ -22,7 +22,7 @@
 struct lb_model {
     // load
     common_params params;
-    json ctx_fit;                                        // lb_fit_auto_ctx's numbers, null when not fitted
+    json ctx_fit;  // lb_fit_auto_ctx's numbers, null when not fitted
     lb_progress_cb progress_cb = nullptr;
     void * progress_user = nullptr;
     std::atomic<bool> loading{true};
@@ -30,10 +30,10 @@ struct lb_model {
     std::atomic<bool> stop_requested{false};
 
     server_context ctx_server;
-    std::unique_ptr<server_routes> routes;               // keeps a reference to params
+    std::unique_ptr<server_routes> routes;  // keeps a reference to params
     std::map<std::string, server_http_context::handler_t> endpoints;
 
-    std::thread worker;                                  // load_model + start_loop
+    std::thread worker;  // load_model + start_loop
     std::mutex mtx;
     std::condition_variable cv;
     enum { LOADING, READY, FAILED } state = LOADING;

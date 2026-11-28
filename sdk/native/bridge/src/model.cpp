@@ -217,7 +217,7 @@ lb_status lb_model_info(lb_model * m, char ** out_json, char ** error_json) {
         json props = json::object();
         {
             const std::function<bool()> never = []() { return false; };
-            server_http_req req{ {}, {}, "/props", "", "", {}, never };
+            server_http_req req{{}, {}, "/props", "", "", {}, never};
             auto res = m->endpoints.at("props")(req);
             try {
                 props = json::parse(res->data);
@@ -238,9 +238,12 @@ lb_status lb_model_info(lb_model * m, char ** out_json, char ** error_json) {
             {"ctx_fit", m->ctx_fit},
             // what decodes: a separate DFlash model, MTP head, or neither
             {"speculative", std::find(m->params.speculative.types.begin(), m->params.speculative.types.end(),
-                                      COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH) != m->params.speculative.types.end() ? "dflash" :
-                            std::find(m->params.speculative.types.begin(), m->params.speculative.types.end(),
-                                      COMMON_SPECULATIVE_TYPE_DRAFT_MTP) != m->params.speculative.types.end() ? "mtp" : "none"},
+                                      COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH) != m->params.speculative.types.end()
+                                ? "dflash"
+                            : std::find(m->params.speculative.types.begin(), m->params.speculative.types.end(),
+                                        COMMON_SPECULATIVE_TYPE_DRAFT_MTP) != m->params.speculative.types.end()
+                                ? "mtp"
+                                : "none"},
             {"n_ctx", llama_n_ctx(lctx)},
             {"n_ctx_train", llama_model_n_ctx_train(model)},
             {"n_params", llama_model_n_params(model)},

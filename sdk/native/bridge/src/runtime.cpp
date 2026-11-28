@@ -32,7 +32,7 @@ struct log_entry {
 struct runtime_state {
     std::mutex mtx;
     bool initialized = false;
-    std::string config;  // canonical dump of the first config
+    std::string config;             // canonical dump of the first config
     json backends = json::array();  // lb_runtime_backends: what loaded, from the first successful init
 
     std::mutex log_mtx;
@@ -42,7 +42,7 @@ struct runtime_state {
 };
 
 thread_local const log_entry * t_log_entry = nullptr;  // the entry whose callback this thread is inside, if any
-thread_local std::string * t_capture = nullptr;  // lb_error_capture on this thread, if any
+thread_local std::string * t_capture = nullptr;        // lb_error_capture on this thread, if any
 
 runtime_state & state() {
     static runtime_state s;  // function-local static: initialised once, thread-safely
@@ -51,10 +51,22 @@ runtime_state & state() {
 
 bool parse_log_level(const std::string & s, int & verbosity) {
     // common/log.h verbosity thresholds
-    if (s == "debug") { verbosity = LOG_LEVEL_DEBUG; return true; }
-    if (s == "info")  { verbosity = LOG_LEVEL_INFO;  return true; }
-    if (s == "warn")  { verbosity = LOG_LEVEL_WARN;  return true; }
-    if (s == "error") { verbosity = LOG_LEVEL_ERROR; return true; }
+    if (s == "debug") {
+        verbosity = LOG_LEVEL_DEBUG;
+        return true;
+    }
+    if (s == "info") {
+        verbosity = LOG_LEVEL_INFO;
+        return true;
+    }
+    if (s == "warn") {
+        verbosity = LOG_LEVEL_WARN;
+        return true;
+    }
+    if (s == "error") {
+        verbosity = LOG_LEVEL_ERROR;
+        return true;
+    }
     return false;
 }
 
@@ -290,9 +302,7 @@ bool lb_runtime_is_initialized() {
 
 extern "C" {
 
-const char * lb_version(void) {
-    return "llamabro " LB_VERSION " llama.cpp " LB_LLAMA_BUILD;
-}
+const char * lb_version(void) { return "llamabro " LB_VERSION " llama.cpp " LB_LLAMA_BUILD; }
 
 void lb_string_free(char * s) { std::free(s); }
 
@@ -351,7 +361,7 @@ lb_status lb_runtime_init(const char * config_json, char ** error_json) {
         common_init();
         common_log_set_verbosity_thold(verbosity);
         llama_log_set(log_trampoline, nullptr);  // replaces common_init's default, which it calls when the app has none
-        server_stream_session_manager_start();  // once per process, as llama_server() does
+        server_stream_session_manager_start();   // once per process, as llama_server() does
         // Our backend goes in before llama_backend_init: with an empty registry it calls ggml_backend_load_all, which
         // scans the executable's and the current directory and loads GGML_BACKEND_PATH. Backends come only from
         // our list (findings F35). llama-server too loads backends before llama_backend_init when given --device.

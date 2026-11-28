@@ -9,10 +9,19 @@ static common_json cases_json() {
     result["plan_cases"] = common_json::array();
     for (const auto & c : plan_cases) {
         result["plan_cases"].push_back({
-            {"name", c.name}, {"files", c.files}, {"hf_repo", c.hf_repo}, {"hf_file", c.hf_file},
-            {"sidecars", c.sidecars}, {"order_dependent", c.order_dependent},
-            {"primary", c.primary}, {"model_files", c.model_files}, {"mmproj", c.mmproj},
-            {"mtp", c.mtp}, {"dflash", c.dflash}, {"eagle3", c.eagle3}, {"dspark", c.dspark},
+            {"name", c.name},
+            {"files", c.files},
+            {"hf_repo", c.hf_repo},
+            {"hf_file", c.hf_file},
+            {"sidecars", c.sidecars},
+            {"order_dependent", c.order_dependent},
+            {"primary", c.primary},
+            {"model_files", c.model_files},
+            {"mmproj", c.mmproj},
+            {"mtp", c.mtp},
+            {"dflash", c.dflash},
+            {"eagle3", c.eagle3},
+            {"dspark", c.dspark},
         });
     }
     result["real_repos"] = common_json::array();
@@ -20,13 +29,21 @@ static common_json cases_json() {
         common_json plans = common_json::array();
         for (const auto & p : r.plans) {
             plans.push_back({
-                {"tag", p.tag}, {"primary", p.primary}, {"parts", p.parts},
-                {"mmproj", p.mmproj}, {"mtp", p.mtp}, {"dflash", p.dflash},
-                {"eagle3", p.eagle3}, {"dspark", p.dspark},
+                {"tag", p.tag},
+                {"primary", p.primary},
+                {"parts", p.parts},
+                {"mmproj", p.mmproj},
+                {"mtp", p.mtp},
+                {"dflash", p.dflash},
+                {"eagle3", p.eagle3},
+                {"dspark", p.dspark},
             });
         }
         result["real_repos"].push_back({
-            {"id", r.id}, {"files", real_files(r)}, {"plans", plans}, {"listing", r.listing},
+            {"id", r.id},
+            {"files", real_files(r)},
+            {"plans", plans},
+            {"listing", r.listing},
         });
     }
     return result;

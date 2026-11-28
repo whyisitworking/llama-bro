@@ -14,7 +14,8 @@
 // host JVM build (LB_HOST_JNI, for the host end-to-end tests): log to stderr
 #include <cstdio>
 #define ANDROID_LOG_ERROR 6
-#define __android_log_print(prio, tag, ...) (std::fprintf(stderr, "%s: ", tag), std::fprintf(stderr, __VA_ARGS__), std::fputc('\n', stderr))
+#define __android_log_print(prio, tag, ...)                                                                            \
+    (std::fprintf(stderr, "%s: ", tag), std::fprintf(stderr, __VA_ARGS__), std::fputc('\n', stderr))
 #endif
 
 #include <atomic>
@@ -30,14 +31,14 @@ namespace {
 
 JavaVM * g_vm = nullptr;
 
-jclass    g_string_class;        // java.lang.String
-jmethodID g_string_ctor;         // String(byte[], String charsetName)
-jmethodID g_string_get_bytes;    // String.getBytes(String charsetName)
-jstring   g_utf8;                // "UTF-8"
-jclass    g_oom_class;           // java.lang.OutOfMemoryError, thrown when no exception could be built
-jclass    g_native_error_class;  // NativeError
-jmethodID g_native_error_ctor;   // NativeError(int, String)
-jmethodID g_sink_on_chunk;       // RequestSink.onChunk(int, byte[])
+jclass g_string_class;          // java.lang.String
+jmethodID g_string_ctor;        // String(byte[], String charsetName)
+jmethodID g_string_get_bytes;   // String.getBytes(String charsetName)
+jstring g_utf8;                 // "UTF-8"
+jclass g_oom_class;             // java.lang.OutOfMemoryError, thrown when no exception could be built
+jclass g_native_error_class;    // NativeError
+jmethodID g_native_error_ctor;  // NativeError(int, String)
+jmethodID g_sink_on_chunk;      // RequestSink.onChunk(int, byte[])
 jmethodID g_sink_on_done;
 jmethodID g_sink_on_cancelled;
 jmethodID g_progress_on_progress;  // ProgressListener.onProgress(float): boolean
@@ -73,7 +74,10 @@ void report_oom(JNIEnv * env, const char * what) {
 
 jstring new_string(JNIEnv * env, const char * data, size_t len) {
     jbyteArray bytes = env->NewByteArray(static_cast<jsize>(len));
-    if (!bytes) { report_oom(env, "a string"); return nullptr; }
+    if (!bytes) {
+        report_oom(env, "a string");
+        return nullptr;
+    }
     env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(len), reinterpret_cast<const jbyte *>(data));
     auto * s = static_cast<jstring>(env->NewObject(g_string_class, g_string_ctor, bytes, g_utf8));
     env->DeleteLocalRef(bytes);
@@ -92,7 +96,10 @@ jstring take_string(JNIEnv * env, char * s) {  // takes ownership of an lb_* ret
 std::string get_string(JNIEnv * env, jstring s) {
     if (!s) return {};
     auto * bytes = static_cast<jbyteArray>(env->CallObjectMethod(s, g_string_get_bytes, g_utf8));
-    if (!bytes) { report_oom(env, "UTF-8 bytes"); return {}; }
+    if (!bytes) {
+        report_oom(env, "UTF-8 bytes");
+        return {};
+    }
     const jsize n = env->GetArrayLength(bytes);
     std::string out(static_cast<size_t>(n), '\0');
     if (n > 0) env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte *>(&out[0]));
@@ -162,8 +169,10 @@ void request_cb(void * user, lb_event event, int http_status, const char * data,
     request_ctx * ctx = holder->get();
     JNIEnv * env = env_for_thread();
     if (!env) {
-        if (event == LB_EVENT_CHUNK) cancel_broken(*ctx);
-        else delete holder;
+        if (event == LB_EVENT_CHUNK)
+            cancel_broken(*ctx);
+        else
+            delete holder;
         return;
     }
     if (event == LB_EVENT_CHUNK) {
@@ -204,13 +213,9 @@ jstring runtimeInit(JNIEnv * env, jobject, jstring config) {
     return new_string(env, body.data(), body.size());
 }
 
-jstring runtimeDevices(JNIEnv * env, jobject) {
-    return take_string(env, lb_runtime_devices());
-}
+jstring runtimeDevices(JNIEnv * env, jobject) { return take_string(env, lb_runtime_devices()); }
 
-jstring runtimeBackends(JNIEnv * env, jobject) {
-    return take_string(env, lb_runtime_backends());
-}
+jstring runtimeBackends(JNIEnv * env, jobject) { return take_string(env, lb_runtime_backends()); }
 
 void runtimeSetLog(JNIEnv * env, jobject, jobject listener) {
     jobject old = g_log_listener;
@@ -309,7 +314,7 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
         return 0;
     }
     std::vector<std::string> strings(static_cast<size_t>(n_atts) * 3);  // name, mime, path per attachment
-    std::vector<std::pair<jbyteArray, jbyte *>> lent;  // released after the call
+    std::vector<std::pair<jbyteArray, jbyte *>> lent;                   // released after the call
     std::vector<lb_attachment> atts(static_cast<size_t>(n_atts));
     std::vector<jint> fd_values(static_cast<size_t>(n_atts), -1);
     if (n_atts > 0) env->GetIntArrayRegion(fds, 0, n_atts, fd_values.data());
@@ -324,9 +329,9 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
         strings[k * 3 + 1] = get_string(env, mime);
         strings[k * 3 + 2] = get_string(env, path);
         lb_attachment & a = atts[k];
-        a = lb_attachment{ strings[k * 3].c_str(), strings[k * 3 + 1].c_str(), nullptr, fd_values[k], nullptr, 0 };
+        a = lb_attachment{strings[k * 3].c_str(), strings[k * 3 + 1].c_str(), nullptr, fd_values[k], nullptr, 0};
         if (path) a.path = strings[k * 3 + 2].c_str();
-        for (jobject o : { (jobject) name, (jobject) mime, (jobject) path }) {
+        for (jobject o : {(jobject) name, (jobject) mime, (jobject) path}) {
             if (o) env->DeleteLocalRef(o);
         }
         if (!data) continue;
@@ -353,11 +358,11 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
     auto * holder = new std::shared_ptr<request_ctx>(ctx);  // the callback's reference, dropped at the terminal event
     lb_request * req = nullptr;
     char * err = nullptr;
-    const lb_status st = lb_model_request_with(reinterpret_cast<lb_model *>(model), ep.c_str(),
-                                               params ? pj.c_str() : nullptr, b.data(), b.size(), atts.data(),
-                                               atts.size(), request_cb, holder, &req, &err);
+    const lb_status st =
+        lb_model_request_with(reinterpret_cast<lb_model *>(model), ep.c_str(), params ? pj.c_str() : nullptr, b.data(),
+                              b.size(), atts.data(), atts.size(), request_cb, holder, &req, &err);
     release_lent(env, lent);  // read by now (llamabro.h)
-    if (st != LB_OK) {  // the callback is never called
+    if (st != LB_OK) {        // the callback is never called
         env->DeleteGlobalRef(ctx->sink);
         delete holder;
         throw_native_error(env, st, err);
@@ -392,7 +397,7 @@ jbyteArray readFd(JNIEnv * env, jobject, jint fd) {
 }
 
 void requestCancel(JNIEnv *, jobject, jlong req) { lb_request_cancel(reinterpret_cast<lb_request *>(req)); }
-void requestFree(JNIEnv *, jobject, jlong req)   { lb_request_free(reinterpret_cast<lb_request *>(req)); }
+void requestFree(JNIEnv *, jobject, jlong req) { lb_request_free(reinterpret_cast<lb_request *>(req)); }
 
 // a realtime client event (D97); the lb_status, which Kotlin maps: the bridge copies the bytes before it returns. The
 // reason is not asked for: a send to a closed conversation is expected (the status says so), and this runs per audio
@@ -403,7 +408,7 @@ jint requestSend(JNIEnv * env, jobject, jlong req, jbyteArray msg) {
     if (len > 0) env->GetByteArrayRegion(msg, 0, len, reinterpret_cast<jbyte *>(buf.data()));
     return static_cast<jint>(lb_request_send(reinterpret_cast<lb_request *>(req), buf.data(), buf.size(), nullptr));
 }
-void modelFree(JNIEnv *, jobject, jlong model)   { lb_model_free(reinterpret_cast<lb_model *>(model)); }
+void modelFree(JNIEnv *, jobject, jlong model) { lb_model_free(reinterpret_cast<lb_model *>(model)); }
 
 jclass global_class(JNIEnv * env, const char * name) {
     jclass local = env->FindClass(name);
@@ -437,7 +442,8 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM * vm, void *) {
 
     if (!(g_oom_class = global_class(env, "java/lang/OutOfMemoryError"))) return fail("java.lang.OutOfMemoryError");
     if (!(g_native_error_class = global_class(env, "com/suhel/llamabro/spi/NativeError"))) return fail("NativeError");
-    if (!(g_native_error_ctor = env->GetMethodID(g_native_error_class, "<init>", "(ILjava/lang/String;)V"))) return fail("NativeError(int, String)");
+    if (!(g_native_error_ctor = env->GetMethodID(g_native_error_class, "<init>", "(ILjava/lang/String;)V")))
+        return fail("NativeError(int, String)");
 
     if (!(sink = env->FindClass("com/suhel/llamabro/spi/RequestSink"))) return fail("RequestSink");
     g_sink_on_chunk = env->GetMethodID(sink, "onChunk", "(I[B)V");
@@ -445,27 +451,31 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM * vm, void *) {
     g_sink_on_cancelled = env->GetMethodID(sink, "onCancelled", "()V");
     if (!g_sink_on_chunk || !g_sink_on_done || !g_sink_on_cancelled) return fail("RequestSink methods");
     if (!(progress = env->FindClass("com/suhel/llamabro/internal/ProgressListener"))) return fail("ProgressListener");
-    if (!(g_progress_on_progress = env->GetMethodID(progress, "onProgress", "(F)Z"))) return fail("ProgressListener.onProgress");
+    if (!(g_progress_on_progress = env->GetMethodID(progress, "onProgress", "(F)Z")))
+        return fail("ProgressListener.onProgress");
     if (!(log = env->FindClass("com/suhel/llamabro/internal/LogListener"))) return fail("LogListener");
     if (!(g_log_on_log = env->GetMethodID(log, "onLog", "(ILjava/lang/String;)V"))) return fail("LogListener.onLog");
 
     const JNINativeMethod methods[] = {
-        {"runtimeInit",    "(Ljava/lang/String;)Ljava/lang/String;", (void *) runtimeInit},
+        {"runtimeInit", "(Ljava/lang/String;)Ljava/lang/String;", (void *) runtimeInit},
         {"runtimeDevices", "()Ljava/lang/String;", (void *) runtimeDevices},
         {"runtimeBackends", "()Ljava/lang/String;", (void *) runtimeBackends},
-        {"runtimeSetLog",  "(Lcom/suhel/llamabro/internal/LogListener;)V", (void *) runtimeSetLog},
-        {"modelLoad",      "(Ljava/lang/String;Lcom/suhel/llamabro/internal/ProgressListener;)J", (void *) modelLoad},
-        {"fitEstimate",    "(Ljava/lang/String;)Ljava/lang/String;", (void *) fitEstimate},
-        {"modelInfo",      "(J)Ljava/lang/String;", (void *) modelInfo},
-        {"modelRequest",   "(JLjava/lang/String;Ljava/lang/String;[B[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[[B"
-                           "Lcom/suhel/llamabro/spi/RequestSink;)J", (void *) modelRequest},
-        {"readFd",         "(I)[B", (void *) readFd},
-        {"requestCancel",  "(J)V", (void *) requestCancel},
-        {"requestFree",    "(J)V", (void *) requestFree},
-        {"requestSend",    "(J[B)I", (void *) requestSend},
-        {"modelFree",      "(J)V", (void *) modelFree},
+        {"runtimeSetLog", "(Lcom/suhel/llamabro/internal/LogListener;)V", (void *) runtimeSetLog},
+        {"modelLoad", "(Ljava/lang/String;Lcom/suhel/llamabro/internal/ProgressListener;)J", (void *) modelLoad},
+        {"fitEstimate", "(Ljava/lang/String;)Ljava/lang/String;", (void *) fitEstimate},
+        {"modelInfo", "(J)Ljava/lang/String;", (void *) modelInfo},
+        {"modelRequest",
+         "(JLjava/lang/String;Ljava/lang/String;[B[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[[B"
+         "Lcom/suhel/llamabro/spi/RequestSink;)J",
+         (void *) modelRequest},
+        {"readFd", "(I)[B", (void *) readFd},
+        {"requestCancel", "(J)V", (void *) requestCancel},
+        {"requestFree", "(J)V", (void *) requestFree},
+        {"requestSend", "(J[B)I", (void *) requestSend},
+        {"modelFree", "(J)V", (void *) modelFree},
     };
     if (!(bridge = env->FindClass("com/suhel/llamabro/internal/NativeBridge"))) return fail("NativeBridge");
-    if (env->RegisterNatives(bridge, methods, sizeof(methods) / sizeof(methods[0])) != JNI_OK) return fail("NativeBridge natives");
+    if (env->RegisterNatives(bridge, methods, sizeof(methods) / sizeof(methods[0])) != JNI_OK)
+        return fail("NativeBridge natives");
     return JNI_VERSION_1_6;
 }

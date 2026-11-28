@@ -20,8 +20,10 @@ namespace {
 
 common_arg * find_option(common_params_context & ctx, const char * flag) {
     for (auto & opt : ctx.options) {
-        for (const char * a : opt.args)     if (std::strcmp(a, flag) == 0) return &opt;
-        for (const char * a : opt.args_neg) if (std::strcmp(a, flag) == 0) return &opt;
+        for (const char * a : opt.args)
+            if (std::strcmp(a, flag) == 0) return &opt;
+        for (const char * a : opt.args_neg)
+            if (std::strcmp(a, flag) == 0) return &opt;
     }
     throw std::logic_error(std::string("llama.cpp has no option ") + flag);
 }
@@ -118,23 +120,27 @@ bool lb_parse_model_config(const json & cfg, common_params & out, std::string & 
                     const std::string name = str_of("devices[]", d);
                     ggml_backend_dev_t dev = ggml_backend_dev_by_name(name.c_str());
                     if (!dev || ggml_backend_dev_type(dev) == GGML_BACKEND_DEVICE_TYPE_CPU) {
-                        throw std::invalid_argument("invalid device: " + name);  // as parse_device_list (common/arg.cpp)
+                        throw std::invalid_argument("invalid device: " +
+                                                    name);  // as parse_device_list (common/arg.cpp)
                     }
                     devs.push_back(dev);
                 }
                 // the image encoder goes on the model's device, not "the first GPU" (two chips for one model); on the
                 // NPU too since b12352, which encodes correctly there (F120, F121, D52)
                 out.mmproj_use_gpu = !devs.empty();
-                out.mmproj_device  = devs.empty() ? nullptr : devs.front();
+                out.mmproj_device = devs.empty() ? nullptr : devs.front();
                 devs.push_back(nullptr);
                 out.devices = devs;
             } else if (key == "mmproj_device") {
                 mmproj_device = str_of(key, v);  // applied after the loop: "devices" sets the default
-                if (mmproj_device.empty()) throw std::invalid_argument("mmproj_device must be \"none\" or a device name");
+                if (mmproj_device.empty())
+                    throw std::invalid_argument("mmproj_device must be \"none\" or a device name");
             } else if (key == "n_ctx_cap") {
-                if (!v.is_number_integer() || v.get<int64_t>() < 1) throw std::invalid_argument("n_ctx_cap must be a positive integer");
+                if (!v.is_number_integer() || v.get<int64_t>() < 1)
+                    throw std::invalid_argument("n_ctx_cap must be a positive integer");
             } else if (key == "memory_budget_mib") {
-                if (!v.is_number_integer() || v.get<int64_t>() <= 0) throw std::invalid_argument("memory_budget_mib must be a positive integer");
+                if (!v.is_number_integer() || v.get<int64_t>() <= 0)
+                    throw std::invalid_argument("memory_budget_mib must be a positive integer");
             } else if (key == "n_gpu_layers") {
                 apply_flag(ctx, "--n-gpu-layers", int_of(key, v));
             } else if (key == "n_ctx") {
@@ -177,19 +183,22 @@ bool lb_parse_model_config(const json & cfg, common_params & out, std::string & 
                 // comma and colon parsing, which a path could break
                 if (!v.is_array()) throw std::invalid_argument("lora must be an array of {path, scale}");
                 for (const auto & a : v) {
-                    if (!a.is_object() || !a.contains("path")) throw std::invalid_argument("lora[] must be {\"path\": ..., \"scale\": ...}");
+                    if (!a.is_object() || !a.contains("path"))
+                        throw std::invalid_argument("lora[] must be {\"path\": ..., \"scale\": ...}");
                     for (const auto & f : a.items()) {
-                        if (f.key() != "path" && f.key() != "scale") throw std::invalid_argument("unknown config key: lora[]." + f.key());
+                        if (f.key() != "path" && f.key() != "scale")
+                            throw std::invalid_argument("unknown config key: lora[]." + f.key());
                     }
                     float scale = 1.0f;
                     if (a.contains("scale")) {
                         if (!a.at("scale").is_number()) throw std::invalid_argument("lora[].scale must be a number");
                         scale = a.at("scale").get<float>();
                     }
-                    out.lora_adapters.push_back({ str_of("lora[].path", a.at("path")), scale, "", "", nullptr });
+                    out.lora_adapters.push_back({str_of("lora[].path", a.at("path")), scale, "", "", nullptr});
                 }
             } else if (key == "speculative") {
-                if (!v.is_object() || !v.contains("type")) throw std::invalid_argument("speculative must be {\"type\": ...}");
+                if (!v.is_object() || !v.contains("type"))
+                    throw std::invalid_argument("speculative must be {\"type\": ...}");
                 const std::string type = str_of("speculative.type", v.at("type"));
                 for (const auto & item2 : v.items()) {
                     const std::string & k2 = item2.key();
@@ -230,14 +239,14 @@ bool lb_parse_model_config(const json & cfg, common_params & out, std::string & 
         if (!mmproj_device.empty()) {
             if (mmproj_device == "none") {
                 out.mmproj_use_gpu = false;
-                out.mmproj_device  = nullptr;
+                out.mmproj_device = nullptr;
             } else {
                 ggml_backend_dev_t dev = ggml_backend_dev_by_name(mmproj_device.c_str());
                 if (!dev || ggml_backend_dev_type(dev) == GGML_BACKEND_DEVICE_TYPE_CPU) {
                     throw std::invalid_argument("invalid mmproj_device: " + mmproj_device);
                 }
                 out.mmproj_use_gpu = true;
-                out.mmproj_device  = dev;
+                out.mmproj_device = dev;
             }
         }
 
@@ -253,9 +262,9 @@ bool lb_parse_model_config(const json & cfg, common_params & out, std::string & 
     }
 
     // the post-processing common_params_parse_ex does after the flags (common/arg.cpp)
-    postprocess_cpu_params(out.cpuparams,       nullptr);
+    postprocess_cpu_params(out.cpuparams, nullptr);
     postprocess_cpu_params(out.cpuparams_batch, &out.cpuparams);
-    postprocess_cpu_params(out.speculative.draft.cpuparams,       &out.cpuparams);
+    postprocess_cpu_params(out.speculative.draft.cpuparams, &out.cpuparams);
     postprocess_cpu_params(out.speculative.draft.cpuparams_batch, &out.cpuparams_batch);
     return true;
 }
@@ -264,7 +273,7 @@ namespace {
 
 // <arch>.<suffix> from the GGUF header as an unsigned number, without loading tensors; 0 if absent
 bool gguf_arch_u64(const std::string & path, const char * suffix, uint64_t & value, std::string & err) {
-    gguf_init_params gp = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
+    gguf_init_params gp = {/*no_alloc =*/true, /*ctx =*/nullptr};
     gguf_context * g = gguf_init_from_file(path.c_str(), gp);
     if (!g) {
         err = "cannot read GGUF header: " + path;
@@ -280,7 +289,7 @@ bool gguf_arch_u64(const std::string & path, const char * suffix, uint64_t & val
                 case GGUF_TYPE_UINT32: value = gguf_get_val_u32(g, id); break;
                 case GGUF_TYPE_INT32:  value = (uint64_t) std::max<int32_t>(0, gguf_get_val_i32(g, id)); break;
                 case GGUF_TYPE_UINT64: value = gguf_get_val_u64(g, id); break;
-                default: break;
+                default:               break;
             }
         }
     }
@@ -312,22 +321,24 @@ bool lb_resolve_auto_ctx(common_params & params, std::string & err, uint32_t n_c
 
 uint32_t lb_config_ctx_cap(const json & cfg) {
     return cfg.contains("n_ctx_cap") && cfg.at("n_ctx_cap").is_number_integer()
-        ? (uint32_t) std::max<int64_t>(0, cfg.at("n_ctx_cap").get<int64_t>()) : 0;
+               ? (uint32_t) std::max<int64_t>(0, cfg.at("n_ctx_cap").get<int64_t>())
+               : 0;
 }
 
 int64_t lb_config_memory_budget_mib(const json & cfg) {
     return cfg.contains("memory_budget_mib") && cfg.at("memory_budget_mib").is_number_integer()
-        ? cfg.at("memory_budget_mib").get<int64_t>() : 0;
+               ? cfg.at("memory_budget_mib").get<int64_t>()
+               : 0;
 }
 
 int64_t lb_measure_ctx(common_params & params, uint32_t n_ctx, uint32_t * n_ctx_train, int64_t * draft_bytes) {
     std::lock_guard<std::mutex> one_at_a_time(g_fit_mutex);
-    llama_model_params   mparams = common_model_params_to_llama(params);
+    llama_model_params mparams = common_model_params_to_llama(params);
     llama_context_params cparams = common_context_params_to_llama(params);
     cparams.n_ctx = n_ctx;
     int64_t sum = 0;
-    for (const auto & row : common_fit_measure(params.model.get_paths(), &mparams, &cparams, n_ctx_train, nullptr,
-                                               GGML_LOG_LEVEL_ERROR)) {
+    for (const auto & row :
+         common_fit_measure(params.model.get_paths(), &mparams, &cparams, n_ctx_train, nullptr, GGML_LOG_LEVEL_ERROR)) {
         sum += (int64_t) (row.model + row.context + row.compute);
     }
     if (!params.speculative.draft.mparams.path.empty()) {
@@ -347,8 +358,8 @@ int64_t lb_measure_ctx(common_params & params, uint32_t n_ctx, uint32_t * n_ctx_
         dft_cparams.n_rs_seq = 0;
         dft_cparams.ctx_other = target_ctx.get();
         int64_t draft = 0;
-        for (const auto & row : common_fit_measure(p_dft.model.get_paths(), &dft_mparams, &dft_cparams,
-                                                   nullptr, nullptr, GGML_LOG_LEVEL_ERROR)) {
+        for (const auto & row : common_fit_measure(p_dft.model.get_paths(), &dft_mparams, &dft_cparams, nullptr,
+                                                   nullptr, GGML_LOG_LEVEL_ERROR)) {
             draft += (int64_t) (row.model + row.context + row.compute);
         }
         sum += draft;
@@ -357,8 +368,8 @@ int64_t lb_measure_ctx(common_params & params, uint32_t n_ctx, uint32_t * n_ctx_
     return sum;
 }
 
-bool lb_fit_auto_ctx(common_params & params, int64_t budget_bytes, json & report, bool & insufficient, std::string & err,
-                     uint32_t n_ctx_cap) {
+bool lb_fit_auto_ctx(common_params & params, int64_t budget_bytes, json & report, bool & insufficient,
+                     std::string & err, uint32_t n_ctx_cap) {
     constexpr int64_t MiB = 1024 * 1024;
     insufficient = false;
     const llama_context_params cparams = common_context_params_to_llama(params);
@@ -366,20 +377,24 @@ bool lb_fit_auto_ctx(common_params & params, int64_t budget_bytes, json & report
     try {
         uint64_t n_train_gguf = 0;
         if (!gguf_ctx_train(params.model.path, n_train_gguf, err)) return false;
-        const uint32_t n_train = (uint32_t) std::max<uint64_t>(1, std::min<uint64_t>(n_train_gguf ? n_train_gguf : 8192, UINT32_MAX / n_streams));
-        const uint32_t n_top   = n_ctx_cap ? std::min(n_ctx_cap, n_train) : n_train;   // the ceiling (D34)
-        const uint32_t n_min   = std::min<uint32_t>((uint32_t) params.fit_params_min_ctx, n_top) * n_streams;  // 4096, as --fit
-        const uint32_t n_max   = n_top * n_streams;
+        const uint32_t n_train = (uint32_t) std::max<uint64_t>(
+            1, std::min<uint64_t>(n_train_gguf ? n_train_gguf : 8192, UINT32_MAX / n_streams));
+        const uint32_t n_top = n_ctx_cap ? std::min(n_ctx_cap, n_train) : n_train;        // the ceiling (D34)
+        const uint32_t n_min =
+            std::min<uint32_t>((uint32_t) params.fit_params_min_ctx, n_top) * n_streams;  // 4096, as --fit
+        const uint32_t n_max = n_top * n_streams;
 
         int64_t draft_min = 0;
         const int64_t used_min = lb_measure_ctx(params, n_min, nullptr, &draft_min);
-        report = {{"budget_mib", budget_bytes / MiB}, {"n_ctx_train", n_train}, {"n_ctx_cap", n_top}, {"n_ctx_min", n_min},
-                  {"used_min_mib", used_min / MiB}, {"n_streams", n_streams}};  // n_ctx_cap is per stream, the rest total
+        report = {
+            {"budget_mib", budget_bytes / MiB}, {"n_ctx_train", n_train}, {"n_ctx_cap", n_top}, {"n_ctx_min", n_min},
+            {"used_min_mib", used_min / MiB},   {"n_streams", n_streams}};  // n_ctx_cap is per stream, the rest total
         if (draft_min > 0) report["draft_mib_min"] = draft_min / MiB;
         if (used_min > budget_bytes) {
             insufficient = true;
-            err = "not enough memory: the model needs " + std::to_string(used_min / MiB) + " MiB at the smallest context (" +
-                  std::to_string(n_min) + " tokens), " + std::to_string(budget_bytes / MiB) + " MiB available";
+            err = "not enough memory: the model needs " + std::to_string(used_min / MiB) +
+                  " MiB at the smallest context (" + std::to_string(n_min) + " tokens), " +
+                  std::to_string(budget_bytes / MiB) + " MiB available";
             return false;
         }
         uint32_t n_ctx = n_min;
@@ -391,7 +406,8 @@ bool lb_fit_auto_ctx(common_params & params, int64_t budget_bytes, json & report
                 n_ctx = n_max;
             } else {
                 // upstream's step 2 (common/fit.cpp): linear between the two measurements, rounded down to 256 per stream
-                n_ctx = n_min + (uint32_t) ((int64_t) (n_max - n_min) * (budget_bytes - used_min) / (used_max - used_min));
+                n_ctx =
+                    n_min + (uint32_t) ((int64_t) (n_max - n_min) * (budget_bytes - used_min) / (used_max - used_min));
                 const uint32_t align = 256 * n_streams;
                 n_ctx = std::max(n_ctx - n_ctx % align, n_min);
             }

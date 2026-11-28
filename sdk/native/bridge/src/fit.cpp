@@ -74,7 +74,7 @@ lb_status lb_fit_estimate(const char * config_json, char ** out_json, char ** er
             constexpr int64_t MiB = 1024 * 1024;
             const int64_t budget_mib = lb_config_memory_budget_mib(cfg);
             const bool has_budget = budget_mib > 0;
-            json result = {{"fits", nullptr}, {"n_ctx", nullptr}, {"n_ctx_min", nullptr},
+            json result = {{"fits", nullptr},         {"n_ctx", nullptr},        {"n_ctx_min", nullptr},
                            {"used_min_mib", nullptr}, {"used_max_mib", nullptr}, {"budget_mib", nullptr}};
             if (has_budget) result["budget_mib"] = budget_mib;
             json report;
@@ -96,13 +96,14 @@ lb_status lb_fit_estimate(const char * config_json, char ** out_json, char ** er
                     return LB_ERR_LOAD_FAILED;
                 }
                 const uint32_t min_ctx = (uint32_t) minimum.n_ctx;
-                if (!lb_choose_ctx(cfg, params, report, insufficient, err)) {  // no budget, or an explicit n_ctx: the unfitted choice
+                if (!lb_choose_ctx(cfg, params, report, insufficient,
+                                   err)) {  // no budget, or an explicit n_ctx: the unfitted choice
                     lb_set_error(error_json, err);
                     return LB_ERR_LOAD_FAILED;
                 }
                 const int64_t used_min = lb_measure_ctx(params, min_ctx);
-                const int64_t used = params.n_ctx == (int32_t) min_ctx ? used_min
-                    : lb_measure_ctx(params, (uint32_t) params.n_ctx);
+                const int64_t used =
+                    params.n_ctx == (int32_t) min_ctx ? used_min : lb_measure_ctx(params, (uint32_t) params.n_ctx);
                 result["n_ctx_min"] = min_ctx;
                 result["used_min_mib"] = used_min / MiB;
                 result["used_max_mib"] = used / MiB;

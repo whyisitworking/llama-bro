@@ -7,7 +7,6 @@
 #include "ggml-backend.h"
 #include "gguf.h"
 
-
 #include <cstdio>
 #include <sys/resource.h>
 #include <dlfcn.h>
@@ -36,13 +35,12 @@
 
 #include "base64.hpp"
 
-
-#define LB_CHECK(cond)                                                              \
-    do {                                                                            \
-        if (!(cond)) {                                                              \
-            std::fprintf(stderr, "%s:%d: check failed: %s\n", __FILE__, __LINE__, #cond); \
-            std::exit(1);                                                           \
-        }                                                                           \
+#define LB_CHECK(cond)                                                                                                 \
+    do {                                                                                                               \
+        if (!(cond)) {                                                                                                 \
+            std::fprintf(stderr, "%s:%d: check failed: %s\n", __FILE__, __LINE__, #cond);                              \
+            std::exit(1);                                                                                              \
+        }                                                                                                              \
     } while (0)
 
 static std::string env_or(const char * name, const std::string & fallback) {
@@ -80,8 +78,8 @@ static std::string test_model() {
 
 static std::string test_dflash() {
     const char * home = std::getenv("HOME");
-    const std::string path = env_or("LB_TEST_DFLASH", std::string(home ? home : "") +
-                            "/llamabro-models/Qwen3.5-4B-DFlash-Q8_0.gguf");
+    const std::string path =
+        env_or("LB_TEST_DFLASH", std::string(home ? home : "") + "/llamabro-models/Qwen3.5-4B-DFlash-Q8_0.gguf");
     if (FILE * f = std::fopen(path.c_str(), "rb")) {
         std::fclose(f);
     } else {
@@ -340,7 +338,8 @@ static void model_load_missing_file_fails() {
     init_runtime();
     lb_model * model = nullptr;
     char * err = nullptr;
-    const lb_status st = lb_model_load(json{{"model_path", "/nonexistent.gguf"}}.dump().c_str(), nullptr, nullptr, &model, &err);
+    const lb_status st =
+        lb_model_load(json{{"model_path", "/nonexistent.gguf"}}.dump().c_str(), nullptr, nullptr, &model, &err);
     LB_CHECK(st == LB_ERR_LOAD_FAILED);
     LB_CHECK(model == nullptr);
     LB_CHECK(err != nullptr && std::strstr(err, "\"error\"") != nullptr);
@@ -400,7 +399,8 @@ static bool load_stopper_cb(void * user, float progress) {
     return progress <= s->stop_past;
 }
 
-static lb_status load_with_stopper(load_stopper & s, lb_model ** model, char ** err, const json & extra = json::object()) {
+static lb_status load_with_stopper(load_stopper & s, lb_model ** model, char ** err,
+                                   const json & extra = json::object()) {
     json cfg = {{"model_path", test_model()}, {"n_ctx", 512}};
     for (const auto & item : extra.items()) cfg[item.key()] = item.value();
     return lb_model_load(cfg.dump().c_str(), load_stopper_cb, &s, model, err);
@@ -445,15 +445,11 @@ static void load_stops_when_progress_says_false() {
     check_load_stops(-0.5f, true);  // every progress is past -0.5: the first call stops
 }
 
-static void load_stops_midway() {
-    check_load_stops(0.3f, true);
-}
+static void load_stops_midway() { check_load_stops(0.3f, true); }
 
 // MTP loads no file: upstream reports its stage's 0 and 1 itself and ignores the answer, so a stop on the last tick
 // arrives after every weight is read. The load finishes, then the bridge frees the model (D67)
-static void load_stops_after_the_weights() {
-    check_load_stops(0.99f, false, {{"speculative", {{"type", "mtp"}}}});
-}
+static void load_stops_after_the_weights() { check_load_stops(0.99f, false, {{"speculative", {{"type", "mtp"}}}}); }
 
 static void load_runs_when_progress_says_true() {
     init_runtime();
@@ -483,7 +479,7 @@ struct collector {
     std::vector<int> statuses;
     std::vector<clk::time_point> t_chunks;  // arrival of each chunk
     int n_terminal = 0;
-    int terminal = -1;              // lb_event of the terminal event
+    int terminal = -1;                      // lb_event of the terminal event
     bool chunk_after_terminal = false;
     clk::time_point t_terminal;
     lb_request * free_in_callback = nullptr;  // request_free_inside_callback
@@ -593,13 +589,15 @@ static std::string stream_content(const std::vector<std::string> & chunks) {
         size_t pos = 0;
         while ((pos = ch.find("data: ", pos)) != std::string::npos) {
             const size_t end = ch.find("\n\n", pos);
-            const std::string payload = ch.substr(pos + 6, end == std::string::npos ? std::string::npos : end - pos - 6);
+            const std::string payload =
+                ch.substr(pos + 6, end == std::string::npos ? std::string::npos : end - pos - 6);
             pos = end == std::string::npos ? ch.size() : end;
             if (payload == "[DONE]") continue;
             const json j = json::parse(payload);
             if (!j.contains("choices") || j.at("choices").empty()) continue;
             const json & delta = j.at("choices").at((size_t) 0).value("delta", json::object());
-            if (delta.contains("content") && delta.at("content").is_string()) out += delta.at("content").get<std::string>();
+            if (delta.contains("content") && delta.at("content").is_string())
+                out += delta.at("content").get<std::string>();
         }
     }
     return out;
@@ -783,7 +781,8 @@ static lb_status init_with_backends(const json & backends, char ** err) {
 }
 
 // one entry of the runtime config's "backends"
-static json backend_entry(const std::string & name, const std::string & file, const std::map<std::string, std::string> & env = {}) {
+static json backend_entry(const std::string & name, const std::string & file,
+                          const std::map<std::string, std::string> & env = {}) {
     json b = json::object();
     b["name"] = name;
     b["files"] = json::array({file});
@@ -817,9 +816,7 @@ static json backend_named(const json & list, const std::string & name) {
     std::exit(1);
 }
 
-static void backends_empty_before_init() {
-    LB_CHECK(runtime_backends() == json::array());
-}
+static void backends_empty_before_init() { LB_CHECK(runtime_backends() == json::array()); }
 
 static void optional_backend_failure_is_reported() {
     char * err = nullptr;
@@ -847,7 +844,8 @@ static void optional_backend_failure_is_reported() {
 
 static void backend_init_failure_is_reported() {
     char * err = nullptr;
-    LB_CHECK(init_with_backends(one(backend_entry("test", LB_TEST_BACKEND_FILE, {{"LB_TEST_BACKEND_FAIL", "1"}})), &err) == LB_OK);
+    LB_CHECK(init_with_backends(one(backend_entry("test", LB_TEST_BACKEND_FILE, {{"LB_TEST_BACKEND_FAIL", "1"}})),
+                                &err) == LB_OK);
     const json test = backend_named(runtime_backends(), "test");
     LB_CHECK(test.at("loaded") == false);
     LB_CHECK(test.at("error").get<std::string>().find("returned NULL") != std::string::npos);
@@ -856,7 +854,9 @@ static void backend_init_failure_is_reported() {
 
 static void backend_env_set_before_load() {
     char * err = nullptr;
-    LB_CHECK(init_with_backends(one(backend_entry("test", LB_TEST_BACKEND_FILE, {{"LB_TEST_BACKEND_VALUE", "seen-by-init"}})), &err) == LB_OK);
+    LB_CHECK(init_with_backends(
+                 one(backend_entry("test", LB_TEST_BACKEND_FILE, {{"LB_TEST_BACKEND_VALUE", "seen-by-init"}})), &err) ==
+             LB_OK);
     const json test = backend_named(runtime_backends(), "test");
     LB_CHECK(test.at("loaded") == true);
     LB_CHECK(test.at("error").is_null());
@@ -865,7 +865,7 @@ static void backend_env_set_before_load() {
     const std::string path = env_or("LB_BACKEND_DIR", "") + "/" + LB_TEST_BACKEND_FILE;
     void * h = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD);
     LB_CHECK(h != nullptr);
-    auto seen = reinterpret_cast<const char * (*)(void)>(dlsym(h, "lb_test_backend_seen"));
+    auto seen = reinterpret_cast<const char * (*) (void)>(dlsym(h, "lb_test_backend_seen"));
     LB_CHECK(seen != nullptr);
     LB_CHECK(std::string(seen()) == "seen-by-init");
     dlclose(h);
@@ -884,8 +884,8 @@ static void runtime_init_twice_same_config_with_backends_ok() {
 
 static void backends_config_invalid() {
     std::vector<json> bad;
-    bad.push_back(json("x"));                       // not an array
-    bad.push_back(json::array({"x"}));              // an entry that isn't an object
+    bad.push_back(json("x"));           // not an array
+    bad.push_back(json::array({"x"}));  // an entry that isn't an object
     json no_name = backend_entry("a", "a.so");
     no_name.erase("name");
     bad.push_back(one(no_name));
@@ -979,7 +979,8 @@ static void auto_ctx_fits_budget() {
     LB_CHECK(lb_fit_auto_ctx(p, 1024 * 1024 * MiB, report, insufficient, err));
     const uint32_t n_train = report.at("n_ctx_train").get<uint32_t>();
     LB_CHECK(p.n_ctx == (int32_t) n_train);
-    const int64_t used_min = report.at("used_min_mib").get<int64_t>(), used_max = report.at("used_max_mib").get<int64_t>();
+    const int64_t used_min = report.at("used_min_mib").get<int64_t>(),
+                  used_max = report.at("used_max_mib").get<int64_t>();
     LB_CHECK(used_min > 0 && used_max > used_min);
     // half way between the two measurements: in between, aligned to 256
     common_params q = parsed_test_config();
@@ -1040,40 +1041,45 @@ static bool has_mtp(const common_params & p) {
 static void ngram_config_maps_to_ngram_mod() {
     std::string err;
     common_params alone;
-    LB_CHECK(lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}}}}, alone, err));
+    LB_CHECK(
+        lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}}}}, alone, err));
     // --spec-type appends to upstream's default list ({none}), as llama-server does with the same flag
-    LB_CHECK(std::find(alone.speculative.types.begin(), alone.speculative.types.end(), COMMON_SPECULATIVE_TYPE_NGRAM_MOD) !=
-             alone.speculative.types.end());
+    LB_CHECK(std::find(alone.speculative.types.begin(), alone.speculative.types.end(),
+                       COMMON_SPECULATIVE_TYPE_NGRAM_MOD) != alone.speculative.types.end());
     LB_CHECK(!has_mtp(alone));
     LB_CHECK(alone.speculative.ngram_mod.n_match == 24);
     LB_CHECK(alone.speculative.ngram_mod.n_min == 48);
     LB_CHECK(alone.speculative.ngram_mod.n_max == 64);
 
     common_params with_mtp;
-    LB_CHECK(lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"mtp_n_max", 4}}}}, with_mtp, err));
-    LB_CHECK(std::find(with_mtp.speculative.types.begin(), with_mtp.speculative.types.end(), COMMON_SPECULATIVE_TYPE_NGRAM_MOD) !=
-             with_mtp.speculative.types.end());
+    LB_CHECK(lb_parse_model_config(
+        json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"mtp_n_max", 4}}}}, with_mtp, err));
+    LB_CHECK(std::find(with_mtp.speculative.types.begin(), with_mtp.speculative.types.end(),
+                       COMMON_SPECULATIVE_TYPE_NGRAM_MOD) != with_mtp.speculative.types.end());
     LB_CHECK(has_mtp(with_mtp));
     LB_CHECK(with_mtp.speculative.draft.n_max == 4);
     LB_CHECK(with_mtp.speculative.ngram_mod.n_max == 64);  // MTP's limit doesn't cap the n-gram drafts
 
     common_params bad;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"n_max", 4}}}}, bad, err));
+    LB_CHECK(!lb_parse_model_config(
+        json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"n_max", 4}}}}, bad, err));
     LB_CHECK(err.find("speculative.n_max") != std::string::npos);
 }
 
 // a reply that copies its prompt: the case n-grams are for. Greedy output must not change.
 static std::pair<std::string, int> ngram_copy_reply(lb_model * m) {
     std::string text;
-    for (int i = 1; i <= 12; i++) text += "Line " + std::to_string(i) + ": the build copies libllama.so into the jniLibs folder for arm64-v8a. ";
+    for (int i = 1; i <= 12; i++)
+        text += "Line " + std::to_string(i) + ": the build copies libllama.so into the jniLibs folder for arm64-v8a. ";
     collector c;
-    lb_request * req = start(m, "chat", chat_body("Repeat the following text exactly, and nothing else:\n\n" + text, 160, false), c);
+    lb_request * req =
+        start(m, "chat", chat_body("Repeat the following text exactly, and nothing else:\n\n" + text, 160, false), c);
     c.wait_terminal();
     LB_CHECK(c.terminal == LB_EVENT_DONE && c.chunks.size() == 1 && c.statuses[0] == 200);
     const json body = json::parse(c.chunks[0]);
     lb_request_free(req);
-    return { body.at("choices").at((size_t) 0).at("message").value("content", ""),
-             body.at("timings").value("draft_n_accepted", 0) };
+    return {body.at("choices").at((size_t) 0).at("message").value("content", ""),
+            body.at("timings").value("draft_n_accepted", 0)};
 }
 
 static void ngram_drafts_and_keeps_the_reply() {
@@ -1094,16 +1100,15 @@ static void ngram_drafts_and_keeps_the_reply() {
 // ---------------------------------------------------------------------------------------------
 
 static json dflash_config() {
-    return {{"model_path", test_model()}, {"draft_path", test_dflash()},
-            {"speculative", {{"type", "dflash"}}}};
+    return {{"model_path", test_model()}, {"draft_path", test_dflash()}, {"speculative", {{"type", "dflash"}}}};
 }
 
 static void dflash_config_maps_to_draft_dflash() {
     common_params p;
     std::string err;
     LB_CHECK(lb_parse_model_config(dflash_config(), p, err));
-    LB_CHECK(std::find(p.speculative.types.begin(), p.speculative.types.end(),
-                       COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH) != p.speculative.types.end());
+    LB_CHECK(std::find(p.speculative.types.begin(), p.speculative.types.end(), COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH) !=
+             p.speculative.types.end());
     LB_CHECK(p.speculative.draft.mparams.path == test_dflash());
     LB_CHECK(p.speculative.draft.n_max == 15);
     LB_CHECK(p.flash_attn_type == LLAMA_FLASH_ATTN_TYPE_ENABLED);
@@ -1112,8 +1117,7 @@ static void dflash_config_maps_to_draft_dflash() {
 static void dflash_without_draft_fails() {
     common_params p;
     std::string err;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()},
-                                          {"speculative", {{"type", "dflash"}}}}, p, err));
+    LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "dflash"}}}}, p, err));
     LB_CHECK(err == "speculative.type dflash needs draft_path");
 }
 
@@ -1122,8 +1126,8 @@ static void draft_path_without_dflash_fails() {
     std::string err;
     LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()}, {"draft_path", test_dflash()}}, p, err));
     LB_CHECK(err == "draft_path needs speculative.type dflash");
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()}, {"draft_path", test_dflash()},
-                                          {"speculative", {{"type", "mtp"}}}}, p, err));
+    LB_CHECK(!lb_parse_model_config(
+        json{{"model_path", test_model()}, {"draft_path", test_dflash()}, {"speculative", {{"type", "mtp"}}}}, p, err));
     LB_CHECK(err == "draft_path needs speculative.type dflash");
 }
 
@@ -1146,7 +1150,8 @@ static void dflash_loads_and_drafts() {
     LB_CHECK(model_info(model).at("speculative") == "dflash");
     collector c;
     const std::string document = "The document lists backends CUDA for NVIDIA GPUs, Metal for Apple GPUs, and ";
-    const std::string instruction = "List every backend the document above describes as a JSON array of objects "
+    const std::string instruction =
+        "List every backend the document above describes as a JSON array of objects "
         "with the keys \"name\", \"cmake_flag\" and \"platforms\" (an array of strings). Output only the JSON.";
     json body = chat_body(document + "\n\n" + instruction, 64, false);
     body["seed"] = 42;
@@ -1241,8 +1246,9 @@ static void dflash_fit_matches_load_rss() {
     const double ratio = projected / peak.mib;
     std::fprintf(stderr, "dflash fit: projected %.0f MiB, peak %.0f MiB, ratio %.3f\n", projected, peak.mib, ratio);
     if ((ratio < 0.95 || ratio > 1.20) && peak.compressed_mib > peak.mib / 10) {
-        std::fprintf(stderr, "the host was short of memory: a peak of %.0f MiB of this process compressed, which can "
-                             "hide pages from the footprint too (F160); run it again on a quiet machine\n",
+        std::fprintf(stderr,
+                     "the host was short of memory: a peak of %.0f MiB of this process compressed, which can "
+                     "hide pages from the footprint too (F160); run it again on a quiet machine\n",
                      peak.compressed_mib);
     }
     LB_CHECK(ratio >= 0.95 && ratio <= 1.20);
@@ -1257,11 +1263,13 @@ static void dflash_fit_matches_load_rss() {
 
 static std::string upstream_test_model(const char * file) {
     const char * home = std::getenv("HOME");
-    const std::string path = env_or("LB_TEST_MODELS_DIR", std::string(home ? home : "") + "/Downloads/llamabro-test") + "/" + file;
+    const std::string path =
+        env_or("LB_TEST_MODELS_DIR", std::string(home ? home : "") + "/Downloads/llamabro-test") + "/" + file;
     if (FILE * f = std::fopen(path.c_str(), "rb")) {
         std::fclose(f);
     } else {
-        std::fprintf(stderr, "%s not found: run sdk/scripts/fetch-test-models.sh (or set LB_TEST_MODELS_DIR)\n", path.c_str());
+        std::fprintf(stderr, "%s not found: run sdk/scripts/fetch-test-models.sh (or set LB_TEST_MODELS_DIR)\n",
+                     path.c_str());
         std::exit(1);
     }
     return path;
@@ -1287,14 +1295,14 @@ static std::pair<int, json> call(lb_model * m, const char * endpoint, const json
     lb_request_free(req);
     std::string all;
     for (const auto & ch : c.chunks) all += ch;
-    return { c.statuses.empty() ? 0 : c.statuses.front(), json::parse(all) };
+    return {c.statuses.empty() ? 0 : c.statuses.front(), json::parse(all)};
 }
 
 static void load_features_parsed() {
     std::string err;
     common_params p;
     json cfg = {{"model_path", "x"}, {"kv_cache_type", "q8_0"}, {"embeddings", true}, {"pooling", "mean"}};
-    cfg["lora"] = json::array({ json{{"path", "/a,b:c.gguf"}, {"scale", 0.5}}, json{{"path", "/d.gguf"}} });
+    cfg["lora"] = json::array({json{{"path", "/a,b:c.gguf"}, {"scale", 0.5}}, json{{"path", "/d.gguf"}}});
     LB_CHECK(lb_parse_model_config(cfg, p, err));
     LB_CHECK(p.cache_type_k == GGML_TYPE_Q8_0 && p.cache_type_v == GGML_TYPE_Q8_0);
     LB_CHECK(p.embedding && p.pooling_type == LLAMA_POOLING_TYPE_MEAN);
@@ -1308,7 +1316,8 @@ static void load_features_parsed() {
 
     common_params d;  // defaults: f16 KV, generation, no adapters (upstream's)
     LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}}, d, err));
-    LB_CHECK(d.cache_type_k == GGML_TYPE_F16 && d.cache_type_v == GGML_TYPE_F16 && !d.embedding && d.lora_adapters.empty());
+    LB_CHECK(d.cache_type_k == GGML_TYPE_F16 && d.cache_type_v == GGML_TYPE_F16 && !d.embedding &&
+             d.lora_adapters.empty());
 
     const json bad[] = {
         {{"model_path", "x"}, {"kv_cache_type", "q3_k"}},
@@ -1325,7 +1334,8 @@ static void load_features_parsed() {
 }
 
 static void embeddings_mean_pooling() {  // test_embedding_pooling_mean
-    lb_model * m = load_at(upstream_test_model("bge-small-f16.gguf"), json{{"embeddings", true}, {"pooling", "mean"}, {"n_ctx", 512}});
+    lb_model * m = load_at(upstream_test_model("bge-small-f16.gguf"),
+                           json{{"embeddings", true}, {"pooling", "mean"}, {"n_ctx", 512}});
     auto [status, body] = call(m, "embeddings", json{{"input", "I believe the meaning of life is"}});
     LB_CHECK(status == 200);
     LB_CHECK(body.at("data").size() == 1);
@@ -1374,7 +1384,8 @@ static void model_info_survives_invalid_utf8_metadata() {
 }
 
 static void rerank_orders_documents() {  // test_rerank
-    lb_model * m = load_at(upstream_test_model("jina-reranker-tiny-f16.gguf"), json{{"reranking", true}, {"n_ctx", 512}});
+    lb_model * m =
+        load_at(upstream_test_model("jina-reranker-tiny-f16.gguf"), json{{"reranking", true}, {"n_ctx", 512}});
     const json docs = json::array({
         "A machine is a physical system that uses power to apply forces and control movement to perform an action. The term is commonly applied to artificial devices, such as those employing engines or motors, but also to natural biological macromolecules, such as molecular machines.",
         "Learning is the process of acquiring new understanding, knowledge, behaviors, skills, values, attitudes, and preferences. The ability to learn is possessed by humans, non-human animals, and some machines; there is also evidence for some kind of learning in certain plants.",
@@ -1398,14 +1409,17 @@ static void rerank_orders_documents() {  // test_rerank
 static bool matches(const std::string & s, const char * re) { return std::regex_search(s, std::regex(re)); }
 
 static void lora_scale_changes_output() {  // test_lora_per_request
-    json lora = json::array({ json{{"path", upstream_test_model("moe_shakespeare15M.gguf")}} });
+    json lora = json::array({json{{"path", upstream_test_model("moe_shakespeare15M.gguf")}}});
     lb_model * m = load_at(upstream_test_model("stories15M_MOE-F16.gguf"), json{{"lora", lora}, {"n_ctx", 512}});
     const std::pair<double, const char *> cases[] = {
-        {0.0, "(bright|day|many|happy)+"}, {0.3, "(special|thing|gifted)+"}, {0.7, "(far|from|home|away)+"}, {1.0, "(eye|love|glass|sun)+"},
+        {0.0, "(bright|day|many|happy)+"},
+        {0.3, "(special|thing|gifted)+"},
+        {0.7, "(far|from|home|away)+"},
+        {1.0, "(eye|love|glass|sun)+"},
     };
     for (const auto & [scale, re] : cases) {
         json body = {{"prompt", "Look in thy glass"}, {"seed", 42}, {"temperature", 0.0}, {"cache_prompt", false}};
-        body["lora"] = json::array({ json{{"id", 0}, {"scale", scale}} });
+        body["lora"] = json::array({json{{"id", 0}, {"scale", scale}}});
         auto [status, res] = call(m, "completion", body);
         LB_CHECK(status == 200);
         const std::string content = res.at("content");
@@ -1425,7 +1439,8 @@ static void kv_cache_q8_0_loads_and_generates() {
     lb_model_free(m);
     // a model whose head size q8_0's 32-value blocks don't divide fails with upstream's reason, not a crash
     init_runtime();
-    json cfg = {{"model_path", upstream_test_model("stories15M_MOE-F16.gguf")}, {"kv_cache_type", "q8_0"}, {"n_ctx", 512}};
+    json cfg = {
+        {"model_path", upstream_test_model("stories15M_MOE-F16.gguf")}, {"kv_cache_type", "q8_0"}, {"n_ctx", 512}};
     lb_model * bad = nullptr;
     char * err = nullptr;
     LB_CHECK(lb_model_load(cfg.dump().c_str(), nullptr, nullptr, &bad, &err) != LB_OK);
@@ -1446,8 +1461,8 @@ static json estimate(const json & cfg) {
 
 static void fit_estimate_matches_load() {
     init_runtime();
-    const json cfg = {{"model_path", test_model()}, {"n_ctx", "auto"},
-                      {"n_ctx_cap", 8192}, {"memory_budget_mib", 4300}};
+    const json cfg = {
+        {"model_path", test_model()}, {"n_ctx", "auto"}, {"n_ctx_cap", 8192}, {"memory_budget_mib", 4300}};
     const json projected = estimate(cfg);
     LB_CHECK(projected.at("fits") == true);
     lb_model * model = nullptr;
@@ -1467,7 +1482,8 @@ static void fit_estimate_matches_load() {
 // the phone. Estimates from many threads at once must all answer, and alike.
 static void fit_estimates_at_once_all_answer() {
     init_runtime();
-    const json cfg = {{"model_path", test_model()}, {"n_ctx", "auto"}, {"n_ctx_cap", 8192}, {"memory_budget_mib", 4300}};
+    const json cfg = {
+        {"model_path", test_model()}, {"n_ctx", "auto"}, {"n_ctx_cap", 8192}, {"memory_budget_mib", 4300}};
     const json first = estimate(cfg);
     std::atomic<int> same{0};
     std::vector<std::thread> threads;
@@ -1490,8 +1506,7 @@ static void fit_estimate_on_stub_equals_real() {
         "gemma-3-4b-it-qat-UD-Q4_K_XL.gguf",
         "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
     };
-    const auto dir = std::filesystem::temp_directory_path() /
-        ("llamabro-fit-estimate-" + std::to_string(getpid()));
+    const auto dir = std::filesystem::temp_directory_path() / ("llamabro-fit-estimate-" + std::to_string(getpid()));
     std::filesystem::create_directories(dir);
     for (const auto & name : files) {
         const auto source = downloads + name;
@@ -1548,24 +1563,27 @@ static std::vector<uint8_t> file_bytes(const std::string & path) {
 }
 
 static lb_model * load_omni() {
-    return load_at(upstream_test_model("tinyLFM3-Omni-for-testing-Q2_K.gguf"),
-                   {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")}, {"n_ctx", 2048}});
+    return load_at(
+        upstream_test_model("tinyLFM3-Omni-for-testing-Q2_K.gguf"),
+        {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")}, {"n_ctx", 2048}});
 }
 
 static lb_attachment att_path(const char * name, const char * mime, const std::string & path) {
-    return lb_attachment{ name, mime, path.c_str(), -1, nullptr, 0 };
+    return lb_attachment{name, mime, path.c_str(), -1, nullptr, 0};
 }
 static lb_attachment att_fd(const char * name, const char * mime, int fd) {
-    return lb_attachment{ name, mime, nullptr, fd, nullptr, 0 };
+    return lb_attachment{name, mime, nullptr, fd, nullptr, 0};
 }
 static lb_attachment att_bytes(const char * name, const char * mime, const std::vector<uint8_t> & data) {
-    return lb_attachment{ name, mime, nullptr, -1, data.data(), data.size() };
+    return lb_attachment{name, mime, nullptr, -1, data.data(), data.size()};
 }
 
-static lb_status start_with(lb_model * m, const char * endpoint, const json & body, const std::vector<lb_attachment> & atts,
-                            collector & c, lb_request ** req, char ** err = nullptr) {
+static lb_status start_with(lb_model * m, const char * endpoint, const json & body,
+                            const std::vector<lb_attachment> & atts, collector & c, lb_request ** req,
+                            char ** err = nullptr) {
     const std::string b = body.dump();
-    return lb_model_request_with(m, endpoint, nullptr, b.data(), b.size(), atts.data(), atts.size(), collector::cb, &c, req, err);
+    return lb_model_request_with(m, endpoint, nullptr, b.data(), b.size(), atts.data(), atts.size(), collector::cb, &c,
+                                 req, err);
 }
 
 // one non-streaming request with attachments: the HTTP status and the parsed body
@@ -1580,7 +1598,7 @@ static std::pair<int, json> call_with(lb_model * m, const char * endpoint, const
     lb_request_free(req);
     std::string all;
     for (const auto & ch : c.chunks) all += ch;
-    return { c.statuses.empty() ? 0 : c.statuses.front(), json::parse(all) };
+    return {c.statuses.empty() ? 0 : c.statuses.front(), json::parse(all)};
 }
 
 // form fields as upstream's form-data parsing gives them: strings (server-http.cpp, convert_transcriptions_to_chatcmpl);
@@ -1608,9 +1626,7 @@ static void check_400(const std::pair<int, json> & r, const std::string & needle
     LB_CHECK(r.second.at("error").at("message").get<std::string>().find(needle) != std::string::npos);
 }
 
-static std::string chat_text(const json & r) {
-    return r.at("choices").at(0).at("message").value("content", "");
-}
+static std::string chat_text(const json & r) { return r.at("choices").at(0).at("message").value("content", ""); }
 
 // the bridge's data URL is the one an app would have sent: same reply, same prompt size
 static void attachment_placeholder_replaced() {
@@ -1618,10 +1634,11 @@ static void attachment_placeholder_replaced() {
     const std::string clip = test_clip();
     const auto viaPlaceholder = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_path("0", "audio/wav", clip)});
     const std::vector<uint8_t> bytes = file_bytes(clip);
-    const std::string url = "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    const std::string url =
+        "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     const auto direct = call(m, "chat", audio_chat(url));
-    std::fprintf(stderr, "placeholder: %d %s\ndirect: %d %s\n", viaPlaceholder.first, viaPlaceholder.second.dump().c_str(),
-                 direct.first, direct.second.dump().c_str());
+    std::fprintf(stderr, "placeholder: %d %s\ndirect: %d %s\n", viaPlaceholder.first,
+                 viaPlaceholder.second.dump().c_str(), direct.first, direct.second.dump().c_str());
     LB_CHECK(viaPlaceholder.first == 200);
     LB_CHECK(direct.first == 200);
     LB_CHECK(chat_text(viaPlaceholder.second) == chat_text(direct.second));
@@ -1658,7 +1675,8 @@ static void attachment_user_text_untouched() {
 static void attachment_placeholder_without_attachment_refused() {
     lb_model * m = load_omni();
     const std::string clip = test_clip();
-    check_400(call_with(m, "chat", audio_chat("lb-attachment:1"), {att_path("0", "audio/wav", clip)}), "lb-attachment:1");
+    check_400(call_with(m, "chat", audio_chat("lb-attachment:1"), {att_path("0", "audio/wav", clip)}),
+              "lb-attachment:1");
     check_400(call_with(m, "chat", audio_chat("lb-attachment:0"), {}), "lb-attachment:0");
     check_400(call(m, "chat", audio_chat("lb-attachment:0")), "lb-attachment:0");
 
@@ -1684,9 +1702,12 @@ static void attachment_placeholder_without_attachment_refused() {
 // fails with a 500, so the bridge refuses it first, as a bad request.
 static void attachment_adts_aac_refused() {
     lb_model * m = load_omni();
-    const std::vector<uint8_t> adts = {0xFF, 0xF1, 0x50, 0x80, 0x02, 0x1F, 0xFC, 0x21, 0x00, 0x49, 0x90, 0x02, 0x19, 0x00};
-    check_400(call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/aac", adts)}), "WAV, MP3 or FLAC");
-    check_400(call_with(m, "transcriptions", transcription_form(), {att_bytes("file", "audio/wav", adts)}), "WAV, MP3 or FLAC");
+    const std::vector<uint8_t> adts = {0xFF, 0xF1, 0x50, 0x80, 0x02, 0x1F, 0xFC,
+                                       0x21, 0x00, 0x49, 0x90, 0x02, 0x19, 0x00};
+    check_400(call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/aac", adts)}),
+              "WAV, MP3 or FLAC");
+    check_400(call_with(m, "transcriptions", transcription_form(), {att_bytes("file", "audio/wav", adts)}),
+              "WAV, MP3 or FLAC");
     lb_model_free(m);
 }
 
@@ -1695,14 +1716,20 @@ static void attachment_read_errors_are_400() {
     const auto dir = std::filesystem::temp_directory_path() / ("lb-att-" + std::to_string(getpid()));
     std::filesystem::create_directories(dir);
     const std::string text = (dir / "notes.wav").string();
-    { std::ofstream(text) << "these are notes, not audio at all"; }
+    {
+        std::ofstream(text) << "these are notes, not audio at all";
+    }
 
-    check_400(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", (dir / "missing.wav").string())}),
+    check_400(call_with(m, "transcriptions", transcription_form(),
+                        {att_path("file", "audio/wav", (dir / "missing.wav").string())}),
               "missing.wav");
-    check_400(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", 4000)}), "descriptor 4000");
-    check_400(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", text)}), "WAV, MP3 or FLAC");
+    check_400(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", 4000)}),
+              "descriptor 4000");
+    check_400(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", text)}),
+              "WAV, MP3 or FLAC");
     const std::vector<uint8_t> notes = file_bytes(text);
-    check_400(call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/wav", notes)}), "WAV, MP3 or FLAC");
+    check_400(call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/wav", notes)}),
+              "WAV, MP3 or FLAC");
     // upstream's own refusal without the file (convert_transcriptions_to_chatcmpl)
     check_400(call(m, "transcriptions", transcription_form()), "No input file found");
     std::filesystem::remove_all(dir);
@@ -1725,13 +1752,15 @@ static std::string transcribed(const std::pair<int, json> & r) {
 static void attachment_fd_read_and_left_open() {
     lb_model * m = load_omni();
     const std::string clip = test_clip();
-    const std::string by_path = transcribed(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", clip)}));
+    const std::string by_path =
+        transcribed(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", clip)}));
 
     // a seekable file: read from offset 0 with pread; the caller's offset and descriptor stay as they were
     const int fd = open(clip.c_str(), O_RDONLY);
     LB_CHECK(fd >= 0);
     LB_CHECK(lseek(fd, 100, SEEK_SET) == 100);
-    LB_CHECK(transcribed(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", fd)})) == by_path);
+    LB_CHECK(transcribed(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", fd)})) ==
+             by_path);
     LB_CHECK(fcntl(fd, F_GETFD) != -1);
     LB_CHECK(lseek(fd, 0, SEEK_CUR) == 100);
     close(fd);
@@ -1749,7 +1778,8 @@ static void attachment_fd_read_and_left_open() {
         }
         close(p[1]);
     });
-    LB_CHECK(transcribed(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", p[0])})) == by_path);
+    LB_CHECK(transcribed(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", p[0])})) ==
+             by_path);
     writer.join();
     LB_CHECK(fcntl(p[0], F_GETFD) != -1);
     close(p[0]);
@@ -1759,10 +1789,12 @@ static void attachment_fd_read_and_left_open() {
 static void transcription_path_fd_bytes_same_text() {
     lb_model * m = load_omni();
     const std::string clip = test_clip();
-    const std::string by_path = transcribed(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", clip)}));
+    const std::string by_path =
+        transcribed(call_with(m, "transcriptions", transcription_form(), {att_path("file", "audio/wav", clip)}));
     const int fd = open(clip.c_str(), O_RDONLY);
     LB_CHECK(fd >= 0);
-    const std::string by_fd = transcribed(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", fd)}));
+    const std::string by_fd =
+        transcribed(call_with(m, "transcriptions", transcription_form(), {att_fd("file", "audio/wav", fd)}));
     close(fd);
 
     // the caller's bytes are copied before the call returns: scribbling over them right after changes nothing
@@ -1770,14 +1802,15 @@ static void transcription_path_fd_bytes_same_text() {
     lb_request * req = nullptr;
     {
         std::vector<uint8_t> bytes = file_bytes(clip);
-        LB_CHECK(start_with(m, "transcriptions", transcription_form(), {att_bytes("file", nullptr, bytes)}, c, &req) == LB_OK);
+        LB_CHECK(start_with(m, "transcriptions", transcription_form(), {att_bytes("file", nullptr, bytes)}, c, &req) ==
+                 LB_OK);
         std::fill(bytes.begin(), bytes.end(), 0);
     }
     c.wait_terminal();
     lb_request_free(req);
     std::string all;
     for (const auto & ch : c.chunks) all += ch;
-    const std::string by_bytes = transcribed({ c.statuses.front(), json::parse(all) });
+    const std::string by_bytes = transcribed({c.statuses.front(), json::parse(all)});
 
     std::fprintf(stderr, "path '%s', fd '%s', bytes '%s'\n", by_path.c_str(), by_fd.c_str(), by_bytes.c_str());
     LB_CHECK(by_path == by_fd);
@@ -1829,7 +1862,8 @@ static void attachment_buffers_freed_on_cancel() {
     // freeing the model cancels a transcription in flight; it ends cancelled, with its buffers freed
     collector c;
     lb_request * req = nullptr;
-    LB_CHECK(start_with(m, "transcriptions", long_transcription(), {att_path("file", "audio/wav", clip)}, c, &req) == LB_OK);
+    LB_CHECK(start_with(m, "transcriptions", long_transcription(), {att_path("file", "audio/wav", clip)}, c, &req) ==
+             LB_OK);
     c.wait_chunks(4);
     LB_CHECK(lb_attachments_live() == 1);
     lb_model_free(m);
@@ -1925,9 +1959,11 @@ static void placeholder_untouched_in_response_format() {
         body["max_tokens"] = 96;
         return body;
     };
-    const auto via = call_with(m, "chat", with_format(audio_chat("lb-attachment:0")), {att_path("0", "audio/wav", clip)});
+    const auto via =
+        call_with(m, "chat", with_format(audio_chat("lb-attachment:0")), {att_path("0", "audio/wav", clip)});
     const std::vector<uint8_t> bytes = file_bytes(clip);
-    const std::string url = "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    const std::string url =
+        "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     const auto direct = call(m, "chat", with_format(audio_chat(url)));
     std::fprintf(stderr, "via: %d %s\ndirect: %d %s\n", via.first, via.second.dump().c_str(), direct.first,
                  direct.second.dump().c_str());
@@ -1946,17 +1982,21 @@ static void placeholder_untouched_in_response_format() {
 static void embeddings_placeholder_replaced() {
     lb_model * m = load_at(upstream_test_model("tinyLFM3-Omni-for-testing-Q2_K.gguf"),
                            {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")},
-                            {"n_ctx", 2048}, {"embeddings", true}, {"pooling", "mean"}});
+                            {"n_ctx", 2048},
+                            {"embeddings", true},
+                            {"pooling", "mean"}});
     const std::string clip = test_clip();
     const std::vector<uint8_t> bytes = file_bytes(clip);
-    const std::string url = "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    const std::string url =
+        "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     auto entry = [](const std::string & data) {
         json parts = json::array();
         parts.push_back(json{{"type", "text"}, {"text", "a clip"}});
         parts.push_back(json{{"type", "input_audio"}, {"input_audio", json{{"data", data}, {"format", "wav"}}}});
         return json{{"content", parts}};
     };
-    const auto via = call_with(m, "embeddings", json{{"input", entry("lb-attachment:0")}}, {att_path("0", "audio/wav", clip)});
+    const auto via =
+        call_with(m, "embeddings", json{{"input", entry("lb-attachment:0")}}, {att_path("0", "audio/wav", clip)});
     const auto direct = call(m, "embeddings", json{{"input", entry(url)}});
     std::fprintf(stderr, "via: %d %.200s\ndirect: %d %.200s\n", via.first, via.second.dump().c_str(), direct.first,
                  direct.second.dump().c_str());
@@ -1966,8 +2006,9 @@ static void embeddings_placeholder_replaced() {
     LB_CHECK(via.second.at("usage").at("prompt_tokens").get<int>() > 20);  // the audio's tokens are in
 
     // the native route, "content" holding an array of entries, the second one with the placeholder
-    const json texts = json{{"content", json::array({json{{"content", json::array({json{{"type", "text"}, {"text", "x"}}})}},
-                                                       entry("lb-attachment:0")})}};
+    const json texts =
+        json{{"content", json::array({json{{"content", json::array({json{{"type", "text"}, {"text", "x"}}})}},
+                                      entry("lb-attachment:0")})}};
     const auto native = call_with(m, "embeddings_native", texts, {att_bytes("0", "audio/wav", bytes)});
     json direct_texts = texts;
     direct_texts["content"][1] = entry(url);
@@ -1976,7 +2017,8 @@ static void embeddings_placeholder_replaced() {
     LB_CHECK(native.second == native_direct.second);
 
     // a text input is not a media field: answered as without the attachment
-    const auto text_via = call_with(m, "embeddings", json{{"input", "lb-attachment:0"}}, {att_path("0", "audio/wav", clip)});
+    const auto text_via =
+        call_with(m, "embeddings", json{{"input", "lb-attachment:0"}}, {att_path("0", "audio/wav", clip)});
     const auto text_direct = call(m, "embeddings", json{{"input", "lb-attachment:0"}});
     LB_CHECK(text_via.first == 200);
     LB_CHECK(text_via.second.at("data") == text_direct.second.at("data"));
@@ -2036,8 +2078,9 @@ static lb_model * load_omni_long() {
         }
         return load_at(own, cfg);
     }
-    return load_at(upstream_test_model("tinyLFM3-Omni-for-testing-Q2_K.gguf"),
-                   {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")}, {"n_ctx", 8192}});
+    return load_at(
+        upstream_test_model("tinyLFM3-Omni-for-testing-Q2_K.gguf"),
+        {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")}, {"n_ctx", 8192}});
 }
 
 static void hybrid_swa_cache_covers_last_message() {
@@ -2050,7 +2093,8 @@ static void hybrid_swa_cache_covers_last_message() {
 // checkpoint and the live state lie within n_swa of the prompt's end, so each turn processes the whole chat again
 static void hybrid_swa_cache_covers_short_chat() {
     lb_model * m = load_omni_long();
-    check_cache_covers_previous_prompt(m, [](int turn) { return json("Short note " + std::to_string(turn) + "."); }, 12);
+    check_cache_covers_previous_prompt(
+        m, [](int turn) { return json("Short note " + std::to_string(turn) + "."); }, 12);
     lb_model_free(m);
 }
 
@@ -2067,12 +2111,18 @@ static void hybrid_swa_cache_reuses_live_state() {
     json prompt = tokenize("Short note 1.");
     size_t prev_reused = 0;  // the previous prompt and its reply but the last token, which was sampled, never decoded
     for (int turn = 1; turn <= 8; turn++) {
-        const auto r = call(m, "completion", json{{"prompt", prompt}, {"n_predict", 8}, {"temperature", 0}, {"seed", 1},
-                                                  {"return_tokens", true}, {"cache_prompt", true}});
+        const auto r = call(m, "completion",
+                            json{{"prompt", prompt},
+                                 {"n_predict", 8},
+                                 {"temperature", 0},
+                                 {"seed", 1},
+                                 {"return_tokens", true},
+                                 {"cache_prompt", true}});
         LB_CHECK(r.first == 200);
         const int cached = r.second.at("timings").at("cache_n").get<int>();
         const json gen = r.second.at("tokens");
-        std::fprintf(stderr, "turn %d: prompt %zu, cached %d, generated %zu\n", turn, prompt.size(), cached, gen.size());
+        std::fprintf(stderr, "turn %d: prompt %zu, cached %d, generated %zu\n", turn, prompt.size(), cached,
+                     gen.size());
         // beyond every checkpoint, which lie 4 or more tokens before the previous prompt's end
         if (turn > 1) LB_CHECK(cached == (int) prev_reused);
         LB_CHECK(!gen.empty());
@@ -2087,15 +2137,19 @@ static void hybrid_swa_cache_reuses_live_state() {
 static void hybrid_swa_cache_covers_last_voice_note() {
     lb_model * m = load_omni_long();
     const std::vector<uint8_t> bytes = file_bytes(test_clip());
-    const std::string url = "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
-    check_cache_covers_previous_prompt(m, [&](int turn) {
-        json parts = json::array();
-        parts.push_back(json{{"type", "text"}, {"text", "Here is voice note " + std::to_string(turn) + "."}});
-        if (turn < 4) {  // the last turn is text only, as a reply after voice notes
-            parts.push_back(json{{"type", "input_audio"}, {"input_audio", json{{"data", url}, {"format", "wav"}}}});
-        }
-        return parts;
-    }, 4);
+    const std::string url =
+        "data:audio/wav;base64," + base64::encode(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    check_cache_covers_previous_prompt(
+        m,
+        [&](int turn) {
+            json parts = json::array();
+            parts.push_back(json{{"type", "text"}, {"text", "Here is voice note " + std::to_string(turn) + "."}});
+            if (turn < 4) {  // the last turn is text only, as a reply after voice notes
+                parts.push_back(json{{"type", "input_audio"}, {"input_audio", json{{"data", url}, {"format", "wav"}}}});
+            }
+            return parts;
+        },
+        4);
     lb_model_free(m);
 }
 
@@ -2124,7 +2178,8 @@ static void hybrid_swa_cache_replies_equal_uncached() {
             const json & choice = r.second.at("choices").at(0);
             std::fprintf(stderr, "cache_prompt %d, turn %d: cached %d of %d\n", cache_prompt, turn, cached,
                          r.second.at("usage").at("prompt_tokens").get<int>());
-            replies.push_back(json{{"message", choice.at("message")}, {"logprobs", choice.at("logprobs").at("content")}});
+            replies.push_back(
+                json{{"message", choice.at("message")}, {"logprobs", choice.at("logprobs").at("content")}});
             messages.push_back(json{{"role", "assistant"}, {"content", choice.at("message").value("content", "")}});
         }
         return replies;
@@ -2146,7 +2201,8 @@ static void hybrid_swa_cache_replies_equal_uncached() {
             for (const auto & x : a[k].at("top_logprobs")) {
                 for (const auto & y : b[k].at("top_logprobs")) {
                     if (x.at("id") == y.at("id")) {
-                        max_diff = std::max(max_diff, std::abs(x.at("logprob").get<double>() - y.at("logprob").get<double>()));
+                        max_diff =
+                            std::max(max_diff, std::abs(x.at("logprob").get<double>() - y.at("logprob").get<double>()));
                     }
                 }
             }
@@ -2178,7 +2234,8 @@ static size_t dir_entries(const std::string & dir) {
 
 static lb_model * load_omni_media(const std::string & dir) {
     return load_at(upstream_test_model("tinyLFM3-Omni-for-testing-Q2_K.gguf"),
-                   {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")}, {"n_ctx", 2048},
+                   {{"mmproj_path", upstream_test_model("mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf")},
+                    {"n_ctx", 2048},
                     {"media_dir", dir}});
 }
 
@@ -2187,7 +2244,8 @@ static void media_dir_path_attachment_same_reply_as_bytes() {
     lb_model * m = load_omni_media(dir);
     const std::string clip = test_clip();
     const auto by_path = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_path("0", "audio/wav", clip)});
-    const auto by_bytes = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/wav", file_bytes(clip))});
+    const auto by_bytes =
+        call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/wav", file_bytes(clip))});
     LB_CHECK(by_path.first == 200 && by_bytes.first == 200);
     LB_CHECK(by_path.second["choices"][0]["message"]["content"] == by_bytes.second["choices"][0]["message"]["content"]);
     LB_CHECK(dir_entries(dir) == 0);
@@ -2247,7 +2305,8 @@ static void omni_tts_same_audio_as_upstream() {
     lb_model * m = load_omni();
     collector c;
     lb_request * req = nullptr;
-    const std::string b = json{{"input", "The weather in Paris is cloudy."}, {"seed", 42}, {"response_format", "wav"}}.dump();
+    const std::string b =
+        json{{"input", "The weather in Paris is cloudy."}, {"seed", 42}, {"response_format", "wav"}}.dump();
     LB_CHECK(lb_model_request(m, "tts", nullptr, b.data(), b.size(), collector::cb, &c, &req, nullptr) == LB_OK);
     c.wait_terminal();
     LB_CHECK(c.terminal == LB_EVENT_DONE);
@@ -2257,7 +2316,10 @@ static void omni_tts_same_audio_as_upstream() {
     LB_CHECK(!c.statuses.empty() && c.statuses.front() == 200);
     LB_CHECK(wav.size() > 44 && wav.compare(0, 4, "RIFF") == 0);
     uint64_t h = 1469598103934665603ull;
-    for (unsigned char ch : wav) { h ^= ch; h *= 1099511628211ull; }
+    for (unsigned char ch : wav) {
+        h ^= ch;
+        h *= 1099511628211ull;
+    }
     std::fprintf(stderr, "tts: %zu bytes, fnv1a %016llx\n", wav.size(), (unsigned long long) h);
     LB_CHECK(h == 0x8208b204b9c01943ull);
     lb_model_free(m);
@@ -2302,7 +2364,8 @@ static void rt_append_clip(lb_request * req) {
     const char * pcm = reinterpret_cast<const char *>(wav.data() + at + 8);
     const size_t len = wav.size() - at - 8, chunk = 3200;  // 16 kHz, 16-bit
     for (size_t i = 0; i < len; i += chunk) {
-        rt_send(req, json{{"type", "input_audio_buffer.append"}, {"audio", base64::encode(pcm + i, std::min(chunk, len - i))}});
+        rt_send(req, json{{"type", "input_audio_buffer.append"},
+                          {"audio", base64::encode(pcm + i, std::min(chunk, len - i))}});
     }
 }
 
@@ -2354,7 +2417,8 @@ static void realtime_misuse_refused() {
     collector c;
     lb_request * req = nullptr;
     const std::string body = "{}";
-    LB_CHECK(lb_model_request(m, "realtime", nullptr, body.data(), body.size(), collector::cb, &c, &req, nullptr) == LB_ERR_INVALID_ARG);
+    LB_CHECK(lb_model_request(m, "realtime", nullptr, body.data(), body.size(), collector::cb, &c, &req, nullptr) ==
+             LB_ERR_INVALID_ARG);
     LB_CHECK(req == nullptr);
     const std::vector<uint8_t> bytes = {1, 2, 3};
     LB_CHECK(start_with(m, "realtime", json(), {att_bytes("0", "audio/wav", bytes)}, c, &req) == LB_ERR_INVALID_ARG);
@@ -2409,29 +2473,79 @@ static void request_refusals_have_their_own_messages() {
         {m, "chat", nullptr, nullptr, {}, false, collector::cb, true, "out is NULL"},
         {m, "chat", nullptr, nullptr, {}, true, collector::cb, false, "atts is NULL but n_atts is 1"},
         {m, "nope", nullptr, nullptr, {}, false, collector::cb, false, "unknown endpoint \"nope\""},
-        {m, "realtime", nullptr, "{}", {}, false, collector::cb, false,
+        {m,
+         "realtime",
+         nullptr,
+         "{}",
+         {},
+         false,
+         collector::cb,
+         false,
          "realtime takes no body or attachments: send events with lb_request_send"},
-        {m, "chat", nullptr, nullptr, {att_bytes("", "image/png", bytes)}, false, collector::cb, false,
+        {m,
+         "chat",
+         nullptr,
+         nullptr,
+         {att_bytes("", "image/png", bytes)},
+         false,
+         collector::cb,
+         false,
          "attachment 0 has no name"},
-        {m, "chat", nullptr, nullptr, {none}, false, collector::cb, false,
+        {m,
+         "chat",
+         nullptr,
+         nullptr,
+         {none},
+         false,
+         collector::cb,
+         false,
          "attachment 0 (\"0\") has no source: set one of path, fd or data"},
-        {m, "chat", nullptr, nullptr, {two}, false, collector::cb, false,
+        {m,
+         "chat",
+         nullptr,
+         nullptr,
+         {two},
+         false,
+         collector::cb,
+         false,
          "attachment 0 (\"0\") has more than one source: set only one of path, fd or data"},
-        {m, "chat", nullptr, nullptr, {att_bytes("0", nullptr, bytes)}, false, collector::cb, false,
+        {m,
+         "chat",
+         nullptr,
+         nullptr,
+         {att_bytes("0", nullptr, bytes)},
+         false,
+         collector::cb,
+         false,
          "attachment 0 (\"0\") has no mime, which this endpoint needs"},
-        {m, "chat", nullptr, nullptr, {att_bytes("a", "image/png", bytes), att_bytes("a", "image/png", bytes)}, false,
-         collector::cb, false, "attachment 1 (\"a\") repeats the name of attachment 0"},
+        {m,
+         "chat",
+         nullptr,
+         nullptr,
+         {att_bytes("a", "image/png", bytes), att_bytes("a", "image/png", bytes)},
+         false,
+         collector::cb,
+         false,
+         "attachment 1 (\"a\") repeats the name of attachment 0"},
         {m, "chat", "{", nullptr, {}, false, collector::cb, false, "params_json is not valid JSON: "},
         {m, "chat", "[]", nullptr, {}, false, collector::cb, false, "params_json must be a JSON object"},
-        {m, "chat", R"({"id_slot": 0})", nullptr, {}, false, collector::cb, false, "params_json \"id_slot\" must be a string"},
+        {m,
+         "chat",
+         R"({"id_slot": 0})",
+         nullptr,
+         {},
+         false,
+         collector::cb,
+         false,
+         "params_json \"id_slot\" must be a string"},
     };
     for (const refusal & r : refusals) {
         const char * b = r.body ? r.body : body.c_str();
         lb_request * req = nullptr;
         char * err = nullptr;
-        const lb_status st = lb_model_request_with(r.model, r.endpoint, r.params, b, std::strlen(b),
-                                                   r.null_atts ? nullptr : r.atts.data(), r.null_atts ? 1 : r.atts.size(),
-                                                   r.cb, &c, r.null_out ? nullptr : &req, &err);
+        const lb_status st = lb_model_request_with(
+            r.model, r.endpoint, r.params, b, std::strlen(b), r.null_atts ? nullptr : r.atts.data(),
+            r.null_atts ? 1 : r.atts.size(), r.cb, &c, r.null_out ? nullptr : &req, &err);
         LB_CHECK(err != nullptr);
         const std::string message = json::parse(err).at("error").get<std::string>();
         lb_string_free(err);
@@ -2507,7 +2621,8 @@ static void request_on_a_closing_model_is_closed() {
     collector c;
     lb_request * req = nullptr;
     char * err = nullptr;
-    LB_CHECK(lb_model_request(m, "chat", nullptr, body.data(), body.size(), collector::cb, &c, &req, &err) == LB_ERR_CLOSED);
+    LB_CHECK(lb_model_request(m, "chat", nullptr, body.data(), body.size(), collector::cb, &c, &req, &err) ==
+             LB_ERR_CLOSED);
     LB_CHECK(err && json::parse(err).at("error") == "the model is being freed");
     lb_string_free(err);
     LB_CHECK(req == nullptr && c.chunks.empty() && c.n_terminal == 0);

@@ -34,8 +34,8 @@
 namespace {
 
 int64_t now_us() {
-    return std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
 }
 
 struct run_state {
@@ -98,7 +98,11 @@ bool wav_pcm(const std::string & path, std::string & pcm, int & rate) {
     std::ifstream f(path, std::ios::binary);
     const std::string all((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     if (all.size() < 12 || all.compare(0, 4, "RIFF") != 0 || all.compare(8, 4, "WAVE") != 0) return false;
-    auto u32 = [&](size_t at) { uint32_t v; std::memcpy(&v, all.data() + at, 4); return v; };
+    auto u32 = [&](size_t at) {
+        uint32_t v;
+        std::memcpy(&v, all.data() + at, 4);
+        return v;
+    };
     for (size_t at = 12; at + 8 <= all.size();) {
         const std::string id = all.substr(at, 4);
         const size_t n = u32(at + 4);
@@ -130,11 +134,14 @@ bool run_steps(lb_request * req, run_state & s, const json & steps, std::string 
         } else if (step.contains("append_clip")) {
             std::string pcm;
             int rate = 0;
-            if (!wav_pcm(step.at("append_clip").get<std::string>(), pcm, rate)) { error = "not a WAV file"; return false; }
+            if (!wav_pcm(step.at("append_clip").get<std::string>(), pcm, rate)) {
+                error = "not a WAV file";
+                return false;
+            }
             const size_t chunk = (size_t) rate * 2 * step.value("chunk_ms", 100) / 1000;
             for (size_t at = 0; at < pcm.size(); at += chunk) {
-                const std::string msg = json{{"type", "input_audio_buffer.append"},
-                                             {"audio", base64_of(pcm.substr(at, chunk))}}.dump();
+                const std::string msg =
+                    json{{"type", "input_audio_buffer.append"}, {"audio", base64_of(pcm.substr(at, chunk))}}.dump();
                 if (!send_event(req, msg, error)) return false;
             }
         } else if (step.contains("wait")) {
@@ -147,7 +154,10 @@ bool run_steps(lb_request * req, run_state & s, const json & steps, std::string 
                 }
                 return found || s.done;
             });
-            if (!ok || !found) { error = "no " + type + " event"; return false; }
+            if (!ok || !found) {
+                error = "no " + type + " event";
+                return false;
+            }
         }
     }
     return true;
@@ -194,8 +204,8 @@ int main(int argc, char ** argv) {
         }
         // body_raw is sent as is (malformed-JSON cases); a missing body is an empty one (GET endpoints)
         const std::string body = spec.contains("body_raw") ? spec.at("body_raw").get<std::string>()
-                               : spec.contains("body") && !spec.at("body").is_null() ? spec.at("body").dump()
-                               : std::string();
+                                 : spec.contains("body") && !spec.at("body").is_null() ? spec.at("body").dump()
+                                                                                       : std::string();
         const int cancel_after = spec.contains("cancel_after_chunks") ? spec.at("cancel_after_chunks").get<int>() : 0;
 
         std::ofstream out(out_dir + "/" + id + ".jsonl");
@@ -216,7 +226,7 @@ int main(int argc, char ** argv) {
             const std::string & mime = strings.emplace_back(a.at("mime").get<std::string>());
             const std::string & path = strings.emplace_back(a.at("path").get<std::string>());
             const std::string via = a.value("via", "path");
-            lb_attachment att{ name.c_str(), mime.c_str(), nullptr, -1, nullptr, 0 };
+            lb_attachment att{name.c_str(), mime.c_str(), nullptr, -1, nullptr, 0};
             if (via == "fd") {
                 att.fd = open(path.c_str(), O_RDONLY);
                 fds.push_back(att.fd);
@@ -234,7 +244,8 @@ int main(int argc, char ** argv) {
         char * req_err = nullptr;
         const lb_status st = lb_model_request_with(model, endpoint.c_str(), nullptr, body.data(), body.size(),
                                                    atts.data(), atts.size(), on_event, &s, &req, &req_err);
-        for (const int fd : fds) if (fd >= 0) close(fd);
+        for (const int fd : fds)
+            if (fd >= 0) close(fd);
         buffers.clear();
         if (st != LB_OK) {
             std::fprintf(stderr, "%s: lb_model_request_with: %s\n", id.c_str(), req_err ? req_err : "");

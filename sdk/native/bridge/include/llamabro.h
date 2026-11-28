@@ -68,8 +68,8 @@ lb_status lb_runtime_init(const char * config_json, char ** error_json);
 // call back into the API. On return, no call of the previous callback is running on another thread, so its
 // `user` can be released (when called from inside the callback, after that callback returns).
 void lb_runtime_set_log(lb_log_cb cb, void * user);
-char * lb_runtime_devices(void);                                       // [{"name","description","type","memory_free","memory_total"}]
-char * lb_runtime_backends(void);                                      // [{"name","loaded","error","devices"}], "cpu" first; [] before init
+char * lb_runtime_devices(void);   // [{"name","description","type","memory_free","memory_total"}]
+char * lb_runtime_backends(void);  // [{"name","loaded","error","devices"}], "cpu" first; [] before init
 // Dry-run the same model config and device fit as lb_model_load, without loading tensors. On LB_OK *out_json is a JSON
 // object with fits, n_ctx, n_ctx_min, used_min_mib, used_max_mib and budget_mib (free with lb_string_free). Fails as
 // lb_model_load does: LB_ERR_NOT_INITIALIZED, LB_ERR_INVALID_ARG for the config, LB_ERR_LOAD_FAILED (with "code":
@@ -126,9 +126,8 @@ lb_status lb_model_info(lb_model * model, char ** out_json, char ** error_json);
 // unknown endpoint; realtime with a body or attachments, or on a model without it; params_json that isn't a JSON
 // object of strings. LB_ERR_CLOSED while lb_model_free is waiting for in-flight requests. On failure *out stays NULL
 // and cb is never called.
-lb_status lb_model_request(lb_model * model, const char * endpoint, const char * params_json,
-                           const char * body, size_t body_len, lb_request_cb cb, void * user,
-                           lb_request ** out, char ** error_json);
+lb_status lb_model_request(lb_model * model, const char * endpoint, const char * params_json, const char * body,
+                           size_t body_len, lb_request_cb cb, void * user, lb_request ** out, char ** error_json);
 
 // A file sent beside a request (D84): exactly one of path, fd (>= 0) or data (len bytes) is set; set path NULL,
 // fd -1 and data NULL for the others. Every attachment is read before lb_model_request_with returns, so the caller
@@ -151,8 +150,8 @@ lb_status lb_model_request(lb_model * model, const char * endpoint, const char *
 // Audio (transcriptions, or a mime starting with "audio/") must be WAV, MP3 or FLAC, as llama.cpp decodes
 // (mtmd-helper.cpp is_audio_file): the bridge checks the first bytes.
 typedef struct {
-    const char * name;      // the placeholder's name ("0" for "lb-attachment:0") or the form field ("file")
-    const char * mime;      // e.g. "audio/wav", "image/png"; needed for a placeholder, optional for "file"
+    const char * name;  // the placeholder's name ("0" for "lb-attachment:0") or the form field ("file")
+    const char * mime;  // e.g. "audio/wav", "image/png"; needed for a placeholder, optional for "file"
     const char * path;
     int fd;
     const uint8_t * data;
@@ -165,10 +164,10 @@ typedef struct {
 // that can't be read, audio that isn't WAV, MP3 or FLAC, or a placeholder with no attachment of its name is the
 // request's error, as llama-server answers a bad body: one CHUNK with status 400 and
 // {"error": {"code": 400, "message": "...", "type": "invalid_request_error"}}, then DONE.
-lb_status lb_model_request_with(lb_model * model, const char * endpoint, const char * params_json,
-                                const char * body, size_t body_len, const lb_attachment * atts, size_t n_atts,
-                                lb_request_cb cb, void * user, lb_request ** out, char ** error_json);
-void lb_request_cancel(lb_request * req);      // idempotent; the terminal event follows soon after; NULL is fine
+lb_status lb_model_request_with(lb_model * model, const char * endpoint, const char * params_json, const char * body,
+                                size_t body_len, const lb_attachment * atts, size_t n_atts, lb_request_cb cb,
+                                void * user, lb_request ** out, char ** error_json);
+void lb_request_cancel(lb_request * req);  // idempotent; the terminal event follows soon after; NULL is fine
 // Realtime only: one client event (a WebSocket text message, e.g. {"type":"input_audio_buffer.append",...}), copied
 // and queued in order. LB_ERR_INVALID_ARG for another endpoint's request; LB_ERR_CANCELLED once the conversation has
 // closed (cancelled, or ended by the server). May be called from inside the callback.
@@ -185,8 +184,8 @@ void lb_request_free(lb_request * req);
 // during that wait finds the model closing and gets LB_ERR_CLOSED. LB_ERR_CLOSED is seen by a call made during
 // lb_model_free, e.g. from a request or log callback; any other concurrency with lb_model_free is undefined: the caller
 // serialises frees against every other call on the model, as the Kotlin layer does with its gate lock. NULL is fine.
-void lb_model_free(lb_model * model);          // cancels in-flight requests, waits for their terminal
-                                               // events, stops the loop, joins the worker thread
+void lb_model_free(lb_model * model);  // cancels in-flight requests, waits for their terminal
+                                       // events, stops the loop, joins the worker thread
 
 // Bridge-only (upstream has no such call): reads the whole file behind fd, from offset 0 with pread or with read when
 // it can't seek, and leaves fd open. For an app that keeps a descriptor's media as bytes (D84). On success *out
@@ -194,7 +193,7 @@ void lb_model_free(lb_model * model);          // cancels in-flight requests, wa
 // {"error": "..."} for a NULL out or out_len or a descriptor that can't be read, LB_ERR_INTERNAL for anything
 // unexpected, out of memory included.
 lb_status lb_read_fd(int fd, uint8_t ** out, size_t * out_len, char ** error_json);
-void lb_buffer_free(uint8_t * buf);            // NULL is fine
+void lb_buffer_free(uint8_t * buf);  // NULL is fine
 #ifdef __cplusplus
 }
 #endif
