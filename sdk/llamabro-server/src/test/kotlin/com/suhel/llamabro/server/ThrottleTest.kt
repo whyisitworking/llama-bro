@@ -74,7 +74,9 @@ class ThrottleTest {
             assertTrue(rejected.reason, rejected.reason.isNotEmpty())
             // open paths are never throttled
             assertEquals(200, call(port, "/health").status)
-            assertEquals(200, call(port, "/v1/models").status)
+            assertEquals(200, call(port, "/v1/health").status)
+            // the model list needs the key, so it is throttled like any keyed route (D214)
+            assertEquals(429, call(port, "/v1/models", headers = wrong).status)
             // the wait counts down
             now += 12_500
             assertEquals("18", guarded(port, wrong).headers["retry-after"])

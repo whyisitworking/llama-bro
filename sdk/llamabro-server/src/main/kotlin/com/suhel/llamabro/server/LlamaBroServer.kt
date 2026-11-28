@@ -36,8 +36,9 @@ private const val EVENT_BUFFER = 64
 private val SERVICE_TYPES = listOf("_http._tcp", "_llamabro._tcp")
 
 /**
- * llama-server's HTTP API in front of the models [models] serves, in this process: `GET /health`, `GET /v1/models`
- * and the model routes, behind the key and CORS settings of [config]
+ * llama-server's HTTP API in front of the models [models] serves, in this process: `GET /health`, `GET /v1/health`,
+ * `GET /v1/models` and the model routes, behind the key and CORS settings of [config]; with a key, only the two
+ * health paths are open
  * ([design](https://github.com/whyisitworking/llama-bro/blob/main/docs/design/server.md)).
  */
 public class LlamaBroServer(private val config: ServerConfig, private val models: ServedModels) {
@@ -158,7 +159,9 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
         routing {
             pairing?.let { with(it) { pairing() } }
             // as upstream answers a load balancer's probe
-            get("/health") { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
+            listOf("/health", "/v1/health").forEach { path ->
+                get(path) { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
+            }
             get("/v1/models") { call.respondText(modelList(models.list()).toString(), ContentType.Application.Json) }
             with(audioRoutes) { audio(config) }
             with(forwarding) { modelRoutes(config) }

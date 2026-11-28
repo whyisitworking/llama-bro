@@ -63,13 +63,16 @@ its amendments to know what holds now.
 | [D106](#d106-create-compares-settings-not-the-logger-or-token-provider-hub-locks-key-by-canonical-path-saves-read-version-3-only) `create` compares settings, not the logger or token provider; hub locks key by canonical path;… | 2026-11-19 | |
 | [D115](#d115-the-bridges-own-errors-carry-a-code-upstreams-matched-words-are-pinned-against-its-source) The bridge's own errors carry a code; upstream's matched words are pinned against its source | 2026-11-19 | |
 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) One error model: a missing capability is `NotSupported` on every path, an unreadable reply is… | 2026-11-24 | |
+| [D163](#d163) Serving over the network is a separate, opt-in module, `llamabro-server`; core stays socket-free | 2026-11-26 | |
+| [D164](#d164) `llamabro-server`'s defaults follow upstream; the routes that change the shared model are off | 2026-11-26 | [D214](#d214) |
+| [D165](#d165) Media in a served request must be a `data:` URL or raw base64; a body must be JSON and under `maxBodyBytes` | 2026-11-26 | |
 | [D167](#d167) `llamabro-rag` is a separate optional module: pure Kotlin, exact search behind `VectorStore` | 2026-11-26 | |
 | [D168](#d168) A library is a folder whose manifest is written last; a crash leaves the last good library | 2026-11-26 | |
 | [D169](#d169) Chunks are cut at headings, paragraphs, sentences and characters and counted with the embedder's tokenizer | 2026-11-26 | |
 | [D170](#d170) Search is BM25 and dense search fused by rank, with an optional rerank; reranking is not on by default | 2026-11-26 | |
 | [D171](#d171) The library's search tool returns numbered passages, answers failures safely and lets cancellation through | 2026-11-26 | [D172](#d172) |
 | [D172](#d172) The search tool numbers passages on across its calls and tells the app what the model saw (`onHits`) | 2026-11-26 | |
-| [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | |
+| [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | [D214](#d214) |
 | [D174](#d174) A computer pairs from its browser and the phone approves it; the key goes to that page once | 2026-11-26 | |
 | [D206](#d206) One constructor rule for every module's value types | 2026-11-27 | |
 | [D202](#d202) A conversation's settings are fixed when it is created | 2026-11-27 | |
@@ -79,6 +82,7 @@ its amendments to know what holds now.
 | [D211](#d211) Sampling's fields are typed, from one table | 2026-11-28 | |
 | [D208](#d208) Okio is the SDK's file library | 2026-11-28 | |
 | [D209](#d209) A library can be closed and joined | 2026-11-28 | |
+| [D214](#d214) With a key, only the health routes are open, as upstream's are | 2026-11-28 | |
 
 **Hub**
 
@@ -228,6 +232,7 @@ its amendments to know what holds now.
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
+| [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 
 **Repository and process**
 
@@ -3428,4 +3433,21 @@ mirrors a property says so. Public KDoc cites records as links, and internal cod
 step or a review item.
 Consequences: `qualityCheck` fails on an undocumented public declaration. The demo keeps its setup until its own stage.
 
-Next free IDs: D213, F202. Stage 6's records follow in the order they were written, not by number.
+<a id="d214"></a>
+### D214. With a key, only the health routes are open, as upstream's are
+
+Status: Decided (2026-11-28). Amends D164 and D173.
+
+Context: D164 left `/health` and `/v1/models` open when the server has a key, "as upstream's `--api-key` leaves them",
+and D173 never throttled them. At the pinned build llama-server leaves only `/health`, `/v1/health` and its web UI's
+assets open and asks for the key everywhere else, `/v1/models` included (`tools/server/server-http.cpp`), and it
+answers `/v1/health` as `/health` (`tools/server/server.cpp`); D164's reading was wrong.
+Decision: With a key, `llamabro-server` leaves only `/health` and `/v1/health` open; `/v1/models` needs the key. It
+serves `/v1/health` as it serves `/health`. The pairing page sends the key it was just given when it asks for the
+model's name.
+Consequences: A client that lists models without the key gets 401, as it would from llama-server, and wrong keys on
+`/v1/models` count towards the throttle like any keyed route. The server serves no web UI, so upstream's open asset
+paths, `/` included, need the key here unless pairing serves them. Without a key every route stays open, as before.
+
+Next free IDs: D215, F202. Stage 6 holds D213 until it lands; its records follow in the order they were written,
+not by number.

@@ -6,7 +6,8 @@ import io.ktor.http.HttpMethod
 /**
  * A llama-server route the server answers: [method] and [path] (Ktor's pattern) to [endpoint], served unless
  * [onByDefault] is false and the config's [Routes] doesn't enable it. [answeredHere] routes are the server's own
- * (`/health`, `/v1/models`), not forwarded.
+ * (`/health`, `/v1/models`), not forwarded. `GET /v1/health` is `/health`'s other path, served by the same handler
+ * ([LlamaBroServer]), so it has no row of its own.
  */
 internal class ServedRoute(
     val method: HttpMethod,

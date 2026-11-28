@@ -15,7 +15,12 @@ public class ServerConfig internal constructor(
     public val host: String,
     /** The port to bind; 0 picks a free one, reported by [ServerState.Serving]. */
     public val port: Int,
-    /** Null lets every client in. Else a client sends it as `Authorization: Bearer` or `x-api-key`. */
+    /**
+     * Null lets every client in. Else a client sends it as `Authorization: Bearer` or `x-api-key`, and every route
+     * needs it but `/health` and `/v1/health`, as upstream's
+     * ([D214](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d214)), a browser's preflight,
+     * and the pairing routes when [pairing] is set.
+     */
     public val apiKey: String?,
     /** Which browsers may call the server. */
     public val cors: Cors,

@@ -10,8 +10,8 @@ import io.ktor.server.request.path
 import io.ktor.server.response.header
 import java.security.MessageDigest
 
-/** Paths that need no key, as upstream's `--api-key` leaves them (and a browser's CORS preflight can't send one). */
-private val openPaths = setOf("/health", "/v1/models")
+/** The paths that need no key, as upstream's `--api-key` leaves them: only the two health probes (D214). */
+private val openPaths = setOf("/health", "/v1/health")
 
 private const val BEARER = "Bearer "
 private const val MILLIS_PER_SECOND = 1_000L
@@ -71,6 +71,7 @@ internal val ApiKeyAuth =
 
         onCall { call ->
             if (key == null) return@onCall
+            // a browser's preflight carries no key; upstream answers every OPTIONS before its key check
             if (call.request.httpMethod == HttpMethod.Options || call.request.path() in openPaths) return@onCall
             if (pairing && isPairingPath(call.request.path())) return@onCall
             val authorization = call.request.headers[HttpHeaders.Authorization]

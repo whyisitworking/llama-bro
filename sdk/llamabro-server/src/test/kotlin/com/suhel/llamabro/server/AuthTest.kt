@@ -136,10 +136,26 @@ class AuthTest {
     }
 
     @Test
-    fun healthAndModelsNeedNoKey() =
+    fun onlyTheHealthPathsNeedNoKey() =
         withServer(keyed) { _, port ->
             assertEquals(200, call(port, "/health").status)
+            val reply = call(port, "/v1/health")
+            assertEquals(200, reply.status)
+            assertEquals("""{"status":"ok"}""", reply.body)
+            assertEquals(401, call(port, "/v1/models").status)
+            assertEquals(200, call(port, "/v1/models", headers = mapOf("Authorization" to "Bearer sesame")).status)
+            assertEquals(200, call(port, "/v1/models", headers = mapOf("x-api-key" to "sesame")).status)
+            assertEquals(401, call(port, "/v1/models", headers = mapOf("Authorization" to "Bearer nope")).status)
+            // an open path ignores the key, right or wrong, as upstream's does
+            assertEquals(200, call(port, "/v1/health", headers = mapOf("Authorization" to "Bearer nope")).status)
+        }
+
+    @Test
+    fun noKeyConfiguredLeavesModelsAndBothHealthPathsOpen() =
+        withServer { _, port ->
             assertEquals(200, call(port, "/v1/models").status)
+            assertEquals(200, call(port, "/health").status)
+            assertEquals(200, call(port, "/v1/health").status)
         }
 
     @Test

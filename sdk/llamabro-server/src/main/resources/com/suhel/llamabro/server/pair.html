@@ -145,7 +145,7 @@
     waitingEl.hidden = true;
     approvedEl.hidden = false;
     /* the served model's name, for the Python snippet; the single-model server answers any */
-    fetch("/v1/models", { cache: "no-store" }).then(function (reply) { return reply.json(); })
+    fetch("/v1/models", { cache: "no-store", headers: { Authorization: "Bearer " + key } }).then(function (reply) { return reply.json(); })
       .then(function (list) { return (list.data && list.data[0] && list.data[0].id) || "default"; })
       .catch(function () { return "default"; })
       .then(function (model) { render(snippets(url, key, model)); });

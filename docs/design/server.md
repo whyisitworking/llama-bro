@@ -141,7 +141,7 @@ no policy for the app. The demo sets both.
 | `POST /v1/responses`, `/v1/responses/input_tokens` | `exchange` | on |
 | `POST /v1/embeddings`, `/embeddings`, `/v1/rerank` | `exchange` on a model loaded for that task | on, when `ServedModels` has one |
 | `POST /tokenize`, `/detokenize`, `/apply-template`, `/v1/chat/completions/input_tokens` | `exchange` | on |
-| `GET /v1/models`, `/health`, `/props`, `/slots`, `/metrics` | `ServedModels.list`; the rest through `exchange` | on |
+| `GET /v1/models`, `/health`, `/v1/health`, `/props`, `/slots`, `/metrics` | `ServedModels.list`; the rest through `exchange` | on |
 | `POST /v1/audio/transcriptions` | multipart → `Model.transcribe` | on, when the model hears |
 | `POST /v1/audio/speech` | `Model.speak`, streamed | on, when the model speaks |
 | `POST /props`, `/lora-adapters`, `/slots/:id` | `exchange` | **off**: they change or save the shared model. Upstream gates two of them the same way: `POST /props` needs `--props` (`endpoint_props`), slot save and restore need `--slot-save-path` (`server-context.cpp`) |
@@ -149,7 +149,7 @@ no policy for the app. The demo sets both.
 
 **Request checks**, before a body reaches the model:
 - The key: `Authorization: Bearer <key>` or `x-api-key` (Anthropic clients send that), compared in constant time;
-  `/health` and `/v1/models` stay open, as upstream's `--api-key` leaves them.
+  with a key, only `/health` and `/v1/health` stay open, as upstream's `--api-key` leaves them at b12653 (D214).
 - Media: every `image_url`, `input_audio` and file part must be a `data:` URL. `file://`, `http(s)://` and anything
   else get a 400 in OpenAI's error shape. This closes the media-folder read (anti-goals) and stops the phone being
   used to fetch URLs on the LAN. Refusing `http(s)` media is a deviation from upstream, so it gets its own decision

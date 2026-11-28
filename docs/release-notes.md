@@ -6,6 +6,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **Breaking, `llamabro-server`: with a key, `/v1/models` needs it** (D214), as llama-server's does at the pinned
+  build; `/health` and the new `/v1/health` stay open. A client that listed models without the key gets 401.
 - **Breaking, `llamabro-server`: `ServerConfig.workDir` is an `okio.Path`** (D208), as rag's folders are; Okio is the
   SDK's one file library. **Breaking:** `ServerState.Serving` and `Failed` have internal constructors and `copy`; only
   the server makes them (D206).
