@@ -31,6 +31,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   are `==`, and a `StateFlow` holding one no longer emits an equal value again. Their constructors and `copy` stay
   internal.
 - **`llamabro-hub`: the User-Agent names the SDK's version and the llama.cpp build** (D207), not `0.0.0-dev`.
+- **A `/slots` error counts as idle** for a conversation's pre-encode, as tools/ui does, so the next reply's prompt is
+  still prepared. The realtime sessions read their events' strings strictly, as upstream sends them.
 
 ## 2.1.1-alpha
 
