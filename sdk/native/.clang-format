@@ -1,0 +1,33 @@
+# The SDK's C++ style: the bridge, the JNI layer and the hub golden test. third_party keeps llama.cpp's own file, the
+# nearer one, so this never reaches it. Matched to what the code looks like (llama.cpp's: four spaces, `T * p`,
+# `T & r`, attached braces, a space after a C-style cast) at 120 columns, by trying candidates and keeping the one that
+# changed the fewest lines. Run by sdk/scripts/check.sh's cformat step with the NDK's clang-format
+# (sdk/native/ndk.version).
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+AccessModifierOffset: -4
+IndentCaseLabels: true
+PointerAlignment: Middle
+ReferenceAlignment: Middle
+SpaceAfterCStyleCast: true
+SpacesBeforeTrailingComments: 2
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortBlocksOnASingleLine: Never
+BreakTemplateDeclarations: Yes
+# Header order can matter (a header that needs another's types or macros), and comments carry the citations: neither
+# is for the formatter to rearrange.
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: false
+# a long string literal stays one literal: splitting it into two is not whitespace
+BreakStringLiterals: false

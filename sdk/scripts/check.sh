@@ -13,6 +13,8 @@
 #   api            every module's release public API equals its reviewed dump (D26): `sdkApiCheck`, which picks the modules
 #                  that apply llamabro.api-check (sdk/build.gradle.kts)
 #   quality        ktlint and detekt on every Kotlin module (the root build's qualityCheck; detekt's baselines list what predates it)
+#   cformat        the SDK's own C++ (sdk/native/bridge, jni/lb_jni.cpp, tests/hub-golden/lb_hub_golden.cpp, never third_party) equals
+#                  what clang-format makes of it (sdk/native/.clang-format; the NDK that sdk/native/ndk.version pins ships it)
 #   lint           Android lint on all SDK libraries, warnings as errors (`sdkLint`, `backendsLint`)
 #   jvm            Kotlin unit tests of the libraries (FakeLlamaBroHub's and llamabro-typed's included),
 #                  including the 400-case tools/ui golden replay; the instrumented tests compile; llamabro-typed-ksp's
@@ -84,7 +86,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-steps="build native hub-golden contract server-contract tools-ui api quality lint jvm e2e aar scripts device hub-device hub-resume device-contract device-speech"
+steps="build native hub-golden contract server-contract tools-ui api quality cformat lint jvm e2e aar scripts device hub-device hub-resume device-contract device-speech"
 if [ -n "$only" ]; then
     for step in $(echo "$only" | tr ',' ' '); do
         case " $steps " in
@@ -121,7 +123,7 @@ omni="$LB_TEST_MODELS_DIR/tinyLFM3-Omni-for-testing-Q2_K.gguf"
 omni_mmproj="$LB_TEST_MODELS_DIR/mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf"
 
 # the steps that read no model: a check of only these needs none on disk
-model_free="build tools-ui api quality lint aar scripts"
+model_free="build tools-ui api quality cformat lint aar scripts"
 needs_models=1
 if [ -n "$only" ]; then
     needs_models=0
@@ -144,6 +146,23 @@ gradle() { (cd "$root" && ./gradlew -p sdk "$@"); }
 
 # ktlint and detekt are configured in the root build (which includes these modules), so they run from there
 step_quality() { (cd "$root" && ./gradlew qualityCheck); }
+
+# the C++ bridge's style, enforced like ktlint is for Kotlin: names each file that differs and shows how, writes
+# nothing; the same binary with -i fixes them
+step_cformat() {
+    local ndk bin f bad=0
+    ndk="$(tr -d '[:space:]' < "$native/ndk.version")"
+    bin="$(ls "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/ndk/"$ndk"/toolchains/llvm/prebuilt/*/bin/clang-format 2> /dev/null | head -1)"
+    [ -x "$bin" ] || { echo "clang-format from NDK $ndk not found under ANDROID_HOME (${ANDROID_HOME:-unset})"; return 1; }
+    while IFS= read -r f; do
+        if ! "$bin" --style=file "$f" | diff -u "$f" - > "$logs/cformat.diff"; then
+            echo "not formatted: ${f#"$root"/}"
+            head -40 "$logs/cformat.diff"
+            bad=1
+        fi
+    done < <({ find "$native/bridge" \( -name "*.cpp" -o -name "*.h" \); echo "$native/jni/lb_jni.cpp"; echo "$native/tests/hub-golden/lb_hub_golden.cpp"; } | sort)
+    [ "$bad" = 0 ] || { echo "fix: $bin -i --style=file <the files above>"; return 1; }
+}
 
 step_scripts() {
     # llama.build names the build once (D207); the submodule's tag, when it has one here, must agree
@@ -438,6 +457,7 @@ run server-contract step_server_contract
 run tools-ui step_tools_ui
 run api      gradle sdkApiCheck
 run quality  step_quality
+run cformat  step_cformat
 run lint     gradle sdkLint backendsLint
 run jvm      step_jvm
 run e2e      step_e2e

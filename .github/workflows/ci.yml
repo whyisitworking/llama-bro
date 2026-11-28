@@ -58,6 +58,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       # the aggregate tasks (sdk/build.gradle.kts) pick their modules by the conventions each applies; none reaches
       # buildBackends (`./gradlew -p sdk sdkApiCheck sdkLint sdkUnitTest sdkAssembleRelease --dry-run | grep buildBackends`)
+      # sdk/native/.clang-format, with the clang-format of the NDK installed above
+      - name: C++ formatting
+        run: sdk/scripts/check.sh --only cformat
       - name: Public API matches the reviewed dumps
         run: ./gradlew -p sdk sdkApiCheck
       - name: Lint
