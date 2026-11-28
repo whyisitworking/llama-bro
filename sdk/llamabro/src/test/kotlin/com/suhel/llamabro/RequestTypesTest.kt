@@ -179,7 +179,7 @@ class RequestTypesTest {
                 "cache_prompt" to "on by default, as in llama-server",
                 "return_tokens" to "token ids are not typed (tokenize)",
                 "sse_ping_interval" to "HTTP keep-alive, no HTTP layer here",
-                "n_indent" to "infill (T6)",
+                "n_indent" to "infill is a raw route (Endpoint.Infill); applies to any completion, not only infill",
                 "n_keep" to "context shift is off (D17)",
                 "n_discard" to "context shift is off (D17)",
                 "n_cmpl" to "multiple completions are not typed",
@@ -188,7 +188,8 @@ class RequestTypesTest {
                 "response_fields" to "shapes non-streamed output; chat always streams",
                 "n_probs" to "logprobs are not typed",
                 "post_sampling_probs" to "logprobs are not typed",
-                "lora" to "LoRA adapters (T6 route)",
+                "lora" to
+                    "per-request scales go through extra; adapters load with ModelConfig.loraAdapters, global scales via Endpoint.LoraAdaptersSet",
                 "json_schema" to "native endpoint form; chat uses responseFormat",
                 "grammar_lazy" to "set by the chat template",
                 "continue_final_message" to "assistant prefill is not typed",

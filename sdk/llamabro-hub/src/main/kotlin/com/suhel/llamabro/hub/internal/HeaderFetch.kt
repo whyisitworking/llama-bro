@@ -36,7 +36,7 @@ internal class HeaderFetch(private val endpoint: String, private val transport: 
                 fetched += round.fetched
                 val offset = dataOffset(file, stub, held)
                 if (offset != null) {
-                    stub.setLength(offset) // exactly the header, as T1's stubs
+                    stub.setLength(offset) // exactly the header, as the header stubs are
                     stub.setLength(file.sizeBytes)
                     return Header(offset, fetched)
                 }

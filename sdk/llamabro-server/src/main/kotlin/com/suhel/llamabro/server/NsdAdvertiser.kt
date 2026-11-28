@@ -11,6 +11,8 @@ import android.net.nsd.NsdServiceInfo
  * leaves the server serving, unannounced.
  *
  * This is Android API, so it stays at the edge (docs/design/server.md).
+ *
+ * @property name The service name the network shows.
  */
 public class Advertise internal constructor(public val name: String, internal val registry: () -> ServiceRegistry) {
     // the application context, never an Activity: the config outlives screens

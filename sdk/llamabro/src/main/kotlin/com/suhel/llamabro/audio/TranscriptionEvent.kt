@@ -12,6 +12,8 @@ public sealed interface TranscriptionEvent {
     /**
      * The next piece of item [itemId]'s text (`conversation.item.input_audio_transcription.delta`). In a live session
      * it comes while the audio is still arriving; otherwise once the item is committed.
+     *
+     * @property delta the text to append.
      */
     public data class Text internal constructor(public val itemId: String, public val delta: String) :
         TranscriptionEvent
@@ -20,7 +22,12 @@ public sealed interface TranscriptionEvent {
     public data class Done internal constructor(public val itemId: String, public val transcript: String) :
         TranscriptionEvent
 
-    /** The server refused a client event (`error`), e.g. a commit with no audio. The session goes on. */
+    /**
+     * The server refused a client event (`error`), e.g. a commit with no audio. The session goes on.
+     *
+     * @property type upstream's error type.
+     * @property message upstream's message.
+     */
     public data class Error internal constructor(public val type: String, public val message: String) :
         TranscriptionEvent
 

@@ -37,10 +37,12 @@ public class ServerConfig internal constructor(
     public val throttle: Throttle,
     /**
      * Null serves no pairing, as upstream. Else `GET /` serves a page a computer's browser pairs from, and the app
-     * approves each pairing, which hands that page [apiKey] (D174). It needs a key.
+     * approves each pairing, which hands that page [apiKey]
+     * ([D174](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d174)). It needs a key.
      */
     public val pairing: Pairing?,
 ) {
+    /** This config with [configure] applied to a builder of it; a setting [configure] leaves alone keeps its value. */
     public fun copy(configure: Builder.() -> Unit): ServerConfig = Builder(this).apply(configure).build()
 
     override fun toString(): String =
@@ -50,16 +52,37 @@ public class ServerConfig internal constructor(
 
     /** Mutable scope of `ServerConfig { }` and [copy]. */
     public class Builder internal constructor(from: ServerConfig) {
+        /** As [ServerConfig.host]. */
         public var host: String = from.host
+
+        /** As [ServerConfig.port]; must be 0 to 65535. */
         public var port: Int = from.port
+
+        /** As [ServerConfig.apiKey]; an empty string means no key. */
         public var apiKey: String? = from.apiKey
+
+        /** As [ServerConfig.cors]. */
         public var cors: Cors = from.cors
+
+        /** As [ServerConfig.routes]. */
         public var routes: Routes = from.routes
+
+        /** As [ServerConfig.maxBodyBytes]; must be positive. */
         public var maxBodyBytes: Long = from.maxBodyBytes
+
+        /** As [ServerConfig.workDir]. */
         public var workDir: Path = from.workDir
+
+        /** As [ServerConfig.advertise]. */
         public var advertise: Advertise? = from.advertise
+
+        /** As [ServerConfig.keyMatching]. */
         public var keyMatching: KeyMatching = from.keyMatching
+
+        /** As [ServerConfig.throttle]. */
         public var throttle: Throttle = from.throttle
+
+        /** As [ServerConfig.pairing]; setting it needs [apiKey]. */
         public var pairing: Pairing? = from.pairing
 
         internal fun build(): ServerConfig {
@@ -85,6 +108,7 @@ public class ServerConfig internal constructor(
         }
     }
 
+    /** The default config. */
     public companion object {
         /**
          * `127.0.0.1:8080`, no key, no CORS, the default routes, 32 MiB bodies, uploads in the temporary directory,
@@ -163,6 +187,7 @@ public class Routes private constructor(internal val enabled: Set<Endpoint>) {
 
     override fun toString(): String = "Routes($enabled)"
 
+    /** The default routes. */
     public companion object {
         /** The routes on by default; the ones that change the shared model stay off. */
         public val Default: Routes = Routes(emptySet())

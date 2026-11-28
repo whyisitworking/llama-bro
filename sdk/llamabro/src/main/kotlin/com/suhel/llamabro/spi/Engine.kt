@@ -12,6 +12,10 @@ public interface Engine {
     /** null = ok, else the error JSON. */
     public fun init(configJson: String): String?
 
+    /**
+     * `lb_runtime_set_log`: [listener] gets each log line with the C API's `lb_log_level` (the ordinal of
+     * [com.suhel.llamabro.LogLevel]); null restores llama.cpp's default logging.
+     */
     public fun setLog(listener: ((level: Int, text: String) -> Unit)?)
 
     /** `lb_runtime_devices` JSON. */
@@ -39,6 +43,7 @@ public interface Engine {
     public fun readFd(fd: Int): ByteArray
 }
 
+/** A loaded model (`lb_model`). */
 @InternalLlamaBroApi
 public interface EngineModel {
     /** `lb_model_info` JSON. */
@@ -79,20 +84,37 @@ public sealed class EngineAttachment {
     public abstract val name: String
     public abstract val mime: String
 
-    /** A file the native side opens and reads. */
+    /**
+     * A file the native side opens and reads.
+     *
+     * @property path the file's path.
+     */
     public class Path(override val name: String, override val mime: String, public val path: String) :
         EngineAttachment()
 
-    /** An open descriptor the native side reads from offset 0 and leaves open: the caller closes it. */
+    /**
+     * An open descriptor the native side reads from offset 0 and leaves open: the caller closes it.
+     *
+     * @property fd the descriptor's number.
+     */
     public class Fd(override val name: String, override val mime: String, public val fd: Int) : EngineAttachment()
 
-    /** Bytes already in memory. */
+    /**
+     * Bytes already in memory.
+     *
+     * @property bytes the bytes to send.
+     */
     public class Bytes(override val name: String, override val mime: String, public val bytes: ByteArray) :
         EngineAttachment()
 }
 
+/** A request running on a model (`lb_request`). */
 @InternalLlamaBroApi
 public interface EngineRequest {
+    /**
+     * `lb_request_cancel`, which is idempotent: stops the request. Its one terminal event follows soon after:
+     * [RequestSink.onCancelled], or [RequestSink.onDone] if the response had already ended.
+     */
     public fun cancel()
 
     /**
@@ -113,7 +135,9 @@ public interface RequestSink {
     /** A chunk of the body. The sink owns [data] from here: an engine hands a fresh array each time. */
     public fun onChunk(httpStatus: Int, data: ByteArray)
 
+    /** The response ended. */
     public fun onDone()
 
+    /** The request was cancelled ([EngineRequest.cancel], or the model closing). */
     public fun onCancelled()
 }

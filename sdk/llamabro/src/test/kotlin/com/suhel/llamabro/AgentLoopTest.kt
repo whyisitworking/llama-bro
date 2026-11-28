@@ -110,7 +110,7 @@ class AgentLoopTest {
     @Test
     fun aToolsOwnTimeoutIsAToolFailureAndTheTurnGoesOn() =
         runTest {
-            // A3: withTimeout inside the handler throws a CancellationException while the turn is still active
+            // withTimeout inside the handler throws a CancellationException while the turn is still active
             val (engine, model) = setup()
             engine.model.script(Replies.toolCalls(call("c1")), Replies.text("sorry"))
             val chat =
@@ -130,7 +130,7 @@ class AgentLoopTest {
     @Test
     fun anErrorFromAToolIsNotAToolFailure() =
         runTest {
-            // A3: a JVM Error (out of memory, a stack overflow) is not the tool's answer: it ends the turn
+            // a JVM Error (out of memory, a stack overflow) is not the tool's answer: it ends the turn
             val (engine, model) = setup()
             engine.model.script(Replies.toolCalls(call("c1")), Replies.text("sorry"))
             val chat = model.conversation { tool("get_weather", "w", schema) { throw StackOverflowError("deep") } }

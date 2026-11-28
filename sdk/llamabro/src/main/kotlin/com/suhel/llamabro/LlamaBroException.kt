@@ -25,7 +25,9 @@ public sealed class LlamaBroException(message: String, cause: Throwable?) : Exce
      * llama-server's `n_prompt_tokens` and `n_ctx`, null if it didn't send them.
      */
     public class ContextExceeded internal constructor(
+        /** The prompt's length (`n_prompt_tokens`); null if llama-server didn't send it. */
         public val promptTokens: Int?,
+        /** The context's size (`n_ctx`); null if llama-server didn't send it. */
         public val contextSize: Int?,
         message: String,
     ) : LlamaBroException(message, null)
@@ -48,6 +50,7 @@ public sealed class LlamaBroException(message: String, cause: Throwable?) : Exce
 
     /** Any other llama-server error, with its HTTP status; or a reply the SDK couldn't read (status 200). */
     public class ServerError internal constructor(
+        /** The HTTP status llama-server answered with; 200 for a reply the SDK couldn't read. */
         public val httpStatus: Int,
         message: String,
         cause: Throwable? = null,
@@ -57,22 +60,26 @@ public sealed class LlamaBroException(message: String, cause: Throwable?) : Exce
      * The model didn't load; the message is upstream's reason (llama.cpp only logs it,
      * [F51](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f51)).
      */
-    public class ModelLoadFailed internal constructor(public val reason: Reason, message: String, cause: Throwable?) :
-        LlamaBroException(message, cause) {
-            /** Why a load failed; the message has llama.cpp's own reason. */
-            public enum class Reason {
-                /** The model or projector file is missing or can't be read. */
-                FileNotFound,
+    public class ModelLoadFailed internal constructor(
+        /** Why the load failed. */
+        public val reason: Reason,
+        message: String,
+        cause: Throwable?,
+    ) : LlamaBroException(message, cause) {
+        /** Why a load failed; the message has llama.cpp's own reason. */
+        public enum class Reason {
+            /** The model or projector file is missing or can't be read. */
+            FileNotFound,
 
-                /**
-                 * Not enough free memory for the model at the smallest automatic context (4096 tokens), on any device.
-                 */
-                InsufficientMemory,
+            /**
+             * Not enough free memory for the model at the smallest automatic context (4096 tokens), on any device.
+             */
+            InsufficientMemory,
 
-                /** Anything else: a damaged or unsupported file, too little memory, a bad setting. See the message. */
-                Other,
-            }
+            /** Anything else: a damaged or unsupported file, too little memory, a bad setting. See the message. */
+            Other,
         }
+    }
 
     /**
      * `DevicePolicy.Only([kind])` couldn't be met: no such device in this app or on this phone, or it failed to load

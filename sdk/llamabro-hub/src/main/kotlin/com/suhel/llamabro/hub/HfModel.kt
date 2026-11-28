@@ -19,6 +19,7 @@ public data class HfModel private constructor(
     /** Canonical reference suitable for WorkManager data and Intent extras. */
     override fun toString(): String = repo + (tag?.let { ":$it" }.orEmpty()) + (file?.let { "#$it" }.orEmpty())
 
+    /** Parsing of Hub references. */
     public companion object {
         /**
          * Parses a Hub reference, upper-casing its tag; invalid repository and file paths throw

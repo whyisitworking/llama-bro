@@ -21,16 +21,18 @@ import okio.Path
 
 /**
  * A document in a [Library].
+ *
+ * Its constructor is public so an app can build one in its own tests
+ * ([D206](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d206)).
+ *
+ * @property id the [Document.id].
+ * @property title the document's title.
+ * @property source where it came from, as given in [Document.source].
  * @property chunks how many passages it was cut into.
  */
 public data class DocumentInfo(val id: String, val title: String, val source: String?, val chunks: Int)
 
 /**
- * Decisions: the module and its scope,
- * [D167](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d167); the folder and its crash
- * safety,
- * [D168](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d168).
- *
  * Documents cut into passages, embedded by one model and kept in a folder (docs/design/rag.md). Open it with [open];
  * [add] and [remove] documents; it survives a crash with the last document committed whole.
  *
@@ -40,6 +42,10 @@ public data class DocumentInfo(val id: String, val title: String, val source: St
  * [IOException] and the folder holds the library as it was; the next call opens the folder again and carries on. A
  * compaction that fails after a document is committed doesn't fail its [add]: the document is in, and the next write
  * compacts again.
+ *
+ * The module and its scope:
+ * [D167](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d167). The folder and its crash
+ * safety: [D168](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d168).
  */
 public class Library internal constructor(
     private val fs: FileSystem,
@@ -119,6 +125,7 @@ public class Library internal constructor(
             }
         }
 
+    /** Opens, reads and rebuilds libraries. */
     public companion object {
         /**
          * Opens the library in [dir], creating it if there is none, for [embedder], a model loaded with

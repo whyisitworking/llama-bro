@@ -141,6 +141,7 @@ public open class DownloadNotifications {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
         }
 
+    /** The channel the default notifications use. */
     public companion object {
         /** The channel the default notifications use; [createChannel] makes it. */
         public const val CHANNEL_ID: String = "llamabro_downloads"

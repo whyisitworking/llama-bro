@@ -36,7 +36,7 @@ internal class CacheLookup(private val layout: CacheLayout) {
         return Held(inProgressBytes(repo, oid, file.size), false)
     }
 
-    /** C.5: a verified blob not yet linked (killed before the link) counts in full, else what the partial holds. */
+    /** A verified blob not yet linked (killed before the link) counts in full, else what the partial holds. */
     fun inProgressBytes(repo: String, oid: String, size: Long): Long {
         val blob = layout.blob(repo, oid)
         return if (blob.isFile &&

@@ -28,7 +28,7 @@ dependencies {
 
     testImplementation(libs.junit)
 
-    // the device-choice test needs both backends in one APK (until T10's `full` sample flavor)
+    // the device-choice test runs in this module's test APK and needs both backends in it
     androidTestImplementation(project(":llamabro-opencl"))
     androidTestImplementation(libs.kotlinx.serialization.json)
     androidTestImplementation(libs.androidx.junit)

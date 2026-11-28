@@ -43,9 +43,18 @@ public const val METRICS_CONTENT_TYPE: String = "text/plain; version=0.0.4"
 /** What [exchange] emits. */
 @InternalLlamaBroApi
 public sealed interface RawPart {
-    /** First: the status llama-server answered and its content type (`text/event-stream` when it streams). */
+    /**
+     * First: the status llama-server answered and its content type (`text/event-stream` when it streams).
+     *
+     * @property status the HTTP status.
+     * @property contentType the response's content type.
+     */
     public data class Head(val status: Int, val contentType: String) : RawPart
 
-    /** The body's bytes as the handler produced them, SSE framing included. */
+    /**
+     * The body's bytes as the handler produced them, SSE framing included.
+     *
+     * @property bytes the bytes.
+     */
     public class Body(public val bytes: ByteArray) : RawPart
 }

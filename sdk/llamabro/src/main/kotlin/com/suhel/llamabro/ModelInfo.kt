@@ -21,6 +21,7 @@ public data class ModelInfo internal constructor(
     public val contextSize: Int,
     /** The context the model was trained with (`n_ctx_train`). */
     public val trainedContextSize: Int,
+    /** The model's parameter count. */
     public val parameterCount: Long,
     /** The weights' size in bytes. */
     public val sizeBytes: Long,

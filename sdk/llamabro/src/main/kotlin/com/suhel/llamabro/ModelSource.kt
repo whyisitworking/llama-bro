@@ -8,6 +8,7 @@ package com.suhel.llamabro
  * files from anywhere.
  */
 public sealed interface ModelSource {
+    /** Makes a [ModelSource] from local files. */
     public companion object {
         /** A local GGUF, optionally accompanied by a projector or draft model. */
         public fun file(path: String, configure: FileSourceBuilder.() -> Unit = {}): ModelSource {

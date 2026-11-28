@@ -313,7 +313,7 @@ step_device() {
     for f in bge-small-f16.gguf jina-reranker-tiny-f16.gguf; do
         adb push "$LB_TEST_MODELS_DIR/$f" "$htp_files/$f" >/dev/null && adb shell "chmod 644 $htp_files/$f" || return 1
     done
-    # each backend AAR alone makes its device available (T4; Vulkan dropped, D31)
+    # each backend AAR alone makes its device available (Vulkan dropped, D31)
     gradle :llamabro-hexagon:connectedDebugAndroidTest :llamabro-opencl:connectedDebugAndroidTest \
         -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || return 1
     adb shell run-as com.suhel.llamabro.sample rm -f files/acceptance.log 2>/dev/null

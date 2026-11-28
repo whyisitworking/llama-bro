@@ -245,6 +245,7 @@ its amendments to know what holds now.
 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) An API pass for the first release: flows that warn, auto-compaction, misuse as Kotlin exceptions, typed audio and transcripts | 2026-11-22 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason), [D143](#d143-the-audio-family-has-one-shape-package-audio-a-builder-for-transcribe-extra-on-every-config-one-rate-check-and-one-voice-check-and-a-fakellamabro-that-can-refuse-speech) |
 | [D200](#d200) One set of build conventions, one module list | 2026-11-27 | |
 | [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
+| [D210](#d210) Every public SDK declaration is documented, and detekt checks it | 2026-11-28 | |
 
 ---
 
@@ -3414,5 +3415,17 @@ constructor, nothing by default, as `openOutput` and `createSymlink` are injecte
 report a phase; the process-wide `Locks` takes its wait callback per call.
 Consequences: No global in production. A test's phases reach only the hub it built, so tests need no reset.
 
-Next free IDs: D213, F202. Stage 6 holds D210 until it lands; its records follow in the
-order they are written, not by number.
+<a id="d210"></a>
+### D210. Every public SDK declaration is documented, and detekt checks it
+
+Status: Decided (2026-11-28).
+
+Context: About 330 public declarations had no KDoc, the server's the most, and comments cited plan steps and review
+items ("W2's create()", "C.5", "T7") that mean nothing outside the session that wrote them.
+Decision: Detekt's `UndocumentedPublicClass`, `UndocumentedPublicFunction` and `UndocumentedPublicProperty` run on the
+SDK's main sources. A data class's constructor properties are documented with `@property`, and a builder `var` that
+mirrors a property says so. Public KDoc cites records as links, and internal code as bare IDs. No comment cites a plan
+step or a review item.
+Consequences: `qualityCheck` fails on an undocumented public declaration. The demo keeps its setup until its own stage.
+
+Next free IDs: D213, F202. Stage 6's records follow in the order they were written, not by number.

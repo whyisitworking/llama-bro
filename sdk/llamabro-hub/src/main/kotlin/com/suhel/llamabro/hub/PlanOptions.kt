@@ -18,6 +18,7 @@ public data class DraftRequest private constructor(
     /** Repository or exact file supplying the draft; null uses the main repository. */
     public val from: HfModel?,
 ) {
+    /** Builds draft requests. */
     public companion object {
         /** Requests DFlash, with [from] selecting an alternate repository when supplied. */
         public fun dflash(from: HfModel? = null): DraftRequest = DraftRequest(from)

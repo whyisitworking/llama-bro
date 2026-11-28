@@ -13,7 +13,11 @@ import kotlinx.serialization.serializer
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
-/** The arguments of the library's search tool: what the model wants to find. */
+/**
+ * The arguments of the library's search tool: what the model wants to find.
+ *
+ * @property query the text to search for.
+ */
 @Serializable
 public data class SearchArgs(val query: String)
 

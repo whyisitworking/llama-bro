@@ -5,6 +5,18 @@
 #    suppresses the rule at that catch and says why.
 #  - Structure (length, complexity, return count, function count) stays strict.
 
+comments:
+  # Every public SDK declaration is documented (D210); the demo, the acceptance apps, tests and build logic are not API
+  UndocumentedPublicClass:
+    active: true
+    excludes: ['**/demo/**', '**/acceptance/**', '**/test/**', '**/androidTest/**', '**/testFixtures/**', '**/build-logic/**']
+  UndocumentedPublicFunction:
+    active: true
+    excludes: ['**/demo/**', '**/acceptance/**', '**/test/**', '**/androidTest/**', '**/testFixtures/**', '**/build-logic/**']
+  UndocumentedPublicProperty:
+    active: true
+    excludes: ['**/demo/**', '**/acceptance/**', '**/test/**', '**/androidTest/**', '**/testFixtures/**', '**/build-logic/**']
+
 naming:
   # ktlint's `filename` rule already checks file names; a Compose file named for its screen, holding a state class or
   # two, is deliberate

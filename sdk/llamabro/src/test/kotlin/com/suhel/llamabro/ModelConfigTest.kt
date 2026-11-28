@@ -111,7 +111,7 @@ class ModelConfigTest {
             assertTrue(slots, slots.endsWith("llamabro/slots/"))
             assertTrue(File(slots).isDirectory)
             // path attachments reach llama-server as file:// links made here (D84, F157)
-            // in this process's own folder (A7), named by its pid and a random token
+            // in this process's own folder, named by its pid and a random token
             val media = cfg["media_dir"]!!.jsonPrimitive.content
             assertTrue(media, Regex(".*/llamabro/media/\\d+-[0-9a-f]{16}/").matches(media))
             assertTrue(File(media).isDirectory)
@@ -122,7 +122,7 @@ class ModelConfigTest {
     @Test
     fun startSweepsOnlyTheMediaFoldersOfProcessesThatEnded() =
         runTest {
-            // A7: every process of the app shares noBackupFilesDir; a start must not delete a live process's links
+            // every process of the app shares noBackupFilesDir; a start must not delete a live process's links
             val media = File(tempDir(), "llamabro/media")
 
             fun file(path: String) = File(media, path).apply { parentFile!!.mkdirs() }.apply { writeText("link") }

@@ -129,7 +129,7 @@ class HubDeviceTest {
                 val realEstimate = llama.estimateFit(realSource, fitConfig)
                 Log.i(
                     "LlamaBroHubTest",
-                    "T7 estimates headerCtx=${hubEstimate.contextTokens} " +
+                    "hub-estimate headerCtx=${hubEstimate.contextTokens} " +
                         "headerBudget=${hubEstimate.budgetBytes} realCtx=${realEstimate.contextTokens} " +
                         "realBudget=${realEstimate.budgetBytes} bytesAtMinimum=${hubEstimate.bytesAtMinimum}",
                 )
@@ -155,7 +155,7 @@ class HubDeviceTest {
                 )
                 Log.i(
                     "LlamaBroHubTest",
-                    "T7 headerMs=$headerMillis hubCtx=${hubEstimate.contextTokens} " +
+                    "hub-estimate headerMs=$headerMillis hubCtx=${hubEstimate.contextTokens} " +
                         "realCtx=${realEstimate.contextTokens} loadedCtx=$loadedContext " +
                         "bytesAtMinimum=${hubEstimate.bytesAtMinimum}",
                 )

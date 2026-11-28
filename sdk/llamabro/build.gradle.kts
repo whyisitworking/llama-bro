@@ -62,7 +62,7 @@ kotlin {
 }
 
 // AGP puts the test fixtures (hostLlamaBro) into the release component as a `-test-fixtures` artifact; they are for the
-// SDK's own host tests and stay out of what is published (review L4).
+// SDK's own host tests and stay out of what is published.
 afterEvaluate {
     (components["release"] as AdhocComponentWithVariants).apply {
         listOf("Api", "Runtime").forEach { scope ->

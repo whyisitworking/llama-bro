@@ -55,7 +55,7 @@ class DeviceChoiceDeviceTest {
             }
         }
 
-    /** The T1 probe's request: 16 greedy tokens of llama-server's native completion. */
+    /** The first device probe's request (F36): 16 greedy tokens of llama-server's native completion. */
     private fun Model.greedy16(): String =
         runBlocking {
             val body =
@@ -106,7 +106,7 @@ class DeviceChoiceDeviceTest {
     fun autoPicksTheNpuAndMatchesTheShellRun() {
         load(DevicePolicy.Auto).use { m ->
             assertReport(m.loadReport, DeviceKind.Npu, "HTP0", "hexagon")
-            // F36: the shell user's and the T1 probe app's reply on HTP0 (NPU output is deterministic, F4)
+            // F36: the shell user's and the first device probe app's reply on HTP0 (NPU output is deterministic, F4)
             assertEquals("\n\n<think>\nHere's a thinking process that leads to the story above:\n\n", m.greedy16())
         }
     }

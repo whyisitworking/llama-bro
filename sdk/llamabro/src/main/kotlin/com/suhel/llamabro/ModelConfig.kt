@@ -90,7 +90,8 @@ public class ModelConfig internal constructor(builder: Builder) {
     public val memoryCheck: MemoryCheck = builder.memoryCheck
 
     /**
-     * Context checkpoints kept per slot (`--ctx-checkpoints`), which let hybrid models reuse a prefix (§7). At least 0.
+     * Context checkpoints kept per slot (`--ctx-checkpoints`), which let hybrid models reuse a prefix; each is large
+     * ([F11](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f11)). At least 0.
      */
     public val checkpointsPerSlot: Int = builder.checkpointsPerSlot
 
@@ -187,28 +188,58 @@ public class ModelConfig internal constructor(builder: Builder) {
             loraAdapters = from.loraAdapters
         }
 
+        /** As [ModelConfig.contextSize]. */
         public var contextSize: ContextSize = ContextSize.Auto
+
+        /** As [ModelConfig.speculative]. */
         public var speculative: Speculative = Speculative.Off
+
+        /** As [ModelConfig.devicePolicy]. */
         public var devicePolicy: DevicePolicy = DevicePolicy.Auto
+
+        /** As [ModelConfig.encoderDevice]. */
         public var encoderDevice: DevicePolicy? = null
+
+        /** As [ModelConfig.threads]. */
         public var threads: Int? = null
+
+        /** As [ModelConfig.seed]. */
         public var seed: Long? = null
+
+        /** As [ModelConfig.batchSize]. */
         public var batchSize: Int = 512
+
+        /** As [ModelConfig.microBatchSize]. */
         public var microBatchSize: Int = 512
+
+        /** As [ModelConfig.parallelSlots]. */
         public var parallelSlots: Int = 1
+
+        /** As [ModelConfig.ramCacheMib]. */
         public var ramCacheMib: Int = 1024
 
+        /** As [ModelConfig.memoryReserveMib]. */
         public var memoryReserveMib: Int = 512
 
+        /** As [ModelConfig.memoryCheck]. */
         public var memoryCheck: MemoryCheck = MemoryCheck.Warn
+
+        /** As [ModelConfig.checkpointsPerSlot]. */
         public var checkpointsPerSlot: Int = 8
+
+        /** As [ModelConfig.task]. */
         public var task: ModelTask = ModelTask.Generate
+
+        /** As [ModelConfig.kvCacheType]. */
         public var kvCacheType: KvCacheType = KvCacheType.F16
+
+        /** As [ModelConfig.loraAdapters]. */
         public var loraAdapters: List<LoraAdapter> = emptyList()
 
         internal fun build(): ModelConfig = ModelConfig(this)
     }
 
+    /** The phone defaults. */
     public companion object {
         /** The phone defaults ([D17](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d17)). */
         public val Default: ModelConfig = Builder().build()
@@ -267,6 +298,7 @@ public sealed interface ContextSize {
         }
     }
 
+    /** The bounds [Auto] works within. */
     public companion object {
         /** [Auto]'s ceiling. */
         public const val AUTO_CEILING: Int = 16384
@@ -370,8 +402,14 @@ public enum class Pooling(internal val nativeName: String?) {
 
     /** A vector per token (llama-server's native [Endpoint.EmbeddingsNative] only). */
     None("none"),
+
+    /** The mean of the tokens' vectors. */
     Mean("mean"),
+
+    /** The vector of the first token. */
     Cls("cls"),
+
+    /** The vector of the last token. */
     Last("last"),
 }
 
@@ -381,16 +419,37 @@ public enum class Pooling(internal val nativeName: String?) {
  * ([F121](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f121)).
  */
 public enum class KvCacheType(internal val nativeName: String) {
+    /** 32-bit floats. */
     F32("f32"),
+
+    /** 16-bit floats, llama.cpp's default. */
     F16("f16"),
+
+    /** 16-bit bfloat. */
     Bf16("bf16"),
+
+    /** 8-bit quantised; about half of [F16]'s size. */
     Q8_0("q8_0"),
+
+    /** 4-bit quantised (`q4_0`). */
     Q4_0("q4_0"),
+
+    /** 4-bit quantised (`q4_1`). */
     Q4_1("q4_1"),
+
+    /** 4-bit non-linear quantised (`iq4_nl`). */
     Iq4Nl("iq4_nl"),
+
+    /** 5-bit quantised (`q5_0`). */
     Q5_0("q5_0"),
+
+    /** 5-bit quantised (`q5_1`). */
     Q5_1("q5_1"),
 }
 
-/** A LoRA adapter GGUF made for the base model ([ModelConfig.loraAdapters]), applied at [scale] (0 = off). */
+/**
+ * A LoRA adapter GGUF made for the base model ([ModelConfig.loraAdapters]), applied at [scale] (0 = off).
+ *
+ * @property path the adapter file's path.
+ */
 public data class LoraAdapter(public val path: String, public val scale: Float = 1f)

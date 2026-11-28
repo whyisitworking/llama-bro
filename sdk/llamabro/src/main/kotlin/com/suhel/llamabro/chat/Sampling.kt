@@ -27,20 +27,35 @@ import kotlin.reflect.KProperty1
  * ([D211](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d211)).
  */
 public class Sampling internal constructor(b: Builder) {
+    /** `temperature`: the randomness of the generated text (0 = greedy). */
     public val temperature: Float? = b.temperature
+
+    /** `top_k`: limits the next token to the K most probable (0 = disabled). */
     public val topK: Int? = b.topK
+
+    /** `top_p`: limits the next token to those within cumulative probability P (1.0 = disabled). */
     public val topP: Float? = b.topP
+
+    /** `min_p`: the least probability a token needs, relative to the most likely token (0 = disabled). */
     public val minP: Float? = b.minP
+
+    /** `presence_penalty`: the presence penalty (0 = disabled). */
     public val presencePenalty: Float? = b.presencePenalty
+
+    /** `frequency_penalty`: the frequency penalty (0 = disabled). */
     public val frequencyPenalty: Float? = b.frequencyPenalty
+
+    /** `repeat_penalty`: how strongly repeated token sequences are penalized (1.0 = disabled). */
     public val repeatPenalty: Float? = b.repeatPenalty
 
     /**
-     * Must be ≥ 0 per request
+     * `repeat_last_n`: the last n tokens considered for penalizing repetition (0 = disabled). Must be ≥ 0 per request
      * ([F14](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f14)); to cover the whole
      * context, pass the context size.
      */
     public val repeatLastN: Int? = b.repeatLastN
+
+    /** `seed`: the random number generator's seed (-1 = random). */
     public val seed: Long? = b.seed
 
     /**
@@ -51,24 +66,71 @@ public class Sampling internal constructor(b: Builder) {
 
     /** `max_tokens` (llama-server's `n_predict`); null = until the model stops or the context is full. */
     public val maxTokens: Int? = b.maxTokens
+
+    /** `top_n_sigma`: keeps tokens within n standard deviations of the top token's logit (< 0 = disabled). */
     public val topNSigma: Float? = b.topNSigma
+
+    /** `xtc_probability`: the chance of removing tokens with the XTC sampler (0 = disabled). */
     public val xtcProbability: Float? = b.xtcProbability
+
+    /**
+     * `xtc_threshold`: the least probability a token needs to be removed by the XTC sampler
+     * (> 0.5 disables XTC).
+     */
     public val xtcThreshold: Float? = b.xtcThreshold
+
+    /** `typical_p`: locally typical sampling with parameter p (1.0 = disabled). */
     public val typicalP: Float? = b.typicalP
+
+    /**
+     * `dynatemp_range`: the dynamic temperature range; the final temperature falls in
+     * [temperature - range, temperature + range] (0 = disabled).
+     */
     public val dynatempRange: Float? = b.dynatempRange
+
+    /** `dynatemp_exponent`: how entropy maps to the dynamic temperature. */
     public val dynatempExponent: Float? = b.dynatempExponent
+
+    /** `dry_multiplier`: the DRY (Don't Repeat Yourself) repetition penalty multiplier (0 = disabled). */
     public val dryMultiplier: Float? = b.dryMultiplier
+
+    /** `dry_base`: the DRY penalty base; llama-server replaces a value below 1.0 with its default. */
     public val dryBase: Float? = b.dryBase
+
+    /**
+     * `dry_allowed_length`: a token that extends a repetition beyond this length is penalized by
+     * multiplier * base ^ (sequence_length - allowed_length).
+     */
     public val dryAllowedLength: Int? = b.dryAllowedLength
+
+    /** `dry_penalty_last_n`: how many tokens DRY scans for repetitions (0 = disabled). */
     public val dryPenaltyLastN: Int? = b.dryPenaltyLastN
+
+    /**
+     * `dry_sequence_breakers`: the strings that end a DRY repetition. llama-server rejects an
+     * empty list and more than 64 distinct entries (`LLAMA_DRY_MAX_SEQ_BREAKERS`).
+     */
     public val drySequenceBreakers: List<String>? = b.drySequenceBreakers
 
-    /** 0 = off, 1 = Mirostat, 2 = Mirostat 2.0. */
+    /** `mirostat`: 0 = off, 1 = Mirostat, 2 = Mirostat 2.0. */
     public val mirostat: Int? = b.mirostat
+
+    /** `mirostat_tau`: Mirostat's target entropy. */
     public val mirostatTau: Float? = b.mirostatTau
+
+    /** `mirostat_eta`: Mirostat's learning rate. */
     public val mirostatEta: Float? = b.mirostatEta
+
+    /** `adaptive_target`: the target entropy of adaptive sampling, 0.0 to 1.0 (negative = disabled). */
     public val adaptiveTarget: Float? = b.adaptiveTarget
+
+    /**
+     * `adaptive_decay`: the EMA decay of adaptive sampling, whose history spans about 1/(1-decay)
+     * tokens; llama-server rejects a value outside 0.0 to 0.99.
+     */
     public val adaptiveDecay: Float? = b.adaptiveDecay
+
+    /** `min_keep`: if greater than 0, forces the samplers to return at least N possible tokens. */
     public val minKeep: Int? = b.minKeep
 
     /**
@@ -76,7 +138,11 @@ public class Sampling internal constructor(b: Builder) {
      * a bias. [Float.NEGATIVE_INFINITY] bans the token (sent as `false`).
      */
     public val logitBias: Map<String, Float>? = b.logitBias
+
+    /** `ignore_eos`: keeps generating past the end-of-sequence token. */
     public val ignoreEos: Boolean? = b.ignoreEos
+
+    /** `backend_sampling`: samples on the backend instead of with llama.cpp's sampling. */
     public val backendSampling: Boolean? = b.backendSampling
 
     /** A copy with [configure] applied on top of this one's values. */
@@ -93,39 +159,94 @@ public class Sampling internal constructor(b: Builder) {
 
     /** Mutable scope of `Sampling { }` and [copy]; null clears a field. */
     public class Builder internal constructor() {
+        /** As [Sampling.temperature]. */
         public var temperature: Float? = null
+
+        /** As [Sampling.topK]. */
         public var topK: Int? = null
+
+        /** As [Sampling.topP]. */
         public var topP: Float? = null
+
+        /** As [Sampling.minP]. */
         public var minP: Float? = null
+
+        /** As [Sampling.presencePenalty]. */
         public var presencePenalty: Float? = null
+
+        /** As [Sampling.frequencyPenalty]. */
         public var frequencyPenalty: Float? = null
+
+        /** As [Sampling.repeatPenalty]. */
         public var repeatPenalty: Float? = null
+
+        /** As [Sampling.repeatLastN]. */
         public var repeatLastN: Int? = null
+
+        /** As [Sampling.seed]. */
         public var seed: Long? = null
+
+        /** As [Sampling.samplers]. */
         public var samplers: List<String>? = null
             set(value) {
                 field = value?.toList()
             }
+
+        /** As [Sampling.maxTokens]. */
         public var maxTokens: Int? = null
+
+        /** As [Sampling.topNSigma]. */
         public var topNSigma: Float? = null
+
+        /** As [Sampling.xtcProbability]. */
         public var xtcProbability: Float? = null
+
+        /** As [Sampling.xtcThreshold]. */
         public var xtcThreshold: Float? = null
+
+        /** As [Sampling.typicalP]. */
         public var typicalP: Float? = null
+
+        /** As [Sampling.dynatempRange]. */
         public var dynatempRange: Float? = null
+
+        /** As [Sampling.dynatempExponent]. */
         public var dynatempExponent: Float? = null
+
+        /** As [Sampling.dryMultiplier]. */
         public var dryMultiplier: Float? = null
+
+        /** As [Sampling.dryBase]. */
         public var dryBase: Float? = null
+
+        /** As [Sampling.dryAllowedLength]. */
         public var dryAllowedLength: Int? = null
+
+        /** As [Sampling.dryPenaltyLastN]. */
         public var dryPenaltyLastN: Int? = null
+
+        /** As [Sampling.drySequenceBreakers]. */
         public var drySequenceBreakers: List<String>? = null
             set(value) {
                 field = value?.toList()
             }
+
+        /** As [Sampling.mirostat]. */
         public var mirostat: Int? = null
+
+        /** As [Sampling.mirostatTau]. */
         public var mirostatTau: Float? = null
+
+        /** As [Sampling.mirostatEta]. */
         public var mirostatEta: Float? = null
+
+        /** As [Sampling.adaptiveTarget]. */
         public var adaptiveTarget: Float? = null
+
+        /** As [Sampling.adaptiveDecay]. */
         public var adaptiveDecay: Float? = null
+
+        /** As [Sampling.minKeep]. */
         public var minKeep: Int? = null
 
         /** See [Sampling.logitBias]. NaN and +infinity are rejected: JSON can't carry them. */
@@ -138,7 +259,11 @@ public class Sampling internal constructor(b: Builder) {
                 }
                 field = value?.toMap()
             }
+
+        /** As [Sampling.ignoreEos]. */
         public var ignoreEos: Boolean? = null
+
+        /** As [Sampling.backendSampling]. */
         public var backendSampling: Boolean? = null
 
         internal constructor(from: Sampling) : this() {
@@ -148,6 +273,7 @@ public class Sampling internal constructor(b: Builder) {
         internal fun build(): Sampling = Sampling(this)
     }
 
+    /** [Default], a sampling with no field set. */
     public companion object {
         /** No field set: every value is the model's or llama-server's default. */
         public val Default: Sampling = Sampling(Builder())

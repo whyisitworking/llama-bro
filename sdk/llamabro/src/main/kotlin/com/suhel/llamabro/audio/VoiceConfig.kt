@@ -67,6 +67,8 @@ public class VoiceConfig internal constructor(
 
         /** The language the reply is spoken in, as an ISO 639-1 code such as `"en"` or `"fr"`. */
         public var language: String? = from.language
+
+        /** As [VoiceConfig.instructions]. */
         public var instructions: String? = from.instructions
 
         /** @throws IllegalArgumentException when set empty. */
@@ -113,6 +115,7 @@ public class VoiceConfig internal constructor(
             )
     }
 
+    /** The defaults. */
     public companion object {
         /** Nothing set but the captioned output: upstream's and the model's defaults. */
         public val Default: VoiceConfig =

@@ -108,8 +108,8 @@ internal class LlamaBroRuntime(
     private fun init() {
         // before native init, which logs why a backend failed to load; with no logger those lines go to stderr, which
         // Android discards (D66, F144). A second runtime with a mismatched config therefore swaps the process-wide
-        // listener before native init returns ALREADY_INITIALIZED; W2's create() refuses such a config in Kotlin first
-        // (D70).
+        // listener before native init returns ALREADY_INITIALIZED; `LlamaBro.create` refuses such a config in Kotlin
+        // first (D70).
         attachLogger()
         media.prepare()
         val discovered = discoverBackends()

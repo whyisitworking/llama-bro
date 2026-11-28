@@ -17,5 +17,6 @@ public open class LbToolError(message: String, cause: Throwable? = null) : Excep
  * this exception as `Done.abort`. `resume()` continues the turn: it runs the aborted call again, then the reply's later
  * calls, then asks the model. A call that needs approval waits for approval again instead of running again. Open for
  * subclassing.
+ * @property reason why the turn ended, also the exception's message.
  */
 public open class LbToolAbort(public val reason: String, cause: Throwable? = null) : Exception(reason, cause)

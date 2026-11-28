@@ -79,6 +79,7 @@ public class HubConfig internal constructor(
         "HubConfig(endpoint=$endpoint, cacheDir=$cacheDir, progressInterval=$progressInterval, " +
             "logger=${logger?.let { "set" }}, token=${token?.let { "set" }})"
 
+    /** The default settings. */
     public companion object {
         /** Uses the public Hugging Face endpoint and the app's private no-backup cache. */
         public val Default: HubConfig = HubConfig("https://huggingface.co/", null, 1.seconds, null, null)

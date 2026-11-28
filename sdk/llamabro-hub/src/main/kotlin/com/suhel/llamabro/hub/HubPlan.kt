@@ -38,7 +38,16 @@ public data class HubFile internal constructor(
     internal val sourceCommit: String = "",
 ) {
     /** Roles the SDK loads from a Hub plan. */
-    public enum class Role { Model, Mmproj, Draft }
+    public enum class Role {
+        /** A model GGUF file; a split model has one per shard. */
+        Model,
+
+        /** The multimodal projector. */
+        Mmproj,
+
+        /** The DFlash draft. */
+        Draft,
+    }
 
     /** The path at its snapshot's commit, so a plan prints readably; the path alone when the commit is unknown. */
     override fun toString(): String = if (sourceCommit.isEmpty()) path else "$path@$sourceCommit"

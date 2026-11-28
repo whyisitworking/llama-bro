@@ -340,8 +340,7 @@ public class LlamaBroHub internal constructor(
 
     /**
      * Shared process state. A selection first seen starts as [DownloadState.Absent] and is filled from the local plan
-     * and
-     * cache on Dispatchers.IO, so calling this on the main thread does no disk I/O.
+     * and cache on Dispatchers.IO, so calling this on the main thread does no disk I/O.
      */
     public fun progress(model: HfModel, configure: PlanOptions.() -> Unit = {}): StateFlow<DownloadState> {
         val options = PlanOptions().apply(configure)
@@ -497,6 +496,7 @@ public class LlamaBroHub internal constructor(
     public suspend fun source(model: HfModel, configure: PlanOptions.() -> Unit = {}): ModelSource =
         withContext(Dispatchers.IO) { copies.source(model, PlanOptions().apply(configure)) }
 
+    /** The hub for a cache folder. */
     public companion object {
         private val created = mutableMapOf<String, Pair<HubConfig, LlamaBroHub>>()
 

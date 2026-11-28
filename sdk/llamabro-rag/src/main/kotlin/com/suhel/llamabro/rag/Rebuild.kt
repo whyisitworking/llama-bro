@@ -6,6 +6,7 @@ import okio.Path
 /**
  * What a library holds and what built it, read from its folder without an embedder ([Library.contents]).
  * @property builtBy the embedder its vectors came from; a [Library.open] with another fails with [IndexMismatch].
+ * @property documents the documents it holds.
  */
 public data class LibraryContents internal constructor(
     val builtBy: EmbedderIdentity,

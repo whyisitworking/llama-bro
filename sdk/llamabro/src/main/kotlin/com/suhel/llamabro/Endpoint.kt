@@ -8,6 +8,7 @@ package com.suhel.llamabro
 public class Endpoint private constructor(internal val nativeName: String, private val route: String) {
     override fun toString(): String = route
 
+    /** The routes, one constant each. */
     public companion object {
         /** `POST /v1/chat/completions` */
         public val ChatCompletions: Endpoint = Endpoint("chat", "POST /v1/chat/completions")

@@ -137,6 +137,7 @@ public class LlamaBro internal constructor(private val runtime: LlamaBroRuntime)
      */
     public suspend fun backends(): List<Backend> = runtime.backends()
 
+    /** Makes the process's one [LlamaBro] ([create]), or one over another engine for tests ([withEngine]). */
     public companion object {
         private var created: LlamaBro? = null
         private var createdConfig: LlamaBroConfig? = null
@@ -218,7 +219,9 @@ public class LlamaBro internal constructor(private val runtime: LlamaBroRuntime)
 
 /** A ggml backend device, from `lb_runtime_devices`. */
 public data class DeviceInfo internal constructor(
+    /** ggml's device name (`ggml_backend_dev_name`), e.g. `HTP0`. */
     public val name: String,
+    /** ggml's device description (`ggml_backend_dev_description`). */
     public val description: String,
     /**
      * The chip kind, from the backend that added it
@@ -233,6 +236,7 @@ public data class DeviceInfo internal constructor(
      * [F64](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f64)).
      */
     public val memoryFree: Long,
+    /** Bytes, as ggml reports them, like [memoryFree]. */
     public val memoryTotal: Long,
 )
 

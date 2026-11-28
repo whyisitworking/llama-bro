@@ -7,11 +7,17 @@ import com.suhel.llamabro.internal.JsonMergePatch
  * request (`defaults { }`) and what one `send { }` changes. [ChatRequest] has the same options.
  */
 public class RequestOptions internal constructor(
+    /** `tool_choice`: whether the model may or must call a tool, or which one; null = `auto`. */
     public val toolChoice: ToolChoice?,
+    /** `parallel_tool_calls`: whether the model may call several tools in one reply; null = the chat template's. */
     public val parallelToolCalls: Boolean?,
+    /** `response_format`: constrains the reply to JSON; null = unconstrained. */
     public val responseFormat: ResponseFormat?,
+    /** The sampling fields. */
     public val sampling: Sampling,
+    /** The thinking controls. */
     public val reasoning: Reasoning,
+    /** `stop`: strings at which generation stops; the matching string is not part of the output. */
     public val stop: List<String>,
     /**
      * A JSON object applied to the body last, as a JSON Merge Patch (RFC 7396): objects merge key by key, `null`
@@ -38,11 +44,22 @@ public class RequestOptions internal constructor(
      * current options: assigning a property replaces it; `sampling { }` and `reasoning { }` add to it.
      */
     public open class Builder internal constructor(from: RequestOptions) {
+        /** As [RequestOptions.toolChoice]. */
         public var toolChoice: ToolChoice? = from.toolChoice
+
+        /** As [RequestOptions.parallelToolCalls]. */
         public var parallelToolCalls: Boolean? = from.parallelToolCalls
+
+        /** As [RequestOptions.responseFormat]. */
         public var responseFormat: ResponseFormat? = from.responseFormat
+
+        /** As [RequestOptions.sampling]. */
         public var sampling: Sampling = from.sampling
+
+        /** As [RequestOptions.reasoning]. */
         public var reasoning: Reasoning = from.reasoning
+
+        /** As [RequestOptions.stop]. */
         public var stop: List<String> = from.stop
 
         /**
@@ -56,6 +73,7 @@ public class RequestOptions internal constructor(
                 field = value
             }
 
+        /** Sets [stop] to the given strings. */
         public fun stop(vararg stop: String) {
             this.stop = stop.toList()
         }
@@ -74,6 +92,7 @@ public class RequestOptions internal constructor(
             RequestOptions(toolChoice, parallelToolCalls, responseFormat, sampling, reasoning, stop.toList(), extra)
     }
 
+    /** [Default], options with nothing set. */
     public companion object {
         /** Nothing set: the model's and llama-server's defaults. */
         public val Default: RequestOptions =

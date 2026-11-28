@@ -18,6 +18,7 @@ import kotlinx.serialization.json.intOrNull
  * aren't an object, or lack or mistype a field, so a handler that lets it propagate sends the model
  * `Error: invalid arguments: <reason>` and the model can retry
  * ([D62](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d62)).
+ * @property raw the arguments as the model sent them.
  */
 public class JsonArgs internal constructor(public val raw: String) {
     private val obj: JsonObject =
@@ -33,21 +34,27 @@ public class JsonArgs internal constructor(public val raw: String) {
             element as? JsonObject ?: throw invalid("arguments must be a JSON object")
         }
 
+    /** The string argument [name]. Throws [LbToolError] when it is missing or not a string. */
     public fun string(name: String): String = stringOrNull(name) ?: throw invalid("missing string argument: $name")
 
+    /** The string argument [name], or null when it is missing or not a string. */
     public fun stringOrNull(name: String): String? = obj.stringOrNull(name)
 
+    /** The integer argument [name]. Throws [LbToolError] when it is missing, a string or not an integer. */
     public fun int(name: String): Int = primitive(name).intOrNull ?: throw invalid("argument $name is not an integer")
 
+    /** The number argument [name]. Throws [LbToolError] when it is missing, a string or not a number. */
     public fun double(name: String): Double =
         primitive(name).doubleOrNull ?: throw invalid("argument $name is not a number")
 
+    /** The boolean argument [name]. Throws [LbToolError] when it is missing, a string or not a boolean. */
     public fun boolean(name: String): Boolean =
         primitive(name).booleanOrNull ?: throw invalid("argument $name is not a boolean")
 
     /** A nested object argument. */
     public fun obj(name: String): JsonArgs = objOrNull(name) ?: throw invalid("missing object argument: $name")
 
+    /** A nested object argument, or null when it is missing or not an object. */
     public fun objOrNull(name: String): JsonArgs? = (obj[name] as? JsonObject)?.let { JsonArgs(it.toString()) }
 
     /** An array of strings. */
@@ -85,6 +92,7 @@ public class JsonArgs internal constructor(public val raw: String) {
 
     private fun invalid(reason: String, cause: Throwable? = null) = LbToolError("invalid arguments: $reason", cause)
 
+    /** Parsing, for a tool's own tests. */
     public companion object {
         /**
          * Arguments from a JSON object string, as the agent loop parses them. Meant for tool arguments and for testing

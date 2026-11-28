@@ -26,7 +26,7 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * The SDK's own records of a selection, separate from upstream's cache tree (C.5): in [folder] `plans`, the last plan
+ * The SDK's own records of a selection, separate from upstream's cache tree: in [folder] `plans`, the last plan
  * made online (what a download fetches); in `installed`, the copy whose download completed, which is what loads (D64).
  */
 internal class PlanStore(

@@ -9,22 +9,36 @@ package com.suhel.llamabro.audio
  * ([D109](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d109)).
  */
 public sealed interface VoiceEvent {
-    /** The audio given since the last commit became the user's turn (`input_audio_buffer.committed`). */
+    /**
+     * The audio given since the last commit became the user's turn (`input_audio_buffer.committed`).
+     *
+     * @property itemId the turn's item id.
+     */
     public data class TurnCommitted internal constructor(public val itemId: String) : VoiceEvent
 
-    /** A reply began (`response.created`). */
+    /**
+     * A reply began (`response.created`).
+     *
+     * @property replyId the reply's id.
+     */
     public data class ReplyStarted internal constructor(public val replyId: String) : VoiceEvent
 
     /**
      * The next piece of the reply's text (`response.output_text.delta`): the captions, when the reply is spoken
      * too. The model writes its text ahead of its speech
      * ([F167](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f167)).
+     *
+     * @property replyId the reply it belongs to.
+     * @property delta the text to append.
      */
     public data class ReplyText internal constructor(public val replyId: String, public val delta: String) : VoiceEvent
 
     /**
      * The next piece of the reply's speech (`response.output_audio.delta`): 16-bit mono PCM at
      * [VoiceSession.outputSampleRate], ready for `AudioTrack.write(short[])`.
+     *
+     * @property replyId the reply it belongs to.
+     * @property pcm the samples.
      */
     public class ReplyAudio internal constructor(public val replyId: String, public val pcm: ShortArray) : VoiceEvent {
         // not a data class: a data class compares arrays by reference
@@ -39,6 +53,8 @@ public sealed interface VoiceEvent {
     /**
      * The reply ended (`response.done`): [text] is its whole text, [cancelled] whether `VoiceSession.cancelReply`
      * stopped it, [outputTokens] what it generated (null if the server didn't say).
+     *
+     * @property replyId the reply's id.
      */
     public data class ReplyDone internal constructor(
         public val replyId: String,
@@ -52,6 +68,8 @@ public sealed interface VoiceEvent {
      * a turn's caption failed (`user_transcription_failed`,
      * [D99](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d99)). The session goes on. [type]
      * is upstream's error type, or that one.
+     *
+     * @property message upstream's message.
      */
     public data class Error internal constructor(public val type: String, public val message: String) : VoiceEvent
 

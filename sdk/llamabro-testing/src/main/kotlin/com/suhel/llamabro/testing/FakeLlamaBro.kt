@@ -315,10 +315,12 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
         internal var timings = intArrayOf(10, 0, -1)
         internal var finishLength = false
 
+        /** Appends [text] to the reply's reasoning. */
         public fun reasoning(text: String) {
             reasoning.append(text)
         }
 
+        /** Appends [text] to the reply's content. */
         public fun content(text: String) {
             content.append(text)
         }

@@ -50,9 +50,9 @@ internal fun isLanHost(host: String): Boolean {
 /**
  * `GET /`, `POST /pair` and `GET /pair/{id}`
  * ([design §6](https://github.com/whyisitworking/llama-bro/blob/main/docs/design/server.md),
- * [D174](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d174)), served only when the
- * app set [ServerConfig.pairing]. They need no key, sit behind the key's throttle ([wrongKeys]: a wrong id is a
- * wrong guess) and answer only the page's own origin, never another site's, whatever the server's CORS.
+ * D174), served only when the app set [ServerConfig.pairing]. They need no key, sit behind the key's throttle
+ * ([wrongKeys]: a wrong id is a wrong guess) and answer only the page's own origin, never another site's, whatever
+ * the server's CORS.
  */
 internal class PairingRoutes(
     private val pairings: Pairings,
