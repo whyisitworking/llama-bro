@@ -50,9 +50,14 @@ for the toolchain. The app downloads models from Hugging Face on first use.
 ## Test
 
 ```bash
-demo/scripts/check.sh                                  # unit tests, lint, design-system gates, quality
+demo/scripts/check.sh                                  # unit tests, lint, design-system gates, quality, the scripts' own tests
 DEMO_DEVICE=<serial> demo/scripts/check.sh --device    # plus instrumented tests, journeys, monkey, coverage, requirement map
 ```
+
+A device step that outlasts its time limit (about three times its usual time: 15 minutes for `device`, 12 for `journey` and
+`monkey`) fails with "timed out after N min" and leaves a thread dump, logcat and the top activity in
+`demo/build/check/<step>-timeout`. `DEMO_STEP_TIMEOUT_MIN` changes every limit, `DEMO_STEP_TIMEOUT_MIN_<STEP>` one (0: none).
+Its test, `demo/scripts/tests/step-timeout-test.sh`, runs in the `scripts` step.
 
 Journeys run the whole app over a fake engine and a fake Hub, so they need no model and run on an emulator. Anything that
 runs a real model needs a physical device; see [docs/testing.md](../docs/testing.md).

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# stub adb for step-timeout-test.sh: logs every call, answers what the timeout's evidence and cleanup ask
+echo "adb $*" >> "${STUB_LOG:-/dev/null}"
+[ "$1" = -s ] && shift 2
+case "$*" in
+    "shell dumpsys activity activities") echo "  topResumedActivity=ActivityRecord{1 u0 com.suhel.llamabro.demo.debug/.MainActivity t1}" ;;
+    "logcat -d") echo "01-01 00:00:00.000 I/stub: a log line" ;;
+    "shell pidof "*) exit 1 ;;
+    "forward --list") printf '%b' "${STUB_FORWARDS:-}" ;;
+esac
+exit 0

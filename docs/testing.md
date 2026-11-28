@@ -79,7 +79,7 @@ demo/scripts/check.sh --device --real                   # plus the real-model ru
 demo/scripts/check.sh --only ds,quality                 # a slice, by step name
 ```
 
-`--perf` and `--real` need `--device`. The step names are `unit lint assemble ds quality device journey monkey coverage map perf real`.
+`--perf` and `--real` need `--device`. A device step that outlasts its time limit (about three times its usual time: 15 minutes for `device`, 12 for `journey` and `monkey`) fails with "timed out after N min" and leaves a thread dump, logcat and the top activity in `demo/build/check/<step>-timeout`; `DEMO_STEP_TIMEOUT_MIN` changes every limit, `DEMO_STEP_TIMEOUT_MIN_<STEP>` one (0: none). The step names are `unit lint assemble ds quality scripts device journey monkey coverage map perf real`.
 
 | Step | What it proves | Needs |
 |---|---|---|
@@ -88,6 +88,7 @@ demo/scripts/check.sh --only ds,quality                 # a slice, by step name
 | `assemble` | The debug APK, the minified release APK and the instrumented-test APKs build | Gradle |
 | `ds` | The design-system gates described below: the Compose stability report, and no raw visuals or numbers in a screen | Gradle, Python 3 |
 | `quality` | ktlint and detekt over every Kotlin module | Gradle |
+| `scripts` | The script's own tests (`demo/scripts/tests/*-test.sh`) against a stub adb, such as the step time limit | Bash |
 | `device` | The instrumented tests of `:designsystem` (component behaviour, with pixel probes on a few nodes; there are no screenshot comparisons) and `:app` (every state of every screen, accessibility checks, StrictMode, LeakCanary), excluding journeys and monkey | `DEMO_DEVICE`, Python 3 (the fake Hub) |
 | `journey` | Whole-app stories over a fake engine and the fake Hub: first run to first answer, download in the background, pause, resume and cancel, process death, search and get a model, switch models mid-chat, edit and regenerate, a voice message recorded from a scripted microphone, sent and answered (D76), share, gated model and token, memory refusal, a walk over every screen and sheet in both themes. `NotificationDeniedJourney` runs first on a fresh install, because the system asks about notifications once per install. A journey the device can't drive is skipped and the step says SKIP; a skip that names the test running instead (`aPhoneWithNoPhotoPickerSaysSoInsteadOfCrashing`, where `sendAnImage` passed) doesn't count | `DEMO_DEVICE` |
 | `monkey` | Three fixed seeds of 10,000 random events at the app through Android's `monkey`, restricted to the app, with the fake engine; passes on no crash, no ANR and an app that still answers. `--pct-flip 0` keeps the emulator from aborting on a lid flip (F110). Skipped (exit 77) on a phone | an emulator (`DEMO_DEVICE=emulator-5554`) |

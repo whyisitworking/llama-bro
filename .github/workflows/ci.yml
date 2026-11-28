@@ -39,6 +39,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - run: sdk/scripts/check.sh --only scripts
+      - run: for t in demo/scripts/tests/*-test.sh; do bash "$t" || exit 1; done
 
   # none of these reaches buildBackends (each command checked with --dry-run), so this job needs no Docker
   sdk:

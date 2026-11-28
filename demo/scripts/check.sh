@@ -7,6 +7,7 @@
 #   ds        the component library's gates: the Compose compiler's stability report (scripts/stability.py), and the
 #             design-system lint rule (demo/lint, D113): sizes, colours and type roles from the theme, screens from components
 #   quality   ktlint and detekt over every Kotlin module (the root build's `qualityCheck`)
+#   scripts   this script's own tests against a stub adb, no device (scripts/tests/*-test.sh): the step time limit
 #   device    (--device) :designsystem's and :app's instrumented tests on the
 #             device or emulator named in DEMO_DEVICE (the demo's tests use a fake engine, so an arm64 emulator will do)
 #   journey   (--device) the journeys (androidTest/.../journey): whole-app stories over a fake engine; the system's
@@ -26,16 +27,24 @@
 # The fake hub listens on ports the OS picks (F159); --device first checks that no other session uses the device
 # (sdk/scripts/device-preflight.sh, F150), holds it until the end, and stops the demo app when the device steps end.
 #
+# A device step (device, journey, monkey, coverage, perf, real) that outlasts its time limit fails with "timed out after
+# N min" instead of hanging: the Java thread dump, logcat and top activity go to demo/build/check/<step>-timeout, then
+# the step's processes, the apps and the adb forwards and reverses are stopped and the run goes on. Limits are about
+# three times a step's usual time; DEMO_STEP_TIMEOUT_MIN sets one for all, DEMO_STEP_TIMEOUT_MIN_<STEP> for one
+# (0: none); details in scripts/step-timeout.sh.
+#
 # usage: demo/scripts/check.sh [--device [--perf] [--real]] [--only step,step]
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../../sdk/scripts/ports.sh
 . "$root/sdk/scripts/ports.sh"
+# shellcheck source=step-timeout.sh
+. "$root/demo/scripts/step-timeout.sh"
 logs="$root/demo/build/check"
 mkdir -p "$logs"
 
-steps="unit lint assemble ds quality device journey monkey coverage map perf real"
+steps="unit lint assemble ds quality scripts device journey monkey coverage map perf real"
 device=0
 perf=0
 real=0
@@ -69,14 +78,54 @@ if [ $real -eq 1 ] && [ $device -eq 0 ]; then echo "--real needs --device"; exit
 results=()
 failed=0
 skipped=0
-run() {  # run NAME COMMAND...: logs to $logs/NAME.log, records PASS, SKIP (exit 77: not run, or only partly) or FAIL
+# every package the device steps install or start: the debug and benchmark builds and their tests; never the release
+# beside them (the person's own app)
+demo_packages="com.suhel.llamabro.demo.debug com.suhel.llamabro.demo.debug.test com.suhel.llamabro.demo.designsystem.test
+    com.suhel.llamabro.demo.benchmark com.suhel.llamabro.demo.benchmark.test"
+
+# run_limited NAME LIMIT COMMAND...: the command's exit code, or 124 when LIMIT seconds pass first (step-timeout.sh);
+# the evidence of a timed-out step goes to $logs/NAME-timeout, and the log gets the message
+run_limited() {
+    local name="$1" limit="$2" pid wd rc flag="$logs/.$1.timeout"; shift 2
+    local dir="$logs/$name-timeout"
+    rm -rf "$dir" "$flag" "$flag.fired"
+    "$@" > "$logs/$name.log" 2>&1 < /dev/null &
+    pid=$!
+    # shellcheck disable=SC2086
+    watchdog "$pid" "$limit" "$flag" "${DEMO_DEVICE:-}" "$dir" "$logs/hub-server.log" $demo_packages &
+    wd=$!
+    # a background job ignores Ctrl-C in a script: pass it on, and leave nothing behind
+    trap 'kill_tree "$pid"; kill_tree "$wd"; exit 130' INT TERM
+    wait "$pid"; rc=$?
+    if [ -e "$flag.fired" ]; then
+        wait "$wd"
+        rc=124
+        echo "timed out after $(step_limit_text "$limit"); evidence in $dir" >> "$logs/$name.log"
+    else
+        kill_tree "$wd"; wait "$wd" 2> /dev/null
+    fi
+    trap - INT TERM
+    rm -f "$flag" "$flag.fired"
+    return $rc
+}
+
+run() {  # run NAME COMMAND...: logs to $logs/NAME.log, records PASS, SKIP (exit 77: not run, or only partly), FAIL or, past the step's time limit, FAIL (timed out)
     local name="$1"; shift
     if [ -n "$only" ] && [[ ",$only," != *",$name,"* ]]; then return; fi
-    local t0=$SECONDS rc=0
+    local t0=$SECONDS rc=0 limit
+    limit="$(step_limit_seconds "$name")"
     printf '%-10s ' "$name"
-    "$@" > "$logs/$name.log" 2>&1 || rc=$?
+    if [ -n "$limit" ]; then
+        run_limited "$name" "$limit" "$@" || rc=$?
+    else
+        "$@" > "$logs/$name.log" 2>&1 || rc=$?
+    fi
     if [ $rc -eq 0 ]; then
         echo "PASS ($((SECONDS - t0)) s)"; results+=("PASS $name")
+    elif [ $rc -eq 124 ] && [ -n "$limit" ]; then
+        echo "FAIL ($((SECONDS - t0)) s): timed out after $(step_limit_text "$limit"); evidence in $logs/$name-timeout"
+        results+=("FAIL $name"); failed=1
+        tail -15 "$logs/$name.log" | sed 's/^/    /'
     elif [ $rc -eq 77 ]; then
         echo "SKIP ($((SECONDS - t0)) s): $(tail -1 "$logs/$name.log")"; results+=("SKIP $name"); skipped=1
     else
@@ -217,6 +266,11 @@ step_coverage() {
     python3 "$root/demo/scripts/coverage.py" "$root/demo"
 }
 
+step_scripts() {
+    local t
+    for t in "$root"/demo/scripts/tests/*-test.sh; do bash "$t" || return 1; done
+}
+
 step_map() {
     # a device may lack what a journey needs (an emulator's photo picker; a phone that won't grant a test the
     # microphone, F150): the journey skips and says why, and the map reports the skip as a warning, not a failure
@@ -287,6 +341,7 @@ run lint     gradle :demo:app:lintDebug :demo:designsystem:lintDebug
 run assemble gradle :demo:app:assembleDebug :demo:app:assembleRelease :demo:designsystem:assembleDebugAndroidTest :demo:app:assembleDebugAndroidTest
 run ds       step_ds
 run quality  gradle qualityCheck
+run scripts  step_scripts
 # the steps that use the device, under its lock; map only reads their results, so it runs after the lock is let go
 wants() { [ -z "$only" ] || [[ ",$only," == *",$1,"* ]]; }
 wants_device=0
@@ -299,9 +354,7 @@ fi
 # nothing of the demo is left running for the next session's pre-flight to find, and the lock goes, also on Ctrl-C
 let_device_go() {
     local app
-    # the debug and benchmark builds and their tests; never the release beside them (the person's own app)
-    for app in com.suhel.llamabro.demo.debug com.suhel.llamabro.demo.debug.test \
-        com.suhel.llamabro.demo.benchmark com.suhel.llamabro.demo.benchmark.test; do
+    for app in $demo_packages; do
         adb -s "${DEMO_DEVICE:-}" shell am force-stop "$app" > /dev/null 2>&1
     done
     rm -f "$device_lock"
