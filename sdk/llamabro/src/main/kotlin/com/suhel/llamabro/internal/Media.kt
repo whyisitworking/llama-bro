@@ -98,9 +98,9 @@ internal object Media {
         if (b.size < MIN_HEADER) return false
 
         fun at(i: Int, s: String) = s.indices.all { b[i + it] == s[it].code.toByte() }
-        val first = b[0].toInt() and BYTE
-        val second = b[1].toInt() and BYTE
-        val mpeg = first == BYTE && (second and SYNC) == SYNC && (second and LAYER) != 0
+        val first = b[0].toInt() and BYTE_MASK
+        val second = b[1].toInt() and BYTE_MASK
+        val mpeg = first == MPEG_SYNC && (second and SYNC) == SYNC && (second and LAYER) != 0
         return (at(0, "RIFF") && at(WAVE_AT, "WAVE")) || at(0, "ID3") || mpeg || at(0, "fLaC")
     }
 
@@ -162,9 +162,11 @@ internal object Media {
 
     private const val MIN_HEADER = 12
     private const val WAVE_AT = 8
-    private const val BYTE = 0xFF
 
-    /** An MPEG frame header's second byte: the sync word's last three bits, and the layer (00 is ADTS AAC). */
+    /** An MPEG frame header's first byte. */
+    private const val MPEG_SYNC = 0xFF
+
+    /** Its second byte: the sync word's last three bits, and the layer (00 is ADTS AAC). */
     private const val SYNC = 0xE0
     private const val LAYER = 0x06
 }

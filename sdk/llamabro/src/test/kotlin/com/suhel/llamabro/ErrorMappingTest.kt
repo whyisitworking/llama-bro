@@ -34,11 +34,25 @@ class ErrorMappingTest {
     }
 
     @Test
-    fun requestErrorsAreInvalidRequest() {
-        for (type in listOf("invalid_request_error", "not_found_error", "authentication_error", "permission_error")) {
-            val e = ErrorMapping.fromBody(400, body(type, "bad"))
+    fun requestErrorsAreInvalidRequestWithUpstreamsStatus() {
+        val expected =
+            mapOf(
+                "invalid_request_error" to 400,
+                "not_found_error" to 404,
+                "authentication_error" to 401,
+                "permission_error" to 403,
+            )
+        for ((type, status) in expected) {
+            val e = ErrorMapping.fromBody(status, body(type, "bad").replace("\"code\":400", "\"code\":$status"))
             assertTrue("$type -> $e", e is LlamaBroException.InvalidRequest && e.message == "bad")
+            assertEquals(type, status, (e as LlamaBroException.InvalidRequest).httpStatus)
         }
+    }
+
+    @Test
+    fun theTypeDecidesTheStatusNotTheBodysCodeOrTheTransports() {
+        val e = ErrorMapping.fromBody(500, """{"error":{"message":"m","type":"not_found_error","code":500}}""")
+        assertEquals(404, (e as LlamaBroException.InvalidRequest).httpStatus)
     }
 
     @Test

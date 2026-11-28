@@ -53,7 +53,7 @@ public class LlamaBro internal constructor(private val runtime: LlamaBroRuntime)
      * @throws LlamaBroException.ModelLoadFailed
      * @throws LlamaBroException.DeviceUnavailable with [DevicePolicy.Only] when no device of that kind could load it
      *   (or none is in the app), or when every device [DevicePolicy.Auto] or [DevicePolicy.Prefer] tried failed.
-     * @throws IllegalArgumentException if [ModelConfig.memoryReserveMib] is set negative in [configure], or
+     * @throws IllegalArgumentException if a setting in [configure] is outside its range (see [ModelConfig]), or
      *   [Speculative.DFlash] is set on a [ModelSource.file] with no draft.
      * @throws IllegalStateException if the runtime was already initialised in this process with another
      *   [LlamaBroConfig].
@@ -92,7 +92,7 @@ public class LlamaBro internal constructor(private val runtime: LlamaBroRuntime)
      * [RemoteModelSource] lends its headers through [RemoteModelSource.withHeaders] and downloads no weights
      * ([D75](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d75)).
      *
-     * @throws IllegalArgumentException if [ModelConfig.memoryReserveMib] is set negative in [configure].
+     * @throws IllegalArgumentException if a setting in [configure] is outside its range (see [ModelConfig]).
      * @throws Exception whatever a [RemoteModelSource]'s [RemoteModelSource.withHeaders] throws, unchanged: for the
      *   hub's `hub.model(…)` a `HubException` (`Network` when it is offline with nothing installed, `Unauthorized`,
      *   `NotFound`).
@@ -120,7 +120,7 @@ public class LlamaBro internal constructor(private val runtime: LlamaBroRuntime)
      * It moves with free memory, so it's a hint, not a promise. Null where the SDK can't read the phone's memory
      * (a test engine).
      *
-     * @throws IllegalArgumentException if [ModelConfig.memoryReserveMib] is set negative in [configure].
+     * @throws IllegalArgumentException if a setting in [configure] is outside its range (see [ModelConfig]).
      */
     public suspend fun memoryBudgetBytes(configure: ModelConfig.Builder.() -> Unit = {}): Long? =
         memoryBudgetBytes(ModelConfig(configure))

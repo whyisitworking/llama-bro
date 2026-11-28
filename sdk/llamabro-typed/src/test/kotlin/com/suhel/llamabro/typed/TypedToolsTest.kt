@@ -4,10 +4,10 @@ import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
+import com.suhel.llamabro.chat.LbToolAbort
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.conversation
-import com.suhel.llamabro.conversation.LbToolAbort
-import com.suhel.llamabro.conversation.LbToolError
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest

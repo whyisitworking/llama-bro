@@ -1,8 +1,8 @@
-package com.suhel.llamabro
+package com.suhel.llamabro.internal
 
+import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.Model
 import com.suhel.llamabro.audio.RealtimeJson
-import com.suhel.llamabro.internal.ErrorMapping
-import com.suhel.llamabro.internal.RealtimeLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

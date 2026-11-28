@@ -210,8 +210,8 @@ internal class LlamaBroRuntime(
         return done
     }
 
-    suspend fun load(source: ModelSource, builder: ModelConfig, listener: ((LoadProgress) -> Unit)? = null): Model {
-        builder.validateSource(source)
+    suspend fun load(source: ModelSource, config: ModelConfig, listener: ((LoadProgress) -> Unit)? = null): Model {
+        config.requireRunnable(source)
         return coroutineScope {
             // progress arrives on the loading (or downloading) thread; it's handed to the caller's context, keeping the
             // latest value
@@ -228,7 +228,7 @@ internal class LlamaBroRuntime(
                     if (source is RemoteModelSource) {
                         source.fetch { d -> progress?.trySend(LoadProgress.Fetching(d)) }.also {
                             requireLocal(it, "fetch")
-                            builder.validateSource(it)
+                            config.requireRunnable(it)
                         }
                     } else {
                         source
@@ -238,7 +238,7 @@ internal class LlamaBroRuntime(
                     synchronized(closing) { closing.toList() }.awaitAll()
                     awaitMemorySettled()
                     val backends = withContext(ioDispatcher) { nativeBackends() } + discoveryFailures
-                    fallback.loadOnFirstDevice(local, builder, backends) { p ->
+                    fallback.loadOnFirstDevice(local, config, backends) { p ->
                         progress?.trySend(LoadProgress.Loading(p))
                     }
                 }
@@ -252,30 +252,30 @@ internal class LlamaBroRuntime(
      * Projects the first device a load would attempt, without opening model weights. A remote source lends header
      * stubs for the estimate and removes them after it, also when it throws (D75); nothing else is downloaded.
      */
-    suspend fun estimateFit(source: ModelSource, builder: ModelConfig): FitEstimate {
-        builder.validateSource(source)
+    suspend fun estimateFit(source: ModelSource, config: ModelConfig): FitEstimate {
+        config.requireRunnable(source)
         if (source is RemoteModelSource) {
             return source.withHeaders { local ->
                 requireLocal(local, "withHeaders")
-                estimateFit(local, builder)
+                estimateFit(local, config)
             }
         }
         ensureInit()
         synchronized(closing) { closing.toList() }.awaitAll()
         return withContext(ioDispatcher) {
-            fitEstimator.estimate(source, builder, nativeBackends() + discoveryFailures)
+            fitEstimator.estimate(source, config, nativeBackends() + discoveryFailures)
         }
     }
 
     /** [MemoryBudget.budgetMib] with no side files, in bytes (F97); reads memory on [ioDispatcher]. */
-    suspend fun memoryBudgetBytes(builder: ModelConfig): Long? =
+    suspend fun memoryBudgetBytes(config: ModelConfig): Long? =
         withContext(ioDispatcher) { memorySnapshot() }?.let { memory ->
             MemoryBudget.budgetMib(
                 memory.available,
                 memory.threshold,
-                builder.ramCacheMib,
+                config.ramCacheMib,
                 0L,
-                builder.memoryReserveMib.toLong(),
+                config.memoryReserveMib.toLong(),
             ) * BYTES_PER_MIB
         }
 
@@ -297,18 +297,18 @@ internal class LlamaBroRuntime(
         }
     }
 
-    private fun budgetFor(source: ModelSource, builder: ModelConfig): Long? {
-        if (builder.contextSize != ContextSize.Auto && builder.contextSize !is ContextSize.UpTo) return null
+    private fun budgetFor(source: ModelSource, config: ModelConfig): Long? {
+        if (config.contextSize != ContextSize.Auto && config.contextSize !is ContextSize.UpTo) return null
         return memorySnapshot()?.let { memory ->
             // The draft is included in native projection; only these side files are excluded.
             val mmproj = (source as? FileSource)?.mmproj?.let { File(it).length() } ?: 0L
-            val lora = builder.loraAdapters.sumOf { File(it.path).length() }
+            val lora = config.loraAdapters.sumOf { File(it.path).length() }
             MemoryBudget.budgetMib(
                 memory.available,
                 memory.threshold,
-                builder.ramCacheMib,
+                config.ramCacheMib,
                 mmproj + lora,
-                builder.memoryReserveMib.toLong(),
+                config.memoryReserveMib.toLong(),
             )
         }
     }

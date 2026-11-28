@@ -3,8 +3,8 @@ package com.suhel.llamabro.server
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.InternalLlamaBroApi
 import com.suhel.llamabro.LlamaBroException
-import com.suhel.llamabro.RawPart
-import com.suhel.llamabro.exchange
+import com.suhel.llamabro.spi.RawPart
+import com.suhel.llamabro.spi.exchange
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode

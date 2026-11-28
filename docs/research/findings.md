@@ -1,7 +1,7 @@
 # Findings
 
 > **Related:** the [decision records](../decisions.md) (`D<n>`), the [research history](history.md), which summarises each phase, and the experiments under [`research/`](../../research/).
-> **Status:** living document, updated 2026-11-27 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200)
+> **Status:** living document, updated 2026-11-27 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200; upstream statuses: F201)
 
 Labels such as P1, PA, PF, PD and PH name the project's phases, and W1 to W9 the workstreams of a phase; the
 [research history](history.md#summary-of-the-phases) summarises each. "Task <n>", "T<n>" and "Feeds:" name the steps
@@ -2516,10 +2516,28 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   classpath resolves `BuildConfig`.
 - **Feeds:** D201.
 
+## Upstream's refusal statuses (F201)
+
+<a id="f201"></a>
+### F201. At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error`
+
+- **Finding:** The three refusal types that llama-server answers with 404, 403 and 401 are raised only on routes the SDK
+  does not serve, so folding them into 400 changed no answer at the pin.
+- **Evidence:** In `sdk/native/third_party/llama.cpp` at the pin, `not_found_error` is raised in
+  `tools/server/server-models.cpp:2201` and `:2461` (router mode) and `server-stream.cpp:464` (resumable streams), and
+  `permission_error` in `server-tools.cpp:2117` (the tools runtime). `authentication_error` is written only by the HTTP
+  layer's API-key check (`server-http.cpp:376-383`), which `llamabro-server` does in Kotlin with its own key. None of
+  these is behind a route the bridge serves. `format_error_response` (`server-common.cpp:99-125`) gives the three 401,
+  404 and 403, and invalid requests 400 (2026-11-28).
+- **Means:** The fix that keeps upstream's statuses is latent today. It keeps the server faithful if upstream raises one
+  on a route it serves.
+- **Feeds:** D205.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F201 | At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error` | D205 |
 | F200 | Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes | D201 |
 | F192 | A glass sheet costs about 1.5 ms of CPU a frame while it slides, and stays inside every budget | D176 |
 | F191 | Retrieval on our docs: hybrid at 256 tokens finds 44 of 47 in the top 5 (tied by BM25 at 512); dense weakest; jina-reranker-tiny did not improve recall on this set; defaults kept | rag.md, Chunker, search |

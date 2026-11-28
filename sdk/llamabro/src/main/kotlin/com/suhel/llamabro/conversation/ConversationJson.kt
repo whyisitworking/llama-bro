@@ -36,7 +36,7 @@ internal object ConversationJson {
     fun encode(
         system: String?,
         messages: List<Message>,
-        config: Conversation.Builder,
+        settings: ConversationSettings,
         read: (MediaSource.Descriptor) -> ByteArray,
     ): String =
         buildJsonObject {
@@ -45,10 +45,10 @@ internal object ConversationJson {
             put(
                 "settings",
                 buildJsonObject {
-                    put("options", ChatJson.options(config.defaults))
-                    put("extra", config.defaults.extra?.let { JsonPrimitive(it) } ?: JsonNull)
-                    put("max_turns", config.maxTurns)
-                    put("pre_encode_after_reply", config.preEncodeAfterReply)
+                    put("options", ChatJson.options(settings.defaults))
+                    put("extra", settings.defaults.extra?.let { JsonPrimitive(it) } ?: JsonNull)
+                    put("max_turns", settings.maxTurns)
+                    put("pre_encode_after_reply", settings.preEncodeAfterReply)
                 },
             )
             put("messages", JsonArray(messages.map { message(it, read) }))

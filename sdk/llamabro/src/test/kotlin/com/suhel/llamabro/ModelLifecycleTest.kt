@@ -72,6 +72,19 @@ class ModelLifecycleTest {
         model.close()
     }
 
+    /** A bug that throws IllegalStateException at request start is the caller's to see, not a closed model (C7). */
+    @Test
+    fun illegalStateIsNotModelClosed() {
+        val engine = FakeEngine()
+        engine.model.onRequest = { throw IllegalStateException("bug") }
+        val model = runBlocking { testLlamaBro(engine).loadModel(ModelSource.file("/m.gguf")) }
+        val failure = runCatching { runBlocking { model.rawRequest(Endpoint.Props, "").collect() } }.exceptionOrNull()
+        assertTrue("expected the ISE, got $failure", failure is IllegalStateException)
+        assertEquals("bug", failure?.message)
+        assertEquals("the failed start left its call registered", 0, model.activeCallCount)
+        model.close()
+    }
+
     /** The bridge's own failure at request start is a server error with its message, not a bad request. */
     @Test
     fun nativeInternalIsServerError() {

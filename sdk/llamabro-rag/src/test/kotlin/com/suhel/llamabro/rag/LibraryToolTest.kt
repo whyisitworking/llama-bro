@@ -4,8 +4,8 @@ import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
 import com.suhel.llamabro.chat.ChatEvent
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.conversation
-import com.suhel.llamabro.conversation.LbToolError
 import com.suhel.llamabro.rag.store.CrashingFileSystem
 import com.suhel.llamabro.testing.FakeLlamaBro
 import com.suhel.llamabro.typed.LbToolCallContext

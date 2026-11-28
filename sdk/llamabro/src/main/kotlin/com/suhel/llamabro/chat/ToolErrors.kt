@@ -1,4 +1,4 @@
-package com.suhel.llamabro.conversation
+package com.suhel.llamabro.chat
 
 /**
  * A tool's error meant for the model: the agent loop sends `Error: <message>` as the call's result and goes on, so

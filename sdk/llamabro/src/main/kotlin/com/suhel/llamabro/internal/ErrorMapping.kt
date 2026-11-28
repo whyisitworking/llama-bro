@@ -45,8 +45,21 @@ internal object ErrorMapping {
                 )
             }
 
-            "invalid_request_error", "not_found_error", "authentication_error", "permission_error" -> {
+            "invalid_request_error" -> {
                 LlamaBroException.InvalidRequest(message, code = error.string("lb_code"))
+            }
+
+            // each type has one status upstream (format_error_response, D205), so a "not found" isn't a bad request
+            "not_found_error" -> {
+                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"), httpStatus = 404)
+            }
+
+            "authentication_error" -> {
+                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"), httpStatus = 401)
+            }
+
+            "permission_error" -> {
+                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"), httpStatus = 403)
             }
 
             "not_supported_error" -> {

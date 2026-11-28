@@ -2,7 +2,7 @@ package com.suhel.llamabro.rag
 
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.Model
-import com.suhel.llamabro.conversation.LbToolError
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.typed.TypedTool
 import com.suhel.llamabro.typed.tool
 import kotlinx.coroutines.sync.Mutex

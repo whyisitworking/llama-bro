@@ -2,10 +2,10 @@ package com.suhel.llamabro
 
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
+import com.suhel.llamabro.chat.LbToolAbort
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.conversation.JsonArgs
-import com.suhel.llamabro.conversation.LbToolAbort
-import com.suhel.llamabro.conversation.LbToolError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException

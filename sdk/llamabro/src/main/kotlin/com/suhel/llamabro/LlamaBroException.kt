@@ -5,12 +5,19 @@ package com.suhel.llamabro
  * creates them. [cause] holds the underlying error where there is one.
  */
 public sealed class LlamaBroException(message: String, cause: Throwable?) : Exception(message, cause) {
-    /** llama-server rejected the request (`invalid_request_error` and the like), or the call was misused. */
+    /**
+     * llama-server refused the request (`invalid_request_error` and the like), or the call was misused.
+     * [httpStatus] is upstream's status for the refusal: 400 for `invalid_request_error`, and 401, 403 or 404 for
+     * `authentication_error`, `permission_error` or `not_found_error`
+     * ([D205](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d205)).
+     */
     public class InvalidRequest internal constructor(
         message: String,
         cause: Throwable? = null,
         /** The bridge's code for its own refusals (`attachment`), so the SDK needn't read their words. */
         internal val code: String? = null,
+        /** The HTTP status llama-server answered with, 400 unless the refusal is one of the three above. */
+        public val httpStatus: Int = 400,
     ) : LlamaBroException(message, cause)
 
     /**

@@ -6,6 +6,18 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **Breaking: `LbToolError` and `LbToolAbort` moved to `com.suhel.llamabro.chat`** (D204), from `conversation`, so
+  `ChatEvent.Done.abort` no longer ties the two packages together. Change the imports.
+- **A conversation's settings are fixed when it is created** (D202). Using its builder after `conversation { }` or
+  `restoreConversation { }` returns throws `IllegalStateException`; start a new conversation from `messages`, or pass
+  `send(options = …)` for one send.
+- **Load settings are range-checked** (D203). `ModelConfig { }` and `copy { }` throw `IllegalArgumentException` for a
+  value out of its range (`threads` null or at least 1; `batchSize`, `microBatchSize`, `parallelSlots` at least 1;
+  `ramCacheMib` at least -1; `memoryReserveMib`, `checkpointsPerSlot` at least 0), and a conversation's `maxTurns` must
+  be at least 1.
+- **`InvalidRequest.httpStatus`** (D205): 400, or llama-server's 404, 401 and 403 for its not-found, authentication and
+  permission refusals; `llamabro-server` answers with that status. Only a closed model is `ModelClosed`: another
+  `IllegalStateException` from a request now reaches the app as itself.
 - **`llamabro-hub`: results compare by value** (D206). `HubPlan`, `HubFile`, `SearchPage`, `SearchResult`,
   `CachedModel`, `ModelCapabilities`, the `DownloadState`s and the other results are data classes: two equal results
   are `==`, and a `StateFlow` holding one no longer emits an equal value again. Their constructors and `copy` stay

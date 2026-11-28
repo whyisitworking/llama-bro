@@ -333,6 +333,7 @@ public final class com/suhel/llamabro/LlamaBroException$InputTooLong : com/suhel
 }
 
 public final class com/suhel/llamabro/LlamaBroException$InvalidRequest : com/suhel/llamabro/LlamaBroException {
+	public final fun getHttpStatus ()I
 }
 
 public final class com/suhel/llamabro/LlamaBroException$ModelClosed : com/suhel/llamabro/LlamaBroException {
@@ -708,32 +709,6 @@ public final class com/suhel/llamabro/Ranked {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getIndex ()I
 	public final fun getScore ()F
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/suhel/llamabro/RawExchangeKt {
-	public static final fun exchange (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/Endpoint;[BLjava/util/Map;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun exchange$default (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/Endpoint;[BLjava/util/Map;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-}
-
-public abstract interface class com/suhel/llamabro/RawPart {
-}
-
-public final class com/suhel/llamabro/RawPart$Body : com/suhel/llamabro/RawPart {
-	public fun <init> ([B)V
-	public final fun getBytes ()[B
-}
-
-public final class com/suhel/llamabro/RawPart$Head : com/suhel/llamabro/RawPart {
-	public fun <init> (ILjava/lang/String;)V
-	public final fun component1 ()I
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (ILjava/lang/String;)Lcom/suhel/llamabro/RawPart$Head;
-	public static synthetic fun copy$default (Lcom/suhel/llamabro/RawPart$Head;ILjava/lang/String;ILjava/lang/Object;)Lcom/suhel/llamabro/RawPart$Head;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContentType ()Ljava/lang/String;
-	public final fun getStatus ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1223,9 +1198,9 @@ public final class com/suhel/llamabro/chat/ChatEvent$Done : com/suhel/llamabro/c
 	public final fun component1 ()Lcom/suhel/llamabro/chat/FinishReason;
 	public final fun component2 ()Lcom/suhel/llamabro/chat/Timings;
 	public final fun component3 ()Lcom/suhel/llamabro/chat/Usage;
-	public final fun component4 ()Lcom/suhel/llamabro/conversation/LbToolAbort;
+	public final fun component4 ()Lcom/suhel/llamabro/chat/LbToolAbort;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAbort ()Lcom/suhel/llamabro/conversation/LbToolAbort;
+	public final fun getAbort ()Lcom/suhel/llamabro/chat/LbToolAbort;
 	public final fun getReason ()Lcom/suhel/llamabro/chat/FinishReason;
 	public final fun getTimings ()Lcom/suhel/llamabro/chat/Timings;
 	public final fun getUsage ()Lcom/suhel/llamabro/chat/Usage;
@@ -1375,6 +1350,17 @@ public final class com/suhel/llamabro/chat/FinishReason : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/suhel/llamabro/chat/FinishReason;
 	public static fun values ()[Lcom/suhel/llamabro/chat/FinishReason;
+}
+
+public class com/suhel/llamabro/chat/LbToolAbort : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public class com/suhel/llamabro/chat/LbToolError : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public abstract interface class com/suhel/llamabro/chat/Message {
@@ -1854,17 +1840,6 @@ public final class com/suhel/llamabro/conversation/JsonArgs$Companion {
 	public final fun parse (Ljava/lang/String;)Lcom/suhel/llamabro/conversation/JsonArgs;
 }
 
-public class com/suhel/llamabro/conversation/LbToolAbort : java/lang/Exception {
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getReason ()Ljava/lang/String;
-}
-
-public class com/suhel/llamabro/conversation/LbToolError : java/lang/Exception {
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
 public abstract interface class com/suhel/llamabro/spi/BackendInstaller {
 	public abstract fun install (Landroid/content/Context;Lcom/suhel/llamabro/spi/BackendOptions;)Lcom/suhel/llamabro/spi/BackendLibraries;
 }
@@ -1959,6 +1934,32 @@ public final class com/suhel/llamabro/spi/NativeError : java/lang/RuntimeExcepti
 }
 
 public final class com/suhel/llamabro/spi/NativeError$Companion {
+}
+
+public final class com/suhel/llamabro/spi/RawExchangeKt {
+	public static final fun exchange (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/Endpoint;[BLjava/util/Map;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun exchange$default (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/Endpoint;[BLjava/util/Map;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public abstract interface class com/suhel/llamabro/spi/RawPart {
+}
+
+public final class com/suhel/llamabro/spi/RawPart$Body : com/suhel/llamabro/spi/RawPart {
+	public fun <init> ([B)V
+	public final fun getBytes ()[B
+}
+
+public final class com/suhel/llamabro/spi/RawPart$Head : com/suhel/llamabro/spi/RawPart {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/suhel/llamabro/spi/RawPart$Head;
+	public static synthetic fun copy$default (Lcom/suhel/llamabro/spi/RawPart$Head;ILjava/lang/String;ILjava/lang/Object;)Lcom/suhel/llamabro/spi/RawPart$Head;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentType ()Ljava/lang/String;
+	public final fun getStatus ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class com/suhel/llamabro/spi/RequestSink {

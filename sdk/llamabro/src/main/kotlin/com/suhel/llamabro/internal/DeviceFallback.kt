@@ -39,7 +39,7 @@ import java.io.File
  */
 internal class LoadAttempt(
     val source: ModelSource,
-    val builder: ModelConfig,
+    val config: ModelConfig,
     val candidate: DeviceResolver.Candidate,
     val encoder: DeviceResolver.Candidate?,
     val encoderPolicy: DevicePolicy?,
@@ -48,7 +48,7 @@ internal class LoadAttempt(
 ) {
     /** The same load with the encoder on [candidate]; it shares this attempt's failure record. */
     fun withEncoder(candidate: DeviceResolver.Candidate) =
-        LoadAttempt(source, builder, this.candidate, candidate, encoderPolicy, failures, onProgress)
+        LoadAttempt(source, config, this.candidate, candidate, encoderPolicy, failures, onProgress)
 }
 
 /**
@@ -75,11 +75,11 @@ internal class DeviceFallback(
      */
     suspend fun loadOnFirstDevice(
         source: ModelSource,
-        builder: ModelConfig,
+        config: ModelConfig,
         backends: List<Backend>,
         onProgress: (Float) -> Unit,
     ): Model {
-        val plan = LoadPlanner.plan(source, builder, backends)
+        val plan = LoadPlanner.plan(source, config, backends)
         val attempts = plan.skipped.toMutableList()
         var lastError: LlamaBroException.ModelLoadFailed? = null
         for (step in plan.steps) {
@@ -97,7 +97,7 @@ internal class DeviceFallback(
                         null
                     }
                 return loadWithEncoderFallback(
-                    LoadAttempt(source, builder, candidate, encoder, plan.encoderPolicy, attempts, onProgress),
+                    LoadAttempt(source, config, candidate, encoder, plan.encoderPolicy, attempts, onProgress),
                 )
             } catch (e: LlamaBroException.ModelLoadFailed) {
                 if (e.isFinal()) throw e
@@ -105,7 +105,7 @@ internal class DeviceFallback(
                 lastError = e
             }
         }
-        throw noDeviceLoaded(builder.devicePolicy, attempts, lastError)
+        throw noDeviceLoaded(config.devicePolicy, attempts, lastError)
     }
 
     /**
@@ -145,9 +145,9 @@ internal class DeviceFallback(
         try {
             withContext(ioDispatcher + NonCancellable) {
                 slotsDir.mkdirs()
-                val budget = budgetFor(attempt.source, attempt.builder)
+                val budget = budgetFor(attempt.source, attempt.config)
                 val configJson =
-                    attempt.builder.loadJson(
+                    attempt.config.loadJson(
                         slotsDir,
                         mediaDir,
                         attempt.source,
@@ -203,11 +203,11 @@ internal class DeviceFallback(
             } catch (e: NativeError) {
                 loadFailedOrCancelled(e)
             }
-        if (!warnsInstead(attempt.builder, failure)) throw failure
+        if (!warnsInstead(attempt.config, failure)) throw failure
         // the second load would start on a cancelled caller's behalf and stop only at its first tick (D67)
         caller.ensureActive()
         val smallest =
-            attempt.builder.loadJson(
+            attempt.config.loadJson(
                 slotsDir,
                 mediaDir,
                 attempt.source,
@@ -235,10 +235,10 @@ internal class DeviceFallback(
     }
 
     /** A fitted context that doesn't fit even at its smallest, for an app that asked to be warned (F128). */
-    private fun warnsInstead(builder: ModelConfig, failure: LlamaBroException.ModelLoadFailed) =
+    private fun warnsInstead(config: ModelConfig, failure: LlamaBroException.ModelLoadFailed) =
         failure.reason == LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory &&
-            builder.memoryCheck == MemoryCheck.Warn &&
-            builder.contextSize !is ContextSize.Fixed
+            config.memoryCheck == MemoryCheck.Warn &&
+            config.contextSize !is ContextSize.Fixed
 
     /** No device fixes a missing file, and every device shares the phone's memory. */
     private fun LlamaBroException.ModelLoadFailed.isFinal() =
@@ -265,18 +265,18 @@ internal class DeviceFallback(
 
     /** The loaded native model as the app's [Model], with the report of how and where it loaded. */
     private fun handOut(engineModel: EngineModel, memoryWarning: String?, attempt: LoadAttempt): Model {
-        val builder = attempt.builder
+        val config = attempt.config
         val candidate = attempt.candidate
         val encoder = attempt.encoder
         val (contextSize, contextReason) =
             if (memoryWarning != null) {
-                contextOf(engineModel.infoJson, builder.contextSize).first to
+                contextOf(engineModel.infoJson, config.contextSize).first to
                     "the smallest context, loaded although the memory check said it may not fit " +
                     "(MemoryCheck.Warn)"
             } else {
-                contextOf(engineModel.infoJson, builder.contextSize)
+                contextOf(engineModel.infoJson, config.contextSize)
             }
-        val (speculative, speculativeReason) = speculativeOf(builder.speculative, candidate.kind, attempt.source)
+        val (speculative, speculativeReason) = speculativeOf(config.speculative, candidate.kind, attempt.source)
         val report =
             LoadReport(
                 candidate.kind,
@@ -291,7 +291,7 @@ internal class DeviceFallback(
                 encoder?.deviceName,
                 memoryWarning,
             )
-        return Model(engineModel, report, shutdown, builder.task, mediaIo)
+        return Model(engineModel, report, shutdown, config.task, mediaIo)
     }
 }
 

@@ -1,7 +1,5 @@
 package com.suhel.llamabro.chat
 
-import com.suhel.llamabro.conversation.LbToolAbort
-
 /**
  * What a chat stream emits, in order. Exactly one [Done], last. Sealed so `when` over it is exhaustive; the set is
  * final at 1.0 ([D26](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d26)).

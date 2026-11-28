@@ -58,6 +58,27 @@ class ServerFailuresTest {
     }
 
     @Test
+    fun notFoundIs404() {
+        val reply = reply(chatFailure { error(404, "not_found_error", "no") })
+        assertEquals(404, reply.status.value)
+        assertEquals("not_found_error", reply.type)
+    }
+
+    @Test
+    fun permissionIs403() {
+        val reply = reply(chatFailure { error(403, "permission_error", "no") })
+        assertEquals(403, reply.status.value)
+        assertEquals("permission_error", reply.type)
+    }
+
+    @Test
+    fun authenticationIs401() {
+        val reply = reply(chatFailure { error(401, "authentication_error", "no") })
+        assertEquals(401, reply.status.value)
+        assertEquals("authentication_error", reply.type)
+    }
+
+    @Test
     fun notSupportedIs501() {
         val reply = reply(chatFailure { error(501, "not_supported_error", "no") })
         assertEquals(501, reply.status.value)

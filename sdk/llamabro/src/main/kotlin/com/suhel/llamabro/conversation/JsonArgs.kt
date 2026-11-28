@@ -1,5 +1,6 @@
 package com.suhel.llamabro.conversation
 
+import com.suhel.llamabro.chat.LbToolError
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

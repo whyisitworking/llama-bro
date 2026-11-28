@@ -1,6 +1,7 @@
 package com.suhel.llamabro.audio
 
 import com.suhel.llamabro.internal.JsonMergePatch
+import com.suhel.llamabro.internal.Pcm16
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -57,12 +58,7 @@ internal object RealtimeJson {
     }
 
     fun append(pcm: ShortArray, offset: Int, length: Int): String {
-        val bytes = ByteArray(length * 2)
-        for (i in 0 until length) {
-            val v = pcm[offset + i].toInt()
-            bytes[2 * i] = v.toByte()
-            bytes[2 * i + 1] = (v shr BYTE_BITS).toByte()
-        }
+        val bytes = Pcm16.encode(pcm, offset, length)
         return event("input_audio_buffer.append") { put("audio", Base64.encode(bytes)) }
     }
 
@@ -218,12 +214,7 @@ internal object RealtimeJson {
     }
 
     /** Little-endian 16-bit PCM in base64, as upstream encodes it (encode_pcm16). */
-    fun pcm(base64: String): ShortArray {
-        val bytes = Base64.decode(base64)
-        return ShortArray(bytes.size / 2) { i ->
-            ((bytes[2 * i].toInt() and BYTE_MASK) or (bytes[2 * i + 1].toInt() shl BYTE_BITS)).toShort()
-        }
-    }
+    fun pcm(base64: String): ShortArray = Pcm16.decode(Base64.decode(base64))
 
     /** Upstream's input rate when a session doesn't report one (server-realtime.cpp); every session does. */
     const val DEFAULT_INPUT_RATE = 16000
@@ -237,9 +228,6 @@ internal object RealtimeJson {
     /** An `error` event's message, or a plain one naming [what] was refused. */
     fun errorMessage(event: JsonObject, what: String): String =
         (event["error"] as? JsonObject)?.let { stringOf(it, "message") } ?: "the server refused the $what"
-
-    private const val BYTE_BITS = 8
-    private const val BYTE_MASK = 0xff
 
     private fun JsonObject.string(key: String): String? = stringOf(this, key)
 }

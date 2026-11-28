@@ -74,6 +74,9 @@ public class Model internal constructor(
     /** True while a close waits on the gate for a request entering native code; tests wait on it. */
     internal val closeQueued: Boolean get() = gate.hasQueuedThreads()
 
+    /** The number of requests registered and not yet finished; tests check that a failed start leaves none. */
+    internal val activeCallCount: Int get() = synchronized(active) { active.size }
+
     private val closedSignal = CompletableDeferred<Unit>()
 
     /** Conversations' background pre-encode, one per model; any chat request cancels it, and [close] ends it. */
@@ -127,7 +130,8 @@ public class Model internal constructor(
     }
 
     /**
-     * [exchange]'s source: each chunk with the status it came with, so an error status is data, not a failure.
+     * [com.suhel.llamabro.spi.exchange]'s source: each chunk with the status it came with, so an error status is data,
+     * not a failure.
      */
     internal fun requestStatused(
         endpoint: Endpoint,
@@ -135,6 +139,14 @@ public class Model internal constructor(
         params: Map<String, String>,
     ): Flow<Chunks.Statused> =
         requestFlow(endpoint, body.decodeToString(), emptyList(), params, BodyMode.Raw, Chunks.Statuses) {}
+
+    /** The content type follows from the route and the body, as upstream sets it, errors included. */
+    internal fun contentTypeOf(endpoint: Endpoint, body: ByteArray, status: Int): String =
+        when {
+            endpoint == Endpoint.Metrics -> "text/plain; version=0.0.4"
+            status == HttpStatus.OK && isStreamBody(body.decodeToString()) -> "text/event-stream"
+            else -> "application/json"
+        }
 
     /**
      * A realtime conversation (`/v1/realtime`, D97): emits each server event as it comes and ends when the server
@@ -204,9 +216,12 @@ public class Model internal constructor(
                     } else {
                         LlamaBroException.InvalidRequest(ErrorMapping.nativeMessage(e.errorJson), e)
                     }
-                } catch (e: IllegalStateException) {
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    // anything else (a failure in the engine's own code) must not leave the call registered
                     unregister(call)
-                    throw LlamaBroException.ModelClosed(e)
+                    throw e
                 }
             call.setHandle(handle)
             awaitClose {
@@ -312,7 +327,8 @@ internal fun Model.chatInternal(request: ChatRequest, onCompletionId: ((String) 
  * tool-result and compaction messages, in order, without the system prompt, which has its own parameter. The next
  * request sends them before the new message. To continue a conversation saved with `toJson`, use [restoreConversation].
  *
- * @throws IllegalArgumentException if [history] contains a system message.
+ * @throws IllegalArgumentException if [history] contains a system message, or `maxTurns` is set below 1 in
+ *   [configure].
  */
 public fun Model.conversation(
     system: String? = null,
@@ -338,7 +354,8 @@ public fun Model.conversation(
  * saved settings. With the same tools, the next request is byte-identical to the original's, so the server's
  * prompt cache still hits.
  *
- * @throws IllegalArgumentException if [json] isn't a saved conversation.
+ * @throws IllegalArgumentException if [json] isn't a saved conversation, or `maxTurns` is below 1, whether saved so
+ *   or set in [configure].
  */
 public fun Model.restoreConversation(json: String, configure: Conversation.Builder.() -> Unit = {}): Conversation {
     val saved =

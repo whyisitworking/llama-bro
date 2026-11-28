@@ -4,10 +4,10 @@
 package com.suhel.llamabro.typed
 
 import com.suhel.llamabro.InternalLlamaBroApi
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.chat.Tool
 import com.suhel.llamabro.chat.ToolCall
 import com.suhel.llamabro.conversation.Conversation
-import com.suhel.llamabro.conversation.LbToolError
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.MissingFieldException

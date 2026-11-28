@@ -5,6 +5,7 @@ import com.suhel.llamabro.audio.VoiceConfig
 import com.suhel.llamabro.audio.VoiceEvent
 import com.suhel.llamabro.audio.VoiceSession
 import com.suhel.llamabro.internal.RealtimeLink
+import com.suhel.llamabro.internal.openRealtime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.JsonObject

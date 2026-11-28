@@ -37,10 +37,39 @@ class ModelConfigTest {
     }
 
     @Test
-    fun aNegativeReserveFailsWhenItIsSet() {
-        assertTrue(runCatching { ModelConfig { memoryReserveMib = -1 } }.exceptionOrNull() is IllegalArgumentException)
+    fun everyLoadSettingIsRangeCheckedWhenTheConfigIsBuilt() {
+        val rejected: List<Pair<String, ModelConfig.Builder.() -> Unit>> =
+            listOf(
+                "threads" to { threads = 0 },
+                "batchSize" to { batchSize = 0 },
+                "microBatchSize" to { microBatchSize = 0 },
+                "parallelSlots" to { parallelSlots = 0 },
+                "ramCacheMib" to { ramCacheMib = -2 },
+                "memoryReserveMib" to { memoryReserveMib = -1 },
+                "checkpointsPerSlot" to { checkpointsPerSlot = -1 },
+            )
+        for ((name, change) in rejected) {
+            val e = runCatching { ModelConfig(change) }.exceptionOrNull()
+            assertTrue("$name: $e", e is IllegalArgumentException && e.message!!.startsWith("$name must be"))
+        }
+        // each bound itself is allowed
+        ModelConfig {
+            threads = 1
+            batchSize = 1
+            microBatchSize = 1
+            parallelSlots = 1
+            ramCacheMib = -1
+            memoryReserveMib = 0
+            checkpointsPerSlot = 0
+        }
+        assertEquals(null, ModelConfig { threads = null }.threads)
+        assertEquals(0, ModelConfig { ramCacheMib = 0 }.ramCacheMib)
+    }
+
+    @Test
+    fun copyChecksTheRangesToo() {
         assertTrue(
-            runCatching { ModelConfig.Default.copy { memoryReserveMib = -1 } }.exceptionOrNull()
+            runCatching { ModelConfig.Default.copy { batchSize = 0 } }.exceptionOrNull()
                 is IllegalArgumentException,
         )
     }

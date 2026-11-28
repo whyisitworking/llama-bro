@@ -58,7 +58,7 @@ its amendments to know what holds now.
 | [D88](#d88-typed-output-and-tools-after-w6s-review-integer-bounds-by-default-askagain-valueornull-results-with-every-field) Typed output and tools after W6's review: integer bounds by default, `askAgain`, `valueOrNull`,… | 2026-11-17 | |
 | [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | [D200](#d200), [D206](#d206) |
 | [D103](#d103-one-error-rule-a-call-or-flow-fails-with-a-llamabroexception-only-misuse-throws-kotlins-own-exceptions) One error rule: a call or flow fails with a `LlamaBroException`; only misuse throws Kotlin's own… | 2026-11-19 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts), [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) |
-| [D104](#d104-the-engine-and-backend-seams-are-a-spi-package-internal-is-kotlin-internal) The engine and backend seams are a `spi` package; `internal` is Kotlin-internal | 2026-11-19 | |
+| [D104](#d104-the-engine-and-backend-seams-are-a-spi-package-internal-is-kotlin-internal) The engine and backend seams are a `spi` package; `internal` is Kotlin-internal | 2026-11-19 | [D204](#d204) |
 | [D105](#d105-api-shape-a-sealed-modelsource-internal-speech-endpoints-long-seeds-typedtext-no-jvm-annotations) API shape: a sealed `ModelSource`, internal speech endpoints, `Long` seeds, `Typed.text`, no… | 2026-11-19 | |
 | [D106](#d106-create-compares-settings-not-the-logger-or-token-provider-hub-locks-key-by-canonical-path-saves-read-version-3-only) `create` compares settings, not the logger or token provider; hub locks key by canonical path;… | 2026-11-19 | |
 | [D115](#d115-the-bridges-own-errors-carry-a-code-upstreams-matched-words-are-pinned-against-its-source) The bridge's own errors carry a code; upstream's matched words are pinned against its source | 2026-11-19 | |
@@ -72,6 +72,10 @@ its amendments to know what holds now.
 | [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | |
 | [D174](#d174) A computer pairs from its browser and the phone approves it; the key goes to that page once | 2026-11-26 | |
 | [D206](#d206) One constructor rule for every module's value types | 2026-11-27 | |
+| [D202](#d202) A conversation's settings are fixed when it is created | 2026-11-27 | |
+| [D203](#d203) Load settings are range-checked when they are built; request fields are left to llama-server | 2026-11-27 | |
+| [D204](#d204) Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal` | 2026-11-27 | |
+| [D205](#d205) A refusal keeps llama-server's status | 2026-11-27 | |
 
 **Hub**
 
@@ -3295,5 +3299,64 @@ native tests; the hub's build writes it and the SDK version into a resource, fro
 checkout has one.
 Consequences: An upgrade edits one line, plus the demo's About row until the demo reads the SDK's.
 
-Next free IDs: D211, F202. Stage 6 holds D202–D205 and D208–D210 and F201 until it lands; its records follow in the
+<a id="d202"></a>
+### D202. A conversation's settings are fixed when it is created
+
+Status: Decided (2026-11-27).
+
+Context: `Conversation` kept its builder as live configuration: the defaults, the turn limit, compaction and the tools were
+read from it on every turn, and the tool registry was a map without a lock. A builder that escaped `conversation { }` could
+change `maxTurns` or add a tool while a chat ran, from any thread.
+Decision: `conversation { }` and `restoreConversation { }` read their builder once. The defaults, the limits, the
+compaction switches and the tools become an immutable snapshot, and using the builder afterwards throws
+`IllegalStateException` (D103). Another setting means a new conversation from `messages`, or `send(options = …)` for one
+send. Compaction runs in a collaborator of its own beside the agent loop.
+Consequences: The tool registry needs no lock, and a leaked builder fails loudly instead of changing a running chat.
+
+<a id="d203"></a>
+### D203. Load settings are range-checked when they are built; request fields are left to llama-server
+
+Status: Decided (2026-11-27).
+
+Context: Of `ModelConfig`'s numbers only `memoryReserveMib` was checked. The rest went straight to upstream's argument
+handlers, most of which take any value, so a bad one failed the load late or misbehaved. `Conversation.Builder.maxTurns`
+was not checked either.
+Decision: `ModelConfig` checks each numeric setting when it is built, in one place that also covers `copy`: `threads` is
+null (upstream's default count) or at least 1, `batchSize`, `microBatchSize` and `parallelSlots` at least 1, `ramCacheMib`
+at least -1 (no limit, as upstream reads a negative size), `memoryReserveMib` and `checkpointsPerSlot` at least 0. The
+bounds are in its KDoc. A conversation's `maxTurns` is at least 1, also when a saved one is restored. Request fields are
+not checked: llama-server validates each request and answers `invalid_request_error`, which the SDK reports as
+`InvalidRequest`.
+Consequences: A wrong setting throws `IllegalArgumentException` where it is written. `parallelSlots = -1`, upstream's
+automatic count, is refused: the SDK sizes slots itself.
+
+<a id="d204"></a>
+### D204. Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal`
+
+Status: Decided (2026-11-27). Amends D104.
+
+Context: `ChatEvent.Done.abort` in `chat` named `conversation.LbToolAbort`, so `chat` and `conversation` depended on each
+other. `openRealtime` and `WavStream` sat in the root API package, and `Model.exchange` and `RawPart`, a seam only
+`llamabro-server` uses, too.
+Decision: `LbToolError` and `LbToolAbort` move to `chat`, so `chat` depends on no other API package. `Model.exchange` and
+`RawPart` move to `spi`, D104's package for what only other Llama Bro modules use, under the same opt-in; `spi` imports
+nothing from `internal`. `openRealtime` and `WavStream` move to `internal`. The root package keeps the entry points.
+`PackageLayeringTest` checks both rules.
+Consequences: Apps import the tool errors from `com.suhel.llamabro.chat` (breaking).
+
+<a id="d205"></a>
+### D205. A refusal keeps llama-server's status
+
+Status: Decided (2026-11-27).
+
+Context: The SDK folded upstream's `not_found_error`, `authentication_error` and `permission_error` into `InvalidRequest`,
+and `llamabro-server` answered every `InvalidRequest` with 400, where llama-server answers 404, 401 and 403 (F201). Every
+`IllegalStateException` from a request was also reported as `ModelClosed`, which hid bugs.
+Decision: `InvalidRequest` has `httpStatus`: 400, or 404, 401 and 403 for those three types, the statuses upstream's
+`format_error_response` gives them. `llamabro-server` answers an `InvalidRequest` with that status and the matching
+type. Only the engine's closed status is `ModelClosed`; any other exception passes through as it is.
+Consequences: The server follows upstream if a route it serves starts raising these, and an app can tell "not found" from
+bad input. A request on a closed fake model fails with the fake's `IllegalStateException`.
+
+Next free IDs: D211, F202. Stage 6 holds D208–D210 until it lands; its records follow in the
 order they are written, not by number.

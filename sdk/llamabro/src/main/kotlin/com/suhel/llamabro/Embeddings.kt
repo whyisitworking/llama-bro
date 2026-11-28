@@ -2,6 +2,8 @@ package com.suhel.llamabro
 
 import com.suhel.llamabro.chat.Content
 import com.suhel.llamabro.internal.Attachments
+import com.suhel.llamabro.internal.BITS_PER_BYTE
+import com.suhel.llamabro.internal.BYTE_MASK
 import com.suhel.llamabro.internal.ChatJson
 import com.suhel.llamabro.internal.ErrorMapping
 import com.suhel.llamabro.internal.Media
@@ -150,8 +152,6 @@ private suspend fun Model.embedInput(
 }
 
 private const val FLOAT_BYTES = 4
-private const val BYTE_MASK = 0xFF
-private const val BYTE_BITS = 8
 
 /** llama-server's base64 is the vector's memory, in the machine's byte order: little-endian on every target. */
 private fun decode(base64: String): FloatArray {
@@ -159,7 +159,7 @@ private fun decode(base64: String): FloatArray {
     return FloatArray(bytes.size / FLOAT_BYTES) { i ->
         var bits = 0
         for (k in 0 until FLOAT_BYTES) {
-            bits = bits or ((bytes[i * FLOAT_BYTES + k].toInt() and BYTE_MASK) shl k * BYTE_BITS)
+            bits = bits or ((bytes[i * FLOAT_BYTES + k].toInt() and BYTE_MASK) shl k * BITS_PER_BYTE)
         }
         Float.fromBits(bits)
     }

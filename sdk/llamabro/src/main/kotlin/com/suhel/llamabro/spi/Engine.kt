@@ -52,7 +52,8 @@ public interface EngineModel {
      * or, on the chat routes, the file behind each `lb-attachment:<name>` placeholder in a content part's
      * `image_url.url` or `input_audio.data`, which the native side writes into the body as a data URL. They are read
      * before this returns, so a descriptor may be closed and bytes reused once it has. Callbacks may arrive before this
-     * returns. A real engine throws if the request couldn't start.
+     * returns. A real engine throws [NativeError] if the request
+     * couldn't start, with [NativeError.CLOSED] when the model is closed.
      */
     public fun request(
         endpoint: String,

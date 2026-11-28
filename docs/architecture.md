@@ -390,7 +390,7 @@ Typed output and typed tools live in their own module, `llamabro-typed` (package
 
 `llamabro-server` (package `com.suhel.llamabro.server`) serves a loaded `Model` over HTTP with llama-server's own API, for a docked phone that other devices on the Wi-Fi call. It is a separate, opt-in module: core stays socket-free and the module listens only when the app calls `start()` (D163). It is a Kotlin server (Ktor CIO) over the SDK, not upstream's HTTP layer and not a subprocess.
 
-- **The seam.** Core gains `Model.exchange(endpoint, body)` (`@InternalLlamaBroApi`), which returns a `RawPart.Head` (status and content type) and then the body's bytes, exactly as llama-server's handler wrote them: SSE `event:` lines and JSON error bodies included. `rawRequest` keeps only `data:` lines and turns an error into an exception, so it can't carry the Anthropic or Responses streams. No native change: the C API already passes the status with every chunk. Cancelling the collector cancels the request, so a client that hangs up stops generation.
+- **The seam.** Core gains `Model.exchange(endpoint, body)` in `spi` (`@InternalLlamaBroApi`, D204), which returns a `RawPart.Head` (status and content type) and then the body's bytes, exactly as llama-server's handler wrote them: SSE `event:` lines and JSON error bodies included. `rawRequest` keeps only `data:` lines and turns an error into an exception, so it can't carry the Anthropic or Responses streams. No native change: the C API already passes the status with every chunk. Cancelling the collector cancels the request, so a client that hangs up stops generation.
 - **API.** `LlamaBroServer(config, models)` has `state` (`Stopped`, `Starting`, `Serving(port)`, `Failed`), `events` (`RequestStarted`, `RequestEnded`, `Rejected`, for an app's request log) and `start()` and `stop()`. `ServedModels` is the app's side: `list()` for `/v1/models` and `acquire(id)`, which hands out a `ServedLease` the server releases when the request ends, however it ends; `ModelUnavailable` is a 404 for an unknown id and a 503 when none is loaded. `ServerConfig { }` holds `host`, `port`, `apiKey`, `cors`, `routes`, `maxBodyBytes`, `workDir`, `advertise`, `keyMatching` (`Exact`, or `Typable`, which ignores case, spaces and dashes and reads Crockford's O, I and L as 0, 1 and 1), `throttle` (on by default when a key is set: 429 with `Retry-After` after 5 wrong keys a minute from one address, judged and recorded in one step, D173) and `pairing` (off by default, D174).
 - **Pairing (D174).** With `pairing` set, `GET /` serves a self-contained page, `POST /pair` starts a pairing with a 4-digit code (one waiting per address, three in all, 2 minutes each) and `GET /pair/{id}` tells the page `pending`, `denied`, `expired` or, once, `approved` with the key and base URL. The app's `Pairing.approve` decides, and is cancelled at the expiry. The routes need no key, share the throttle (a wrong id is a wrong guess), and answer only their own origin on a LAN host name, whatever the CORS.
 - **Defaults (D164).** `127.0.0.1:8080`, no key, no CORS, 32 MiB bodies. A key goes in `Authorization: Bearer` or `x-api-key`; `/health` and `/v1/models` are open. `POST /props`, `/lora-adapters` and `/slots/:id` are off unless enabled with `Routes.enable`, as upstream gates them (`--props`, `--slot-save-path`). There is no queue of ours: a request beyond the slots waits in llama-server's own. Unknown or switched-off routes answer 404 in OpenAI's shape.
@@ -472,6 +472,9 @@ val chat = model.conversation(system = "...") {
 }
 ```
 
+The builder is read once, when the conversation is created: its defaults, limits and tools are a snapshot, and a call on
+it afterwards throws `IllegalStateException` (D202). Compaction runs in its own collaborator beside the agent loop.
+
 Errors (D62, F140). Upstream's loop sends every exception's text to the model. Here only a deliberate error does, so a token or personal data in an exception stays out of the prompt and the saved chat. These are the exact texts the model gets:
 
 | Case | Result the model sees | `ToolResult.error` |
@@ -486,7 +489,7 @@ Errors (D62, F140). Upstream's loop sends every exception's text to the model. H
 | The person denies the call | `Error: denied by the user`, or `Error: <reason>` | null |
 
 - **An unknown name is an automatic call.** It gets its error result and the loop goes on, as upstream does. A manual call is one registered without a handler.
-- **`LbToolError` and `LbToolAbort`** live in the core module, so the later typed module (D61) reuses them. Both are open for subclassing.
+- **`LbToolError` and `LbToolAbort`** live in the core module's `chat` package, beside the `ChatEvent.Done` that names the abort (D204), so the typed module (D61) reuses them. Both are open for subclassing.
 - **`LbToolAbort(reason)`** ends the turn. The aborted call and the reply's later calls get no result, and the flow ends with `Done(reason = ToolAborted)`, whose `abort` holds the exception. `ask()` returns `Incomplete(ToolAborted, …)`. `resume()` runs the aborted call again, then the later calls, then asks the model.
 - **Cancelling and closing.** `CancellationException` and `ModelClosed` propagate unchanged. Cancelling the flow cancels the running handler through structured concurrency, and the generation with it.
 - **Threads.** A handler runs in the collecting coroutine, as does a typed tool's lambda. An annotated tool that does not suspend is called inside `withContext(Dispatchers.IO)` by its generated code, so a blocking method leaves the caller's thread; a suspending one runs where it is called (D62, section 5.8).
@@ -546,7 +549,7 @@ Errors are a sealed `LlamaBroException`. Applications catch them; only the SDK c
 
 | Exception | Meaning |
 |---|---|
-| `InvalidRequest` | The request is invalid: a picture or clip the model can't take, a missing file, a body llama-server refuses |
+| `InvalidRequest` | The request is invalid: a picture or clip the model can't take, a missing file, a body llama-server refuses. `httpStatus` is upstream's: 400, or 404, 401 and 403 for its not-found, authentication and permission refusals (D205) |
 | `ContextExceeded(promptTokens, contextSize)` | The prompt does not fit; both numbers come from llama-server and are null if it omits one |
 | `InputTooLong(tokens, limit)` | An embedding or rerank input is longer than the batch (`microBatchSize`), which it must fit since such inputs can't be split. Upstream sends it as a server error whose message alone has the numbers; the SDK reads them (D65) |
 | `NotSupported` | The model or build cannot do it, for example embeddings without an embedding model |
