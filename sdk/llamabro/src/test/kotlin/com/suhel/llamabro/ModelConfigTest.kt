@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -352,4 +353,16 @@ class ModelConfigTest {
             assertEquals("qwen35", info.metadata["general.architecture"])
             assertEquals("{{ messages }}", info.chatTemplate)
         }
+
+    @Test
+    fun aTemplateThatIsNotTextIsNull() {
+        for (template in listOf("null", "7", "{}")) {
+            val json =
+                FakeModel.DEFAULT_INFO.replace(
+                    "\"chat_template\":\"{{ messages }}\"",
+                    "\"chat_template\":$template",
+                )
+            assertNull(template, ModelInfo.parse(json).chatTemplate)
+        }
+    }
 }

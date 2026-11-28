@@ -76,6 +76,7 @@ its amendments to know what holds now.
 | [D203](#d203) Load settings are range-checked when they are built; request fields are left to llama-server | 2026-11-27 | |
 | [D204](#d204) Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal` | 2026-11-27 | |
 | [D205](#d205) A refusal keeps llama-server's status | 2026-11-27 | |
+| [D211](#d211) Sampling's fields are typed, from one table | 2026-11-28 | |
 
 **Hub**
 
@@ -3358,5 +3359,19 @@ type. Only the engine's closed status is `ModelClosed`; any other exception pass
 Consequences: The server follows upstream if a route it serves starts raising these, and an app can tell "not found" from
 bad input. A request on a closed fake model fails with the fake's `IllegalStateException`.
 
-Next free IDs: D211, F202. Stage 6 holds D208–D210 until it lands; its records follow in the
+<a id="d211"></a>
+### D211. Sampling's fields are typed, from one table
+
+Status: Decided (2026-11-28).
+
+Context: `Sampling` kept its values in a `Map<String, Any>` read with unchecked casts, and typed each wire name three
+times: in the getter, the builder and the field list.
+Decision: `Sampling` and its builder hold typed properties. One internal table, in wire order, pairs each wire name
+with the two property references and its JSON codec, so a type mismatch does not compile and each wire name is written
+once; equality, the hash and the text form come from the table too. Options the SDK doesn't model go through
+`RequestOptions.extra`, as before.
+Consequences: An upstream sampling field is one property in each class and one table row. The public API and the wire
+JSON are unchanged.
+
+Next free IDs: D212, F202. Stage 6 holds D208–D210 until it lands; its records follow in the
 order they are written, not by number.

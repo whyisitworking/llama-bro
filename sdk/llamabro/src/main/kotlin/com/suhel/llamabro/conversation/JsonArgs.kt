@@ -1,6 +1,7 @@
 package com.suhel.llamabro.conversation
 
 import com.suhel.llamabro.chat.LbToolError
+import com.suhel.llamabro.internal.stringOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -34,7 +35,7 @@ public class JsonArgs internal constructor(public val raw: String) {
 
     public fun string(name: String): String = stringOrNull(name) ?: throw invalid("missing string argument: $name")
 
-    public fun stringOrNull(name: String): String? = (obj[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    public fun stringOrNull(name: String): String? = obj.stringOrNull(name)
 
     public fun int(name: String): Int = primitive(name).intOrNull ?: throw invalid("argument $name is not an integer")
 

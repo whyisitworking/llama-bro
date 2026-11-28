@@ -1,5 +1,6 @@
 package com.suhel.llamabro
 
+import com.suhel.llamabro.internal.RuntimeDispatchers
 import com.suhel.llamabro.spi.Engine
 import com.suhel.llamabro.spi.EngineModel
 import com.suhel.llamabro.spi.NativeError
@@ -222,7 +223,13 @@ class ModelLifecycleTest {
             val llama =
                 LlamaBro(
                     com.suhel.llamabro.internal
-                        .LlamaBroRuntime(s.engine, tempDir(), "/b", LlamaBroConfig.Default, io),
+                        .LlamaBroRuntime(
+                            s.engine,
+                            tempDir(),
+                            "/b",
+                            LlamaBroConfig.Default,
+                            RuntimeDispatchers(io = io),
+                        ),
                 )
             val first = llama.loadModel(ModelSource.file("/a.gguf"))
             val firstEngine = s.engine.loadConfigs.size

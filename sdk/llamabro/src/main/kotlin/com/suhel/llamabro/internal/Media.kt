@@ -7,7 +7,6 @@ import com.suhel.llamabro.chat.AudioFormat
 import com.suhel.llamabro.chat.Content
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.spi.EngineAttachment
-import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Media before a request (D84): the checks that make a wrong picture or clip an [LlamaBroException.InvalidRequest]
@@ -170,12 +169,6 @@ internal object Media {
     private const val SYNC = 0xE0
     private const val LAYER = 0x06
 }
-
-/**
- * How a model reads media (D84): [readFd] is `lb_read_fd`, and [dispatcher] runs whatever reads a file, which may block
- * (a remote `content://` descriptor), off the caller's thread.
- */
-internal class MediaIo(val readFd: (Int) -> ByteArray, val dispatcher: CoroutineDispatcher)
 
 /** How a picture's or a clip's place in a request body is written: a placeholder the native side fills (D84). */
 internal fun interface MediaWriter {

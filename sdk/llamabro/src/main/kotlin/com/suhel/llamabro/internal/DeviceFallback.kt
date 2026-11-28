@@ -16,7 +16,6 @@ import com.suhel.llamabro.spi.Engine
 import com.suhel.llamabro.spi.EngineModel
 import com.suhel.llamabro.spi.NativeError
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -60,10 +59,10 @@ internal class LoadAttempt(
  */
 internal class DeviceFallback(
     private val engine: Engine,
-    private val ioDispatcher: CoroutineDispatcher,
+    private val dispatchers: RuntimeDispatchers,
     private val slotsDir: File,
     private val mediaDir: File,
-    private val mediaIo: MediaIo,
+    private val readFd: (Int) -> ByteArray,
     private val budgetFor: (ModelSource, ModelConfig) -> Long?,
     /** Starts a model's native shutdown ([LlamaBroRuntime.shutdown]), so the next load waits for it. */
     private val shutdown: (() -> Unit) -> Deferred<Unit>,
@@ -143,7 +142,7 @@ internal class DeviceFallback(
         caller.ensureActive()
         var loaded: Model? = null
         try {
-            withContext(ioDispatcher + NonCancellable) {
+            withContext(dispatchers.io + NonCancellable) {
                 slotsDir.mkdirs()
                 val budget = budgetFor(attempt.source, attempt.config)
                 val configJson =
@@ -291,7 +290,7 @@ internal class DeviceFallback(
                 encoder?.deviceName,
                 memoryWarning,
             )
-        return Model(engineModel, report, shutdown, config.task, mediaIo)
+        return Model(engineModel, report, shutdown, config.task, readFd, dispatchers)
     }
 }
 

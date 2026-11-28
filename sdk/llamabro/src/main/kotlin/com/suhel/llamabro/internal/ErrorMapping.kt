@@ -5,7 +5,6 @@ import com.suhel.llamabro.spi.NativeError
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -33,9 +32,9 @@ internal object ErrorMapping {
         val error =
             runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()?.get("error") as? JsonObject
                 ?: return LlamaBroException.ServerError(httpStatus, body.ifBlank { "HTTP $httpStatus" })
-        val type = error.string("type")
-        val message = error.string("message") ?: body
-        val status = error["code"]?.jsonPrimitive?.intOrNull ?: httpStatus
+        val type = error.stringOrNull("type")
+        val message = error.stringOrNull("message") ?: body
+        val status = error.intOrNull("code") ?: httpStatus
         return when (type) {
             "exceed_context_size_error" -> {
                 LlamaBroException.ContextExceeded(
@@ -46,20 +45,20 @@ internal object ErrorMapping {
             }
 
             "invalid_request_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"))
+                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"))
             }
 
             // each type has one status upstream (format_error_response, D205), so a "not found" isn't a bad request
             "not_found_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"), httpStatus = 404)
+                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"), httpStatus = 404)
             }
 
             "authentication_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"), httpStatus = 401)
+                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"), httpStatus = 401)
             }
 
             "permission_error" -> {
-                LlamaBroException.InvalidRequest(message, code = error.string("lb_code"), httpStatus = 403)
+                LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"), httpStatus = 403)
             }
 
             "not_supported_error" -> {
@@ -162,7 +161,7 @@ internal object ErrorMapping {
     fun loadFailed(e: NativeError): LlamaBroException.ModelLoadFailed {
         val obj = runCatching { json.parseToJsonElement(e.errorJson) as? JsonObject }.getOrNull()
         val reason =
-            when (obj?.string("code")) {
+            when (obj?.stringOrNull("code")) {
                 "file_not_found" -> LlamaBroException.ModelLoadFailed.Reason.FileNotFound
                 "insufficient_memory" -> LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory
                 else -> LlamaBroException.ModelLoadFailed.Reason.Other
@@ -201,7 +200,6 @@ internal object ErrorMapping {
 
     /** The message of a C API error JSON (`{"error": "..."}`). */
     fun nativeMessage(errorJson: String): String =
-        runCatching { (json.parseToJsonElement(errorJson) as JsonObject).string("error") }.getOrNull() ?: errorJson
-
-    private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+        runCatching { (json.parseToJsonElement(errorJson) as JsonObject).stringOrNull("error") }.getOrNull()
+            ?: errorJson
 }

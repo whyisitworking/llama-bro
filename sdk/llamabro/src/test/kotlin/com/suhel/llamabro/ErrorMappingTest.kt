@@ -56,6 +56,20 @@ class ErrorMappingTest {
     }
 
     @Test
+    fun aCodeThatIsNotANumberLeavesTheTransportsStatus() {
+        for (code in listOf("""{"a":1}""", "null", "\"oops\"", "[]")) {
+            val e = ErrorMapping.fromBody(502, """{"error":{"message":"m","type":"server_error","code":$code}}""")
+            assertEquals(code, 502, (e as LlamaBroException.ServerError).httpStatus)
+        }
+    }
+
+    @Test
+    fun aCodeThatIsAStringOfDigitsIsTheStatus() {
+        val e = ErrorMapping.fromBody(502, """{"error":{"message":"m","type":"server_error","code":"503"}}""")
+        assertEquals(503, (e as LlamaBroException.ServerError).httpStatus)
+    }
+
+    @Test
     fun notSupported() {
         assertTrue(ErrorMapping.fromBody(501, body("not_supported_error")) is LlamaBroException.NotSupported)
     }

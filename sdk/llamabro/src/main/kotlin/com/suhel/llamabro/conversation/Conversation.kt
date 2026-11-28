@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -274,15 +276,10 @@ public class Conversation internal constructor(
      */
     public fun toJson(): String {
         val snapshot = MediaPrep.readHistory(_messages, model::readNow)
+        val skip = if (system != null) 1 else 0
         return ConversationJson.encode(
             system,
-            snapshot.drop(
-                if (system != null) {
-                    1
-                } else {
-                    0
-                },
-            ),
+            snapshot.drop(skip),
             settings,
             model::readNow,
         )
@@ -491,8 +488,6 @@ public class Conversation internal constructor(
         }
     }
 
-    // --- internals ------------------------------------------------------------------------------------
-
     /** The agent loop, with one compaction and retry on `ContextExceeded` when [Builder.autoCompact] is on. */
     private suspend fun FlowCollector<ChatEvent>.turns(options: RequestOptions, from: Int = 0) {
         try {
@@ -542,8 +537,8 @@ public class Conversation internal constructor(
 
     /** [flow] collected: this turn's last reply, after its user message, so an older reply never counts. */
     private suspend fun collectReply(flow: Flow<ChatEvent>): Typed<String> {
-        var done: ChatEvent.Done? = null
-        flow.collect { if (it is ChatEvent.Done) done = it }
+        // collected for its effect on `messages`; lastOrNull still drains the flow
+        val done = flow.filterIsInstance<ChatEvent.Done>().lastOrNull()
         val history = messages.value
         val reply =
             history

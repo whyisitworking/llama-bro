@@ -5,12 +5,12 @@ import com.suhel.llamabro.audio.Transcript
 import com.suhel.llamabro.internal.ErrorMapping
 import com.suhel.llamabro.internal.JsonMergePatch
 import com.suhel.llamabro.internal.Media
+import com.suhel.llamabro.internal.intOrNull
 import kotlinx.coroutines.flow.single
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -53,7 +53,7 @@ public suspend fun Model.transcribe(
         ErrorMapping.readReply("transcription") {
             val response = Json.parseToJsonElement(reply.single()).jsonObject
             val text = response["text"]?.jsonPrimitive?.content.orEmpty()
-            text to (response["usage"] as? JsonObject)?.get("output_tokens")?.jsonPrimitive?.intOrNull
+            text to (response["usage"] as? JsonObject)?.intOrNull("output_tokens")
         }
     // upstream's transcription response has no finish reason (to_json_oaicompat_asr): a reply as long as the limit
     // was cut there

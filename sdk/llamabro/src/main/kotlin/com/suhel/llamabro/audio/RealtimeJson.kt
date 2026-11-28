@@ -2,6 +2,7 @@ package com.suhel.llamabro.audio
 
 import com.suhel.llamabro.internal.JsonMergePatch
 import com.suhel.llamabro.internal.Pcm16
+import com.suhel.llamabro.internal.stringOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -10,7 +11,6 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -128,26 +128,29 @@ internal object RealtimeJson {
     fun parse(text: String): JsonObject =
         Json.parseToJsonElement(text) as? JsonObject ?: throw SerializationException("not a JSON object: $text")
 
-    fun type(event: JsonObject): String = event.string("type").orEmpty()
+    fun type(event: JsonObject): String = event.stringOrNull("type").orEmpty()
 
     /** The typed event for [event], or [VoiceEvent.Other] with [text] for one that has no type of its own. */
     fun decode(event: JsonObject, text: String): VoiceEvent {
         val type = type(event)
         return when (type) {
             "input_audio_buffer.committed" -> {
-                VoiceEvent.TurnCommitted(event.string("item_id").orEmpty())
+                VoiceEvent.TurnCommitted(event.stringOrNull("item_id").orEmpty())
             }
 
             "response.created" -> {
-                VoiceEvent.ReplyStarted((event["response"] as? JsonObject)?.string("id").orEmpty())
+                VoiceEvent.ReplyStarted((event["response"] as? JsonObject)?.stringOrNull("id").orEmpty())
             }
 
             "response.output_text.delta" -> {
-                VoiceEvent.ReplyText(event.string("response_id").orEmpty(), event.string("delta").orEmpty())
+                VoiceEvent.ReplyText(event.stringOrNull("response_id").orEmpty(), event.stringOrNull("delta").orEmpty())
             }
 
             "response.output_audio.delta" -> {
-                VoiceEvent.ReplyAudio(event.string("response_id").orEmpty(), pcm(event.string("delta").orEmpty()))
+                VoiceEvent.ReplyAudio(
+                    event.stringOrNull("response_id").orEmpty(),
+                    pcm(event.stringOrNull("delta").orEmpty()),
+                )
             }
 
             "response.done" -> {
@@ -156,7 +159,7 @@ internal object RealtimeJson {
 
             "error" -> {
                 val error = event["error"] as? JsonObject ?: JsonObject(emptyMap())
-                VoiceEvent.Error(error.string("type").orEmpty(), error.string("message").orEmpty())
+                VoiceEvent.Error(error.stringOrNull("type").orEmpty(), error.stringOrNull("message").orEmpty())
             }
 
             else -> {
@@ -168,23 +171,23 @@ internal object RealtimeJson {
     /** The typed transcription event for [event], or [TranscriptionEvent.Other] with [text]. */
     fun decodeTranscription(event: JsonObject, text: String): TranscriptionEvent {
         val type = type(event)
-        val item = event.string("item_id").orEmpty()
+        val item = event.stringOrNull("item_id").orEmpty()
         return when (type) {
             "input_audio_buffer.committed" -> {
                 TranscriptionEvent.Committed(item)
             }
 
             "conversation.item.input_audio_transcription.delta" -> {
-                TranscriptionEvent.Text(item, event.string("delta").orEmpty())
+                TranscriptionEvent.Text(item, event.stringOrNull("delta").orEmpty())
             }
 
             "conversation.item.input_audio_transcription.completed" -> {
-                TranscriptionEvent.Done(item, event.string("transcript").orEmpty())
+                TranscriptionEvent.Done(item, event.stringOrNull("transcript").orEmpty())
             }
 
             "error" -> {
                 val error = event["error"] as? JsonObject ?: JsonObject(emptyMap())
-                TranscriptionEvent.Error(error.string("type").orEmpty(), error.string("message").orEmpty())
+                TranscriptionEvent.Error(error.stringOrNull("type").orEmpty(), error.stringOrNull("message").orEmpty())
             }
 
             else -> {
@@ -199,16 +202,16 @@ internal object RealtimeJson {
             (response["output"] as? JsonArray)
                 .orEmpty()
                 .filterIsInstance<JsonObject>()
-                .filter { it.string("type") == "message" }
+                .filter { it.stringOrNull("type") == "message" }
                 .flatMap { (it["content"] as? JsonArray).orEmpty() }
                 .filterIsInstance<JsonObject>()
-                .filter { it.string("type") == "output_text" }
-                .joinToString("") { it.string("text").orEmpty() }
+                .filter { it.stringOrNull("type") == "output_text" }
+                .joinToString("") { it.stringOrNull("text").orEmpty() }
         val tokens = ((response["usage"] as? JsonObject)?.get("output_tokens") as? JsonPrimitive)?.intOrNull
         return VoiceEvent.ReplyDone(
-            response.string("id").orEmpty(),
+            response.stringOrNull("id").orEmpty(),
             text,
-            response.string("status") == "cancelled",
+            response.stringOrNull("status") == "cancelled",
             tokens,
         )
     }
@@ -223,11 +226,7 @@ internal object RealtimeJson {
     fun rate(audio: JsonObject?): Int? =
         ((audio?.get("format") as? JsonObject)?.get("rate") as? JsonPrimitive)?.intOrNull
 
-    fun stringOf(obj: JsonObject, key: String): String? = (obj[key] as? JsonPrimitive)?.contentOrNull
-
     /** An `error` event's message, or a plain one naming [what] was refused. */
     fun errorMessage(event: JsonObject, what: String): String =
-        (event["error"] as? JsonObject)?.let { stringOf(it, "message") } ?: "the server refused the $what"
-
-    private fun JsonObject.string(key: String): String? = stringOf(this, key)
+        (event["error"] as? JsonObject)?.stringOrNull("message") ?: "the server refused the $what"
 }
