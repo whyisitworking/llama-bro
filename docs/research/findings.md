@@ -1,7 +1,7 @@
 # Findings
 
 > **Related:** the [decision records](../decisions.md) (`D<n>`), the [research history](history.md), which summarises each phase, and the experiments under [`research/`](../../research/).
-> **Status:** living document, updated 2026-11-27 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200; upstream statuses: F201)
+> **Status:** living document, updated 2026-11-27 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200; upstream statuses: F201; JNI log listener: F202)
 
 Labels such as P1, PA, PF, PD and PH name the project's phases, and W1 to W9 the workstreams of a phase; the
 [research history](history.md#summary-of-the-phases) summarises each. "Task <n>", "T<n>" and "Feeds:" name the steps
@@ -2533,10 +2533,27 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   on a route it serves.
 - **Feeds:** D205.
 
+## The JNI log listener (F202)
+
+<a id="f202"></a>
+### F202. The JNI log listener is touched only by Kotlin's one runtime, one call at a time
+
+- **Finding:** `g_log_listener` in the JNI layer needs no lock. Only `runtimeSetLog` reads or writes it; native log
+  threads never read it, because the callback uses the `user` pointer the bridge hands it.
+- **Evidence:** `sdk/native/jni/lb_jni.cpp`: the global and `runtimeSetLog` are the only uses; `log_cb` works from its
+  `user` argument. `lb_runtime_set_log` (`bridge/src/runtime.cpp`) counts each call of the old callback under
+  `log_mtx` and returns only after those on other threads have finished, which `lb_tests.cpp` tests. Kotlin calls
+  `setLog` only from `LlamaBroRuntime`'s `attachLogger`, inside `init` under `initLock`, and a process has one runtime
+  over `JniEngine` (`LlamaBro.create` is `@Synchronized`) (2026-11-28).
+- **Means:** The comment that said the swap ran under `lb_runtime_set_log` was wrong and is corrected; no lock is
+  added. Unverified: whether a host test JVM ever starts two runtimes at once.
+- **Feeds:** the comment in `lb_jni.cpp`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F202 | The JNI log listener is touched only by Kotlin's one runtime, one call at a time | lb_jni.cpp |
 | F201 | At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error` | D205 |
 | F200 | Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes | D201 |
 | F192 | A glass sheet costs about 1.5 ms of CPU a frame while it slides, and stays inside every budget | D176 |

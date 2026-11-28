@@ -10,16 +10,12 @@
 
 #ifdef __ANDROID__
 #include <android/log.h>
-#else
-// host JVM build (LB_HOST_JNI, for the host end-to-end tests): log to stderr
-#include <cstdio>
-#define ANDROID_LOG_ERROR 6
-#define __android_log_print(prio, tag, ...)                                                                            \
-    (std::fprintf(stderr, "%s: ", tag), std::fprintf(stderr, __VA_ARGS__), std::fputc('\n', stderr))
 #endif
 
 #include <atomic>
+#include <cstdarg>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -30,6 +26,20 @@
 namespace {
 
 JavaVM * g_vm = nullptr;
+
+// Logs an error line: logcat on Android; on the host JVM build (LB_HOST_JNI, for the host end-to-end tests) stderr.
+__attribute__((format(printf, 2, 3))) void lb_log_error(const char * tag, const char * fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+#ifdef __ANDROID__
+    __android_log_vprint(ANDROID_LOG_ERROR, tag, fmt, args);
+#else
+    std::fprintf(stderr, "%s: ", tag);
+    std::vfprintf(stderr, fmt, args);
+    std::fputc('\n', stderr);
+#endif
+    va_end(args);
+}
 
 jclass g_string_class;          // java.lang.String
 jmethodID g_string_ctor;        // String(byte[], String charsetName)
@@ -69,7 +79,7 @@ JNIEnv * env_for_thread() {
 // Out of memory in the JVM: drop the pending OutOfMemoryError (it must not cross into native code) and log.
 void report_oom(JNIEnv * env, const char * what) {
     env->ExceptionClear();
-    __android_log_print(ANDROID_LOG_ERROR, "llamabro", "out of memory creating %s", what);
+    lb_log_error("llamabro", "out of memory creating %s", what);
 }
 
 jstring new_string(JNIEnv * env, const char * data, size_t len) {
@@ -113,7 +123,8 @@ std::string get_string(JNIEnv * env, jstring s) {
 void throw_native_error(JNIEnv * env, int status, char * error_json,
                         const char * fallback = "{\"error\":\"unknown\"}") {
     jstring msg = error_json ? take_string(env, error_json) : new_string(env, fallback, std::strlen(fallback));
-    jobject ex = msg ? env->NewObject(g_native_error_class, g_native_error_ctor, (jint) status, msg) : nullptr;
+    jobject ex =
+        msg ? env->NewObject(g_native_error_class, g_native_error_ctor, static_cast<jint>(status), msg) : nullptr;
     if (ex) {
         env->Throw(static_cast<jthrowable>(ex));
     } else if (!env->ExceptionCheck()) {
@@ -129,9 +140,9 @@ void clear_pending(JNIEnv * env) {
     }
 }
 
-// --- logging -----------------------------------------------------------------------------------
-
-jobject g_log_listener = nullptr;  // global ref; swapped under lb_runtime_set_log
+// global ref; read and written only by runtimeSetLog, which Kotlin calls one at a time (one runtime per process, under
+// its initLock, F202); native threads use the `user` the bridge hands them, not this
+jobject g_log_listener = nullptr;
 
 void log_cb(void * user, lb_log_level level, const char * text) {
     JNIEnv * env = env_for_thread();
@@ -142,12 +153,10 @@ void log_cb(void * user, lb_log_level level, const char * text) {
         clear_pending(env);
         return;
     }
-    env->CallVoidMethod(static_cast<jobject>(user), g_log_on_log, (jint) level, s);
+    env->CallVoidMethod(static_cast<jobject>(user), g_log_on_log, static_cast<jint>(level), s);
     clear_pending(env);
     env->DeleteLocalRef(s);
 }
-
-// --- requests ----------------------------------------------------------------------------------
 
 // Shared by the callback (until the terminal event) and modelRequest (until it has the request handle), either of
 // which may be last: the request's thread can finish before lb_model_request_with returns.
@@ -184,7 +193,7 @@ void request_cb(void * user, lb_event event, int http_status, const char * data,
             return;
         }
         env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(len), reinterpret_cast<const jbyte *>(data));
-        env->CallVoidMethod(ctx->sink, g_sink_on_chunk, (jint) http_status, bytes);
+        env->CallVoidMethod(ctx->sink, g_sink_on_chunk, static_cast<jint>(http_status), bytes);
         // a Kotlin exception (say an OutOfMemoryError growing a whole body) loses this chunk: same hole as above
         const bool lost = env->ExceptionCheck();
         clear_pending(env);
@@ -199,8 +208,6 @@ void request_cb(void * user, lb_event event, int http_status, const char * data,
     delete holder;
 }
 
-// --- natives -----------------------------------------------------------------------------------
-
 // null on success, else {"status": <lb_status>, "error": "..."} (Kotlin tells ALREADY_INITIALIZED apart)
 jstring runtimeInit(JNIEnv * env, jobject, jstring config) {
     char * err = nullptr;
@@ -209,6 +216,8 @@ jstring runtimeInit(JNIEnv * env, jobject, jstring config) {
     if (st == LB_OK) return nullptr;
     std::string body = err ? err : "{\"error\":\"lb_runtime_init failed\"}";
     if (err) lb_string_free(err);
+    // body is always a JSON object (lb_set_error's, or the default above): dropping its "{" and prepending the status
+    // keeps it one object, and this file has no JSON library
     body = "{\"status\":" + std::to_string(static_cast<int>(st)) + "," + body.substr(1);
     return new_string(env, body.data(), body.size());
 }
@@ -235,7 +244,8 @@ void runtimeSetLog(JNIEnv * env, jobject, jobject listener) {
 bool progress_cb(void * user, float p) {
     JNIEnv * env = env_for_thread();
     if (!env) return true;
-    const jboolean go_on = env->CallBooleanMethod(static_cast<jobject>(user), g_progress_on_progress, (jfloat) p);
+    const jboolean go_on =
+        env->CallBooleanMethod(static_cast<jobject>(user), g_progress_on_progress, static_cast<jfloat>(p));
     if (env->ExceptionCheck()) {
         clear_pending(env);
         return true;
@@ -281,13 +291,26 @@ jstring modelInfo(JNIEnv * env, jobject, jlong model) {
     return take_string(env, info);
 }
 
-void release_lent(JNIEnv * env, std::vector<std::pair<jbyteArray, jbyte *>> & lent) {
-    for (auto & [arr, p] : lent) {
-        env->ReleaseByteArrayElements(arr, p, JNI_ABORT);  // unchanged: nothing to copy back
-        env->DeleteLocalRef(arr);
+// byte[] lent to native code with GetByteArrayElements; released on every way out of the call
+struct lent_arrays {
+    JNIEnv * env;
+    std::vector<std::pair<jbyteArray, jbyte *>> arrays;
+    explicit lent_arrays(JNIEnv * e) : env(e) {}
+    lent_arrays(const lent_arrays &) = delete;
+    lent_arrays & operator=(const lent_arrays &) = delete;
+    ~lent_arrays() { release(); }
+    void release() {
+        for (auto & [arr, p] : arrays) {
+            env->ReleaseByteArrayElements(arr, p, JNI_ABORT);  // unchanged: nothing to copy back
+            env->DeleteLocalRef(arr);
+        }
+        arrays.clear();
     }
-    lent.clear();
-}
+};
+
+struct att_strings {
+    std::string name, mime, path;
+};
 
 // Attachments arrive as parallel arrays (names, mimes, paths, fds, bytes; JniEngine): a path or fd passes as is. A
 // byte[] is lent with GetByteArrayElements and released unchanged (JNI_ABORT) once the call returns, since
@@ -313,8 +336,8 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
                            "{\"error\":\"attachment arrays differ in length (names, mimes, paths, fds, bytes)\"}");
         return 0;
     }
-    std::vector<std::string> strings(static_cast<size_t>(n_atts) * 3);  // name, mime, path per attachment
-    std::vector<std::pair<jbyteArray, jbyte *>> lent;                   // released after the call
+    std::vector<att_strings> strings(static_cast<size_t>(n_atts));
+    lent_arrays lent(env);  // released after the call
     std::vector<lb_attachment> atts(static_cast<size_t>(n_atts));
     std::vector<jint> fd_values(static_cast<size_t>(n_atts), -1);
     if (n_atts > 0) env->GetIntArrayRegion(fds, 0, n_atts, fd_values.data());
@@ -325,13 +348,14 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
         auto * mime = static_cast<jstring>(env->GetObjectArrayElement(mimes, i));
         auto * path = static_cast<jstring>(env->GetObjectArrayElement(paths, i));
         auto * data = static_cast<jbyteArray>(env->GetObjectArrayElement(bytes, i));
-        strings[k * 3] = get_string(env, name);
-        strings[k * 3 + 1] = get_string(env, mime);
-        strings[k * 3 + 2] = get_string(env, path);
+        att_strings & str = strings[k];
+        str.name = get_string(env, name);
+        str.mime = get_string(env, mime);
+        str.path = get_string(env, path);
         lb_attachment & a = atts[k];
-        a = lb_attachment{strings[k * 3].c_str(), strings[k * 3 + 1].c_str(), nullptr, fd_values[k], nullptr, 0};
-        if (path) a.path = strings[k * 3 + 2].c_str();
-        for (jobject o : {(jobject) name, (jobject) mime, (jobject) path}) {
+        a = lb_attachment{str.name.c_str(), str.mime.c_str(), nullptr, fd_values[k], nullptr, 0};
+        if (path) a.path = str.path.c_str();
+        for (jobject o : {static_cast<jobject>(name), static_cast<jobject>(mime), static_cast<jobject>(path)}) {
             if (o) env->DeleteLocalRef(o);
         }
         if (!data) continue;
@@ -340,14 +364,14 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
         if (len > 0 && !p) {  // out of memory: give back what was lent, fail the call
             report_oom(env, "an attachment's bytes");
             env->DeleteLocalRef(data);
-            release_lent(env, lent);
+            lent.release();
             throw_native_error(env, LB_ERR_INTERNAL, nullptr, "{\"error\":\"out of memory reading an attachment\"}");
             return 0;
         }
         a.data = p ? reinterpret_cast<const uint8_t *>(p) : &empty;
         a.len = static_cast<size_t>(len);
         if (p) {
-            lent.emplace_back(data, p);  // its local ref goes with it
+            lent.arrays.emplace_back(data, p);  // its local ref goes with it
         } else {
             env->DeleteLocalRef(data);
         }
@@ -361,8 +385,8 @@ jlong modelRequest(JNIEnv * env, jobject, jlong model, jstring endpoint, jstring
     const lb_status st =
         lb_model_request_with(reinterpret_cast<lb_model *>(model), ep.c_str(), params ? pj.c_str() : nullptr, b.data(),
                               b.size(), atts.data(), atts.size(), request_cb, holder, &req, &err);
-    release_lent(env, lent);  // read by now (llamabro.h)
-    if (st != LB_OK) {        // the callback is never called
+    lent.release();     // read by now (llamabro.h)
+    if (st != LB_OK) {  // the callback is never called
         env->DeleteGlobalRef(ctx->sink);
         delete holder;
         throw_native_error(env, st, err);
@@ -430,7 +454,7 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM * vm, void *) {
     // UnsatisfiedLinkError instead of the runtime aborting on a null class.
     auto fail = [env](const char * what) {
         if (env->ExceptionCheck()) env->ExceptionClear();
-        __android_log_print(ANDROID_LOG_ERROR, "llamabro", "JNI_OnLoad: %s not found (R8 keep rules missing?)", what);
+        lb_log_error("llamabro", "JNI_OnLoad: %s not found (R8 keep rules missing?)", what);
         return JNI_ERR;
     };
     jclass sink, progress, log, bridge;
@@ -457,22 +481,23 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM * vm, void *) {
     if (!(g_log_on_log = env->GetMethodID(log, "onLog", "(ILjava/lang/String;)V"))) return fail("LogListener.onLog");
 
     const JNINativeMethod methods[] = {
-        {"runtimeInit", "(Ljava/lang/String;)Ljava/lang/String;", (void *) runtimeInit},
-        {"runtimeDevices", "()Ljava/lang/String;", (void *) runtimeDevices},
-        {"runtimeBackends", "()Ljava/lang/String;", (void *) runtimeBackends},
-        {"runtimeSetLog", "(Lcom/suhel/llamabro/internal/LogListener;)V", (void *) runtimeSetLog},
-        {"modelLoad", "(Ljava/lang/String;Lcom/suhel/llamabro/internal/ProgressListener;)J", (void *) modelLoad},
-        {"fitEstimate", "(Ljava/lang/String;)Ljava/lang/String;", (void *) fitEstimate},
-        {"modelInfo", "(J)Ljava/lang/String;", (void *) modelInfo},
+        {"runtimeInit", "(Ljava/lang/String;)Ljava/lang/String;", reinterpret_cast<void *>(runtimeInit)},
+        {"runtimeDevices", "()Ljava/lang/String;", reinterpret_cast<void *>(runtimeDevices)},
+        {"runtimeBackends", "()Ljava/lang/String;", reinterpret_cast<void *>(runtimeBackends)},
+        {"runtimeSetLog", "(Lcom/suhel/llamabro/internal/LogListener;)V", reinterpret_cast<void *>(runtimeSetLog)},
+        {"modelLoad", "(Ljava/lang/String;Lcom/suhel/llamabro/internal/ProgressListener;)J",
+         reinterpret_cast<void *>(modelLoad)},
+        {"fitEstimate", "(Ljava/lang/String;)Ljava/lang/String;", reinterpret_cast<void *>(fitEstimate)},
+        {"modelInfo", "(J)Ljava/lang/String;", reinterpret_cast<void *>(modelInfo)},
         {"modelRequest",
          "(JLjava/lang/String;Ljava/lang/String;[B[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[[B"
          "Lcom/suhel/llamabro/spi/RequestSink;)J",
-         (void *) modelRequest},
-        {"readFd", "(I)[B", (void *) readFd},
-        {"requestCancel", "(J)V", (void *) requestCancel},
-        {"requestFree", "(J)V", (void *) requestFree},
-        {"requestSend", "(J[B)I", (void *) requestSend},
-        {"modelFree", "(J)V", (void *) modelFree},
+         reinterpret_cast<void *>(modelRequest)},
+        {"readFd", "(I)[B", reinterpret_cast<void *>(readFd)},
+        {"requestCancel", "(J)V", reinterpret_cast<void *>(requestCancel)},
+        {"requestFree", "(J)V", reinterpret_cast<void *>(requestFree)},
+        {"requestSend", "(J[B)I", reinterpret_cast<void *>(requestSend)},
+        {"modelFree", "(J)V", reinterpret_cast<void *>(modelFree)},
     };
     if (!(bridge = env->FindClass("com/suhel/llamabro/internal/NativeBridge"))) return fail("NativeBridge");
     if (env->RegisterNatives(bridge, methods, sizeof(methods) / sizeof(methods[0])) != JNI_OK)

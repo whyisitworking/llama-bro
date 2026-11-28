@@ -65,8 +65,8 @@ bool server_prepare_params(common_params & params) {
 
     // size the KV pool from --kv-unified-per-slot, unless the user pinned it with -c
     // or with -c 0 for max context
-    const bool ctx_pool_auto_sized =
-        params.kv_unified_per_slot > 0 && params.n_ctx == 0 && (uint32_t) params.fit_params_min_ctx != UINT32_MAX;
+    const bool ctx_pool_auto_sized = params.kv_unified_per_slot > 0 && params.n_ctx == 0 &&
+                                     static_cast<uint32_t>(params.fit_params_min_ctx) != UINT32_MAX;
 
     if (ctx_pool_auto_sized) {
         params.n_ctx = params.n_parallel * params.kv_unified_per_slot;

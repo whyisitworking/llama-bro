@@ -7,6 +7,7 @@
 #include "ggml-backend.h"
 #include "gguf.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <sys/resource.h>
 #include <dlfcn.h>
@@ -299,10 +300,18 @@ static void props_build_info_names_llama_build() {
     lb_model_free(model);
 }
 
+// A config lb_parse_model_config refuses: the caller's mistake (LB_ERR_INVALID_ARG), with no code; its message
+static std::string config_refusal(const json & cfg) {
+    common_params p;
+    const lb_result<void> parsed = lb_parse_model_config(cfg, p);
+    LB_CHECK(!parsed.ok());
+    LB_CHECK(parsed.error().status == LB_ERR_INVALID_ARG && parsed.error().code == nullptr);
+    return parsed.error().message;
+}
+
 static void config_defaults_applied() {
     common_params p;
-    std::string err;
-    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}}, p, err));
+    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}}, p).ok());
     LB_CHECK(p.model.path == "x");
     LB_CHECK(p.n_parallel == 1);
     LB_CHECK(p.cache_ram_mib == 1024);
@@ -322,16 +331,13 @@ static void mmproj_device_overrides_the_model_device() {
     // upstream's -mmdev: absent follows the model's device; "none" is the CPU; a CPU device name is refused
     init_runtime();  // the CPU backend registered, so "CPU" is refused as a CPU device, not as an unknown one
     common_params p;
-    std::string err;
-    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}, {"mmproj_device", "none"}}, p, err));
+    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}, {"mmproj_device", "none"}}, p).ok());
     LB_CHECK(p.mmproj_use_gpu == false && p.mmproj_device == nullptr);
-    common_params q;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", "x"}, {"mmproj_device", "CPU"}}, q, err));
-    LB_CHECK(err.find("invalid mmproj_device") != std::string::npos);
-    common_params r;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", "x"}, {"mmproj_device", "NoSuchDevice"}}, r, err));
-    common_params e;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", "x"}, {"mmproj_device", ""}}, e, err));
+    LB_CHECK(config_refusal(json{{"model_path", "x"}, {"mmproj_device", "CPU"}}) == "invalid mmproj_device: CPU");
+    LB_CHECK(config_refusal(json{{"model_path", "x"}, {"mmproj_device", "NoSuchDevice"}}) ==
+             "invalid mmproj_device: NoSuchDevice");
+    LB_CHECK(config_refusal(json{{"model_path", "x"}, {"mmproj_device", ""}}) ==
+             "mmproj_device must be \"none\" or a device name");
 }
 
 static void model_load_missing_file_fails() {
@@ -963,9 +969,15 @@ static void model_devices_invalid_names_fail() {
 
 static common_params parsed_test_config() {
     common_params p;
-    std::string err;
-    LB_CHECK(lb_parse_model_config(json{{"model_path", test_model()}}, p, err));
+    LB_CHECK(lb_parse_model_config(json{{"model_path", test_model()}}, p).ok());
     return p;
+}
+
+// lb_fit_auto_ctx's report for a budget the model fits
+static json fitted(common_params & p, int64_t budget_bytes, uint32_t n_ctx_cap = 0) {
+    const lb_result<ctx_choice> fit = lb_fit_auto_ctx(p, budget_bytes, n_ctx_cap);
+    LB_CHECK(fit.ok() && fit.value().fits);
+    return fit.value().report;
 }
 
 static void auto_ctx_fits_budget() {
@@ -973,10 +985,7 @@ static void auto_ctx_fits_budget() {
     constexpr int64_t MiB = 1024 * 1024;
     // huge budget: the training context
     common_params p = parsed_test_config();
-    json report;
-    bool insufficient = false;
-    std::string err;
-    LB_CHECK(lb_fit_auto_ctx(p, 1024 * 1024 * MiB, report, insufficient, err));
+    json report = fitted(p, 1024 * 1024 * MiB);
     const uint32_t n_train = report.at("n_ctx_train").get<uint32_t>();
     LB_CHECK(p.n_ctx == (int32_t) n_train);
     const int64_t used_min = report.at("used_min_mib").get<int64_t>(),
@@ -984,28 +993,30 @@ static void auto_ctx_fits_budget() {
     LB_CHECK(used_min > 0 && used_max > used_min);
     // half way between the two measurements: in between, aligned to 256
     common_params q = parsed_test_config();
-    LB_CHECK(lb_fit_auto_ctx(q, (used_min + (used_max - used_min) / 2) * MiB, report, insufficient, err));
+    fitted(q, (used_min + (used_max - used_min) / 2) * MiB);
     LB_CHECK(q.n_ctx > 4096 && q.n_ctx < (int32_t) n_train && q.n_ctx % 256 == 0);
     // a ceiling (ContextSize.Auto's 16384, D34) bounds it however much memory there is
     common_params c = parsed_test_config();
-    LB_CHECK(lb_fit_auto_ctx(c, 1024 * 1024 * MiB, report, insufficient, err, 16384));
+    report = fitted(c, 1024 * 1024 * MiB, 16384);
     LB_CHECK(c.n_ctx == 16384);
     LB_CHECK(report.at("n_ctx_cap").get<uint32_t>() == 16384);
-    // less than the minimum context needs: a typed failure, not a smaller context
+    // less than the minimum context needs: an answer that it doesn't fit, not a smaller context, and not an error
+    // (D213); the context is left unset, the report has the minimum's numbers
     common_params r = parsed_test_config();
-    LB_CHECK(!lb_fit_auto_ctx(r, (used_min - 1) * MiB, report, insufficient, err));
-    LB_CHECK(insufficient);
-    LB_CHECK(err.find("not enough memory") != std::string::npos);
+    const int32_t unset = r.n_ctx;
+    const lb_result<ctx_choice> short_of = lb_fit_auto_ctx(r, (used_min - 1) * MiB);
+    LB_CHECK(short_of.ok() && !short_of.value().fits);
+    LB_CHECK(r.n_ctx == unset);
+    LB_CHECK(short_of.value().report.at("used_min_mib").get<int64_t>() == used_min);
+    LB_CHECK(short_of.value().report.at("budget_mib").get<int64_t>() == used_min - 1);
+    LB_CHECK(!short_of.value().report.contains("n_ctx"));
 }
 
 static void auto_ctx_budget_load_and_insufficient_error() {
     init_runtime();
     // a budget just above what the minimum context needs gives about that context, and the model loads with it
     common_params p = parsed_test_config();
-    json report;
-    bool insufficient = false;
-    std::string err;
-    LB_CHECK(lb_fit_auto_ctx(p, 1024LL * 1024 * 1024 * 1024, report, insufficient, err));
+    const json report = fitted(p, 1024LL * 1024 * 1024 * 1024);
     const int64_t used_min = report.at("used_min_mib").get<int64_t>();
     json extra = json::object();
     extra["memory_budget_mib"] = used_min + 16;
@@ -1039,10 +1050,9 @@ static bool has_mtp(const common_params & p) {
 // ---------------------------------------------------------------------------------------------
 
 static void ngram_config_maps_to_ngram_mod() {
-    std::string err;
     common_params alone;
     LB_CHECK(
-        lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}}}}, alone, err));
+        lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}}}}, alone).ok());
     // --spec-type appends to upstream's default list ({none}), as llama-server does with the same flag
     LB_CHECK(std::find(alone.speculative.types.begin(), alone.speculative.types.end(),
                        COMMON_SPECULATIVE_TYPE_NGRAM_MOD) != alone.speculative.types.end());
@@ -1053,17 +1063,16 @@ static void ngram_config_maps_to_ngram_mod() {
 
     common_params with_mtp;
     LB_CHECK(lb_parse_model_config(
-        json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"mtp_n_max", 4}}}}, with_mtp, err));
+                 json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"mtp_n_max", 4}}}}, with_mtp)
+                 .ok());
     LB_CHECK(std::find(with_mtp.speculative.types.begin(), with_mtp.speculative.types.end(),
                        COMMON_SPECULATIVE_TYPE_NGRAM_MOD) != with_mtp.speculative.types.end());
     LB_CHECK(has_mtp(with_mtp));
     LB_CHECK(with_mtp.speculative.draft.n_max == 4);
     LB_CHECK(with_mtp.speculative.ngram_mod.n_max == 64);  // MTP's limit doesn't cap the n-gram drafts
 
-    common_params bad;
-    LB_CHECK(!lb_parse_model_config(
-        json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"n_max", 4}}}}, bad, err));
-    LB_CHECK(err.find("speculative.n_max") != std::string::npos);
+    LB_CHECK(config_refusal(json{{"model_path", test_model()}, {"speculative", {{"type", "ngram"}, {"n_max", 4}}}}) ==
+             "unknown config key: speculative.n_max");
 }
 
 // a reply that copies its prompt: the case n-grams are for. Greedy output must not change.
@@ -1105,8 +1114,7 @@ static json dflash_config() {
 
 static void dflash_config_maps_to_draft_dflash() {
     common_params p;
-    std::string err;
-    LB_CHECK(lb_parse_model_config(dflash_config(), p, err));
+    LB_CHECK(lb_parse_model_config(dflash_config(), p).ok());
     LB_CHECK(std::find(p.speculative.types.begin(), p.speculative.types.end(), COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH) !=
              p.speculative.types.end());
     LB_CHECK(p.speculative.draft.mparams.path == test_dflash());
@@ -1115,20 +1123,16 @@ static void dflash_config_maps_to_draft_dflash() {
 }
 
 static void dflash_without_draft_fails() {
-    common_params p;
-    std::string err;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()}, {"speculative", {{"type", "dflash"}}}}, p, err));
-    LB_CHECK(err == "speculative.type dflash needs draft_path");
+    LB_CHECK(config_refusal(json{{"model_path", test_model()}, {"speculative", {{"type", "dflash"}}}}) ==
+             "speculative.type dflash needs draft_path");
 }
 
 static void draft_path_without_dflash_fails() {
-    common_params p;
-    std::string err;
-    LB_CHECK(!lb_parse_model_config(json{{"model_path", test_model()}, {"draft_path", test_dflash()}}, p, err));
-    LB_CHECK(err == "draft_path needs speculative.type dflash");
-    LB_CHECK(!lb_parse_model_config(
-        json{{"model_path", test_model()}, {"draft_path", test_dflash()}, {"speculative", {{"type", "mtp"}}}}, p, err));
-    LB_CHECK(err == "draft_path needs speculative.type dflash");
+    LB_CHECK(config_refusal(json{{"model_path", test_model()}, {"draft_path", test_dflash()}}) ==
+             "draft_path needs speculative.type dflash");
+    LB_CHECK(config_refusal(json{{"model_path", test_model()},
+                                 {"draft_path", test_dflash()},
+                                 {"speculative", {{"type", "mtp"}}}}) == "draft_path needs speculative.type dflash");
 }
 
 static void dflash_missing_file_is_file_not_found() {
@@ -1169,14 +1173,11 @@ static void fit_counts_the_draft() {
     init_runtime();
     constexpr int64_t MiB = 1024 * 1024;
     const int64_t huge_budget = 1024LL * 1024 * 1024 * 1024;
-    std::string err;
-    json plain_report, draft_report;
-    bool insufficient = false;
     common_params plain = parsed_test_config();
-    LB_CHECK(lb_fit_auto_ctx(plain, huge_budget, plain_report, insufficient, err));
+    const json plain_report = fitted(plain, huge_budget);
     common_params draft;
-    LB_CHECK(lb_parse_model_config(dflash_config(), draft, err));
-    LB_CHECK(lb_fit_auto_ctx(draft, huge_budget, draft_report, insufficient, err));
+    LB_CHECK(lb_parse_model_config(dflash_config(), draft).ok());
+    const json draft_report = fitted(draft, huge_budget);
     FILE * f = std::fopen(test_dflash().c_str(), "rb");
     LB_CHECK(f != nullptr);
     LB_CHECK(std::fseek(f, 0, SEEK_END) == 0);
@@ -1228,12 +1229,9 @@ static peak_memory measure_peak_memory() {
 // can still drop (F160). Runs alone in its process.
 static void dflash_fit_matches_load_rss() {
     init_runtime();
-    std::string err;
-    json report;
-    bool insufficient = false;
     common_params draft;
-    LB_CHECK(lb_parse_model_config(dflash_config(), draft, err));
-    LB_CHECK(lb_fit_auto_ctx(draft, 1024LL * 1024 * 1024 * 1024, report, insufficient, err));
+    LB_CHECK(lb_parse_model_config(dflash_config(), draft).ok());
+    const json report = fitted(draft, 1024LL * 1024 * 1024 * 1024);
     const double projected = (double) report.at("used_min_mib").get<int64_t>();
     json config = dflash_config();
     config["n_ctx"] = 4096;
@@ -1299,11 +1297,10 @@ static std::pair<int, json> call(lb_model * m, const char * endpoint, const json
 }
 
 static void load_features_parsed() {
-    std::string err;
     common_params p;
     json cfg = {{"model_path", "x"}, {"kv_cache_type", "q8_0"}, {"embeddings", true}, {"pooling", "mean"}};
     cfg["lora"] = json::array({json{{"path", "/a,b:c.gguf"}, {"scale", 0.5}}, json{{"path", "/d.gguf"}}});
-    LB_CHECK(lb_parse_model_config(cfg, p, err));
+    LB_CHECK(lb_parse_model_config(cfg, p).ok());
     LB_CHECK(p.cache_type_k == GGML_TYPE_Q8_0 && p.cache_type_v == GGML_TYPE_Q8_0);
     LB_CHECK(p.embedding && p.pooling_type == LLAMA_POOLING_TYPE_MEAN);
     LB_CHECK(p.lora_adapters.size() == 2);
@@ -1311,11 +1308,11 @@ static void load_features_parsed() {
     LB_CHECK(p.lora_adapters[1].scale == 1.0f);
 
     common_params r;
-    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}, {"reranking", true}}, r, err));
+    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}, {"reranking", true}}, r).ok());
     LB_CHECK(r.embedding && r.pooling_type == LLAMA_POOLING_TYPE_RANK);  // as --reranking
 
     common_params d;  // defaults: f16 KV, generation, no adapters (upstream's)
-    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}}, d, err));
+    LB_CHECK(lb_parse_model_config(json{{"model_path", "x"}}, d).ok());
     LB_CHECK(d.cache_type_k == GGML_TYPE_F16 && d.cache_type_v == GGML_TYPE_F16 && !d.embedding &&
              d.lora_adapters.empty());
 
@@ -1327,10 +1324,7 @@ static void load_features_parsed() {
         {{"model_path", "x"}, {"lora", json::array({json{{"path", "/a"}, {"alpha", 1}}})}},
         {{"model_path", "x"}, {"lora", json::array({json{{"scale", 1}}})}},
     };
-    for (const auto & b : bad) {
-        common_params q;
-        LB_CHECK(!lb_parse_model_config(b, q, err));
-    }
+    for (const auto & b : bad) LB_CHECK(!config_refusal(b).empty());
 }
 
 static void embeddings_mean_pooling() {  // test_embedding_pooling_mean
@@ -2635,6 +2629,155 @@ static void request_on_a_closing_model_is_closed() {
     lb_request_free(held);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Each failure's status, message and code as the C API returns them: the bridge's helpers carry them to the boundary
+// in an lb_error (D213), and the answers stay what they were
+// ---------------------------------------------------------------------------------------------
+
+struct api_error {
+    lb_status status;
+    json body;  // error_json, parsed; null when the call gave none
+};
+
+static api_error answer(lb_status st, char * err) {
+    api_error e{st, err ? json::parse(err) : json()};
+    lb_string_free(err);
+    return e;
+}
+
+static api_error try_init(const std::string & cfg) {
+    char * err = nullptr;
+    const lb_status st = lb_runtime_init(cfg.c_str(), &err);
+    return answer(st, err);
+}
+
+static api_error try_load(const std::string & cfg) {
+    lb_model * model = nullptr;
+    char * err = nullptr;
+    const lb_status st = lb_model_load(cfg.c_str(), nullptr, nullptr, &model, &err);
+    LB_CHECK(st == LB_OK || model == nullptr);
+    lb_model_free(model);
+    return answer(st, err);
+}
+
+static api_error try_fit(const std::string & cfg) {
+    char * out = nullptr;
+    char * err = nullptr;
+    const lb_status st = lb_fit_estimate(cfg.c_str(), &out, &err);
+    LB_CHECK(st == LB_OK || out == nullptr);
+    lb_string_free(out);
+    return answer(st, err);
+}
+
+// the status, the message (or its start, when the rest is the system's or the JSON parser's words) and the code
+static void check_error(const api_error & e, lb_status status, const std::string & message, const char * code,
+                        bool whole = true) {
+    const std::string got = e.body.is_object() ? e.body.value("error", "") : "";
+    const bool matches = whole ? got == message : got.rfind(message, 0) == 0;
+    if (e.status != status || !matches) {
+        std::fprintf(stderr, "status %d, %s; expected %d, \"%s\"\n", e.status, e.body.dump().c_str(), status,
+                     message.c_str());
+    }
+    LB_CHECK(e.status == status);
+    LB_CHECK(matches);
+    LB_CHECK(code ? e.body.value("code", "") == code : !e.body.contains("code"));
+}
+
+static void calls_before_init_are_not_initialized() {
+    const std::string cfg = json{{"model_path", "/nonexistent.gguf"}}.dump();
+    check_error(try_load(cfg), LB_ERR_NOT_INITIALIZED, "lb_runtime_init has not been called", nullptr);
+    check_error(try_fit(cfg), LB_ERR_NOT_INITIALIZED, "lb_runtime_init has not been called", nullptr);
+}
+
+static void runtime_init_refusals() {
+    check_error(try_init("{"), LB_ERR_INVALID_ARG, "invalid config JSON: ", nullptr, false);
+    check_error(try_init("[]"), LB_ERR_INVALID_ARG, "config must be a JSON object", nullptr);
+    check_error(try_init(R"({"log_level": "loud"})"), LB_ERR_INVALID_ARG,
+                "log_level must be debug, info, warn or error", nullptr);
+    check_error(try_init(R"({"nope": 1})"), LB_ERR_INVALID_ARG, "unknown or mistyped config key: nope", nullptr);
+    check_error(try_init(R"({"backends": "x"})"), LB_ERR_INVALID_ARG, "backends must be an array", nullptr);
+    check_error(try_init(R"({"backends": [{"name": "a", "files": ["a.so"]}, {"name": "a", "files": ["b.so"]}]})"),
+                LB_ERR_INVALID_ARG, "backend listed twice: a", nullptr);
+    check_error(try_init(R"({"backends": [{"name": "a", "files": ["a.so"], "env": {"K": 1}}]})"), LB_ERR_INVALID_ARG,
+                "backend env values must be strings: K", nullptr);
+    // no CPU backend is the bridge's own failure, not the caller's
+    check_error(try_init(json{{"backend_dir", "/nonexistent-llamabro-backends"}}.dump()), LB_ERR_INTERNAL,
+                "no CPU backend could be loaded (", nullptr, false);
+    LB_CHECK(runtime_backends() == json::array());  // nothing initialised
+}
+
+// lb_model_load and lb_fit_estimate check a config and its files the same way, so they fail alike
+static void model_load_and_fit_estimate_fail_alike() {
+    init_runtime();
+    const std::string junk = junk_file();
+    const std::string no_file = std::string(": ") + std::strerror(ENOENT);
+    for (const bool load : {true, false}) {
+        const auto attempt = [&](const json & cfg) { return load ? try_load(cfg.dump()) : try_fit(cfg.dump()); };
+        check_error(load ? try_load("{") : try_fit("{"), LB_ERR_INVALID_ARG, "invalid config JSON: ", nullptr, false);
+        check_error(attempt(json::array()), LB_ERR_INVALID_ARG,
+                    load ? "model config must be a JSON object" : "config must be a JSON object", nullptr);
+        check_error(attempt(json::object()), LB_ERR_INVALID_ARG, "model_path is required", nullptr);
+        check_error(attempt(json{{"model_path", junk}, {"n_ctxx", 1}}), LB_ERR_INVALID_ARG,
+                    "unknown config key: n_ctxx", nullptr);
+        check_error(attempt(json{{"model_path", "/nonexistent.gguf"}}), LB_ERR_LOAD_FAILED,
+                    "failed to load model: cannot open /nonexistent.gguf" + no_file, "file_not_found");
+        check_error(attempt(json{{"model_path", junk}, {"mmproj_path", "/nonexistent-mmproj.gguf"}}),
+                    LB_ERR_LOAD_FAILED, "failed to load model: cannot open /nonexistent-mmproj.gguf" + no_file,
+                    "file_not_found");
+        // a file that opens but has no GGUF header: the automatic context can't read its training context. A load
+        // adds llama.cpp's logged reason (F51), so only the start is the same
+        const std::string no_header = "cannot read GGUF header: " + junk;
+        for (const json & cfg : {json{{"model_path", junk}}, json{{"model_path", junk}, {"memory_budget_mib", 4000}}}) {
+            check_error(attempt(cfg), LB_ERR_LOAD_FAILED, load ? "failed to load model: " + no_header : no_header,
+                        nullptr, !load);
+        }
+    }
+    const std::string cfg = json{{"model_path", junk}}.dump();
+    char * err = nullptr;
+    lb_status st = lb_model_load(cfg.c_str(), nullptr, nullptr, nullptr, &err);
+    check_error(answer(st, err), LB_ERR_INVALID_ARG, "out is NULL", nullptr);
+    err = nullptr;
+    st = lb_fit_estimate(cfg.c_str(), nullptr, &err);
+    check_error(answer(st, err), LB_ERR_INVALID_ARG, "out_json is NULL", nullptr);
+    std::remove(junk.c_str());
+}
+
+// Too small a budget is an estimate's answer ("fits": false, LB_OK) and a load's error (code insufficient_memory),
+// worded from the same numbers
+static void short_of_memory_is_an_answer_then_a_load_error() {
+    init_runtime();
+    const json cfg = {{"model_path", test_model()}, {"memory_budget_mib", 10}};
+    const json fit = estimate(cfg);
+    LB_CHECK(fit.at("fits") == false);
+    LB_CHECK(fit.at("n_ctx").is_null() && fit.at("used_max_mib").is_null());
+    LB_CHECK(fit.at("budget_mib") == 10);
+    const int64_t used_min = fit.at("used_min_mib").get<int64_t>();
+    LB_CHECK(used_min > 10);
+    check_error(try_load(cfg.dump()), LB_ERR_LOAD_FAILED,
+                "failed to load model: not enough memory: the model needs " + std::to_string(used_min) +
+                    " MiB at the smallest context (" + std::to_string(fit.at("n_ctx_min").get<uint32_t>()) +
+                    " tokens), 10 MiB available",
+                "insufficient_memory");
+}
+
+// A path attachment that can't be opened or read is the request's 400, read whole or (with media_dir) checked by its
+// first bytes, and leaves no buffer behind
+static void attachment_unreadable_path_is_the_requests_400() {
+    const std::string dir = make_media_dir();
+    for (const bool linked : {false, true}) {
+        lb_model * m = linked ? load_omni_media(dir) : load_omni();
+        const json body = audio_chat("lb-attachment:0");
+        check_400(call_with(m, "chat", body, {att_path("0", "audio/wav", "/nonexistent-clip.wav")}),
+                  std::string("attachment \"0\": cannot open /nonexistent-clip.wav: ") + std::strerror(ENOENT));
+        check_400(call_with(m, "chat", body, {att_path("0", "audio/wav", "/tmp")}),
+                  std::string("attachment \"0\": cannot read /tmp: ") + std::strerror(EISDIR));
+        LB_CHECK(lb_attachments_live() == 0);
+        LB_CHECK(dir_entries(dir) == 0);
+        lb_model_free(m);
+    }
+    std::filesystem::remove_all(dir);
+}
+
 int main(int argc, char ** argv) {
     const std::map<std::string, std::function<void()>> tests = {
         {"runtime_init_twice_same_config_ok", runtime_init_twice_same_config_ok},
@@ -2676,6 +2819,11 @@ int main(int argc, char ** argv) {
         {"model_load_missing_file_fails", model_load_missing_file_fails},
         {"model_load_bad_file_has_reason", model_load_bad_file_has_reason},
         {"model_load_unknown_key_fails", model_load_unknown_key_fails},
+        {"calls_before_init_are_not_initialized", calls_before_init_are_not_initialized},
+        {"runtime_init_refusals", runtime_init_refusals},
+        {"model_load_and_fit_estimate_fail_alike", model_load_and_fit_estimate_fail_alike},
+        {"short_of_memory_is_an_answer_then_a_load_error", short_of_memory_is_an_answer_then_a_load_error},
+        {"attachment_unreadable_path_is_the_requests_400", attachment_unreadable_path_is_the_requests_400},
         {"model_free_right_after_load", model_free_right_after_load},
         {"load_stops_when_progress_says_false", load_stops_when_progress_says_false},
         {"load_stops_midway", load_stops_midway},

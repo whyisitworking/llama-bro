@@ -140,6 +140,7 @@ its amendments to know what holds now.
 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) Patch 0006 is dropped: speech computes the text head on every frame again | 2026-11-19 | |
 | [D112](#d112-the-vulkan-recipe-leaves-the-live-build-for-researchvulkan-adreno) The Vulkan recipe leaves the live build for research/vulkan-adreno | 2026-11-19 | |
 | [D207](#d207) The llama.cpp build is named in one file, and the hub's User-Agent names the real versions | 2026-11-27 | |
+| [D213](#d213) The bridge's internal functions return a result type | 2026-11-28 | |
 
 **Voice**
 
@@ -3449,5 +3450,23 @@ Consequences: A client that lists models without the key gets 401, as it would f
 `/v1/models` count towards the throttle like any keyed route. The server serves no web UI, so upstream's open asset
 paths, `/` included, need the key here unless pairing serves them. Without a key every route stays open, as before.
 
-Next free IDs: D215, F202. Stage 6 holds D213 until it lands; its records follow in the order they were written,
-not by number.
+<a id="d213"></a>
+### D213. The bridge's internal functions return a result type
+
+Status: Decided (2026-11-28).
+
+Context: The bridge's helpers returned `bool` with an out-parameter and a `std::string & err`, some an extra
+`bool & insufficient`, and each `extern "C"` function set its status and error text by hand, so a helper's failure lost
+its status or code on the way to the boundary.
+Decision: `lb_result<T>` (C++17) carries a value or an `lb_error` (status, message, optional code), and `lb_report`
+turns an error into the C API's `lb_status` and `error_json` in one place. Every refusal a function makes itself
+goes through it; only `lb_guard`'s catch-all for an unexpected exception sets the error directly.
+"The model doesn't fit" is a value (`fits`), not an error: the estimate answers it and the load turns it into
+`insufficient_memory`. Files, descriptors, library handles and requests are owned by RAII types until handed on. The
+C API is unchanged.
+Consequences: A helper's failure reaches the boundary with its status and code, and no caller sets them by hand. The
+implementing runs' probes of the C API (60 init, fit and load cases, 129 request cases, 99 config cases) gave
+byte-identical answers before and after. One behaviour changes: the capture of llama.cpp's error lines that a failed
+load reports now ends with the load, where it used to grow on the worker thread for the model's whole life.
+
+Next free IDs: D215, F203. Stage 6's records follow in the order they were written, not by number.
