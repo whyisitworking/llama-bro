@@ -80,6 +80,10 @@ Known limits. Until the `EchoGuard` has heard `ECHO_WARM_UP_MS` of the reply's a
 it, and an interruption keeps only the `ONSET_BLOCKS` of sound before its start. A reply without audio gives the guard nothing to
 learn from, so voice cannot interrupt it; tapping the llama stops it.
 
+Result, 2026-11-28, one phone on its loudspeaker: items 1, 2 and 6 passed, as did a short sound just before a reply
+(the reply plays) and the light theme's llama. Not yet run: headphones (3), the volume change (4), TalkBack (8) and
+another app taking the microphone (9).
+
 ## What to change
 
 In `demo/app/src/main/kotlin/com/suhel/llamabro/demo/audio/Pauses.kt` (`TurnDetector`, `EchoGuard`) and
