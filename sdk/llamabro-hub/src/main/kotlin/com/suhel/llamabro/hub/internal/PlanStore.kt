@@ -18,6 +18,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
@@ -29,7 +30,7 @@ import java.util.UUID
  * made online (what a download fetches); in `installed`, the copy whose download completed, which is what loads (D64).
  */
 internal class PlanStore(
-    private val cacheDir: File,
+    private val layout: CacheLayout,
     private val storage: Storage,
     private val folder: String = PLANS,
 ) {
@@ -48,11 +49,7 @@ internal class PlanStore(
     fun read(model: HfModel, options: PlanOptions): Record? {
         val file = destination(key(model, options))
         if (!file.isFile) return null
-        return try {
-            parse(Json.parseToJsonElement(file.readText()).jsonObject, model)
-        } catch (_: Exception) {
-            null // a record that doesn't read is a record that isn't there
-        }
+        return readRecordOrNull(file) { parse(it, model) }
     }
 
     /**
@@ -60,17 +57,7 @@ internal class PlanStore(
      * of its key, so the model is matched inside).
      */
     fun readAll(model: HfModel): List<Record> =
-        File(cacheDir, ".llamabro/$folder")
-            .listFiles { file -> file.isFile && file.name.endsWith(".json") }
-            .orEmpty()
-            .sortedBy { it.name }
-            .mapNotNull { file ->
-                try {
-                    parse(Json.parseToJsonElement(file.readText()).jsonObject, model)
-                } catch (_: Exception) {
-                    null
-                }
-            }
+        recordFiles(layout, folder).mapNotNull { file -> readRecordOrNull(file) { parse(it, model) } }
 
     /** The record in [json] if it is a version 1 record of [model] with every file readable. */
     private fun parse(json: JsonObject, model: HfModel): Record? =
@@ -122,26 +109,35 @@ internal class PlanStore(
                 .getInstance("SHA-256")
                 .digest(key.toByteArray())
                 .joinToString("") { "%02x".format(Locale.ROOT, it) }
-        return File(cacheDir, ".llamabro/$folder/$digest.json")
+        return layout.record(folder, digest)
     }
 
     companion object {
         const val PLANS = "plans"
         const val INSTALLED = "installed"
 
-        /** Every readable record in [folder] of [cacheDir], whatever its model or options, with its model. */
-        fun readEvery(cacheDir: File, folder: String): List<Pair<HfModel, Record>> =
-            File(cacheDir, ".llamabro/$folder")
+        /** Every readable record in [folder] of [layout], whatever its model or options, with its model. */
+        fun readEvery(layout: CacheLayout, folder: String): List<Pair<HfModel, Record>> =
+            recordFiles(layout, folder).mapNotNull { file -> readRecordOrNull(file, ::parseAny) }
+
+        private fun recordFiles(layout: CacheLayout, folder: String): List<File> =
+            layout
+                .recordsDir(folder)
                 .listFiles { file -> file.isFile && file.name.endsWith(".json") }
                 .orEmpty()
                 .sortedBy { it.name }
-                .mapNotNull { file ->
-                    try {
-                        parseAny(Json.parseToJsonElement(file.readText()).jsonObject)
-                    } catch (_: Exception) {
-                        null // a record that doesn't read is a record that isn't there
-                    }
-                }
+
+        /** What [parse] makes of [file]'s record, or null: a record that doesn't read is a record that isn't there. */
+        private fun <T : Any> readRecordOrNull(file: File, parse: (JsonObject) -> T?): T? =
+            try {
+                parse(Json.parseToJsonElement(file.readText()).jsonObject)
+            } catch (_: IOException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null // malformed JSON (a SerializationException), or a role that isn't one
+            } catch (_: NoSuchElementException) {
+                null // a field the record lacks
+            }
 
         /** The record in [json] and its model, if it is a version 1 record with every file readable. */
         private fun parseAny(json: JsonObject): Pair<HfModel, Record>? {

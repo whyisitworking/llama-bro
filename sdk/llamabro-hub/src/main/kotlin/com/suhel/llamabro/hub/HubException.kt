@@ -54,9 +54,10 @@ public sealed class HubException(message: String, cause: Throwable?) : Exception
         public val neededBytes: Long,
         /** Space available on the cache volume. */
         public val availableBytes: Long,
+        cause: Throwable? = null,
     ) : HubException(
             "needs ${neededBytes / 1_048_576} MiB, ${availableBytes / 1_048_576} MiB available",
-            null,
+            cause,
         ) {
         override val retryable: Boolean get() = false
     }

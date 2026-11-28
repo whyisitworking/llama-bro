@@ -1,5 +1,6 @@
 package com.suhel.llamabro.hub
 
+import com.suhel.llamabro.hub.internal.CacheLayout
 import com.suhel.llamabro.hub.internal.HttpTransport
 import com.suhel.llamabro.hub.internal.JvmStorage
 import com.suhel.llamabro.hub.internal.Resolver
@@ -82,7 +83,7 @@ internal class PlanGoldenTest {
                 val resolver =
                     Resolver(
                         hub.apiUrl,
-                        Files.createTempDirectory("hub-plan-golden-").toFile(),
+                        CacheLayout(Files.createTempDirectory("hub-plan-golden-").toFile()),
                         HttpTransport(hub.apiUrl, null, null),
                         JvmStorage(),
                     )

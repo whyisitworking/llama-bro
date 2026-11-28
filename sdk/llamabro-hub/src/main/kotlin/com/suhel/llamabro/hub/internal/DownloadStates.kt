@@ -136,16 +136,15 @@ internal class DownloadStates(
         if (record.files.isEmpty()) return DownloadState.Absent
         val alternate = options.draft?.from
         val alternateCommit = alternate?.let { planner.cachedListing(it.repo)?.commit }
-        var done = 0L
-        var allComplete = true
-        for (file in record.files) {
-            val draftSource = alternate.takeIf { file.role == HubFile.Role.Draft }
-            val repo = draftSource?.repo ?: model.repo
-            val commit = if (draftSource != null) alternateCommit else record.commit
-            val held = lookup.heldBytes(repo, commit, file)
-            done += held.bytes
-            allComplete = allComplete && held.complete
-        }
+        val held =
+            record.files.map { file ->
+                val draftSource = alternate.takeIf { file.role == HubFile.Role.Draft }
+                val repo = draftSource?.repo ?: model.repo
+                val commit = if (draftSource != null) alternateCommit else record.commit
+                lookup.heldBytes(repo, commit, file)
+            }
+        val done = held.sumOf { it.bytes }
+        val allComplete = held.all { it.complete }
         return when {
             allComplete -> DownloadState.Complete
             done > 0 -> DownloadState.Partial(done, record.files.sumOf { it.size })

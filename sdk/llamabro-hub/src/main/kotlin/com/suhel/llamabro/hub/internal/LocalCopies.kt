@@ -20,8 +20,13 @@ import java.nio.file.NoSuchFileException
  * miss a complete older copy and download the newer one unasked, or fail offline. So the SDK keeps an installed record
  * per selection, written only when a download completes, and loads that; a copy without one is not on the phone.
  */
-internal class LocalCopies(private val cacheDir: File, storage: Storage, private val logger: Logger? = null) {
-    private val installed = PlanStore(cacheDir, storage, PlanStore.INSTALLED)
+internal class LocalCopies(
+    private val layout: CacheLayout,
+    storage: Storage,
+    private val logger: Logger? = null,
+    private val onPhase: (HubPhase) -> Unit = {},
+) {
+    private val installed = PlanStore(layout, storage, PlanStore.INSTALLED)
 
     /** The installed record of the selection, whether or not its files are still there. */
     fun installedRecord(model: HfModel, options: PlanOptions): PlanStore.Record? = installed.read(model, options)
@@ -54,15 +59,14 @@ internal class LocalCopies(private val cacheDir: File, storage: Storage, private
      * it again; it never links a blob that is then removed.
      */
     private suspend fun reclaim(model: HfModel, old: PlanStore.Record) {
-        HubTestHooks.onPhase?.invoke("reclaim")
+        onPhase(HubPhase.Reclaim)
         for (file in old.files) {
             val repo = file.repo ?: model.repo
             val commit = file.commit ?: old.commit
-            val repoDir = File(cacheDir, repoFolder(repo))
-            val entry = File(repoDir, "snapshots/$commit/${file.path}")
-            val blob = linkedBlob(entry, File(repoDir, "blobs")) ?: file.oid?.let { File(repoDir, "blobs/$it") }
+            val entry = layout.snapshotEntry(repo, commit, file.path)
+            val blob = linkedBlob(entry, layout.blobsDir(repo)) ?: file.oid?.let { layout.blob(repo, it) }
             if (blob?.isFile == true) {
-                Locks.withFileLock(File(cacheDir, ".locks/${repoFolder(repo)}/${blob.name}.lock")) {
+                Locks.withFileLock(layout.blobLock(repo, blob.name), { onPhase(HubPhase.LockWait) }) {
                     reclaimFile(repo, commit, file, blob)
                 }
             } else {
@@ -77,11 +81,11 @@ internal class LocalCopies(private val cacheDir: File, storage: Storage, private
     private fun reclaimFile(repo: String, commit: String, file: PlanStore.FileRecord, blob: File?) {
         val remaining =
             listOf(PlanStore.PLANS, PlanStore.INSTALLED).flatMap { folder ->
-                PlanStore.readEvery(cacheDir, folder).flatMap { (owner, record) ->
+                PlanStore.readEvery(layout, folder).flatMap { (owner, record) ->
                     record.files.map { named -> Named(named.repo ?: owner.repo, named.commit ?: record.commit, named) }
                 }
             }
-        HubTestHooks.onPhase?.invoke("reclaimRead")
+        onPhase(HubPhase.ReclaimRead)
         if (remaining.any { it.repo == repo && it.commit == commit && it.file.path == file.path }) return
         removeEntry(repo, commit, file)
         if (blob == null) return
@@ -91,15 +95,14 @@ internal class LocalCopies(private val cacheDir: File, storage: Storage, private
 
     /** Deletes [file]'s snapshot entry, and its folders that are left empty. */
     private fun removeEntry(repo: String, commit: String, file: PlanStore.FileRecord) {
-        val repoDir = File(cacheDir, repoFolder(repo))
-        val entry = File(repoDir, "snapshots/$commit/${file.path}")
+        val entry = layout.snapshotEntry(repo, commit, file.path)
         Files.deleteIfExists(entry.toPath())
-        removeEmptyParents(entry.parentFile, File(repoDir, "snapshots"))
+        removeEmptyParents(entry.parentFile, layout.snapshotsDir(repo))
     }
 
     /** Whether any snapshot entry of [repo] still links to [blob]. */
     private fun linkedFromSnapshots(repo: String, blob: File): Boolean =
-        File(cacheDir, "${repoFolder(repo)}/snapshots").walkTopDown().any { link ->
+        layout.snapshotsDir(repo).walkTopDown().any { link ->
             linkedBlob(link, blob.parentFile)?.canonicalPath == blob.canonicalPath
         }
 
@@ -161,7 +164,7 @@ internal class LocalCopies(private val cacheDir: File, storage: Storage, private
     private fun pathsOf(model: HfModel, record: PlanStore.Record): List<Pair<HubFile.Role, String>>? =
         record.files.map { file ->
             val repo = file.repo ?: model.repo
-            val path = File(cacheDir, "${repoFolder(repo)}/snapshots/${file.commit ?: record.commit}/${file.path}")
+            val path = layout.snapshotEntry(repo, file.commit ?: record.commit, file.path)
             if (!path.isFile || path.length() != file.size) return null
             file.role to path.absolutePath
         }

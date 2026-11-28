@@ -2,7 +2,7 @@ package com.suhel.llamabro.hub
 
 import com.suhel.llamabro.DownloadPhase
 import com.suhel.llamabro.hub.internal.HttpTransport
-import com.suhel.llamabro.hub.internal.HubTestHooks
+import com.suhel.llamabro.hub.internal.HubPhase
 import com.suhel.llamabro.hub.internal.JvmStorage
 import com.suhel.llamabro.hub.internal.repoFolder
 import kotlinx.coroutines.CompletableDeferred
@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -22,6 +23,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -53,33 +55,35 @@ internal class OneWriterTest {
                     }
                 }
             }
-            val paused = instance(cache, counting)
-            val resumed = instance(alias, counting)
+            val pausedPhases = Collections.synchronizedList(mutableListOf<HubPhase>())
+            val waiting = CompletableDeferred<Unit>()
+            val resumedPhases = Collections.synchronizedList(mutableListOf<HubPhase>())
+            val pastMidBody = CompletableDeferred<Unit>()
+            val paused =
+                instance(cache, counting) {
+                    pausedPhases += it
+                    if (it == HubPhase.MidBody) pastMidBody.complete(Unit)
+                }
+            val resumed =
+                instance(alias, counting) {
+                    resumedPhases += it
+                    if (it == HubPhase.LockWait) waiting.complete(Unit)
+                }
             val ref = HfModel("test/download")
             hub.control("[{\"kind\":\"slow\",\"path\":\"model-Q4_K_M.gguf\",\"rate_mib_s\":0.5}]")
-            val reached = CompletableDeferred<Unit>()
-            val job =
-                launch(Dispatchers.IO) {
-                    paused.download(ref).collect { update ->
-                        if (update.phase == DownloadPhase.Downloading && update.bytesDone >= 1L shl 20) {
-                            reached.complete(Unit)
-                        }
-                    }
-                }
-            withTimeout(10_000) { reached.await() }
-            val waiting = CompletableDeferred<Unit>()
-            HubTestHooks.onPhase = { if (it == "lockWait") waiting.complete(Unit) }
-            val progress =
-                try {
-                    val resume = async(Dispatchers.IO) { resumed.download(ref).toList() }
-                    withTimeout(10_000) { waiting.await() } // the resumed transfer waits on the file
-                    job.cancel()
-                    hub.reset()
-                    withTimeout(30_000) { resume.await() }
-                } finally {
-                    HubTestHooks.onPhase = null
-                }
+            val job = launch(Dispatchers.IO) { paused.download(ref).toList() }
+            // MidBody comes after 2 MiB are written, so the partial the resumed hub finds is past it and it never
+            // reaches that phase itself: a phase only the paused hub can reach, to show the lists are told apart.
+            withTimeout(20_000) { pastMidBody.await() }
+            val resume = async(Dispatchers.IO) { resumed.download(ref).toList() }
+            withTimeout(10_000) { waiting.await() } // the resumed transfer waits on the file
+            job.cancel()
+            hub.reset()
+            val progress = withTimeout(30_000) { resume.await() }
             job.join()
+            assertFalse("a hub's phases reach only that hub", HubPhase.LockWait in pausedPhases)
+            assertTrue("the paused hub reports its own phase", HubPhase.MidBody in pausedPhases)
+            assertFalse("a hub's phases reach only that hub", HubPhase.MidBody in resumedPhases)
             assertEquals(DownloadPhase.Complete, progress.last().phase)
             assertEquals("one writer at a time", 1, mostWriters.get())
             val file = resumed.plan(ref).files.single()
@@ -93,33 +97,41 @@ internal class OneWriterTest {
     @Test fun aBlobLinkedWhileAFileIsDeletedStays() =
         runBlocking {
             val cache = Files.createTempDirectory("hub-delete-link-race-").toFile()
-            val client = instance(cache) { file, append -> FileOutputStream(file, append) }
-            client.download(HfModel("test/shared:Q4_K_M")).toList()
             var linked = false
-            HubTestHooks.onPhase = { phase ->
-                if (phase == "deleteEntries" && !linked) {
-                    linked = true
-                    thread { runBlocking { client.download(HfModel("test/shared:Q8_0")).toList() } }.join(15_000)
+            lateinit var client: LlamaBroHub
+            client =
+                instance(cache, { file, append -> FileOutputStream(file, append) }) { phase ->
+                    if (phase == HubPhase.DeleteEntries && !linked) {
+                        linked = true
+                        thread { runBlocking { client.download(HfModel("test/shared:Q8_0")).toList() } }.join(15_000)
+                    }
                 }
-            }
-            try {
-                assertTrue(client.delete(HfModel("test/shared#mmproj-model-F16.gguf")))
-            } finally {
-                HubTestHooks.onPhase = null
-            }
+            client.download(HfModel("test/shared:Q4_K_M")).toList()
+            assertTrue(client.delete(HfModel("test/shared#mmproj-model-F16.gguf")))
             assertTrue("the other tag downloaded during the delete", linked)
             val loads = client.source(HfModel("test/shared:Q8_0")).toString()
             val mmproj = Regex("mmproj=([^,)]+)").find(loads)!!.groupValues[1]
             assertTrue(loads, File(mmproj).isFile)
         }
 
-    private fun instance(cache: File, openOutput: (File, Boolean) -> FileOutputStream): LlamaBroHub {
+    private fun instance(
+        cache: File,
+        openOutput: (File, Boolean) -> FileOutputStream,
+        onPhase: (HubPhase) -> Unit = {},
+    ): LlamaBroHub {
         val config =
             HubConfig {
                 endpoint = hub.apiUrl
                 cacheDir = cache
             }
-        return LlamaBroHub(config, cache, HttpTransport(hub.apiUrl, null, null), JvmStorage(), openOutput)
+        return LlamaBroHub(
+            config,
+            cache,
+            HttpTransport(hub.apiUrl, null, null),
+            JvmStorage(),
+            openOutput,
+            onPhase = onPhase,
+        )
     }
 
     private fun sha256(file: File): String =

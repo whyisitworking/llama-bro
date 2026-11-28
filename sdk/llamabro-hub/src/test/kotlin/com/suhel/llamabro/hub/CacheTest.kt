@@ -1,6 +1,7 @@
 package com.suhel.llamabro.hub
 
 import com.suhel.llamabro.hub.internal.Cache
+import com.suhel.llamabro.hub.internal.CacheLayout
 import com.suhel.llamabro.hub.internal.JvmStorage
 import com.suhel.llamabro.hub.internal.LocalCopies
 import com.suhel.llamabro.hub.internal.PlanStore
@@ -46,7 +47,13 @@ internal class CacheTest {
         tree.add("model-Q4_K_M.gguf", "four")
         record(root, "plans", "test/plain:Q4_K_M", listOf("model-Q4_K_M.gguf" to "Model" to 4))
         assertEquals("complete on disk, but no download finished", emptyList<String>(), listed(root))
-        val e = runCatching { LocalCopies(root, JvmStorage()).source(HfModel("test/plain:Q4_K_M"), PlanOptions()) }
+        val e =
+            runCatching {
+                LocalCopies(
+                    CacheLayout(root),
+                    JvmStorage(),
+                ).source(HfModel("test/plain:Q4_K_M"), PlanOptions())
+            }
         assertTrue("${e.exceptionOrNull()}", e.exceptionOrNull() is HubException.NotFound)
     }
 
@@ -88,7 +95,7 @@ internal class CacheTest {
                 PlanStore.FileRecord("model-Q4_K_M.gguf", HubFile.Role.Model, 4, null),
                 PlanStore.FileRecord("dflash-Q4_K_M.gguf", HubFile.Role.Draft, 5, null, "test/draft", commit),
             )
-        PlanStore(root, JvmStorage(), PlanStore.INSTALLED)
+        PlanStore(CacheLayout(root), JvmStorage(), PlanStore.INSTALLED)
             .write(HfModel("test/main:Q4_K_M"), withDraft, PlanStore.Record(commit, files))
         assertEquals(listOf("test/main:Q4_K_M"), listed(root))
         draftRepo.repoDir.deleteRecursively()
@@ -107,7 +114,7 @@ internal class CacheTest {
                 PlanStore.FileRecord(file.first, HubFile.Role.valueOf(file.second), size.toLong(), null)
             }
         val record = PlanStore.Record("a".repeat(40), records)
-        PlanStore(root, JvmStorage(), folder).write(HfModel(model), PlanOptions(), record)
+        PlanStore(CacheLayout(root), JvmStorage(), folder).write(HfModel(model), PlanOptions(), record)
     }
 
     @Test fun twoDeletesOfOneModelAtOnceBothReturnAndOneRemoves() =
@@ -242,8 +249,8 @@ internal class CacheTest {
     }
 
     private fun cache(root: File): Cache {
-        val resolver = Resolver("https://example.invalid", root, offline, JvmStorage())
-        return Cache(root)
+        val resolver = Resolver("https://example.invalid", CacheLayout(root), offline, JvmStorage())
+        return Cache(CacheLayout(root))
     }
 
     private fun delete(root: File, model: HfModel): Boolean = runBlocking { cache(root).delete(model) }

@@ -147,8 +147,8 @@ internal class HttpTransport(
     ): Response {
         val responseHeaders =
             connection.headerFields.entries
-                .filter { it.key != null }
-                .associate { it.key!!.lowercase(Locale.ROOT) to (it.value ?: emptyList()) }
+                .mapNotNull { (name, values) -> name?.let { it.lowercase(Locale.ROOT) to values.orEmpty() } }
+                .toMap()
         val stream =
             when {
                 method == "HEAD" -> null
@@ -191,13 +191,6 @@ internal class HttpTransport(
             }
         }
     }
-
-    private fun sameOrigin(a: URL, b: URL): Boolean =
-        a.protocol.equals(b.protocol, ignoreCase = true) &&
-            a.host.equals(b.host, ignoreCase = true) &&
-            effectivePort(a) == effectivePort(b)
-
-    private fun effectivePort(url: URL): Int = if (url.port >= 0) url.port else url.defaultPort
 
     private fun withoutQuery(url: URL): String = URL(url.protocol, url.host, url.port, url.path).toString()
 

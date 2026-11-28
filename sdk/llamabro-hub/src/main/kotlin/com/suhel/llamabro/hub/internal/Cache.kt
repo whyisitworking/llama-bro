@@ -14,14 +14,14 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
 /** Local cache enumeration and upstream-compatible removal. No network requests. */
-internal class Cache(private val cacheDir: File) {
+internal class Cache(private val layout: CacheLayout, private val onPhase: (HubPhase) -> Unit = {}) {
     /**
      * The installed copies whose files are all on disk (D64, D107): what `source` loads. Upstream's view, the snapshot
      * `refs/main` names, follows a ref that an online plan or a cancelled update moves off a complete copy, and can't
      * tell a stopped download from a finished one.
      */
     fun list(): List<CachedModel> =
-        installedCopies(PlanStore.readEvery(cacheDir, PlanStore.INSTALLED))
+        installedCopies(PlanStore.readEvery(layout, PlanStore.INSTALLED))
             .distinctBy { it.model.toString() }
             .sortedBy { it.model.toString() }
 
@@ -37,19 +37,18 @@ internal class Cache(private val cacheDir: File) {
     /** Whether every file [record] names is in its snapshot at its recorded size. */
     private fun onDisk(model: HfModel, record: PlanStore.Record): Boolean =
         record.files.all { file ->
-            val folder = repoFolder(file.repo ?: model.repo)
-            val path = File(cacheDir, "$folder/snapshots/${file.commit ?: record.commit}/${file.path}")
+            val path = layout.snapshotEntry(file.repo ?: model.repo, file.commit ?: record.commit, file.path)
             path.isFile && path.length() == file.size
         }
 
     suspend fun delete(model: HfModel): Boolean {
-        val repoDir = File(cacheDir, repoFolder(model.repo))
+        val repoDir = layout.repoDir(model.repo)
         val tag = model.tag?.uppercase()
         val removed =
             when {
                 // "org/repo#file": that file (all its split parts) only; the repo's other quants stay
                 model.file != null -> {
-                    removeEntries(repoDir) { files ->
+                    removeEntries(model.repo) { files ->
                         files
                             .firstOrNull { it.path == model.file }
                             ?.let { file -> splitFiles(files, file).map { it.path }.toSet() }
@@ -62,34 +61,35 @@ internal class Cache(private val cacheDir: File) {
                 }
 
                 else -> {
-                    removeTag(repoDir, tag)
+                    removeTag(model.repo, tag)
                 }
             }
-        val (plansRemoved, partials) = removePlans(model)
+        val plans = removePlans(model)
         // A removed selection's unfinished downloads go too, unless another selection still plans them. Each under its
         // blob's lock, so a download in another process finishes or lets go of it first.
         var partialsRemoved = false
-        for (oid in partials) {
+        for (oid in plans.orphanedOids) {
             val removedPartial =
-                Locks.withFileLock(File(cacheDir, ".locks/${repoDir.name}/$oid.lock")) {
-                    File(repoDir, "blobs/$oid.downloadInProgress").delete()
+                Locks.withFileLock(layout.blobLock(model.repo, oid), { onPhase(HubPhase.LockWait) }) {
+                    layout.partialBlob(model.repo, oid).delete()
                 }
             partialsRemoved = removedPartial || partialsRemoved
         }
-        return removed || plansRemoved || partialsRemoved
+        return removed || plans.any || partialsRemoved
     }
 
     /** Removes the snapshot entries [select] picks in each snapshot, then the blobs no entry links any more. */
-    private suspend fun removeEntries(repoDir: File, select: (List<RepoFile>) -> Set<String>): Boolean {
-        val snapshots = File(repoDir, "snapshots")
+    private suspend fun removeEntries(repo: String, select: (List<RepoFile>) -> Set<String>): Boolean {
+        val snapshots = layout.snapshotsDir(repo)
         if (!snapshots.isDirectory) return false
-        val toRemove = mutableListOf<Path>()
-        for (snapshot in snapshots.listFiles().orEmpty().filter { it.isDirectory }) {
-            val files = snapshotFiles(snapshot)
-            for (path in select(files)) toRemove.add(File(snapshot, path).toPath())
-        }
-        return removeAndCollect(repoDir, snapshots, toRemove)
+        val toRemove =
+            snapshotDirs(snapshots).flatMap { snapshot ->
+                select(snapshotFiles(snapshot)).map { File(snapshot, it).toPath() }
+            }
+        return removeAndCollect(repo, toRemove)
     }
+
+    private fun snapshotDirs(snapshots: File): List<File> = snapshots.listFiles().orEmpty().filter { it.isDirectory }
 
     private fun snapshotFiles(snapshot: File): List<RepoFile> =
         snapshot
@@ -105,28 +105,12 @@ internal class Cache(private val cacheDir: File) {
                 if (isValidSubpath(snapshot.toPath(), relative)) RepoFile(relative, sizeBytes = file.length()) else null
             }.toList()
 
-    private suspend fun removeTag(repoDir: File, tag: String): Boolean {
-        val snapshots = File(repoDir, "snapshots")
+    private suspend fun removeTag(repo: String, tag: String): Boolean {
+        val snapshots = layout.snapshotsDir(repo)
         if (!snapshots.isDirectory) return false
         val toRemove = mutableListOf<Path>()
-        for (snapshot in snapshots.listFiles().orEmpty().filter { it.isDirectory }) {
-            val files =
-                snapshot
-                    .walkTopDown()
-                    .filter { it.isFile }
-                    .mapNotNull { file ->
-                        val relative =
-                            snapshot
-                                .toPath()
-                                .relativize(file.toPath())
-                                .toString()
-                                .replace(File.separatorChar, '/')
-                        if (isValidSubpath(snapshot.toPath(), relative)) {
-                            RepoFile(relative, sizeBytes = file.length())
-                        } else {
-                            null
-                        }
-                    }.toList()
+        for (snapshot in snapshotDirs(snapshots)) {
+            val files = snapshotFiles(snapshot)
             val inUse =
                 files
                     .asSequence()
@@ -161,7 +145,7 @@ internal class Cache(private val cacheDir: File) {
                 }
             }
         }
-        return removeAndCollect(repoDir, snapshots, toRemove)
+        return removeAndCollect(repo, toRemove)
     }
 
     /**
@@ -169,14 +153,20 @@ internal class Cache(private val cacheDir: File) {
      * removed under its download lock, so a download of another tag that links it meanwhile keeps it, and one that
      * comes after finds it gone and fetches it again.
      */
-    private suspend fun removeAndCollect(repoDir: File, snapshots: File, toRemove: List<Path>): Boolean {
+    private suspend fun removeAndCollect(repo: String, toRemove: List<Path>): Boolean {
         if (toRemove.isEmpty()) return false
-        val blobs = File(repoDir, "blobs").toPath().toAbsolutePath().normalize()
+        val snapshots = layout.snapshotsDir(repo)
+        val blobs =
+            layout
+                .blobsDir(repo)
+                .toPath()
+                .toAbsolutePath()
+                .normalize()
         val removedBlobTargets = toRemove.mapNotNull { path -> blobTarget(path, blobs) }.toSet()
         for (path in toRemove) Files.deleteIfExists(path)
-        HubTestHooks.onPhase?.invoke("deleteEntries")
+        onPhase(HubPhase.DeleteEntries)
         for (blob in removedBlobTargets) {
-            Locks.withFileLock(File(cacheDir, ".locks/${repoDir.name}/${blob.fileName}.lock")) {
+            Locks.withFileLock(layout.blobLock(repo, blob.fileName.toString()), { onPhase(HubPhase.LockWait) }) {
                 val linked =
                     snapshots
                         .walkTopDown()
@@ -206,7 +196,7 @@ internal class Cache(private val cacheDir: File) {
      * Removes [model]'s plan records (a bare repo: all of them) and returns whether any went, with the oids those
      * records planned in [model]'s repo that no remaining record plans.
      */
-    private fun removePlans(model: HfModel): Pair<Boolean, Set<String>> {
+    private fun removePlans(model: HfModel): RemovedPlans {
         val tag = model.tag?.uppercase()
         val removedOids = mutableSetOf<String>()
         val keptOids = mutableSetOf<String>()
@@ -214,7 +204,11 @@ internal class Cache(private val cacheDir: File) {
         // The installed records go with the plans: a removed copy is no longer the one that loads (D64).
         val records =
             listOf(PlanStore.PLANS, PlanStore.INSTALLED).flatMap {
-                File(cacheDir, ".llamabro/$it").listFiles().orEmpty().asList()
+                layout
+                    .recordsDir(it)
+                    .listFiles()
+                    .orEmpty()
+                    .asList()
             }
         for (plan in records) {
             val record = readPlan(plan) ?: continue
@@ -226,8 +220,11 @@ internal class Cache(private val cacheDir: File) {
                 keptOids += record.oids
             }
         }
-        return removed to (removedOids - keptOids)
+        return RemovedPlans(removed, removedOids - keptOids)
     }
+
+    /** Whether [removePlans] removed any record, and the oids only the removed ones planned. */
+    private class RemovedPlans(val any: Boolean, val orphanedOids: Set<String>)
 
     /** What a plan file says: the model it was made for and the oids of its files. */
     private class PlanRecord(val reference: HfModel, val oids: List<String>)

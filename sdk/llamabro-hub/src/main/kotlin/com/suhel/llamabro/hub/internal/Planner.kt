@@ -10,7 +10,6 @@ import com.suhel.llamabro.hub.spi.Storage
 import com.suhel.llamabro.hub.spi.Transport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Owns what a selection (a model and its [PlanOptions]) resolves to: which files of a repo's listing it names, as a
@@ -24,7 +23,7 @@ import java.io.File
  */
 internal class Planner(
     private val endpoint: String,
-    private val cacheDir: File,
+    private val layout: CacheLayout,
     private val storage: Storage,
     private val lookup: CacheLookup,
     private val plans: PlanStore,
@@ -32,7 +31,7 @@ internal class Planner(
 ) {
     /** A resolver over [transport]; a [look] never moves a ref and answers from the cache only when offline. */
     fun resolver(transport: Transport, look: Boolean = false): Resolver =
-        Resolver(endpoint, cacheDir, transport, storage, look)
+        Resolver(endpoint, layout, transport, storage, look)
 
     /** The cached listing of [repo], with no network request; null when nothing of it is cached. */
     fun cachedListing(repo: String): RepoListing? = resolver(hubTransport).cachedListing(repo)

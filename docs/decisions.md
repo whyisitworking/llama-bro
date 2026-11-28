@@ -102,6 +102,7 @@ its amendments to know what holds now.
 | [D107](#d107-the-hub-loads-and-lists-installed-copies-only-a-copy-without-an-installed-record-is-not-on-the-phone) The hub loads and lists installed copies only; a copy without an installed record is not on the… | 2026-11-19 | |
 | [D110](#d110-hub-search-and-recommended-sampling-stay-in-the-hub-as-a-deliberate-exception-to-expose-llama-server) Hub search and recommended sampling stay in the hub, as a deliberate exception to "expose… | 2026-11-19 | |
 | [D114](#d114-a-model-file-the-sdk-cant-read-is-hubexceptioncorrupt-not-notfound) A model file the SDK can't read is `HubException.Corrupt`, not `NotFound` | 2026-11-19 | |
+| [D212](#d212) The hub's test phases are injected, not global | 2026-11-28 | |
 
 **Native and backends**
 
@@ -3401,5 +3402,17 @@ Decision: `Library.closeAndJoin()` closes and then waits for an operation alread
 `Model.closeAndJoin` does; `close()` stays non-blocking.
 Consequences: An app deletes or rebuilds a library's folder only after `closeAndJoin`.
 
-Next free IDs: D212, F202. Stage 6 holds D210 until it lands; its records follow in the
+<a id="d212"></a>
+### D212. The hub's test phases are injected, not global
+
+Status: Decided (2026-11-28).
+
+Context: `HubTestHooks.onPhase`, a process-wide `@Volatile` string callback, was read on the hub's production paths so
+that tests could stop a download at a chosen step, and every test had to reset it.
+Decision: An internal `HubPhase` enum and an `onPhase: (HubPhase) -> Unit` parameter of `LlamaBroHub`'s internal
+constructor, nothing by default, as `openOutput` and `createSymlink` are injected. The hub passes it to the classes that
+report a phase; the process-wide `Locks` takes its wait callback per call.
+Consequences: No global in production. A test's phases reach only the hub it built, so tests need no reset.
+
+Next free IDs: D213, F202. Stage 6 holds D210 until it lands; its records follow in the
 order they are written, not by number.

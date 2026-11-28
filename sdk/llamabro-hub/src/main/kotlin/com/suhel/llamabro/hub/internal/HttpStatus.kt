@@ -5,6 +5,9 @@ internal object HttpStatus {
     const val OK: Int = 200
     const val PARTIAL_CONTENT: Int = 206
 
+    /** The first status after the successes (2xx). */
+    const val MULTIPLE_CHOICES: Int = 300
+
     /** The first status of an error (4xx and 5xx). */
     const val ERROR_FROM: Int = 400
     const val UNAUTHORIZED: Int = 401

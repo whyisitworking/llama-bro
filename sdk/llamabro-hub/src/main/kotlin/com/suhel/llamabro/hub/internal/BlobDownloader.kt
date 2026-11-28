@@ -26,19 +26,18 @@ import kotlin.coroutines.coroutineContext
 /** Downloads one immutable blob, then links it into upstream's snapshot layout. */
 internal class BlobDownloader(
     private val endpoint: String,
-    private val cacheDir: File,
+    private val layout: CacheLayout,
     private val transport: Transport,
     private val storage: Storage,
     private val logger: Logger?,
     private val degradedSymlinks: AtomicBoolean,
     private val openOutput: (File, Boolean) -> FileOutputStream,
     private val createSymlink: (Path, Path) -> Unit,
+    private val onPhase: (HubPhase) -> Unit,
 ) {
     suspend fun download(file: HubFile, progress: suspend (Long, Boolean) -> Unit) =
         withContext(Dispatchers.IO) {
-            val repo = repoFolder(file.sourceRepo)
-            val root = File(cacheDir, repo)
-            val snapshot = File(root, "snapshots/${file.sourceCommit}/${file.path}")
+            val snapshot = layout.snapshotEntry(file.sourceRepo, file.sourceCommit, file.path)
             val oid =
                 file.oid
                     ?: if (snapshot.isFile) {
@@ -49,30 +48,30 @@ internal class BlobDownloader(
             // A degraded entry holds its own bytes, with no blob to wait for. A linked one is checked under the lock
             // only: an update's reclaim and a delete decide under it whether its blob goes (LocalCopies, Cache).
             if (snapshot.isFile && !Files.isSymbolicLink(snapshot.toPath())) return@withContext
-            val blob = File(root, "blobs/$oid")
-            val lockFile = File(cacheDir, ".locks/$repo/$oid.lock")
-            Locks.withFileLock(lockFile) {
+            val blob = layout.blob(file.sourceRepo, oid)
+            Locks.withFileLock(layout.blobLock(file.sourceRepo, oid), { onPhase(HubPhase.LockWait) }) {
                 if (snapshot.isFile) return@withFileLock
-                if (!blob.isFile) fetch(file, blob, progress)
+                if (!blob.isFile) fetch(file, oid, blob, progress)
                 finish(blob, snapshot)
             }
         }
 
-    private suspend fun fetch(file: HubFile, blob: File, progress: suspend (Long, Boolean) -> Unit) =
-        BlobFetch(file, blob, progress).run()
+    private suspend fun fetch(file: HubFile, oid: String, blob: File, progress: suspend (Long, Boolean) -> Unit) =
+        BlobFetch(file, oid, blob, progress).run()
 
     /** One blob's download: up to [MAX_ATTEMPTS] tries, each resuming a partial file that the digest vouches for. */
     private inner class BlobFetch(
         private val file: HubFile,
+        oid: String,
         private val blob: File,
         private val progress: suspend (Long, Boolean) -> Unit,
     ) {
         private val url = resolveUrl(endpoint, file)
-        private val partial = File(blob.path + ".downloadInProgress")
+        private val partial = layout.partialBlob(file.sourceRepo, oid)
 
         @Suppress("InstanceOfCheckForException") // a boundary that classifies what it caught
         suspend fun run() {
-            blob.parentFile!!.mkdirs()
+            checkNotNull(blob.parentFile).mkdirs()
             var lastError: Exception? = null
             for (attempt in 0 until MAX_ATTEMPTS) {
                 if (attempt > 0) delay(attempt * RETRY_BACKOFF_MS)
@@ -102,7 +101,8 @@ internal class BlobDownloader(
             if ("ENOSPC" in message || "No space left" in message) {
                 throw HubException.InsufficientStorage(
                     (file.sizeBytes - partial.length()).coerceAtLeast(0),
-                    storage.allocatableBytes(cacheDir),
+                    storage.allocatableBytes(layout.root),
+                    e,
                 )
             }
             return HubException.Network("download ${file.path}: ${e.message}", e, true)
@@ -198,7 +198,7 @@ internal class BlobDownloader(
             var offset = start
             var signalledMidBody = offset >= MID_BODY_BYTES
             openOutput(partial, start > 0).use { output ->
-                val buffer = ByteArray(1 shl 20)
+                val buffer = ByteArray(BUFFER_BYTES)
                 while (true) {
                     coroutineContext.ensureActive()
                     val count = body.read(buffer)
@@ -209,7 +209,7 @@ internal class BlobDownloader(
                     progress(count.toLong(), false)
                     if (!signalledMidBody && offset >= MID_BODY_BYTES) {
                         signalledMidBody = true
-                        HubTestHooks.onPhase?.invoke("midBody")
+                        onPhase(HubPhase.MidBody)
                     }
                 }
                 output.fd.sync()
@@ -223,8 +223,8 @@ internal class BlobDownloader(
     }
 
     private suspend fun hashInto(digest: MessageDigest, file: File) {
-        file.inputStream().buffered(1 shl 20).use { input ->
-            val buffer = ByteArray(1 shl 20)
+        file.inputStream().buffered(BUFFER_BYTES).use { input ->
+            val buffer = ByteArray(BUFFER_BYTES)
             while (true) {
                 coroutineContext.ensureActive()
                 val count = input.read(buffer)
@@ -235,40 +235,43 @@ internal class BlobDownloader(
     }
 
     private fun commit(partial: File, blob: File) {
-        HubTestHooks.onPhase?.invoke("beforeRename")
+        onPhase(HubPhase.BeforeRename)
         Files.move(partial.toPath(), blob.toPath(), StandardCopyOption.ATOMIC_MOVE)
-        storage.fsyncDir(blob.parentFile!!)
+        storage.fsyncDir(checkNotNull(blob.parentFile))
     }
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(Locale.ROOT, it) }
 
     private fun digestFor(file: HubFile, total: Long): MessageDigest {
-        val digest = MessageDigest.getInstance(if (checkNotNull(file.oid).length == 64) "SHA-256" else "SHA-1")
-        if (file.oid.length == 40) digest.update("blob $total\u0000".toByteArray(Charsets.UTF_8))
+        val digest = MessageDigest.getInstance(if (checkNotNull(file.oid).length == SHA256_HEX) "SHA-256" else "SHA-1")
+        if (file.oid.length == SHA1_HEX) digest.update("blob $total\u0000".toByteArray(Charsets.UTF_8))
         return digest
     }
 
     private fun finish(blob: File, snapshot: File) {
         if (snapshot.isFile) return
-        snapshot.parentFile!!.mkdirs()
-        HubTestHooks.onPhase?.invoke("beforeLink")
+        val directory = checkNotNull(snapshot.parentFile)
+        directory.mkdirs()
+        onPhase(HubPhase.BeforeLink)
         // A dangling link left at the entry (its blob gone) is replaced, not mistaken for missing symlink support.
         if (Files.isSymbolicLink(snapshot.toPath())) Files.delete(snapshot.toPath())
         if (!degradedSymlinks.get()) {
+            var linked = false
             try {
-                val relative = snapshot.parentFile!!.toPath().relativize(blob.toPath())
+                val relative = directory.toPath().relativize(blob.toPath())
                 createSymlink(snapshot.toPath(), relative)
-                storage.fsyncDir(snapshot.parentFile!!)
+                linked = true
+            } catch (e: IOException) {
+                degradeSymlinks(e)
+            } catch (e: UnsupportedOperationException) {
+                degradeSymlinks(e)
+            } catch (e: SecurityException) {
+                degradeSymlinks(e)
+            }
+            // Outside the catch: an fsync failure (AndroidStorage's ErrnoException) is no reason to stop making links.
+            if (linked) {
+                storage.fsyncDir(directory)
                 return
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                if (degradedSymlinks.compareAndSet(false, true)) {
-                    logger?.log(
-                        LogLevel.Warn,
-                        "failed to create symlink: ${e.message}; switching to degraded mode",
-                    )
-                }
             }
         }
         try {
@@ -279,11 +282,18 @@ internal class BlobDownloader(
             Files.copy(blob.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING)
             Files.move(temp.toPath(), snapshot.toPath(), StandardCopyOption.ATOMIC_MOVE)
         }
-        storage.fsyncDir(snapshot.parentFile!!)
+        storage.fsyncDir(directory)
+    }
+
+    /** From now on entries hold their own bytes: links failed, or this file system or process may not make them. */
+    private fun degradeSymlinks(cause: Exception) {
+        if (degradedSymlinks.compareAndSet(false, true)) {
+            logger?.log(LogLevel.Warn, "failed to create symlink: ${cause.message}; switching to degraded mode")
+        }
     }
 
     private fun checkStatus(response: Response, path: String) {
-        if (response.status !in 200..299) throw statusError(response, path)
+        if (response.status !in HttpStatus.OK until HttpStatus.MULTIPLE_CHOICES) throw statusError(response, path)
     }
 
     // a 416 answers a range past the end: the partial is stale, and a fresh try starts it over
@@ -300,5 +310,10 @@ internal class BlobDownloader(
         const val MAX_ATTEMPTS = 3
         const val RETRY_BACKOFF_MS = 2_000L
         const val MID_BODY_BYTES = 2L * 1024 * 1024
+        const val BUFFER_BYTES = 1 shl 20
+
+        // The length of an oid in hex: a large file's SHA-256, else Git's SHA-1 blob id.
+        const val SHA256_HEX = 64
+        const val SHA1_HEX = 40
     }
 }

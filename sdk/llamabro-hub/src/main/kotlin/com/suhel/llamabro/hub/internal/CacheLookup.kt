@@ -2,14 +2,13 @@ package com.suhel.llamabro.hub.internal
 
 import com.suhel.llamabro.hub.HubException
 import com.suhel.llamabro.hub.HubFile
-import java.io.File
 
 /** What the cache holds of a plan's files: the snapshot entries, the blobs, and the partial downloads. */
-internal class CacheLookup(private val cacheDir: File) {
+internal class CacheLookup(private val layout: CacheLayout) {
     /** [files] of [repo] at [commit] as the plan lists them, each marked cached when its snapshot entry exists. */
     fun hubFiles(files: List<RepoFile>, role: HubFile.Role, repo: String, commit: String): List<HubFile> =
         files.map { file ->
-            val snapshot = File(File(cacheDir, repoFolder(repo)), "snapshots/$commit/${file.path}")
+            val snapshot = layout.snapshotEntry(repo, commit, file.path)
             HubFile(
                 file.path,
                 role,
@@ -31,7 +30,7 @@ internal class CacheLookup(private val cacheDir: File) {
     internal class Held(val bytes: Long, val complete: Boolean)
 
     fun heldBytes(repo: String, commit: String?, file: PlanStore.FileRecord): Held {
-        val snapshot = commit?.let { File(cacheDir, "${repoFolder(repo)}/snapshots/$it/${file.path}") }
+        val snapshot = commit?.let { layout.snapshotEntry(repo, it, file.path) }
         if (snapshot?.isFile == true && snapshot.length() == file.size) return Held(file.size, true)
         val oid = file.oid ?: return Held(0, false)
         return Held(inProgressBytes(repo, oid, file.size), false)
@@ -39,20 +38,19 @@ internal class CacheLookup(private val cacheDir: File) {
 
     /** C.5: a verified blob not yet linked (killed before the link) counts in full, else what the partial holds. */
     fun inProgressBytes(repo: String, oid: String, size: Long): Long {
-        val blobs = File(cacheDir, "${repoFolder(repo)}/blobs")
-        val blob = File(blobs, oid)
+        val blob = layout.blob(repo, oid)
         return if (blob.isFile &&
             blob.length() == size
         ) {
             size
         } else {
-            File(blobs, "$oid.downloadInProgress").length().coerceAtMost(size)
+            layout.partialBlob(repo, oid).length().coerceAtMost(size)
         }
     }
 
     /** The absolute path of [file] in [repo]'s snapshot at [commit]. */
     fun snapshotPath(repo: String, commit: String, file: RepoFile): String {
-        val path = File(cacheDir, "${repoFolder(repo)}/snapshots/$commit/${file.path}")
+        val path = layout.snapshotEntry(repo, commit, file.path)
         if (!path.isFile) throw HubException.NotFound("file is not cached: ${file.path}", emptyList())
         return path.absolutePath
     }

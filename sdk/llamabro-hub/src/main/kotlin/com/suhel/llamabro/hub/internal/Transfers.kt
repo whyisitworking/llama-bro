@@ -20,7 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Shares one active transfer for each plan key among its collectors. */
+/**
+ * Shares one active transfer for each plan key among its collectors. Not `shareIn`: the last collector out waits for
+ * the transfer to let go of its files before `onIdle`, and a stop ends every collector with the stop's own error.
+ */
 internal class Transfers(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
     private sealed interface Terminal {
         data object Complete : Terminal

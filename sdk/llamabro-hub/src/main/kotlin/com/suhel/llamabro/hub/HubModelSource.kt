@@ -66,7 +66,7 @@ internal class HubModelSource(
         val primary = models.firstOrNull() ?: throw HubException.NotFound("plan has no model GGUF", emptyList())
         val drafts = plan.files.filter { it.role == HubFile.Role.Draft }
         val projector = plan.files.firstOrNull { it.role == HubFile.Role.Mmproj }
-        val root = File(hub.cacheDir, ".llamabro/estimate/${primary.oid ?: "offline"}/${UUID.randomUUID()}")
+        val root = hub.layout.estimateDir(primary.oid ?: "offline", UUID.randomUUID().toString())
         created(root)
         val headers = HeaderFetch(hub.config.endpoint, transport)
 

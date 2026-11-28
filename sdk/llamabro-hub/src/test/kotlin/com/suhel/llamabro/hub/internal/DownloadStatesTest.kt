@@ -30,10 +30,11 @@ class DownloadStatesTest {
 
     private fun states(afterSettleRead: () -> Unit): DownloadStates {
         val cache = Files.createTempDirectory("download-states-").toFile()
-        val plans = PlanStore(cache, JvmStorage())
-        val lookup = CacheLookup(cache)
-        val planner = Planner("http://127.0.0.1:1", cache, JvmStorage(), lookup, plans, noTransport)
-        return DownloadStates(plans, LocalCopies(cache, JvmStorage()), lookup, planner, null, afterSettleRead)
+        val layout = CacheLayout(cache)
+        val plans = PlanStore(layout, JvmStorage())
+        val lookup = CacheLookup(layout)
+        val planner = Planner("http://127.0.0.1:1", layout, JvmStorage(), lookup, plans, noTransport)
+        return DownloadStates(plans, LocalCopies(layout, JvmStorage()), lookup, planner, null, afterSettleRead)
     }
 
     @Test fun settleLeavesAnEqualDownloadingWrittenAfterItsRead() =
