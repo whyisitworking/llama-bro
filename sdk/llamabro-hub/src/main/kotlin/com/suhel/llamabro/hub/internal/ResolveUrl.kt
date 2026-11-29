@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** Immutable-commit resolve URL for both complete downloads and header probes. */
 internal fun resolveUrl(endpoint: String, file: HubFile): String =
-    endpoint.trimEnd('/') + "/${file.sourceRepo}/resolve/${file.sourceCommit}/" +
+    withTrailingSlash(endpoint) + "${file.sourceRepo}/resolve/${file.sourceCommit}/" +
         file.path.split('/').joinToString("/") { segment ->
             segment.toByteArray(Charsets.UTF_8).joinToString("") { byte ->
                 val value = byte.toInt() and 0xff

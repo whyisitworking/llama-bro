@@ -134,25 +134,15 @@ internal class FakeModel(
         fun send(status: Int, data: String) = sink.onChunk(status, data.toByteArray(Charsets.UTF_8))
         answerRaw(endpoint, paramsJson, text, sink)?.let { return it }
         when (endpoint) {
-            "chat" -> {
-                chat(text, attachments, ::send)
-            }
+            "chat" -> chat(text, attachments, ::send)
 
-            "embeddings", "rerank", "transcriptions" -> {
-                task(endpoint, text, ::send)
-            }
+            "embeddings", "rerank", "transcriptions" -> task(endpoint, text, ::send)
 
-            "slots" -> {
-                send(200, """[{"id":0,"is_processing":false}]""")
-            }
+            "slots" -> send(200, """[{"id":0,"is_processing":false}]""")
 
-            "control" -> {
-                send(200, "{}")
-            }
+            "control" -> send(200, "{}")
 
-            "speech" -> {
-                speak(text, sink)
-            }
+            "speech" -> speak(text, sink)
 
             "realtime" -> {
                 val intent = paramsJson?.let { Json.parseToJsonElement(it) as? JsonObject }?.get("intent")
@@ -163,9 +153,7 @@ internal class FakeModel(
                 }
             }
 
-            else -> {
-                send(501, notSupported("FakeLlamaBro doesn't script the $endpoint route"))
-            }
+            else -> send(501, notSupported("FakeLlamaBro doesn't script the $endpoint route"))
         }
         sink.onDone()
         return Finished
@@ -266,9 +254,7 @@ internal class FakeModel(
             }
         val mismatch = serverError("FakeLlamaBro: the next scripted answer isn't for $endpoint")
         when (next) {
-            is FakeLlamaBro.TaskAnswer.Error -> {
-                send(500, next.body)
-            }
+            is FakeLlamaBro.TaskAnswer.Error -> send(500, next.body)
 
             is FakeLlamaBro.TaskAnswer.Vectors -> {
                 if (endpoint == "embeddings") send(200, FakeWire.embeddingsJson(next.vectors)) else send(500, mismatch)

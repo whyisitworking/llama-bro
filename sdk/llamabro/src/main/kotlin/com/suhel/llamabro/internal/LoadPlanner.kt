@@ -31,11 +31,11 @@ internal object LoadPlanner {
     class Plan(val encoderPolicy: DevicePolicy?, val skipped: List<LoadReport.Attempt>, val steps: List<Step>)
 
     /** Throws [LlamaBroException.DeviceUnavailable] when `encoderDevice = Only(kind)` has no device (D53). */
-    fun plan(source: ModelSource, builder: ModelConfig, backends: List<Backend>): Plan {
-        val encoderPolicy = builder.encoderDevice.takeIf { (source as? FileSource)?.mmproj != null }
+    fun plan(source: ModelSource, config: ModelConfig, backends: List<Backend>): Plan {
+        val encoderPolicy = config.encoderDevice.takeIf { (source as? FileSource)?.mmproj != null }
         requireEncoderDevice(encoderPolicy, backends)
-        val devices = DeviceResolver.plan(builder.devicePolicy, backends)
-        val drafts = builder.drafts()
+        val devices = DeviceResolver.plan(config.devicePolicy, backends)
+        val drafts = config.drafts()
         val steps =
             devices.candidates.map { candidate ->
                 // drafting on the GPU aborts the process, which no try can catch: skip it (F67, F80)

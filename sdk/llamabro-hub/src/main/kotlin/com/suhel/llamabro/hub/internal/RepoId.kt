@@ -11,9 +11,7 @@ internal fun isValidRepoId(repo: String): Boolean {
     var special = true
     for (char in repo) {
         when {
-            char.isAsciiAlphanumeric() || char == '_' -> {
-                special = false
-            }
+            char.isAsciiAlphanumeric() || char == '_' -> special = false
 
             char == '/' || char == '.' || char == '-' -> {
                 if (special) return false
@@ -21,9 +19,7 @@ internal fun isValidRepoId(repo: String): Boolean {
                 special = true
             }
 
-            else -> {
-                return false
-            }
+            else -> return false
         }
     }
     return !special && slashCount == 1

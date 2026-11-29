@@ -1,8 +1,8 @@
 # A release: CI's checks as the gate, then three jobs.
 #   demo            the demo app's minified release APK, signed with the upload key in this repository's secrets (Google
 #                   Play uploads are made by hand, from the maintainer's machine)
-#   sdk             the SDK's nine modules and its BOM, signed and uploaded to the Maven Central Portal as a deployment that
-#                   waits there: nothing is public until the maintainer presses Publish in the Portal (D133, docs/publishing.md)
+#   sdk             every published module (`sdk/modules.gradle.kts`) and its BOM, signed and uploaded to the Maven
+#                   Central Portal as a deployment that waits there: nothing is public until the maintainer presses Publish in the Portal (D133, docs/publishing.md)
 #   github-release  for a version tag, once both succeeded: the GitHub release with the APK; a rerun updates the release
 #                   it finds. Never a pre-release, even for -alpha: the README's download links use releases/latest,
 #                   which skips pre-releases

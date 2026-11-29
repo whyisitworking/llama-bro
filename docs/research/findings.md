@@ -1,7 +1,7 @@
 # Findings
 
 > **Related:** the [decision records](../decisions.md) (`D<n>`), the [research history](history.md), which summarises each phase, and the experiments under [`research/`](../../research/).
-> **Status:** living document, updated 2026-11-26 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192)
+> **Status:** living document, updated 2026-11-28 (P1: F22–F31; P2 planning: F32–F35; API review: F37–F44; PA: F45–F54, F57; P4 reading: F55–F56; P2: F36, F58–F69, F71, F75–F80; PF: F70, F72–F74; P3: F81–F95, F98–F99; PD: F96–F97, F100–F119; after PD: F120–F138; PH: F139–F162; voice mode: F163–F173; Vulkan retry: F174; models screen: F175, F177; models search: F176; README benchmark: F178; Hexagon licence: F179; b12653 upgrade: F180; live transcription and speech: F181; test determinism: F182; glass performance: F183–F188; server: F189; RAG spikes: F190; RAG evaluation: F191; glass sheets: F192; detekt analysis: F200; upstream statuses: F201; JNI log listener: F202; CORS wildcards: F203)
 
 Labels such as P1, PA, PF, PD and PH name the project's phases, and W1 to W9 the workstreams of a phase; the
 [research history](history.md#summary-of-the-phases) summarises each. "Task <n>", "T<n>" and "Feeds:" name the steps
@@ -2552,10 +2552,83 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   stayed loaded, and a load of another model waited for it.
 - **Feeds:** `VoiceConversation`, `AppContainer.close`.
 
+## Detekt type resolution (F200)
+
+<a id="f200"></a>
+### F200. Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes
+
+- **Finding:** Detekt 2.0.0-alpha.3 analyses Kotlin on its own, without compiler plugins, and its type-resolving tasks get
+  the Kotlin classes and dependency jars on their classpath but not the variant's javac output. So `X.serializer()` of an
+  in-module `@Serializable` class and every use of `BuildConfig` are unresolved references, and the rules that need types
+  skip those expressions without failing the build.
+- **Evidence:** `:llamabro-rag:detektRelease` with `debug` on printed `LibraryTool.kt:49:47: unresolved reference
+  'serializer'`; `:acceptance:download` printed 4 for `BuildConfig`. Adding the serialization plugin's jar with `-Xplugin`
+  to the task's compiler arguments changed nothing. Appending to the task's `classpath` replaced the plugin's convention
+  and left it empty (about 600 unresolved references), so the fix sets a convention of the variant's Kotlin output and
+  libraries, as the plugin's own is, plus javac's output, and makes the task depend on javac (2026-11-27). It mirrors what
+  this detekt version sets, so an upgrade may change it; a warning names any Android variant it cannot wire.
+- **Means:** The reified `serializer<T>()` resolves, and compiles to the same generated serializer; javac's output on the
+  classpath resolves `BuildConfig`.
+- **Feeds:** D201.
+
+## Upstream's refusal statuses (F201)
+
+<a id="f201"></a>
+### F201. At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error`
+
+- **Finding:** The three refusal types that llama-server answers with 404, 403 and 401 are raised only on routes the SDK
+  does not serve, so folding them into 400 changed no answer at the pin.
+- **Evidence:** In `sdk/native/third_party/llama.cpp` at the pin, `not_found_error` is raised in
+  `tools/server/server-models.cpp:2201` and `:2461` (router mode) and `server-stream.cpp:464` (resumable streams), and
+  `permission_error` in `server-tools.cpp:2117` (the tools runtime). `authentication_error` is written only by the HTTP
+  layer's API-key check (`server-http.cpp:376-383`), which `llamabro-server` does in Kotlin with its own key. None of
+  these is behind a route the bridge serves. `format_error_response` (`server-common.cpp:99-125`) gives the three 401,
+  404 and 403, and invalid requests 400 (2026-11-28).
+- **Means:** The fix that keeps upstream's statuses is latent today. It keeps the server faithful if upstream raises one
+  on a route it serves.
+- **Feeds:** D205.
+
+## The JNI log listener (F202)
+
+<a id="f202"></a>
+### F202. The JNI log listener is touched only by Kotlin's one runtime, one call at a time
+
+- **Finding:** `g_log_listener` in the JNI layer needs no lock. Only `runtimeSetLog` reads or writes it; native log
+  threads never read it, because the callback uses the `user` pointer the bridge hands it.
+- **Evidence:** `sdk/native/jni/lb_jni.cpp`: the global and `runtimeSetLog` are the only uses; `log_cb` works from its
+  `user` argument. `lb_runtime_set_log` (`bridge/src/runtime.cpp`) counts each call of the old callback under
+  `log_mtx` and returns only after those on other threads have finished, which `lb_tests.cpp` tests. Kotlin calls
+  `setLog` only from `LlamaBroRuntime`'s `attachLogger`, inside `init` under `initLock`, and a process has one runtime
+  over `JniEngine` (`LlamaBro.create` is `@Synchronized`) (2026-11-28).
+- **Means:** The comment that said the swap ran under `lb_runtime_set_log` was wrong and is corrected; no lock is
+  added. Unverified: whether a host test JVM ever starts two runtimes at once.
+- **Feeds:** the comment in `lb_jni.cpp`.
+
+## CORS wildcards (F203)
+
+<a id="f203"></a>
+### F203. `Access-Control-Allow-Headers: *` never allows `Authorization`
+
+- **Finding:** A preflight answered with `Access-Control-Allow-Headers: *` does not let a browser send `Authorization`:
+  that header is never covered by the wildcard, and in a request with credentials `*` is read as a literal header
+  name. llama-server's preflight sends `*` with `Access-Control-Allow-Credentials: true`, so a page on another origin
+  that sends `Authorization: Bearer` fails its preflight.
+- **Evidence:** MDN, Access-Control-Allow-Headers (read 2026-11-28): "The `Authorization` header doesn't accept
+  wildcard and always needs to be listed explicitly", and "In requests with credentials, it is treated as the literal
+  header name `*` without special semantics." Upstream's defaults: `common/common.h` (`*` headers, credentials on);
+  its preflight: `tools/server/server-http.cpp`.
+- **Means:** Under `Cors.Any` the server lists the headers it allows (`Authorization`, `x-api-key`,
+  `anthropic-version`, `Content-Type`), as it did before D215.
+- **Feeds:** D215.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F203 | `Access-Control-Allow-Headers: *` never allows `Authorization` | D215 |
+| F202 | The JNI log listener is touched only by Kotlin's one runtime, one call at a time | lb_jni.cpp |
+| F201 | At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error` | D205 |
+| F200 | Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes | D201 |
 | F195 | Voice mode's hold on the model could outlive its session, and a model release then waited forever | `VoiceConversation`, `AppContainer.close` |
 | F194 | Upstream's `input_audio_buffer.clear` keeps the audio, so a turn streamed to a session can't be taken back | D191 |
 | F193 | A row slid under a floating bar is reported to accessibility as the sliver beside the bar | `withAccessibilityChecks` |

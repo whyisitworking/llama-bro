@@ -17,8 +17,12 @@ public class Throttle internal constructor(
 ) {
     override fun toString(): String = if (enabled) "Throttle.Default" else "Throttle.Off"
 
+    /** The two settings, [Default] and [Off]. */
     public companion object {
-        /** On, as the module ships: a deviation from upstream, which has no throttle (D173). */
+        /**
+         * On, as the module ships: a deviation from upstream, which has no throttle
+         * ([D173](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d173)).
+         */
         public val Default: Throttle = Throttle(enabled = true)
 
         /** Every wrong key gets its 401, however many come, as upstream answers them. */

@@ -75,6 +75,7 @@ public data class LoadReport internal constructor(
     public data class Attempt internal constructor(
         public val kind: DeviceKind,
         public val deviceName: String?,
+        /** Why it wasn't used. */
         public val reason: String,
     )
 }

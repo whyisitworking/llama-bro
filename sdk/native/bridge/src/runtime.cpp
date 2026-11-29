@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -32,7 +33,7 @@ struct log_entry {
 struct runtime_state {
     std::mutex mtx;
     bool initialized = false;
-    std::string config;  // canonical dump of the first config
+    std::string config;             // canonical dump of the first config
     json backends = json::array();  // lb_runtime_backends: what loaded, from the first successful init
 
     std::mutex log_mtx;
@@ -42,20 +43,20 @@ struct runtime_state {
 };
 
 thread_local const log_entry * t_log_entry = nullptr;  // the entry whose callback this thread is inside, if any
-thread_local std::string * t_capture = nullptr;  // lb_error_capture on this thread, if any
+thread_local std::string * t_capture = nullptr;        // lb_error_capture on this thread, if any
 
 runtime_state & state() {
     static runtime_state s;  // function-local static: initialised once, thread-safely
     return s;
 }
 
-bool parse_log_level(const std::string & s, int & verbosity) {
-    // common/log.h verbosity thresholds
-    if (s == "debug") { verbosity = LOG_LEVEL_DEBUG; return true; }
-    if (s == "info")  { verbosity = LOG_LEVEL_INFO;  return true; }
-    if (s == "warn")  { verbosity = LOG_LEVEL_WARN;  return true; }
-    if (s == "error") { verbosity = LOG_LEVEL_ERROR; return true; }
-    return false;
+// common/log.h's verbosity threshold for a level's name; none for an unknown name
+std::optional<int> parse_log_level(const std::string & s) {
+    if (s == "debug") return LOG_LEVEL_DEBUG;
+    if (s == "info") return LOG_LEVEL_INFO;
+    if (s == "warn") return LOG_LEVEL_WARN;
+    if (s == "error") return LOG_LEVEL_ERROR;
+    return std::nullopt;
 }
 
 lb_log_level to_lb_level(ggml_log_level level) {
@@ -115,11 +116,11 @@ const char * device_type_name(enum ggml_backend_dev_type t) {
     return "unknown";
 }
 
-// Port of ggml_backend_load_best (ggml/src/ggml-backend-reg.cpp, b12653; unchanged since b12052) that opens the CPU variants by file name
-// instead of listing a directory: Android can dlopen a library by name straight from an uncompressed APK, so apps
-// don't need extracted native libraries (findings F25). Each variant reports how well it fits this CPU through
-// ggml_backend_score; the best one is loaded.
-bool load_cpu_backend(const std::string & backend_dir, ggml_backend_reg_t & reg, std::string & err) {
+// Port of ggml_backend_load_best (ggml/src/ggml-backend-reg.cpp, b12653; unchanged since b12052) that opens the CPU
+// variants by file name instead of listing a directory: Android can dlopen a library by name straight from an
+// uncompressed APK, so apps don't need extracted native libraries (findings F25). Each variant reports how well it
+// fits this CPU through ggml_backend_score; the best one is loaded.
+lb_result<ggml_backend_reg_t> load_cpu_backend(const std::string & backend_dir) {
     std::string best_path;
     int best_score = 0;
     std::string files = LB_CPU_BACKEND_FILES;
@@ -130,28 +131,23 @@ bool load_cpu_backend(const std::string & backend_dir, ggml_backend_reg_t & reg,
         start = comma == std::string::npos ? files.size() + 1 : comma + 1;
         if (name.empty()) continue;
         const std::string path = backend_dir.empty() ? name : backend_dir + "/" + name;
-        void * handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+        const std::unique_ptr<void, int (*)(void *)> handle(dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL), dlclose);
         if (!handle) continue;
         using score_fn_t = int (*)(void);
-        auto score_fn = reinterpret_cast<score_fn_t>(dlsym(handle, "ggml_backend_score"));
+        auto score_fn = reinterpret_cast<score_fn_t>(dlsym(handle.get(), "ggml_backend_score"));
         const int score = score_fn ? score_fn() : 0;
-        dlclose(handle);
         if (score > best_score) {
             best_score = score;
             best_path = path;
         }
     }
     if (best_path.empty()) {
-        err = "no CPU backend could be loaded (" + std::string(LB_CPU_BACKEND_FILES) + ")" +
-              (backend_dir.empty() ? std::string() : " from " + backend_dir);
-        return false;
+        return lb_error{LB_ERR_INTERNAL, "no CPU backend could be loaded (" + std::string(LB_CPU_BACKEND_FILES) + ")" +
+                                             (backend_dir.empty() ? std::string() : " from " + backend_dir)};
     }
-    reg = ggml_backend_load(best_path.c_str());
-    if (!reg) {
-        err = "failed to load CPU backend " + best_path;
-        return false;
-    }
-    return true;
+    ggml_backend_reg_t reg = ggml_backend_load(best_path.c_str());
+    if (!reg) return lb_error{LB_ERR_INTERNAL, "failed to load CPU backend " + best_path};
+    return reg;
 }
 
 json reg_device_names(ggml_backend_reg_t reg) {
@@ -169,15 +165,14 @@ struct backend_request {
     std::vector<std::pair<std::string, std::string>> env;
 };
 
-bool parse_backends(const json & value, std::vector<backend_request> & out, std::string & err) {
+lb_result<std::vector<backend_request>> parse_backends(const json & value) {
+    std::vector<backend_request> out;
     if (!value.is_array()) {
-        err = "backends must be an array";
-        return false;
+        return lb_invalid_arg("backends must be an array");
     }
     for (const auto & entry : value) {
         if (!entry.is_object()) {
-            err = "each backend must be an object {name, files, env}";
-            return false;
+            return lb_invalid_arg("each backend must be an object {name, files, env}");
         }
         backend_request b;
         for (const auto & item : entry.items()) {
@@ -188,41 +183,35 @@ bool parse_backends(const json & value, std::vector<backend_request> & out, std:
             } else if (key == "files" && v.is_array() && !v.empty()) {
                 for (const auto & f : v) {
                     if (!f.is_string() || f.get<std::string>().empty()) {
-                        err = "backend files must be non-empty strings";
-                        return false;
+                        return lb_invalid_arg("backend files must be non-empty strings");
                     }
                     b.files.push_back(f.get<std::string>());
                 }
             } else if (key == "env" && v.is_object()) {
                 for (const auto & kv : v.items()) {
                     if (!kv.value().is_string()) {
-                        err = "backend env values must be strings: " + kv.key();
-                        return false;
+                        return lb_invalid_arg("backend env values must be strings: " + kv.key());
                     }
                     b.env.emplace_back(kv.key(), kv.value().get<std::string>());
                 }
             } else {
-                err = "unknown or mistyped backend key: " + key;
-                return false;
+                return lb_invalid_arg("unknown or mistyped backend key: " + key);
             }
         }
         if (b.name.empty() || b.files.empty()) {
-            err = "each backend needs a name and at least one file";
-            return false;
+            return lb_invalid_arg("each backend needs a name and at least one file");
         }
         if (b.name == "cpu") {
-            err = "backend name cpu is reserved for the built-in CPU backend";
-            return false;
+            return lb_invalid_arg("backend name cpu is reserved for the built-in CPU backend");
         }
         for (const auto & other : out) {
             if (other.name == b.name) {
-                err = "backend listed twice: " + b.name;
-                return false;
+                return lb_invalid_arg("backend listed twice: " + b.name);
             }
         }
         out.push_back(std::move(b));
     }
-    return true;
+    return out;
 }
 
 // Loads one optional backend after its env is set. A failure is returned as the reason, never thrown: an optional
@@ -253,6 +242,48 @@ json load_optional_backend(const backend_request & b, const std::string & backen
         return failed("threw an unknown exception");
     }
     return {{"name", b.name}, {"loaded", true}, {"error", nullptr}, {"devices", devices}};
+}
+
+// What lb_runtime_init's config says
+struct runtime_config {
+    std::string backend_dir;
+    std::vector<backend_request> backends;
+    int verbosity = LOG_LEVEL_WARN;
+};
+
+lb_result<runtime_config> parse_runtime_config(const json & cfg) {
+    runtime_config out;
+    for (const auto & item : cfg.items()) {
+        const std::string & key = item.key();
+        const json & value = item.value();
+        if (key == "backend_dir" && value.is_string()) {
+            out.backend_dir = value.get<std::string>();
+        } else if (key == "backends") {
+            lb_result<std::vector<backend_request>> parsed = parse_backends(value);
+            if (!parsed.ok()) return parsed.error();
+            out.backends = std::move(parsed.value());
+        } else if (key == "log_level" && value.is_string()) {
+            const std::optional<int> level = parse_log_level(value.get<std::string>());
+            if (!level) return lb_error{LB_ERR_INVALID_ARG, "log_level must be debug, info, warn or error"};
+            out.verbosity = *level;
+        } else {
+            return lb_error{LB_ERR_INVALID_ARG, "unknown or mistyped config key: " + key};
+        }
+    }
+    return out;
+}
+
+// The "loaded" answer of lb_runtime_backends: the CPU backend first, whose failure fails the runtime, then the
+// optional ones, whose failures are only reported. Their devices are known before any model loads, since the
+// backends come only from the config's list.
+lb_result<json> load_backends(const runtime_config & config) {
+    const lb_result<ggml_backend_reg_t> cpu = load_cpu_backend(config.backend_dir);
+    if (!cpu.ok()) return cpu.error();
+    json loaded = json::array();
+    loaded.push_back(
+        {{"name", "cpu"}, {"loaded", true}, {"error", nullptr}, {"devices", reg_device_names(cpu.value())}});
+    for (const auto & b : config.backends) loaded.push_back(load_optional_backend(b, config.backend_dir));
+    return loaded;
 }
 
 }  // namespace
@@ -290,9 +321,7 @@ bool lb_runtime_is_initialized() {
 
 extern "C" {
 
-const char * lb_version(void) {
-    return "llamabro " LB_VERSION " llama.cpp " LB_LLAMA_BUILD;
-}
+const char * lb_version(void) { return "llamabro " LB_VERSION " llama.cpp " LB_LLAMA_BUILD; }
 
 void lb_string_free(char * s) { std::free(s); }
 
@@ -304,70 +333,37 @@ lb_status lb_runtime_init(const char * config_json, char ** error_json) {
         try {
             cfg = json::parse(config_json ? config_json : "{}");
         } catch (const std::exception & e) {
-            lb_set_error(error_json, std::string("invalid config JSON: ") + e.what());
-            return LB_ERR_INVALID_ARG;
+            return lb_report(error_json, lb_error{LB_ERR_INVALID_ARG, std::string("invalid config JSON: ") + e.what()});
         }
         if (!cfg.is_object()) {
-            lb_set_error(error_json, "config must be a JSON object");
-            return LB_ERR_INVALID_ARG;
+            return lb_report(error_json, lb_error{LB_ERR_INVALID_ARG, "config must be a JSON object"});
         }
-
-        std::string backend_dir;
-        std::vector<backend_request> backends;
-        int verbosity = LOG_LEVEL_WARN;
-        for (const auto & item : cfg.items()) {
-            const std::string & key = item.key();
-            const json & value = item.value();
-            if (key == "backend_dir" && value.is_string()) {
-                backend_dir = value.get<std::string>();
-            } else if (key == "backends") {
-                std::string err;
-                if (!parse_backends(value, backends, err)) {
-                    lb_set_error(error_json, err);
-                    return LB_ERR_INVALID_ARG;
-                }
-            } else if (key == "log_level" && value.is_string()) {
-                if (!parse_log_level(value.get<std::string>(), verbosity)) {
-                    lb_set_error(error_json, "log_level must be debug, info, warn or error");
-                    return LB_ERR_INVALID_ARG;
-                }
-            } else {
-                lb_set_error(error_json, "unknown or mistyped config key: " + key);
-                return LB_ERR_INVALID_ARG;
-            }
-        }
+        const lb_result<runtime_config> config = parse_runtime_config(cfg);
+        if (!config.ok()) return lb_report(error_json, config.error());
 
         auto & s = state();
         std::lock_guard<std::mutex> lk(s.mtx);
         const std::string canonical = cfg.dump_safe();
         if (s.initialized) {
             if (canonical == s.config) return LB_OK;
-            lb_set_error(error_json, "runtime already initialized with a different config: " + s.config);
-            return LB_ERR_ALREADY_INITIALIZED;
+            return lb_report(error_json, lb_error{LB_ERR_ALREADY_INITIALIZED,
+                                                  "runtime already initialized with a different config: " + s.config});
         }
 
         // same order as llama_server() in tools/server/server.cpp: common_init, then the backend. Each step is safe
         // to repeat if an earlier init failed (start_gc returns when already running).
         common_init();
-        common_log_set_verbosity_thold(verbosity);
+        common_log_set_verbosity_thold(config.value().verbosity);
         llama_log_set(log_trampoline, nullptr);  // replaces common_init's default, which it calls when the app has none
-        server_stream_session_manager_start();  // once per process, as llama_server() does
+        server_stream_session_manager_start();   // once per process, as llama_server() does
         // Our backend goes in before llama_backend_init: with an empty registry it calls ggml_backend_load_all, which
         // scans the executable's and the current directory and loads GGML_BACKEND_PATH. Backends come only from
         // our list (findings F35). llama-server too loads backends before llama_backend_init when given --device.
-        std::string load_error;
-        ggml_backend_reg_t cpu = nullptr;
-        if (!load_cpu_backend(backend_dir, cpu, load_error)) {
-            lb_set_error(error_json, load_error);
-            return LB_ERR_INTERNAL;
-        }
-        json loaded = json::array();
-        loaded.push_back({{"name", "cpu"}, {"loaded", true}, {"error", nullptr}, {"devices", reg_device_names(cpu)}});
-        // the optional backends come only from this list too, so their devices are known before any model loads
-        for (const auto & b : backends) loaded.push_back(load_optional_backend(b, backend_dir));
+        lb_result<json> loaded = load_backends(config.value());
+        if (!loaded.ok()) return lb_report(error_json, loaded.error());
         llama_backend_init();
 
-        s.backends = std::move(loaded);
+        s.backends = std::move(loaded.value());
         s.config = canonical;
         s.initialized = true;
         return LB_OK;

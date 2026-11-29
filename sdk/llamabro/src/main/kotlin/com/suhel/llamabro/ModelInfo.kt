@@ -1,5 +1,6 @@
 package com.suhel.llamabro
 
+import com.suhel.llamabro.internal.stringOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -20,6 +21,7 @@ public data class ModelInfo internal constructor(
     public val contextSize: Int,
     /** The context the model was trained with (`n_ctx_train`). */
     public val trainedContextSize: Int,
+    /** The model's parameter count. */
     public val parameterCount: Long,
     /** The weights' size in bytes. */
     public val sizeBytes: Long,
@@ -73,7 +75,7 @@ public data class ModelInfo internal constructor(
                 parameterCount = o.getValue("n_params").jsonPrimitive.long,
                 sizeBytes = o.getValue("size").jsonPrimitive.long,
                 description = o.getValue("desc").jsonPrimitive.content,
-                chatTemplate = (props["chat_template"] as? JsonPrimitive)?.content,
+                chatTemplate = props.stringOrNull("chat_template"),
                 supportsVision = (modalities["vision"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 supportsAudio = (modalities["audio"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 voices = (props["voices"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },

@@ -1,40 +1,36 @@
 package com.suhel.llamabro.server
 
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createApplicationPlugin
-import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.header
 import java.security.MessageDigest
 
-/** Paths that need no key, as upstream's `--api-key` leaves them (and a browser's CORS preflight can't send one). */
-private val openPaths = setOf("/health", "/v1/models")
+/** The paths that need no key, as upstream's `--api-key` leaves them: only the two health probes (D214). */
+private val openPaths = setOf("/health", "/v1/health")
 
 private const val BEARER = "Bearer "
 private const val MILLIS_PER_SECOND = 1_000L
 
-/** The keys a request presents: OpenAI clients send `Authorization: Bearer`, Anthropic clients `x-api-key`. */
-private fun presented(authorization: String?, xApiKey: String?): List<String> =
-    listOfNotNull(authorization?.takeIf { it.startsWith(BEARER) }?.removePrefix(BEARER), xApiKey)
-
 /**
- * Whether a request carries [key], as [matching] compares them. Every key a request presents must be the right one,
- * so a wrong key in one header is refused even beside the right one in the other.
+ * The one key a request presents, as upstream reads it (D215): `Authorization`, and `x-api-key` only when that is
+ * empty or absent, with a leading `Bearer ` taken off whichever was read, if it is there. A bare key works. Null when
+ * neither header has anything.
  */
+private fun presented(authorization: String?, xApiKey: String?): String? =
+    (authorization?.takeIf { it.isNotEmpty() } ?: xApiKey?.takeIf { it.isNotEmpty() })?.removePrefix(BEARER)
+
+/** Whether a request carries [key], as [matching] compares them; the headers decide as [presented] says. */
 internal fun carriesKey(
     key: String,
     authorization: String?,
     xApiKey: String?,
     matching: KeyMatching = KeyMatching.Exact,
 ): Boolean {
-    val presented = presented(authorization, xApiKey)
-    val expected = matching.normalise(key).toByteArray()
-    // no early exit: every presented key is compared, in constant time each; matching only normalises both sides
-    return presented.isNotEmpty() &&
-        presented.map { MessageDigest.isEqual(matching.normalise(it).toByteArray(), expected) }.all { it }
+    val presented = presented(authorization, xApiKey) ?: return false
+    return MessageDigest.isEqual(matching.normalise(presented).toByteArray(), matching.normalise(key).toByteArray())
 }
 
 internal class AuthConfig {
@@ -71,7 +67,7 @@ internal val ApiKeyAuth =
 
         onCall { call ->
             if (key == null) return@onCall
-            if (call.request.httpMethod == HttpMethod.Options || call.request.path() in openPaths) return@onCall
+            if (call.request.path() in openPaths) return@onCall
             if (pairing && isPairingPath(call.request.path())) return@onCall
             val authorization = call.request.headers[HttpHeaders.Authorization]
             val xApiKey = call.request.headers["x-api-key"]
@@ -79,12 +75,10 @@ internal val ApiKeyAuth =
             // parallel guesses can't all pass its check; a throttled address gets 429 whatever the answer, so no
             // answer tells a right guess apart
             val ok = carriesKey(key, authorization, xApiKey, matching)
-            val guessed = !ok && presented(authorization, xApiKey).isNotEmpty()
+            val guessed = !ok && presented(authorization, xApiKey) != null
             val wait = wrongKeys?.check(call.request.local.remoteAddress, ok, guessed)
             when {
-                wait != null -> {
-                    call.respondThrottled(wait, onRejected)
-                }
+                wait != null -> call.respondThrottled(wait, onRejected)
 
                 !ok -> {
                     val status = HttpStatusCode.Unauthorized

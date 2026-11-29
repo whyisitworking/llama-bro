@@ -3,6 +3,8 @@ package com.suhel.llamabro.conversation
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
+import com.suhel.llamabro.chat.LbToolAbort
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.chat.RequestOptions
 import com.suhel.llamabro.chat.ToolCall
@@ -27,7 +29,7 @@ import kotlinx.coroutines.launch
  */
 internal class AgentLoop(
     private val registry: ToolRegistry,
-    private val maxTurns: () -> Int,
+    private val maxTurns: Int,
     private val history: () -> List<Message>,
     private val append: (Message) -> Unit,
     private val chat: suspend (FlowCollector<ChatEvent>, RequestOptions) -> ReplyStreamer.Reply,
@@ -54,7 +56,7 @@ internal class AgentLoop(
                 is BatchOutcome.Aborted -> return out.emitStop(FinishReason.ToolAborted, last, batch.abort)
             }
             start = 0
-            if (turn >= maxTurns()) return out.emitStop(FinishReason.TurnLimit, last)
+            if (turn >= maxTurns) return out.emitStop(FinishReason.TurnLimit, last)
             val reply = chat(out, options)
             last = reply.done
             turn++
@@ -143,9 +145,7 @@ internal class AgentLoop(
      */
     private suspend fun answer(out: FlowCollector<ChatEvent>, call: ToolCall, outcome: ToolOutcome): LbToolAbort? =
         when (outcome) {
-            is ToolOutcome.Aborted -> {
-                outcome.abort
-            }
+            is ToolOutcome.Aborted -> outcome.abort
 
             is ToolOutcome.Result -> {
                 append(Message.ToolResult(call.id, outcome.text))

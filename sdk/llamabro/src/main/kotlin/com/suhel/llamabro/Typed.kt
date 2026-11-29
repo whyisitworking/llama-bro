@@ -7,7 +7,11 @@ import com.suhel.llamabro.chat.FinishReason
  * (context exceeded, a closed model, cancellation) are not outcomes of the reply and stay exceptions.
  */
 public sealed interface Typed<out T> {
-    /** A complete reply. [text] is the reply's text and [reasoning] its reasoning, `null` when it has none. */
+    /**
+     * A complete reply. [text] is the reply's text and [reasoning] its reasoning, `null` when it has none.
+     *
+     * @property value the reply read as the requested type.
+     */
     public data class Value<out T>(public val value: T, public val text: String, public val reasoning: String?) :
         Typed<T>
 

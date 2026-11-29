@@ -44,9 +44,7 @@ internal class ToolboxProcessor(private val codeGenerator: CodeGenerator, privat
         val owner = f.parentDeclaration as? KSClassDeclaration
         val method = f.simpleName.asString()
         when {
-            owner == null -> {
-                logger.error("tool $method is not in a class: move it into an @LbToolbox class", f)
-            }
+            owner == null -> logger.error("tool $method is not in a class: move it into an @LbToolbox class", f)
 
             !owner.has(LB_TOOLBOX) -> {
                 val name = owner.simpleName.asString()
@@ -135,9 +133,7 @@ internal class ToolboxProcessor(private val codeGenerator: CodeGenerator, privat
                             "${clash.function.simpleName.asString()} and $method; give one another @LbTool(name = …)"
                     }
 
-                    else -> {
-                        null
-                    }
+                    else -> null
                 }
             if (problem != null) {
                 logger.error(problem, tool.function)

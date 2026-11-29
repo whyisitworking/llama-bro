@@ -1,11 +1,5 @@
 package com.suhel.llamabro
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-
 /**
  * Settings fixed when a model loads, as a value: `ModelConfig { contextSize = ContextSize.Fixed(4096) }`, derived with
  * [copy] (a phone profile an app keeps and adjusts), and given to `loadModel(source, config)`, or built in the scope
@@ -35,7 +29,10 @@ public class ModelConfig internal constructor(builder: Builder) {
      */
     public val encoderDevice: DevicePolicy? = builder.encoderDevice
 
-    /** null = llama.cpp's default. */
+    /**
+     * CPU threads (`--threads`). null, the default, leaves the count to upstream's own default,
+     * `common_cpu_get_num_math()`; a count must be at least 1.
+     */
     public val threads: Int? = builder.threads
 
     /**
@@ -46,23 +43,28 @@ public class ModelConfig internal constructor(builder: Builder) {
      */
     public val seed: Long? = builder.seed
 
-    /** Logical batch for prompt processing (`-b`). */
+    /** Logical batch for prompt processing (`-b`). At least 1. */
     public val batchSize: Int = builder.batchSize
 
     /**
      * Physical batch (`-ub`); bigger didn't help on the phone
-     * ([F10](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f10)).
+     * ([F10](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f10)). At least 1.
      */
     public val microBatchSize: Int = builder.microBatchSize
 
     /**
      * Requests the model serves at once (`-np`); each slot has its own cache. One fits a chat app. With more, the
      * context size applies per slot: [ContextSize.Auto] and [ContextSize.UpTo] fit each slot up to the ceiling, and
-     * [ContextSize.Fixed] is split between them, as llama-server does.
+     * [ContextSize.Fixed] is split between them, as llama-server does. At least 1: upstream's -1 ("auto") changes the
+     * per-slot fit, which the SDK doesn't offer.
      */
     public val parallelSlots: Int = builder.parallelSlots
 
-    /** RAM for llama-server's prompt cache across conversations (`--cache-ram`), in MiB. */
+    /**
+     * RAM for llama-server's prompt cache across conversations (`--cache-ram`), in MiB. -1 is no limit and 0 turns the
+     * cache off, as upstream; nothing below -1. [ContextSize.Auto]'s memory budget subtracts this value as given, so
+     * with -1 (no limit) it sets no memory aside for the cache.
+     */
     public val ramCacheMib: Int = builder.ramCacheMib
 
     /**
@@ -87,7 +89,10 @@ public class ModelConfig internal constructor(builder: Builder) {
      */
     public val memoryCheck: MemoryCheck = builder.memoryCheck
 
-    /** Context checkpoints kept per slot (`--ctx-checkpoints`), which let hybrid models reuse a prefix (§7). */
+    /**
+     * Context checkpoints kept per slot (`--ctx-checkpoints`), which let hybrid models reuse a prefix; each is large
+     * ([F11](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f11)). At least 0.
+     */
     public val checkpointsPerSlot: Int = builder.checkpointsPerSlot
 
     /** What the model is loaded for: chat and completion, embeddings, or reranking ([ModelTask]). */
@@ -106,7 +111,22 @@ public class ModelConfig internal constructor(builder: Builder) {
      */
     public val loraAdapters: List<LoraAdapter> = builder.loraAdapters
 
-    /** This config with [configure]'s changes. */
+    init {
+        // upstream's argument handlers take any int, so a bad value fails the load late or misbehaves (D203)
+        require(threads == null || threads >= 1) { "threads must be null or at least 1, was $threads" }
+        require(batchSize >= 1) { "batchSize must be at least 1, was $batchSize" }
+        require(microBatchSize >= 1) { "microBatchSize must be at least 1, was $microBatchSize" }
+        require(parallelSlots >= 1) { "parallelSlots must be at least 1, was $parallelSlots" }
+        require(ramCacheMib >= -1) { "ramCacheMib must be at least -1, was $ramCacheMib" }
+        require(memoryReserveMib >= 0) { "memoryReserveMib must be at least 0, was $memoryReserveMib" }
+        require(checkpointsPerSlot >= 0) { "checkpointsPerSlot must be at least 0, was $checkpointsPerSlot" }
+    }
+
+    /**
+     * This config with [configure]'s changes.
+     *
+     * @throws IllegalArgumentException when a setting is outside its range.
+     */
     public fun copy(configure: Builder.() -> Unit): ModelConfig = Builder(this).apply(configure).build()
 
     override fun equals(other: Any?): Boolean = other is ModelConfig && other.parts() == parts()
@@ -168,194 +188,70 @@ public class ModelConfig internal constructor(builder: Builder) {
             loraAdapters = from.loraAdapters
         }
 
+        /** As [ModelConfig.contextSize]. */
         public var contextSize: ContextSize = ContextSize.Auto
+
+        /** As [ModelConfig.speculative]. */
         public var speculative: Speculative = Speculative.Off
+
+        /** As [ModelConfig.devicePolicy]. */
         public var devicePolicy: DevicePolicy = DevicePolicy.Auto
+
+        /** As [ModelConfig.encoderDevice]. */
         public var encoderDevice: DevicePolicy? = null
+
+        /** As [ModelConfig.threads]. */
         public var threads: Int? = null
+
+        /** As [ModelConfig.seed]. */
         public var seed: Long? = null
+
+        /** As [ModelConfig.batchSize]. */
         public var batchSize: Int = 512
+
+        /** As [ModelConfig.microBatchSize]. */
         public var microBatchSize: Int = 512
+
+        /** As [ModelConfig.parallelSlots]. */
         public var parallelSlots: Int = 1
+
+        /** As [ModelConfig.ramCacheMib]. */
         public var ramCacheMib: Int = 1024
 
-        /** @throws IllegalArgumentException when set below 0. */
+        /** As [ModelConfig.memoryReserveMib]. */
         public var memoryReserveMib: Int = 512
-            set(value) {
-                require(value >= 0) { "memoryReserveMib must be at least 0, was $value" }
-                field = value
-            }
 
+        /** As [ModelConfig.memoryCheck]. */
         public var memoryCheck: MemoryCheck = MemoryCheck.Warn
+
+        /** As [ModelConfig.checkpointsPerSlot]. */
         public var checkpointsPerSlot: Int = 8
+
+        /** As [ModelConfig.task]. */
         public var task: ModelTask = ModelTask.Generate
+
+        /** As [ModelConfig.kvCacheType]. */
         public var kvCacheType: KvCacheType = KvCacheType.F16
+
+        /** As [ModelConfig.loraAdapters]. */
         public var loraAdapters: List<LoraAdapter> = emptyList()
 
         internal fun build(): ModelConfig = ModelConfig(this)
     }
 
+    /** The phone defaults. */
     public companion object {
         /** The phone defaults ([D17](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d17)). */
         public val Default: ModelConfig = Builder().build()
     }
-
-    /**
-     * Checks the settings against [source]. A [RemoteModelSource] is checked again on the files its fetch returns
-     * (D75), since only those say whether there is a draft.
-     */
-    internal fun validateSource(source: ModelSource) {
-        when (source) {
-            is FileSource -> {
-                require(speculative !is Speculative.DFlash || source.draft != null) {
-                    "Speculative.DFlash needs ModelSource.file(path) { draft = … }"
-                }
-            }
-
-            is RemoteModelSource -> {
-                // nothing to check before the fetch: the load checks the files it returns
-            }
-        }
-    }
-
-    /** The `lb_model_load` config (bridge/src/config.cpp). */
-    internal fun toJson(
-        source: ModelSource,
-        slotSavePath: String,
-        devices: List<String> = emptyList(),
-        memoryBudgetMib: Long? = null,
-        mmprojDevice: String? = null,
-        /** Load at the smallest context with no budget: the memory check said no, and the app chose to be warned. */
-        smallestContext: Boolean = false,
-        /** llama-server's media root: path attachments reach it as `file://` links made there (D84, F157). */
-        mediaDir: String? = null,
-    ): String =
-        buildJsonObject {
-            validateSource(source)
-            putDevices(devices)
-            // upstream's -mmdev: "none" is the CPU, else a device name; absent follows the model's device
-            mmprojDevice?.let { put("mmproj_device", it) }
-            putSource(source)
-            putContext(memoryBudgetMib, smallestContext)
-            putBatching(slotSavePath)
-            mediaDir?.let { put("media_dir", it) }
-            putTask()
-            putLoraAdapters()
-            putSpeculative()
-        }.toString()
-
-    /** Always explicit (F32): [] is CPU only; one device takes every layer (upstream's `-dev X -ngl 99`). */
-    private fun JsonObjectBuilder.putDevices(devices: List<String>) {
-        put("devices", JsonArray(devices.map { JsonPrimitive(it) }))
-        if (devices.isNotEmpty()) put("n_gpu_layers", ALL_LAYERS)
-    }
-
-    private fun JsonObjectBuilder.putSource(source: ModelSource) {
-        // validateSource let only local files and remote sources through, and a remote one is fetched first (D75)
-        check(source is FileSource) { "a ModelSource must be resolved to local files before it loads" }
-        put("model_path", source.path)
-        source.mmproj?.let { put("mmproj_path", it) }
-        if (speculative is Speculative.DFlash) source.draft?.let { put("draft_path", it) }
-    }
-
-    private fun JsonObjectBuilder.putContext(memoryBudgetMib: Long?, smallestContext: Boolean) {
-        when (val c = contextSize) {
-            ContextSize.Auto, is ContextSize.UpTo -> {
-                if (smallestContext) {
-                    put("n_ctx", ContextSize.smallest(c))
-                    return
-                }
-                put("n_ctx", "auto")
-                put("n_ctx_cap", if (c is ContextSize.UpTo) c.maxTokens else ContextSize.AUTO_CEILING)
-                // without a budget (no memory figures, e.g. FakeLlamaBro) the native side uses min(ceiling, trained)
-                memoryBudgetMib?.let { put("memory_budget_mib", it) }
-            }
-
-            is ContextSize.Fixed -> {
-                put("n_ctx", c.tokens)
-            }
-        }
-    }
-
-    private fun JsonObjectBuilder.putBatching(slotSavePath: String) {
-        threads?.let { put("n_threads", it) }
-        seed?.let { put("seed", it) }
-        put("n_batch", batchSize)
-        put("n_ubatch", microBatchSize)
-        put("n_parallel", parallelSlots)
-        put("cache_ram_mib", ramCacheMib)
-        put("n_ctx_checkpoints", checkpointsPerSlot)
-        put("slot_save_path", slotSavePath)
-        if (kvCacheType != KvCacheType.F16) put("kv_cache_type", kvCacheType.nativeName)
-    }
-
-    private fun JsonObjectBuilder.putTask() {
-        when (val t = task) {
-            ModelTask.Generate -> {
-                Unit
-            }
-
-            is ModelTask.Embedding -> {
-                put("embeddings", true)
-                t.pooling.nativeName?.let { put("pooling", it) }
-            }
-
-            ModelTask.Rerank -> {
-                put("reranking", true)
-            }
-        }
-    }
-
-    private fun JsonObjectBuilder.putLoraAdapters() {
-        if (loraAdapters.isEmpty()) return
-        put(
-            "lora",
-            JsonArray(
-                loraAdapters.map { a ->
-                    buildJsonObject {
-                        put("path", a.path)
-                        put("scale", a.scale)
-                    }
-                },
-            ),
-        )
-    }
-
-    /** Off sends no setting: upstream's plain decoding (F67). */
-    private fun JsonObjectBuilder.putSpeculative() {
-        when (val s = speculative) {
-            Speculative.Off -> {
-                Unit
-            }
-
-            is Speculative.Mtp -> {
-                put("speculative", speculation("mtp") { put("n_max", s.draftMax) })
-            }
-
-            is Speculative.Ngram -> {
-                put(
-                    "speculative",
-                    speculation("ngram") { s.then?.let { put("mtp_n_max", it.draftMax) } },
-                )
-            }
-
-            is Speculative.DFlash -> {
-                put("speculative", speculation("dflash") { put("n_max", s.draftMax) })
-            }
-        }
-    }
-
-    private fun speculation(type: String, extra: JsonObjectBuilder.() -> Unit) =
-        buildJsonObject {
-            put("type", type)
-            extra()
-        }
 }
 
-/** `ModelConfig { contextSize = ContextSize.Fixed(4096) }`: the phone defaults with [configure]'s changes. */
+/**
+ * `ModelConfig { contextSize = ContextSize.Fixed(4096) }`: the phone defaults with [configure]'s changes.
+ *
+ * @throws IllegalArgumentException when a setting is outside its range.
+ */
 public fun ModelConfig(configure: ModelConfig.Builder.() -> Unit): ModelConfig = ModelConfig.Default.copy(configure)
-
-private const val ALL_LAYERS = 999
 
 /**
  * How big the context is ([ModelConfig.contextSize]): the tokens the model can see at once, the conversation so far
@@ -402,6 +298,7 @@ public sealed interface ContextSize {
         }
     }
 
+    /** The bounds [Auto] works within. */
     public companion object {
         /** [Auto]'s ceiling. */
         public const val AUTO_CEILING: Int = 16384
@@ -505,8 +402,14 @@ public enum class Pooling(internal val nativeName: String?) {
 
     /** A vector per token (llama-server's native [Endpoint.EmbeddingsNative] only). */
     None("none"),
+
+    /** The mean of the tokens' vectors. */
     Mean("mean"),
+
+    /** The vector of the first token. */
     Cls("cls"),
+
+    /** The vector of the last token. */
     Last("last"),
 }
 
@@ -516,16 +419,37 @@ public enum class Pooling(internal val nativeName: String?) {
  * ([F121](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f121)).
  */
 public enum class KvCacheType(internal val nativeName: String) {
+    /** 32-bit floats. */
     F32("f32"),
+
+    /** 16-bit floats, llama.cpp's default. */
     F16("f16"),
+
+    /** 16-bit bfloat. */
     Bf16("bf16"),
+
+    /** 8-bit quantised; about half of [F16]'s size. */
     Q8_0("q8_0"),
+
+    /** 4-bit quantised (`q4_0`). */
     Q4_0("q4_0"),
+
+    /** 4-bit quantised (`q4_1`). */
     Q4_1("q4_1"),
+
+    /** 4-bit non-linear quantised (`iq4_nl`). */
     Iq4Nl("iq4_nl"),
+
+    /** 5-bit quantised (`q5_0`). */
     Q5_0("q5_0"),
+
+    /** 5-bit quantised (`q5_1`). */
     Q5_1("q5_1"),
 }
 
-/** A LoRA adapter GGUF made for the base model ([ModelConfig.loraAdapters]), applied at [scale] (0 = off). */
+/**
+ * A LoRA adapter GGUF made for the base model ([ModelConfig.loraAdapters]), applied at [scale] (0 = off).
+ *
+ * @property path the adapter file's path.
+ */
 public data class LoraAdapter(public val path: String, public val scale: Float = 1f)

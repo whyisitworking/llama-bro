@@ -17,15 +17,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -61,7 +57,7 @@ internal object ChatJson {
             o.responseFormat?.let { put("response_format", responseFormat(it)) }
             if (o.stop.isNotEmpty()) putJsonArray("stop") { o.stop.forEach { add(it) } }
 
-            for ((wire, value) in o.sampling.wireValues()) put(wire, samplingValue(value))
+            for (f in Sampling.FIELDS) f.encode(o.sampling)?.let { put(f.wire, it) }
 
             o.reasoning.format?.let { put("reasoning_format", it.wire) }
             o.reasoning.budgetTokens?.let { put("reasoning_budget_tokens", it) }
@@ -71,16 +67,7 @@ internal object ChatJson {
 
     /** The inverse of [options], for saved conversations (ConversationJson v3). */
     fun parseOptions(o: JsonObject, extra: String?): RequestOptions {
-        val sampling =
-            Sampling.of(
-                Sampling.FIELDS
-                    .mapNotNull { f ->
-                        o[f.wire]?.let {
-                            f.wire to
-                                samplingValue(f.kind, it)
-                        }
-                    }.toMap(),
-            )
+        val sampling = Sampling { Sampling.FIELDS.forEach { it.decode(o, this) } }
         val kwargs = o["chat_template_kwargs"] as? JsonObject
         return RequestOptions {
             toolChoice = o["tool_choice"]?.let { parseToolChoice(it) }
@@ -104,48 +91,13 @@ internal object ChatJson {
         }
     }
 
-    private fun samplingValue(kind: Sampling.Kind, e: JsonElement): Any =
-        when (kind) {
-            Sampling.Kind.Float -> {
-                e.jsonPrimitive.float
-            }
-
-            Sampling.Kind.Int -> {
-                e.jsonPrimitive.int
-            }
-
-            Sampling.Kind.Long -> {
-                e.jsonPrimitive.long
-            }
-
-            Sampling.Kind.Bool -> {
-                e.jsonPrimitive.boolean
-            }
-
-            Sampling.Kind.Strings -> {
-                e.jsonArray.map { it.jsonPrimitive.content }
-            }
-
-            Sampling.Kind.Bias -> {
-                e.jsonObject.mapValues { (_, v) ->
-                    v.jsonPrimitive.booleanOrNull?.let { Float.NEGATIVE_INFINITY } ?: v.jsonPrimitive.float
-                }
-            }
-        }
-
     private fun parseToolChoice(e: JsonElement): ToolChoice =
         when {
-            e is JsonPrimitive && e.content == "auto" -> {
-                ToolChoice.Auto
-            }
+            e is JsonPrimitive && e.content == "auto" -> ToolChoice.Auto
 
-            e is JsonPrimitive && e.content == "none" -> {
-                ToolChoice.None
-            }
+            e is JsonPrimitive && e.content == "none" -> ToolChoice.None
 
-            e is JsonPrimitive && e.content == "required" -> {
-                ToolChoice.Required
-            }
+            e is JsonPrimitive && e.content == "required" -> ToolChoice.Required
 
             else -> {
                 ToolChoice.Function(
@@ -160,47 +112,11 @@ internal object ChatJson {
 
     private fun parseResponseFormat(o: JsonObject): ResponseFormat =
         when (o["type"]?.jsonPrimitive?.content) {
-            "json_object" -> {
-                ResponseFormat.JsonObject
-            }
+            "json_object" -> ResponseFormat.JsonObject
 
             else -> {
                 val s = o.getValue("json_schema").jsonObject
-                ResponseFormat.JsonSchema(s.getValue("schema").toString(), (s["name"] as? JsonPrimitive)?.content)
-            }
-        }
-
-    /** A [com.suhel.llamabro.chat.Sampling] value as llama-server reads it. */
-    private fun samplingValue(v: Any): JsonElement =
-        when (v) {
-            is Boolean -> {
-                JsonPrimitive(v)
-            }
-
-            is Number -> {
-                JsonPrimitive(v)
-            }
-
-            is String -> {
-                JsonPrimitive(v)
-            }
-
-            is List<*> -> {
-                JsonArray(v.map { JsonPrimitive(it as String) })
-            }
-
-            // logit_bias: -infinity is a ban, which llama-server reads as `false` (server-schema.cpp parse_bias)
-            is Map<*, *> -> {
-                JsonObject(
-                    v.entries.associate { (k, b) ->
-                        k as String to
-                            if (b == Float.NEGATIVE_INFINITY) JsonPrimitive(false) else JsonPrimitive(b as Float)
-                    },
-                )
-            }
-
-            else -> {
-                error("unexpected sampling value ${v::class}")
+                ResponseFormat.JsonSchema(s.getValue("schema").toString(), s.stringOrNull("name"))
             }
         }
 
@@ -227,34 +143,7 @@ internal object ChatJson {
                 }
             }
 
-            is Message.Assistant -> {
-                buildJsonObject {
-                    put("role", "assistant")
-                    // null content is left out, as tools/ui's agent loop does (`content: turnContent || undefined`,
-                    // stores/agentic/index.svelte.ts); llama-server accepts an assistant message with only tool_calls
-                    m.content?.let { put("content", it) }
-                    m.reasoning?.let { put("reasoning_content", it) }
-                    if (m.toolCalls.isNotEmpty()) {
-                        put(
-                            "tool_calls",
-                            buildJsonArray {
-                                m.toolCalls.forEach { c ->
-                                    add(
-                                        buildJsonObject {
-                                            put("id", c.id)
-                                            put("type", "function")
-                                            putJsonObject("function") {
-                                                put("name", c.name)
-                                                put("arguments", c.argumentsJson)
-                                            }
-                                        },
-                                    )
-                                }
-                            },
-                        )
-                    }
-                }
-            }
+            is Message.Assistant -> assistantMessage(m)
 
             is Message.ToolResult -> {
                 buildJsonObject {
@@ -264,8 +153,36 @@ internal object ChatJson {
                 }
             }
 
-            is Message.Compaction -> {
-                throw IllegalArgumentException("a Compaction message is never sent; send the conversation's model view")
+            is Message.Compaction -> throw IllegalArgumentException(
+                "a Compaction message is never sent; send the conversation's model view",
+            )
+        }
+
+    private fun assistantMessage(m: Message.Assistant): JsonObject =
+        buildJsonObject {
+            put("role", "assistant")
+            // null content is left out, as tools/ui's agent loop does (`content: turnContent || undefined`,
+            // stores/agentic/index.svelte.ts); llama-server accepts an assistant message with only tool_calls
+            m.content?.let { put("content", it) }
+            m.reasoning?.let { put("reasoning_content", it) }
+            if (m.toolCalls.isNotEmpty()) {
+                put(
+                    "tool_calls",
+                    buildJsonArray {
+                        m.toolCalls.forEach { c ->
+                            add(
+                                buildJsonObject {
+                                    put("id", c.id)
+                                    put("type", "function")
+                                    putJsonObject("function") {
+                                        put("name", c.name)
+                                        put("arguments", c.argumentsJson)
+                                    }
+                                },
+                            )
+                        }
+                    },
+                )
             }
         }
 
@@ -315,17 +232,11 @@ internal object ChatJson {
 
     private fun toolChoice(c: ToolChoice): JsonElement =
         when (c) {
-            ToolChoice.Auto -> {
-                JsonPrimitive("auto")
-            }
+            ToolChoice.Auto -> JsonPrimitive("auto")
 
-            ToolChoice.None -> {
-                JsonPrimitive("none")
-            }
+            ToolChoice.None -> JsonPrimitive("none")
 
-            ToolChoice.Required -> {
-                JsonPrimitive("required")
-            }
+            ToolChoice.Required -> JsonPrimitive("required")
 
             is ToolChoice.Function -> {
                 buildJsonObject {
@@ -337,9 +248,7 @@ internal object ChatJson {
 
     private fun responseFormat(f: ResponseFormat): JsonObject =
         when (f) {
-            ResponseFormat.JsonObject -> {
-                buildJsonObject { put("type", "json_object") }
-            }
+            ResponseFormat.JsonObject -> buildJsonObject { put("type", "json_object") }
 
             is ResponseFormat.JsonSchema -> {
                 buildJsonObject {

@@ -102,21 +102,16 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
                 event("""{"type":"session.updated","session":${session()}}""")
             }
 
-            "input_audio_buffer.append" -> {
-                hasAudio = true
-            }
+            "input_audio_buffer.append" -> hasAudio = true
 
-            "input_audio_buffer.commit" -> {
-                commit()
-            }
+            "input_audio_buffer.commit" -> commit()
 
-            "conversation.item.create" -> {
-                event("""{"type":"conversation.item.added","item":{"id":"item_${++items}"}}""")
-            }
+            "conversation.item.create" ->
+                event(
+                    """{"type":"conversation.item.added","item":{"id":"item_${++items}"}}""",
+                )
 
-            "response.create" -> {
-                reply()
-            }
+            "response.create" -> reply()
 
             "response.cancel" -> {
                 // replies are sent whole, so there is something to stop only for one held open
@@ -126,9 +121,7 @@ internal class FakeVoiceConversation(fake: FakeLlamaBro, sink: RequestSink) : Fa
                 }
             }
 
-            else -> {
-                event(error("unknown event type: ${typeOf(json)}"))
-            }
+            else -> event(error("unknown event type: ${typeOf(json)}"))
         }
     }
 
@@ -232,17 +225,11 @@ internal class FakeTranscription(fake: FakeLlamaBro, sink: RequestSink, streams:
                 event("""{"type":"session.updated","session":${session("transcription")}}""")
             }
 
-            "input_audio_buffer.append" -> {
-                hasAudio = true
-            }
+            "input_audio_buffer.append" -> hasAudio = true
 
-            "input_audio_buffer.commit" -> {
-                commit((json["final"] as? JsonPrimitive)?.content == "true")
-            }
+            "input_audio_buffer.commit" -> commit((json["final"] as? JsonPrimitive)?.content == "true")
 
-            else -> {
-                event(error("unknown event type: ${typeOf(json)}"))
-            }
+            else -> event(error("unknown event type: ${typeOf(json)}"))
         }
     }
 

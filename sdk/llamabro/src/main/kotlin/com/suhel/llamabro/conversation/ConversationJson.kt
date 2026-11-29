@@ -6,6 +6,7 @@ import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.chat.ToolCall
 import com.suhel.llamabro.internal.ChatJson
 import com.suhel.llamabro.internal.Media
+import com.suhel.llamabro.internal.stringOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -36,7 +37,7 @@ internal object ConversationJson {
     fun encode(
         system: String?,
         messages: List<Message>,
-        config: Conversation.Builder,
+        settings: ConversationSettings,
         read: (MediaSource.Descriptor) -> ByteArray,
     ): String =
         buildJsonObject {
@@ -45,10 +46,10 @@ internal object ConversationJson {
             put(
                 "settings",
                 buildJsonObject {
-                    put("options", ChatJson.options(config.defaults))
-                    put("extra", config.defaults.extra?.let { JsonPrimitive(it) } ?: JsonNull)
-                    put("max_turns", config.maxTurns)
-                    put("pre_encode_after_reply", config.preEncodeAfterReply)
+                    put("options", ChatJson.options(settings.defaults))
+                    put("extra", settings.defaults.extra?.let { JsonPrimitive(it) } ?: JsonNull)
+                    put("max_turns", settings.maxTurns)
+                    put("pre_encode_after_reply", settings.preEncodeAfterReply)
                 },
             )
             put("messages", JsonArray(messages.map { message(it, read) }))
@@ -60,10 +61,10 @@ internal object ConversationJson {
             val o = Json.parseToJsonElement(text) as JsonObject
             val version = (o["version"] as? JsonPrimitive)?.int
             require(version == VERSION) { "unsupported conversation version: $version" }
-            val system = (o["system"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val system = o.stringOrNull("system")
             val messages = (o["messages"] as JsonArray).map { message(it as JsonObject) }
             val settings = requireNotNull(o["settings"] as? JsonObject) { "a saved conversation without settings" }
-            val defaults = ChatJson.parseOptions(settings["options"] as JsonObject, settings.str("extra"))
+            val defaults = ChatJson.parseOptions(settings["options"] as JsonObject, settings.stringOrNull("extra"))
             val maxTurns = settings.getValue("max_turns").jsonPrimitive.int
             val preEncode = settings.getValue("pre_encode_after_reply").jsonPrimitive.boolean
             val apply: Conversation.Builder.() -> Unit = {
@@ -157,7 +158,7 @@ internal object ConversationJson {
     }
 
     private fun mediaSource(p: JsonObject): MediaSource =
-        p.str("path")?.let { MediaSource.file(it) } ?: MediaSource.bytes(Base64.decode(p.need("data")))
+        p.stringOrNull("path")?.let { MediaSource.file(it) } ?: MediaSource.bytes(Base64.decode(p.need("data")))
 
     private fun toolCallJson(call: ToolCall): JsonObject =
         buildJsonObject {
@@ -167,20 +168,18 @@ internal object ConversationJson {
         }
 
     private fun message(o: JsonObject): Message =
-        when (val role = o.str("role")) {
-            "system" -> {
-                Message.System(o.need("text"))
-            }
+        when (val role = o.stringOrNull("role")) {
+            "system" -> Message.System(o.need("text"))
 
             "user" -> {
                 Message.User(
                     (o["content"] as JsonArray).map { p ->
                         p as JsonObject
-                        when (p.str("type")) {
+                        when (p.stringOrNull("type")) {
                             "text" -> Content.Text(p.need("text"))
                             "image" -> Content.Image(mediaSource(p), p.need("mime"))
                             "audio" -> Content.Audio(mediaSource(p), Media.audioFormatOf(p.need("mime")))
-                            else -> throw IllegalArgumentException("unknown content type: ${p.str("type")}")
+                            else -> throw IllegalArgumentException("unknown content type: ${p.stringOrNull("type")}")
                         }
                     },
                 )
@@ -188,8 +187,8 @@ internal object ConversationJson {
 
             "assistant" -> {
                 Message.Assistant(
-                    content = o.str("content"),
-                    reasoning = o.str("reasoning"),
+                    content = o.stringOrNull("content"),
+                    reasoning = o.stringOrNull("reasoning"),
                     toolCalls =
                         (o["tool_calls"] as? JsonArray).orEmpty().map {
                             it as JsonObject
@@ -198,20 +197,15 @@ internal object ConversationJson {
                 )
             }
 
-            "tool" -> {
-                Message.ToolResult(o.need("tool_call_id"), o.need("content"))
-            }
+            "tool" -> Message.ToolResult(o.need("tool_call_id"), o.need("content"))
 
-            "compaction" -> {
-                Message.Compaction(o.need("summary"), o["kept"]?.jsonPrimitive?.int ?: 0)
-            }
+            "compaction" -> Message.Compaction(o.need("summary"), o["kept"]?.jsonPrimitive?.int ?: 0)
 
-            else -> {
-                throw IllegalArgumentException("unknown message role: $role")
-            }
+            else -> throw IllegalArgumentException("unknown message role: $role")
         }
 
-    private fun JsonObject.str(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-    private fun JsonObject.need(key: String): String = requireNotNull(str(key)) { "a saved message without \"$key\"" }
+    private fun JsonObject.need(key: String): String =
+        requireNotNull(stringOrNull(key)) {
+            "a saved message without \"$key\""
+        }
 }

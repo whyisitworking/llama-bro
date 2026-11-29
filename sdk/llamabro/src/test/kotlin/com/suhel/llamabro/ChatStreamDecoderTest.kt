@@ -63,9 +63,7 @@ class ChatStreamDecoderTest {
         val done = events.last() as ChatEvent.Done
         val reason =
             when (val r = expected["finish_reason"]) {
-                null, JsonNull -> {
-                    FinishReason.Stop
-                }
+                null, JsonNull -> FinishReason.Stop
 
                 else -> {
                     when (r.jsonPrimitive.content) {

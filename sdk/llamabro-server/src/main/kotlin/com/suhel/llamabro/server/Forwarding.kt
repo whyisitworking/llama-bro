@@ -3,8 +3,9 @@ package com.suhel.llamabro.server
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.InternalLlamaBroApi
 import com.suhel.llamabro.LlamaBroException
-import com.suhel.llamabro.RawPart
-import com.suhel.llamabro.exchange
+import com.suhel.llamabro.spi.METRICS_CONTENT_TYPE
+import com.suhel.llamabro.spi.RawPart
+import com.suhel.llamabro.spi.exchange
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -64,9 +65,7 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
         // the checks come before a model is asked for: a refused request never holds a lease
         val body =
             when (val guarded = call.guardedBody(served.method == HttpMethod.Post, maxBodyBytes)) {
-                is GuardedBody.Passed -> {
-                    guarded
-                }
+                is GuardedBody.Passed -> guarded
 
                 is GuardedBody.Refused -> {
                     emit(ServerEvent.Rejected(client, request.path(), guarded.status.value, guarded.reason))
@@ -158,7 +157,7 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
 
     private companion object {
         const val EVENT_STREAM = "text/event-stream"
-        val METRICS = ContentType.parse("text/plain; version=0.0.4")
+        val METRICS = ContentType.parse(METRICS_CONTENT_TYPE)
     }
 }
 

@@ -23,11 +23,10 @@ import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.produceIn
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okio.FileSystem
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
@@ -45,15 +44,18 @@ internal class AudioRoutes(
     private val emit: (ServerEvent) -> Unit,
     private val nextId: () -> Long,
 ) {
-    /** Registers both routes for [config]. */
+    /** Registers both routes for [config], each also unprefixed as upstream does (`/audio/speech`; D215). */
     fun Route.audio(config: ServerConfig) {
-        post("/v1/audio/transcriptions") { transcriptions(call, config) }
-        post("/v1/audio/speech") { speech(call, config) }
+        listOf(
+            "/v1/audio/transcriptions",
+            "/audio/transcriptions",
+        ).forEach { post(it) { transcriptions(call, config) } }
+        listOf("/v1/audio/speech", "/audio/speech").forEach { post(it) { speech(call, config) } }
     }
 
     private suspend fun transcriptions(call: ApplicationCall, config: ServerConfig) {
         // one file per request, named here so the finally can delete it whatever stopped the upload (cancel included)
-        val upload = Path(config.workDir, "upload-${Random.nextLong().toULong().toString(HEX)}")
+        val upload = config.workDir / "upload-${Random.nextLong().toULong().toString(HEX)}"
         try {
             val request =
                 try {
@@ -80,16 +82,14 @@ internal class AudioRoutes(
                 }
             }
         } finally {
-            SystemFileSystem.delete(upload, mustExist = false)
+            FileSystem.SYSTEM.delete(upload, mustExist = false)
         }
     }
 
     private suspend fun speech(call: ApplicationCall, config: ServerConfig) {
         val body =
             when (val guarded = call.guardedBody(true, config.maxBodyBytes)) {
-                is GuardedBody.Passed -> {
-                    guarded
-                }
+                is GuardedBody.Passed -> guarded
 
                 is GuardedBody.Refused -> {
                     reject(call, Refusal(guarded.status, guarded.message, guarded.reason))

@@ -4,10 +4,10 @@
 package com.suhel.llamabro.typed
 
 import com.suhel.llamabro.InternalLlamaBroApi
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.chat.Tool
 import com.suhel.llamabro.chat.ToolCall
 import com.suhel.llamabro.conversation.Conversation
-import com.suhel.llamabro.conversation.LbToolError
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.MissingFieldException
@@ -18,7 +18,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 import kotlin.coroutines.cancellation.CancellationException
 
-/** The call a typed tool's handler is answering: its id, the tool's name and the arguments as the model wrote them. */
+/**
+ * The call a typed tool's handler is answering.
+ *
+ * @property callId the call's id.
+ * @property toolName the tool's name.
+ * @property rawArguments the arguments as the model wrote them.
+ */
 public class LbToolCallContext(public val callId: String, public val toolName: String, public val rawArguments: String)
 
 /**
@@ -27,6 +33,14 @@ public class LbToolCallContext(public val callId: String, public val toolName: S
  * with [Conversation.Builder.tool] or in a [Toolbox]. The arguments' JSON Schema, sent to the model, comes from
  * [argsSerializer] through [typedSchema] with [json], which also decodes the arguments and encodes the result, every
  * field included ([D88](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d88)).
+ *
+ * @property name the name the model calls it by: 1 to 64 ASCII letters, digits, `_` or `-`.
+ * @property description what the tool does, which the model chooses tools by; not blank.
+ * @property argsSerializer the serializer of the arguments class, which the schema is made from.
+ * @property resultSerializer the serializer of the handler's result.
+ * @property requiresApproval whether a call to it waits for approval before the handler runs, as for a raw tool.
+ * @property json the JSON configuration that makes the schema and decodes and encodes.
+ * @property handler runs a call with its decoded arguments, and returns the result sent back to the model.
  */
 public class TypedTool<A, R> internal constructor(
     public val name: String,
@@ -182,6 +196,7 @@ public inline fun <reified A, reified R> tool(
 
 /** Typed tools registered together; the annotation processor's `asToolbox()` gives one from an app's instance. */
 public interface Toolbox {
+    /** The tools of this toolbox. */
     public val tools: List<TypedTool<*, *>>
 }
 

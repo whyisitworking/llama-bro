@@ -3,7 +3,7 @@ package com.suhel.llamabro.hub
 import com.suhel.llamabro.DownloadPhase
 import com.suhel.llamabro.DownloadProgress
 import com.suhel.llamabro.hub.internal.HttpTransport
-import com.suhel.llamabro.hub.internal.HubTestHooks
+import com.suhel.llamabro.hub.internal.HubPhase
 import com.suhel.llamabro.hub.internal.JvmStorage
 import com.suhel.llamabro.hub.internal.repoFolder
 import com.suhel.llamabro.hub.spi.Response
@@ -391,30 +391,25 @@ internal class HubModelTest {
             instance(cache).model(ref).fetch {}
             val waitingOrDone = CountDownLatch(1)
             var competitor: Thread? = null
-            HubTestHooks.onPhase = { phase ->
+            lateinit var onPhase: (HubPhase) -> Unit
+            onPhase = { phase ->
                 when {
-                    phase == "lockWait" -> {
-                        waitingOrDone.countDown()
-                    }
+                    phase == HubPhase.LockWait -> waitingOrDone.countDown()
 
-                    phase == "reclaimRead" && competitor == null -> {
+                    phase == HubPhase.ReclaimRead && competitor == null -> {
                         competitor =
                             thread {
-                                runBlocking { instance(cache).download(sameFile).toList() }
+                                runBlocking { instance(cache, onPhase = onPhase).download(sameFile).toList() }
                                 waitingOrDone.countDown()
                             }
                         assertTrue("the download reached the lock", waitingOrDone.await(10, TimeUnit.SECONDS))
                     }
                 }
             }
-            try {
-                FakeHub(updateRepo(commit = "b".repeat(40), seed = 51)).use { newer ->
-                    instance(cache, endpoint = newer.apiUrl).download(ref).toList()
-                }
-                competitor?.join(15_000)
-            } finally {
-                HubTestHooks.onPhase = null
+            FakeHub(updateRepo(commit = "b".repeat(40), seed = 51)).use { newer ->
+                instance(cache, endpoint = newer.apiUrl, onPhase = onPhase).download(ref).toList()
             }
+            competitor?.join(15_000)
             assertTrue("the reclaim read the records with the other download under way", competitor != null)
             val loads = instance(cache).source(sameFile).toString()
             assertTrue(loads, loads.contains("a".repeat(40)) && File(pathOf(loads)).isFile)
@@ -523,6 +518,7 @@ internal class HubModelTest {
         transport: Transport = HttpTransport(hub.apiUrl, null, null),
         endpoint: String = hub.apiUrl,
         tokens: AtomicInteger? = null,
+        onPhase: (HubPhase) -> Unit = {},
     ): LlamaBroHub {
         val config =
             HubConfig {
@@ -535,7 +531,7 @@ internal class HubModelTest {
                     }
                 }
             }
-        return LlamaBroHub(config, cache, transport, JvmStorage())
+        return LlamaBroHub(config, cache, transport, JvmStorage(), onPhase = onPhase)
     }
 
     /** Every request the hub opens, so a test can assert there were none. */

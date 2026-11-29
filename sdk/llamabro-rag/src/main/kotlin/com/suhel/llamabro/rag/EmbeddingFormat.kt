@@ -10,6 +10,7 @@ import com.suhel.llamabro.ModelInfo
  * @property documentPrefix put before every [Chunk]'s text.
  */
 public data class EmbeddingFormat(val queryPrefix: String, val documentPrefix: String) {
+    /** The presets. */
     public companion object {
         /** Plain text for both. */
         public val None: EmbeddingFormat = EmbeddingFormat("", "")

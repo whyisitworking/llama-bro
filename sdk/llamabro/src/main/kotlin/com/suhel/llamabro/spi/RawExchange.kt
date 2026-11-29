@@ -1,6 +1,9 @@
-package com.suhel.llamabro
+package com.suhel.llamabro.spi
 
-import com.suhel.llamabro.internal.HttpStatus
+import com.suhel.llamabro.Endpoint
+import com.suhel.llamabro.InternalLlamaBroApi
+import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.Model
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -20,31 +23,38 @@ public fun Model.exchange(
     params: Map<String, String> = emptyMap(),
 ): Flow<RawPart> =
     flow {
-        val streaming = Model.isStreamBody(body.decodeToString())
         var headSent = false
         requestStatused(endpoint, body, params).collect { chunk ->
             if (!headSent) {
                 headSent = true
-                emit(RawPart.Head(chunk.status, contentType(endpoint, streaming, chunk.status)))
+                emit(RawPart.Head(chunk.status, contentTypeOf(endpoint, body, chunk.status)))
             }
             if (chunk.bytes.isNotEmpty()) emit(RawPart.Body(chunk.bytes))
         }
     }
 
-/** The content type follows from the route and the body, as upstream sets it, errors included. */
-private fun contentType(endpoint: Endpoint, streaming: Boolean, status: Int): String =
-    when {
-        endpoint == Endpoint.Metrics -> "text/plain; version=0.0.4"
-        streaming && status == HttpStatus.OK -> "text/event-stream"
-        else -> "application/json"
-    }
+/**
+ * The content type of `/metrics`, as upstream sets it (`server-context.cpp`): [exchange] reports it in a
+ * [RawPart.Head], and a server answering that route itself uses the same string.
+ */
+@InternalLlamaBroApi
+public const val METRICS_CONTENT_TYPE: String = "text/plain; version=0.0.4"
 
 /** What [exchange] emits. */
 @InternalLlamaBroApi
 public sealed interface RawPart {
-    /** First: the status llama-server answered and its content type (`text/event-stream` when it streams). */
+    /**
+     * First: the status llama-server answered and its content type (`text/event-stream` when it streams).
+     *
+     * @property status the HTTP status.
+     * @property contentType the response's content type.
+     */
     public data class Head(val status: Int, val contentType: String) : RawPart
 
-    /** The body's bytes as the handler produced them, SSE framing included. */
+    /**
+     * The body's bytes as the handler produced them, SSE framing included.
+     *
+     * @property bytes the bytes.
+     */
     public class Body(public val bytes: ByteArray) : RawPart
 }

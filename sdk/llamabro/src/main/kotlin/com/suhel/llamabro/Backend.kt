@@ -8,6 +8,7 @@ package com.suhel.llamabro
 public data class Backend internal constructor(
     /** `cpu`, or the name a backend artifact announces (`hexagon`, `opencl`, `vulkan`). */
     public val name: String,
+    /** Whether it loaded; a backend that did not is here with its [error]. */
     public val loaded: Boolean,
     /** Why it didn't load: ggml's or the dynamic linker's reason, or what its installer threw. Null when loaded. */
     public val error: String?,

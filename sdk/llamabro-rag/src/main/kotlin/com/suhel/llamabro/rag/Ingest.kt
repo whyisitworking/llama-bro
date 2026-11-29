@@ -5,7 +5,12 @@ import com.suhel.llamabro.Model
 import com.suhel.llamabro.Normalization
 import com.suhel.llamabro.embed
 
-/** How far [Library.add] has got with a document. */
+/**
+ * How far [Library.add] has got with a document.
+ *
+ * The constructors of its cases are public so an app can build them in its own tests
+ * ([D206](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d206)).
+ */
 public sealed interface IngestProgress {
     /** The document is cut into [chunks] passages; none are embedded yet. */
     public data class Chunked(val chunks: Int) : IngestProgress

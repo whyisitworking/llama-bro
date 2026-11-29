@@ -7,7 +7,7 @@ import java.io.File
 /**
  * A [LlamaBro] over the real native core built for this machine, for other modules' host end-to-end tests
  * (`llamabro-typed`'s `HostTypedTest`). [libDir] holds the host build's libraries, which must also be on
- * `java.library.path`. A test fixture, so it is not in the released artifact (review L4).
+ * `java.library.path`. A test fixture, kept out of the release AAR.
  */
 @InternalLlamaBroApi
 public fun hostLlamaBro(libDir: String, filesDir: File, config: LlamaBroConfig = LlamaBroConfig.Default): LlamaBro =

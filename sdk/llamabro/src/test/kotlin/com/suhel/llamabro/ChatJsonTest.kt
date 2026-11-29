@@ -16,6 +16,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -169,5 +170,17 @@ class ChatJsonTest {
         assertEquals("64", b["reasoning_budget_tokens"].toString())
         assertEquals("""{"enable_thinking":false}""", b["chat_template_kwargs"].toString())
         assertEquals("""["END"]""", b["stop"].toString())
+    }
+
+    @Test
+    fun aSchemaNameThatIsNotTextIsNoName() {
+        for (name in listOf("null", "7", "{}")) {
+            val o =
+                Json.parseToJsonElement(
+                    """{"response_format":{"type":"json_schema","json_schema":{"name":$name,"schema":{"type":"object"}}}}""",
+                ) as JsonObject
+            val format = ChatJson.parseOptions(o, null).responseFormat as ResponseFormat.JsonSchema
+            assertNull(name, format.name)
+        }
     }
 }

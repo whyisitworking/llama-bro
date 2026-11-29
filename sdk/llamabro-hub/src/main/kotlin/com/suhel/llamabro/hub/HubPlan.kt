@@ -1,7 +1,7 @@
 package com.suhel.llamabro.hub
 
 /** The files selected from one immutable Hub commit. */
-public class HubPlan internal constructor(
+public data class HubPlan internal constructor(
     /** Requested model reference. */
     public val model: HfModel,
     /** Immutable repository commit from the Hub. */
@@ -12,11 +12,10 @@ public class HubPlan internal constructor(
     public val offline: Boolean,
     /** Selection notes, including unsupported upstream presets. */
     public val notes: List<String>,
+    internal val partialBytes: Long = 0,
 ) {
     /** Total size of the selected files. */
     public val bytesTotal: Long = files.sumOf { it.sizeBytes }
-
-    internal var partialBytes: Long = 0
 
     /** Bytes still missing, allowing for completed files and partial downloads. */
     public val bytesToDownload: Long
@@ -24,7 +23,7 @@ public class HubPlan internal constructor(
 }
 
 /** One selected repository file and its intended SDK role. */
-public class HubFile internal constructor(
+public data class HubFile internal constructor(
     /** Repository-relative file path. */
     public val path: String,
     /** How the SDK will load this file. */
@@ -35,10 +34,21 @@ public class HubFile internal constructor(
     public val oid: String?,
     /** True when a complete snapshot entry already exists. */
     public val cached: Boolean,
+    internal val sourceRepo: String = "",
+    internal val sourceCommit: String = "",
 ) {
-    internal var sourceRepo: String = ""
-    internal var sourceCommit: String = ""
-
     /** Roles the SDK loads from a Hub plan. */
-    public enum class Role { Model, Mmproj, Draft }
+    public enum class Role {
+        /** A model GGUF file; a split model has one per shard. */
+        Model,
+
+        /** The multimodal projector. */
+        Mmproj,
+
+        /** The DFlash draft. */
+        Draft,
+    }
+
+    /** The path at its snapshot's commit, so a plan prints readably; the path alone when the commit is unknown. */
+    override fun toString(): String = if (sourceCommit.isEmpty()) path else "$path@$sourceCommit"
 }

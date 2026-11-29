@@ -5,6 +5,8 @@ import com.suhel.llamabro.audio.TranscriptionConfig
 import com.suhel.llamabro.audio.TranscriptionEvent
 import com.suhel.llamabro.audio.TranscriptionSession
 import com.suhel.llamabro.internal.RealtimeLink
+import com.suhel.llamabro.internal.openRealtime
+import com.suhel.llamabro.internal.stringOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +38,7 @@ public suspend fun Model.transcriptionSession(
     val config = TranscriptionConfig(configure)
     checkCanTranscribe()
     // upstream answers with the kind it made: a live session, or a conversation the update switches to transcription
+    // null until `session.created` has come
     var createdType: String? = null
     return openRealtime(
         params = mapOf("intent" to "transcription"),
@@ -44,22 +47,16 @@ public suspend fun Model.transcriptionSession(
         handshake = { event, link, events, scope ->
             when (RealtimeJson.type(event)) {
                 "session.created" -> {
-                    createdType = (event["session"] as? JsonObject)?.let { RealtimeJson.stringOf(it, "type") }.orEmpty()
+                    createdType = (event["session"] as? JsonObject)?.stringOrNull("type").orEmpty()
                     link.send(RealtimeJson.transcriptionUpdate(config))
                     null
                 }
 
-                "session.updated" -> {
-                    createdType?.let { session(link, events, event, it == "transcription", scope) }
-                }
+                "session.updated" -> createdType?.let { session(link, events, event, it == "transcription", scope) }
 
-                "error" -> {
-                    throw refusal(event, created = createdType != null)
-                }
+                "error" -> throw refusal(event, created = createdType != null)
 
-                else -> {
-                    null
-                }
+                else -> null
             }
         },
         decode = RealtimeJson::decodeTranscription,
@@ -89,7 +86,7 @@ private fun session(
     return TranscriptionSession(
         link,
         events,
-        RealtimeJson.stringOf(session, "id").orEmpty(),
+        session.stringOrNull("id").orEmpty(),
         live,
         RealtimeJson.rate(input) ?: RealtimeJson.DEFAULT_INPUT_RATE,
         scope,

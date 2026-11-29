@@ -16,9 +16,7 @@ internal fun defaultProblem(name: String, nullable: Boolean, written: String?): 
                 "arguments class with the default on its property"
         }
 
-        nullable && written == "null" -> {
-            null
-        }
+        nullable && written == "null" -> null
 
         else -> {
             "parameter $name has a default other than = null: a separate parameter is optional only as a " +
@@ -40,6 +38,7 @@ internal fun writtenDefault(param: KSValueParameter): String? {
         } catch (_: IOException) {
             return null
         }
+    // the offset of the line's first character, counting `\n` only: lineSequence() would also split on `\r`
     var line = 0
     repeat(location.lineNumber - 1) { line = text.indexOf('\n', line) + 1 }
     val name = param.name?.asString() ?: return null

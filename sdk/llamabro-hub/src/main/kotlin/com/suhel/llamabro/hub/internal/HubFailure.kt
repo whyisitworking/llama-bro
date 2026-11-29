@@ -17,13 +17,9 @@ internal fun hubFailure(
     alsoRetryable: Set<Int> = emptySet(),
 ): HubException =
     when (val status = response.status) {
-        HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN -> {
-            HubException.Unauthorized(status, unauthorized)
-        }
+        HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN -> HubException.Unauthorized(status, unauthorized)
 
-        HttpStatus.NOT_FOUND -> {
-            HubException.NotFound(notFound, emptyList())
-        }
+        HttpStatus.NOT_FOUND -> HubException.NotFound(notFound, emptyList())
 
         HttpStatus.TOO_MANY_REQUESTS -> {
             HubException.RateLimited(
@@ -31,7 +27,5 @@ internal fun hubFailure(
             )
         }
 
-        else -> {
-            HubException.Network(other, null, status >= HttpStatus.SERVER_ERROR || status in alsoRetryable)
-        }
+        else -> HubException.Network(other, null, status >= HttpStatus.SERVER_ERROR || status in alsoRetryable)
     }

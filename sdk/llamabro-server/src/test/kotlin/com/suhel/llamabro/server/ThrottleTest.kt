@@ -74,7 +74,9 @@ class ThrottleTest {
             assertTrue(rejected.reason, rejected.reason.isNotEmpty())
             // open paths are never throttled
             assertEquals(200, call(port, "/health").status)
-            assertEquals(200, call(port, "/v1/models").status)
+            assertEquals(200, call(port, "/v1/health").status)
+            // the model list needs the key, so it is throttled like any keyed route (D214)
+            assertEquals(429, call(port, "/v1/models", headers = wrong).status)
             // the wait counts down
             now += 12_500
             assertEquals("18", guarded(port, wrong).headers["retry-after"])
@@ -97,6 +99,22 @@ class ThrottleTest {
             now += 61_000
             wrongKeys(port, 4)
             assertEquals(401, guarded(port, wrong).status)
+        }
+
+    @Test
+    fun anEmptyXApiKeyIsNotAGuess() =
+        withServer(keyed()) { _, port ->
+            repeat(10) { assertEquals(401, guarded(port, mapOf("x-api-key" to "")).status) }
+            assertEquals(404, guarded(port, right).status)
+        }
+
+    // upstream answers every OPTIONS before its key check, so a blocked address still gets its preflight (D215)
+    @Test
+    fun aBlockedAddressStillGetsItsOptionsAnswer() =
+        withServer(keyed()) { _, port ->
+            wrongKeys(port, 5)
+            assertEquals(429, guarded(port, right).status)
+            assertEquals(200, call(port, "/v1/chat/completions", method = "OPTIONS").status)
         }
 
     @Test

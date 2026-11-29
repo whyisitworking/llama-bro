@@ -20,10 +20,18 @@ public interface BackendInstaller {
     public fun install(context: Context, options: BackendOptions): BackendLibraries
 }
 
-/** The app's settings an installer may need, from the first [com.suhel.llamabro.LlamaBroConfig]. */
+/**
+ * The app's settings an installer may need, from the first [com.suhel.llamabro.LlamaBroConfig].
+ *
+ * @property npuPolling as [com.suhel.llamabro.LlamaBroConfig.npuPolling].
+ */
 @InternalLlamaBroApi
 public class BackendOptions(public val npuPolling: Boolean)
 
-/** What [BackendInstaller.install] returns: libraries loaded by file name, after [env] is set. */
+/**
+ * What [BackendInstaller.install] returns: libraries loaded by file name, after [env] is set.
+ *
+ * @property files the libraries' file names.
+ */
 @InternalLlamaBroApi
 public class BackendLibraries(public val files: List<String>, public val env: Map<String, String> = emptyMap())

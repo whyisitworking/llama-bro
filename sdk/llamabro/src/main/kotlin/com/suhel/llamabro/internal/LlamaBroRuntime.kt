@@ -18,10 +18,8 @@ import com.suhel.llamabro.RemoteModelSource
 import com.suhel.llamabro.spi.Engine
 import com.suhel.llamabro.spi.NativeError
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
@@ -52,8 +50,8 @@ internal class LlamaBroRuntime(
     private val noBackupDir: File,
     private val backendDir: String?,
     private val config: LlamaBroConfig,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    /** Backend artifacts on the classpath; runs once per init attempt, on [ioDispatcher]. */
+    private val dispatchers: RuntimeDispatchers = RuntimeDispatchers(),
+    /** Backend artifacts on the classpath; runs once per init attempt, on [RuntimeDispatchers.io]. */
     private val discoverBackends: () -> BackendDiscovery.Result = { BackendDiscovery.Result.None },
     /** Android's memory at load time, for `ContextSize.Auto`; null without it (the default context). */
     private val memorySnapshot: () -> MemoryBudget.Snapshot? = { null },
@@ -77,15 +75,19 @@ internal class LlamaBroRuntime(
 
     private val media = MediaFolders(noBackupDir, processId, processAlive)
 
-    /** How each model reads its attachments (D84). */
-    private val mediaIo = MediaIo(engine::readFd, ioDispatcher)
-
     private val fallback =
-        DeviceFallback(engine, ioDispatcher, slotsDir, media.dir, mediaIo, ::budgetFor, ::shutdown)
+        DeviceFallback(engine, dispatchers, slotsDir, media.dir, engine::readFd, ::budgetFor, ::shutdown)
 
     private val fitEstimator = FitEstimator(engine, slotsDir, media.dir, ::budgetFor)
 
     @Volatile private var initialized = false
+
+    /** Backends that never reached native init: a bad manifest entry or an installer that threw. */
+    @Volatile private var discoveryFailures: List<Backend> = emptyList()
+
+    private val logger: Logger? get() = config.logger ?: defaultLogger
+
+    private val shutdownScope = CoroutineScope(SupervisorJob() + dispatchers.io)
 
     /** Native shutdowns still running ([Model.close] returns before they finish). */
     private val closing = mutableSetOf<Deferred<Unit>>()
@@ -98,19 +100,16 @@ internal class LlamaBroRuntime(
         if (initialized) return
         initLock.withLock {
             if (initialized) return
-            withContext(ioDispatcher) { init() }
+            withContext(dispatchers.io) { init() }
             initialized = true
         }
     }
 
-    /** Backends that never reached native init: a bad manifest entry or an installer that threw. */
-    @Volatile private var discoveryFailures: List<Backend> = emptyList()
-
     private fun init() {
         // before native init, which logs why a backend failed to load; with no logger those lines go to stderr, which
         // Android discards (D66, F144). A second runtime with a mismatched config therefore swaps the process-wide
-        // listener before native init returns ALREADY_INITIALIZED; W2's create() refuses such a config in Kotlin first
-        // (D70).
+        // listener before native init returns ALREADY_INITIALIZED; `LlamaBro.create` refuses such a config in Kotlin
+        // first (D70).
         attachLogger()
         media.prepare()
         val discovered = discoverBackends()
@@ -127,8 +126,15 @@ internal class LlamaBroRuntime(
         if (error != null) {
             val status =
                 try {
-                    (Json.parseToJsonElement(error) as JsonObject)["status"]?.jsonPrimitive?.content?.toInt()
-                } catch (ignored: Exception) {
+                    (Json.parseToJsonElement(error) as? JsonObject)
+                        ?.get("status")
+                        ?.jsonPrimitive
+                        ?.content
+                        ?.toInt()
+                } catch (_: IllegalArgumentException) {
+                    // not JSON, a status that isn't a primitive, or one that isn't an integer (a JSON null included):
+                    // the init error is thrown below without one. A missing status, or JSON that isn't an object,
+                    // is null with no throw.
                     null
                 }
             // another LlamaBroConfig was used first in this process, a misuse
@@ -138,8 +144,6 @@ internal class LlamaBroRuntime(
             throw LlamaBroException.InvalidRequest("LlamaBro runtime init failed: ${ErrorMapping.nativeMessage(error)}")
         }
     }
-
-    private val logger: Logger? get() = config.logger ?: defaultLogger
 
     private fun attachLogger() {
         if (logger == null) return
@@ -153,14 +157,14 @@ internal class LlamaBroRuntime(
         if (level.ordinal < config.logLevel.ordinal) return
         try {
             logger?.log(level, text)
-        } catch (ignored: Exception) {
+        } catch (_: Exception) {
             // dropped on purpose
         }
     }
 
     suspend fun devices(): List<DeviceInfo> {
         ensureInit()
-        val (json, backends) = withContext(ioDispatcher) { engine.devices() to nativeBackends() }
+        val (json, backends) = withContext(dispatchers.io) { engine.devices() to nativeBackends() }
         // a device's kind comes from the backend that added it: ggml's type calls Hexagon a GPU (F32)
         val kindOfDevice = backends.flatMap { b -> b.devices.map { it to DeviceResolver.kindOf(b.name) } }.toMap()
         return (Json.parseToJsonElement(json) as JsonArray).map {
@@ -180,7 +184,7 @@ internal class LlamaBroRuntime(
 
     suspend fun backends(): List<Backend> {
         ensureInit()
-        return withContext(ioDispatcher) { nativeBackends() } + discoveryFailures
+        return withContext(dispatchers.io) { nativeBackends() } + discoveryFailures
     }
 
     private fun nativeBackends(): List<Backend> =
@@ -210,8 +214,8 @@ internal class LlamaBroRuntime(
         return done
     }
 
-    suspend fun load(source: ModelSource, builder: ModelConfig, listener: ((LoadProgress) -> Unit)? = null): Model {
-        builder.validateSource(source)
+    suspend fun load(source: ModelSource, config: ModelConfig, listener: ((LoadProgress) -> Unit)? = null): Model {
+        config.requireRunnable(source)
         return coroutineScope {
             // progress arrives on the loading (or downloading) thread; it's handed to the caller's context, keeping the
             // latest value
@@ -228,7 +232,7 @@ internal class LlamaBroRuntime(
                     if (source is RemoteModelSource) {
                         source.fetch { d -> progress?.trySend(LoadProgress.Fetching(d)) }.also {
                             requireLocal(it, "fetch")
-                            builder.validateSource(it)
+                            config.requireRunnable(it)
                         }
                     } else {
                         source
@@ -237,8 +241,8 @@ internal class LlamaBroRuntime(
                     // a model being closed still holds its weights and KV cache until its native close returns
                     synchronized(closing) { closing.toList() }.awaitAll()
                     awaitMemorySettled()
-                    val backends = withContext(ioDispatcher) { nativeBackends() } + discoveryFailures
-                    fallback.loadOnFirstDevice(local, builder, backends) { p ->
+                    val backends = withContext(dispatchers.io) { nativeBackends() } + discoveryFailures
+                    fallback.loadOnFirstDevice(local, config, backends) { p ->
                         progress?.trySend(LoadProgress.Loading(p))
                     }
                 }
@@ -252,30 +256,30 @@ internal class LlamaBroRuntime(
      * Projects the first device a load would attempt, without opening model weights. A remote source lends header
      * stubs for the estimate and removes them after it, also when it throws (D75); nothing else is downloaded.
      */
-    suspend fun estimateFit(source: ModelSource, builder: ModelConfig): FitEstimate {
-        builder.validateSource(source)
+    suspend fun estimateFit(source: ModelSource, config: ModelConfig): FitEstimate {
+        config.requireRunnable(source)
         if (source is RemoteModelSource) {
             return source.withHeaders { local ->
                 requireLocal(local, "withHeaders")
-                estimateFit(local, builder)
+                estimateFit(local, config)
             }
         }
         ensureInit()
         synchronized(closing) { closing.toList() }.awaitAll()
-        return withContext(ioDispatcher) {
-            fitEstimator.estimate(source, builder, nativeBackends() + discoveryFailures)
+        return withContext(dispatchers.io) {
+            fitEstimator.estimate(source, config, nativeBackends() + discoveryFailures)
         }
     }
 
-    /** [MemoryBudget.budgetMib] with no side files, in bytes (F97); reads memory on [ioDispatcher]. */
-    suspend fun memoryBudgetBytes(builder: ModelConfig): Long? =
-        withContext(ioDispatcher) { memorySnapshot() }?.let { memory ->
+    /** [MemoryBudget.budgetMib] with no side files, in bytes (F97); reads memory on [RuntimeDispatchers.io]. */
+    suspend fun memoryBudgetBytes(config: ModelConfig): Long? =
+        withContext(dispatchers.io) { memorySnapshot() }?.let { memory ->
             MemoryBudget.budgetMib(
                 memory.available,
                 memory.threshold,
-                builder.ramCacheMib,
+                config.ramCacheMib,
                 0L,
-                builder.memoryReserveMib.toLong(),
+                config.memoryReserveMib.toLong(),
             ) * BYTES_PER_MIB
         }
 
@@ -287,33 +291,31 @@ internal class LlamaBroRuntime(
     private suspend fun awaitMemorySettled() {
         val closedAt = lastClosedAt
         if (closedAt == 0L || System.nanoTime() - closedAt > SETTLE_WINDOW_NANOS) return
-        var last = withContext(ioDispatcher) { memorySnapshot() }?.available ?: return
+        var last = withContext(dispatchers.io) { memorySnapshot() }?.available ?: return
         val until = System.nanoTime() + SETTLE_MAX_MILLIS * NANOS_PER_MILLI
         while (System.nanoTime() < until) {
             delay(SETTLE_STEP_MILLIS)
-            val now = withContext(ioDispatcher) { memorySnapshot() }?.available ?: return
+            val now = withContext(dispatchers.io) { memorySnapshot() }?.available ?: return
             if (now - last < SETTLE_STILL_BYTES) return
             last = now
         }
     }
 
-    private fun budgetFor(source: ModelSource, builder: ModelConfig): Long? {
-        if (builder.contextSize != ContextSize.Auto && builder.contextSize !is ContextSize.UpTo) return null
+    private fun budgetFor(source: ModelSource, config: ModelConfig): Long? {
+        if (config.contextSize != ContextSize.Auto && config.contextSize !is ContextSize.UpTo) return null
         return memorySnapshot()?.let { memory ->
             // The draft is included in native projection; only these side files are excluded.
             val mmproj = (source as? FileSource)?.mmproj?.let { File(it).length() } ?: 0L
-            val lora = builder.loraAdapters.sumOf { File(it.path).length() }
+            val lora = config.loraAdapters.sumOf { File(it.path).length() }
             MemoryBudget.budgetMib(
                 memory.available,
                 memory.threshold,
-                builder.ramCacheMib,
+                config.ramCacheMib,
                 mmproj + lora,
-                builder.memoryReserveMib.toLong(),
+                config.memoryReserveMib.toLong(),
             )
         }
     }
-
-    private val shutdownScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 }
 
 private const val NANOS_PER_MILLI = 1_000_000L

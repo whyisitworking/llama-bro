@@ -209,7 +209,8 @@ class LibraryRepository(
             embedders.use(embedder) { model ->
                 lock.withLock {
                     rebuilding = true
-                    open?.second?.close()
+                    // a removal's commit may still be writing: the rebuild rewrites the folder only once it has (D209)
+                    open?.second?.closeAndJoin()
                     open = null
                 }
                 try {
@@ -268,7 +269,8 @@ class LibraryRepository(
         }
 
     private suspend fun openOn(model: Model): Library {
-        open?.second?.close()
+        // the folder is opened again on another embedder only once the old library's last write has ended (D209)
+        open?.second?.closeAndJoin()
         open = null
         val library =
             try {

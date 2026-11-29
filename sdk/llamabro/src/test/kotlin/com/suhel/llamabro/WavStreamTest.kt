@@ -1,6 +1,7 @@
 package com.suhel.llamabro
 
 import com.suhel.llamabro.audio.SpeechAudio
+import com.suhel.llamabro.internal.WavStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

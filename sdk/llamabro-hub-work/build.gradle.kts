@@ -9,18 +9,12 @@ description = "A WorkManager worker that runs Llama Bro's hub downloads in the b
 
 android {
     namespace = "com.suhel.llamabro.hub.work"
-    defaultConfig {
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
-    }
     testOptions {
         // The JVM tests run the worker through work-testing with no device and no Robolectric (the repo has none): the
         // android.jar stubs only need to return defaults for the logging and Build calls on that path.
         unitTests.isReturnDefaultValues = true
     }
 }
-
-kotlin { explicitApi() }
 
 dependencies {
     // The worker lives apart from the hub so that the hub doesn't depend on androidx.work (D64, D75).

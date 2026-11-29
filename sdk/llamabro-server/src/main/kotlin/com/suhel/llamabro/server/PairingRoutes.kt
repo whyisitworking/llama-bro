@@ -11,6 +11,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -49,9 +50,9 @@ internal fun isLanHost(host: String): Boolean {
 /**
  * `GET /`, `POST /pair` and `GET /pair/{id}`
  * ([design §6](https://github.com/whyisitworking/llama-bro/blob/main/docs/design/server.md),
- * [D174](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d174)), served only when the
- * app set [ServerConfig.pairing]. They need no key, sit behind the key's throttle ([wrongKeys]: a wrong id is a
- * wrong guess) and answer only the page's own origin, never another site's, whatever the server's CORS.
+ * D174), served only when the app set [ServerConfig.pairing]. They need no key, sit behind the key's throttle
+ * ([wrongKeys]: a wrong id is a wrong guess) and answer only the page's own origin, never another site's, whatever
+ * the server's CORS.
  */
 internal class PairingRoutes(
     private val pairings: Pairings,
@@ -100,31 +101,26 @@ internal class PairingRoutes(
                 return@get
             }
             call.noStore()
-            call.respondJson(
-                buildJsonObject {
-                    when (state) {
-                        Pairings.State.Pending -> {
-                            put("state", "pending")
-                        }
-
-                        Pairings.State.Denied -> {
-                            put("state", "denied")
-                        }
-
-                        Pairings.State.Expired -> {
-                            put("state", "expired")
-                        }
-
-                        is Pairings.State.Approved -> {
-                            put("state", "approved")
-                            put("key", state.key)
-                            put("baseUrl", call.baseUrl())
-                        }
-                    }
-                }.toString(),
-            )
+            call.respondJson(pollAnswer(state, call).toString())
         }
     }
+
+    private fun pollAnswer(state: Pairings.State, call: ApplicationCall): JsonObject =
+        buildJsonObject {
+            when (state) {
+                Pairings.State.Pending -> put("state", "pending")
+
+                Pairings.State.Denied -> put("state", "denied")
+
+                Pairings.State.Expired -> put("state", "expired")
+
+                is Pairings.State.Approved -> {
+                    put("state", "approved")
+                    put("key", state.key)
+                    put("baseUrl", call.baseUrl())
+                }
+            }
+        }
 
     /**
      * Whether the call may go on: not throttled (a [guessed] call is recorded as a wrong guess in the same step), and
@@ -135,21 +131,15 @@ internal class PairingRoutes(
         val host = request.headers[HttpHeaders.Host].orEmpty()
         val origin = request.headers[HttpHeaders.Origin]
         when {
-            wait != null -> {
-                respondThrottled(wait, onRejected)
-            }
+            wait != null -> respondThrottled(wait, onRejected)
 
             !isLanHost(host) || (origin != null && origin != "http://$host") -> {
                 refuse(HttpStatusCode.Forbidden, "pairing from another site", ErrorType.PERMISSION)
             }
 
-            guessed -> {
-                refuse(HttpStatusCode.NotFound, "no such pairing", ErrorType.NOT_FOUND)
-            }
+            guessed -> refuse(HttpStatusCode.NotFound, "no such pairing", ErrorType.NOT_FOUND)
 
-            else -> {
-                return true
-            }
+            else -> return true
         }
         return false
     }

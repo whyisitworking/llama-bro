@@ -17,7 +17,7 @@ void * reg_proc_address(ggml_backend_reg_t, const char *) { return nullptr; }
 
 ggml_backend_reg g_reg = {
     /* .api_version = */ GGML_BACKEND_API_VERSION,
-    /* .iface       = */ { reg_name, reg_device_count, reg_device, reg_proc_address },
+    /* .iface       = */ {reg_name, reg_device_count, reg_device, reg_proc_address},
     /* .context     = */ nullptr,
 };
 

@@ -9,6 +9,7 @@ import com.suhel.llamabro.InternalLlamaBroApi
  */
 @InternalLlamaBroApi
 public class NativeError(public val status: Int, public val errorJson: String) : RuntimeException(errorJson) {
+    /** The `lb_status` codes, as [status] reports them. */
     public companion object {
         /** `LB_OK`: what a call answers when it worked (the status of `lb_request_send`). */
         public const val OK: Int = 0

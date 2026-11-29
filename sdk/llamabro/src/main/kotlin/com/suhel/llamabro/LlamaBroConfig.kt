@@ -31,6 +31,7 @@ public class LlamaBroConfig internal constructor(
      */
     public val npuPolling: Boolean,
 ) {
+    /** This config with [configure]'s changes. */
     public fun copy(configure: Builder.() -> Unit): LlamaBroConfig = Builder(this).apply(configure).build()
 
     override fun equals(other: Any?): Boolean =
@@ -43,13 +44,19 @@ public class LlamaBroConfig internal constructor(
 
     /** Mutable scope of `LlamaBroConfig { }` and [copy]. */
     public class Builder internal constructor(from: LlamaBroConfig) {
+        /** As [LlamaBroConfig.logLevel]. */
         public var logLevel: LogLevel = from.logLevel
+
+        /** As [LlamaBroConfig.logger]. */
         public var logger: Logger? = from.logger
+
+        /** As [LlamaBroConfig.npuPolling]. */
         public var npuPolling: Boolean = from.npuPolling
 
         internal fun build(): LlamaBroConfig = LlamaBroConfig(logLevel, logger, npuPolling)
     }
 
+    /** The default settings. */
     public companion object {
         /** Warnings and errors, to the default sink; the NPU doesn't poll. */
         public val Default: LlamaBroConfig = LlamaBroConfig(LogLevel.Warn, null, npuPolling = false)
@@ -61,9 +68,22 @@ public fun LlamaBroConfig(configure: LlamaBroConfig.Builder.() -> Unit): LlamaBr
     LlamaBroConfig.Default.copy(configure)
 
 /** Ordinals match the C API's `lb_log_level`. */
-public enum class LogLevel { Debug, Info, Warn, Error }
+public enum class LogLevel {
+    /** Debug output; as [LlamaBroConfig.logLevel], lets every line through. */
+    Debug,
+
+    /** Info output; as [LlamaBroConfig.logLevel], lets info, warning and error lines through. */
+    Info,
+
+    /** Warnings; as [LlamaBroConfig.logLevel], lets warning and error lines through. */
+    Warn,
+
+    /** Errors; as [LlamaBroConfig.logLevel], lets only error lines through. */
+    Error,
+}
 
 /** Where log lines go, e.g. `Logger { level, message -> Log.i("llama", message) }`. */
 public fun interface Logger {
+    /** Receives one line at [level]. */
     public fun log(level: LogLevel, message: String)
 }

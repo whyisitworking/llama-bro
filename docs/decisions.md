@@ -1,6 +1,6 @@
 # Decision records
 
-The design decisions of the SDK and its demo app, numbered D1 to D188 in the order they were made. Each record has a
+The design decisions of the SDK and its demo app, numbered from D1 in the order they were made. Each record has a
 status line with its date, the context that forced the choice, the decision itself and its consequences. Decisions are
 cited elsewhere as `D<n>`, and the measurements that justify them as `F<n>` (see the
 [findings register](./research/findings.md)). The [architecture guide](./architecture.md) describes the resulting design.
@@ -56,21 +56,34 @@ its amendments to know what holds now.
 | [D84](#d84-audio-and-images-reach-the-model-from-a-file-a-descriptor-or-bytes-the-bridge-writes-chat-medias-base64-transcribe-returns-typedstring) Audio and images reach the model from a file, a descriptor or bytes; the bridge writes chat… | 2026-11-16 | [D87](#d87-a-chats-path-attachments-reach-llama-server-as-file-links-in-the-sdks-media-folder-bytes-and-descriptors-keep-base64), [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) |
 | [D87](#d87-a-chats-path-attachments-reach-llama-server-as-file-links-in-the-sdks-media-folder-bytes-and-descriptors-keep-base64) A chat's path attachments reach llama-server as file:// links in the SDK's media folder; bytes… | 2026-11-17 | |
 | [D88](#d88-typed-output-and-tools-after-w6s-review-integer-bounds-by-default-askagain-valueornull-results-with-every-field) Typed output and tools after W6's review: integer bounds by default, `askAgain`, `valueOrNull`,… | 2026-11-17 | |
-| [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | |
+| [D102](#d102-public-value-types-are-data-classes-builder-built-requests-and-configurations-keep-their-builders) Public value types are data classes; builder-built requests and configurations keep their builders | 2026-11-19 | [D200](#d200), [D206](#d206) |
 | [D103](#d103-one-error-rule-a-call-or-flow-fails-with-a-llamabroexception-only-misuse-throws-kotlins-own-exceptions) One error rule: a call or flow fails with a `LlamaBroException`; only misuse throws Kotlin's own… | 2026-11-19 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts), [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) |
-| [D104](#d104-the-engine-and-backend-seams-are-a-spi-package-internal-is-kotlin-internal) The engine and backend seams are a `spi` package; `internal` is Kotlin-internal | 2026-11-19 | |
+| [D104](#d104-the-engine-and-backend-seams-are-a-spi-package-internal-is-kotlin-internal) The engine and backend seams are a `spi` package; `internal` is Kotlin-internal | 2026-11-19 | [D204](#d204) |
 | [D105](#d105-api-shape-a-sealed-modelsource-internal-speech-endpoints-long-seeds-typedtext-no-jvm-annotations) API shape: a sealed `ModelSource`, internal speech endpoints, `Long` seeds, `Typed.text`, no… | 2026-11-19 | |
 | [D106](#d106-create-compares-settings-not-the-logger-or-token-provider-hub-locks-key-by-canonical-path-saves-read-version-3-only) `create` compares settings, not the logger or token provider; hub locks key by canonical path;… | 2026-11-19 | |
 | [D115](#d115-the-bridges-own-errors-carry-a-code-upstreams-matched-words-are-pinned-against-its-source) The bridge's own errors carry a code; upstream's matched words are pinned against its source | 2026-11-19 | |
 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason) One error model: a missing capability is `NotSupported` on every path, an unreadable reply is… | 2026-11-24 | |
+| [D163](#d163) Serving over the network is a separate, opt-in module, `llamabro-server`; core stays socket-free | 2026-11-26 | |
+| [D164](#d164) `llamabro-server`'s defaults follow upstream; the routes that change the shared model are off | 2026-11-26 | [D214](#d214), [D215](#d215) |
+| [D165](#d165) Media in a served request must be a `data:` URL or raw base64; a body must be JSON and under `maxBodyBytes` | 2026-11-26 | |
 | [D167](#d167) `llamabro-rag` is a separate optional module: pure Kotlin, exact search behind `VectorStore` | 2026-11-26 | |
 | [D168](#d168) A library is a folder whose manifest is written last; a crash leaves the last good library | 2026-11-26 | |
 | [D169](#d169) Chunks are cut at headings, paragraphs, sentences and characters and counted with the embedder's tokenizer | 2026-11-26 | |
 | [D170](#d170) Search is BM25 and dense search fused by rank, with an optional rerank; reranking is not on by default | 2026-11-26 | |
 | [D171](#d171) The library's search tool returns numbered passages, answers failures safely and lets cancellation through | 2026-11-26 | [D172](#d172) |
 | [D172](#d172) The search tool numbers passages on across its calls and tells the app what the model saw (`onHits`) | 2026-11-26 | |
-| [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | |
+| [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | [D214](#d214) |
 | [D174](#d174) A computer pairs from its browser and the phone approves it; the key goes to that page once | 2026-11-26 | |
+| [D206](#d206) One constructor rule for every module's value types | 2026-11-27 | |
+| [D202](#d202) A conversation's settings are fixed when it is created | 2026-11-27 | |
+| [D203](#d203) Load settings are range-checked when they are built; request fields are left to llama-server | 2026-11-27 | |
+| [D204](#d204) Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal` | 2026-11-27 | |
+| [D205](#d205) A refusal keeps llama-server's status | 2026-11-27 | |
+| [D211](#d211) Sampling's fields are typed, from one table | 2026-11-28 | |
+| [D208](#d208) Okio is the SDK's file library for new code and the paths rag and the server expose | 2026-11-28 | |
+| [D209](#d209) A library can be closed and joined | 2026-11-28 | |
+| [D214](#d214) With a key, only the health routes are open, as upstream's are | 2026-11-28 | |
+| [D215](#d215) CORS, preflight, key headers and route aliases follow llama-server | 2026-11-28 | |
 
 **Hub**
 
@@ -94,6 +107,7 @@ its amendments to know what holds now.
 | [D107](#d107-the-hub-loads-and-lists-installed-copies-only-a-copy-without-an-installed-record-is-not-on-the-phone) The hub loads and lists installed copies only; a copy without an installed record is not on the… | 2026-11-19 | |
 | [D110](#d110-hub-search-and-recommended-sampling-stay-in-the-hub-as-a-deliberate-exception-to-expose-llama-server) Hub search and recommended sampling stay in the hub, as a deliberate exception to "expose… | 2026-11-19 | |
 | [D114](#d114-a-model-file-the-sdk-cant-read-is-hubexceptioncorrupt-not-notfound) A model file the SDK can't read is `HubException.Corrupt`, not `NotFound` | 2026-11-19 | |
+| [D212](#d212) The hub's test phases are injected, not global | 2026-11-28 | |
 
 **Native and backends**
 
@@ -126,6 +140,8 @@ its amendments to know what holds now.
 | [D94](#d94-patch-0006-rides-on-upstreams-two-output-flags-an-output-that-asks-for-embeddings-only-skips-the-lm-head) Patch 0006 rides on upstream's two output flags: an output that asks for embeddings only skips… | 2026-11-18 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) |
 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) Patch 0006 is dropped: speech computes the text head on every frame again | 2026-11-19 | |
 | [D112](#d112-the-vulkan-recipe-leaves-the-live-build-for-researchvulkan-adreno) The Vulkan recipe leaves the live build for research/vulkan-adreno | 2026-11-19 | |
+| [D207](#d207) The llama.cpp build is named in one file, and the hub's User-Agent names the real versions | 2026-11-27 | |
+| [D213](#d213) The bridge's internal functions return a result type | 2026-11-28 | |
 
 **Voice**
 
@@ -221,6 +237,7 @@ its amendments to know what holds now.
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
+| [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 
 **Repository and process**
 
@@ -236,6 +253,9 @@ its amendments to know what holds now.
 | [D134](#d134-arm64-v8a-is-the-only-abi) arm64-v8a is the only ABI | 2026-11-22 | |
 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) A BOM, `llamabro-bom`, keeps every module on one version | 2026-11-22 | |
 | [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) An API pass for the first release: flows that warn, auto-compaction, misuse as Kotlin exceptions, typed audio and transcripts | 2026-11-22 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason), [D143](#d143-the-audio-family-has-one-shape-package-audio-a-builder-for-transcribe-extra-on-every-config-one-rate-check-and-one-voice-check-and-a-fakellamabro-that-can-refuse-speech) |
+| [D200](#d200) One set of build conventions, one module list | 2026-11-27 | |
+| [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
+| [D210](#d210) Every public SDK declaration is documented, and detekt checks it | 2026-11-28 | |
 
 ---
 
@@ -3304,4 +3324,258 @@ without headphones is the risk: round 2 of the tuning note is the acceptance che
 fallback is decided by the route (no interruption on the bare loudspeaker, said in the hint), never by a setting. The
 goldens of the voice view are one per state, light and dark.
 
-Next free IDs: D192, F195.
+<a id="d200"></a>
+### D200. One set of build conventions, one module list
+
+Status: Decided (2026-11-27). Amends D102.
+
+Context: Explicit API was switched on in ten build scripts, the copy-visibility flag D102 needs in two (not in rag or
+the server), the test runner in four, consumer rules in six, the forwarding of `llamabro.*` properties to host tests in
+five, and the NDK and ABI in two. The list of modules was kept in five places, and they had drifted: the AAR check
+skipped the server, rag and the testing modules, and the publishing guide counted ten modules without rag.
+Decision: `llamabro.library` sets explicit API, the copy-visibility flag, the test runner, the consumer rules when a
+module has them, and forwards every `llamabro.*` Gradle property to its tests; `llamabro.native` sets the NDK, the ABI
+and its lint exception for the core and the backends. `sdk/modules.gradle.kts` is the only list of modules. The BOM, the
+aggregate tasks (`sdkApiCheck`, `sdkApiDump`, `sdkLint`, `sdkUnitTest`, `sdkAssembleRelease`, `checkPureAars`,
+`backendsLint`, `backendsUnitTest`) derive theirs from the conventions a module applies, and `check.sh` and CI run
+those tasks; `check.sh`'s AAR step still names the core, the two backends and hub-work for the checks particular to
+them.
+Consequences: A new module is one line plus its conventions. The AAR check covers every library without native code.
+`check.sh` has no `hub-api` step: `api` checks every module with an API dump.
+
+<a id="d201"></a>
+### D201. The SDK's style and analysis gates
+
+Status: Decided (2026-11-27).
+
+Context: ktlint's `when-entry-bracing` wraps every entry of a `when` in braces once one of them needs them, about 300
+lines in the SDK. The review proposed turning it off "as the design system does", but only `DemoIcons.kt` had it off.
+Detekt's type resolution could not see `BuildConfig` or a serializer the compiler plugin generates, so files using them
+were analysed partly blind (F200).
+Decision: `when-entry-bracing` is off under `sdk/`, and an entry with one short statement carries no braces. Detekt's
+type-resolving tasks in SDK modules get the variant's javac output, which holds `BuildConfig`, on their classpath. SDK
+code asks for a generated serializer with `serializer<T>()`, which analysis resolves, not `T.serializer()`.
+Consequences: SDK modules are analysed with full types. The demo keeps its setup until its own stage.
+
+<a id="d206"></a>
+### D206. One constructor rule for every module's value types
+
+Status: Decided (2026-11-27). Amends D102.
+
+Context: D102 made the core's results data classes with internal constructors. The hub kept sixteen value types as plain
+classes without `equals`, with mutable internal state in public results (`HubPlan.partialBytes`, `HubFile.sourceRepo`
+and `sourceCommit`, `HubException.Network.unreachable`), and rag's and the server's data classes had public
+constructors.
+Decision: Every module follows D102. A result, event or progress value is a data class. One that only the SDK makes has
+an internal constructor, so its `copy` is internal too (the copy-visibility flag every library now sets, D200), and its
+state is set in the constructor, never afterwards. A value an app hands to the SDK keeps a public way to build it, a
+constructor or a factory such as `HfModel(...)` or `DraftRequest.dflash()`. So does a result an app must fake in its own
+tests when the class that produces it is concrete and no testing artifact exists: rag's `DocumentInfo`, `Hit` and
+`IngestProgress`, the server's events and `PairingRequest`. The hub's results, which `llamabro-hub-testing` fakes, rag's
+`LibraryContents`, `Chunk` and `EmbedderIdentity`, and the server's state values get internal constructors.
+Consequences: Equal hub results compare equal, so a `StateFlow` holding one no longer emits an equal value again, and
+code that swaps a state only if it is still the one it read compares by a generation, not by the value. A testing
+artifact for rag or the server would let their remaining results go internal.
+
+<a id="d207"></a>
+### D207. The llama.cpp build is named in one file, and the hub's User-Agent names the real versions
+
+Status: Decided (2026-11-27).
+
+Context: The pinned build was typed by hand in the native build, the native tests, the hub's golden test and the hub's
+User-Agent, which also said `0.0.0-dev` for the SDK's version.
+Decision: `sdk/native/llama.build` holds the build (`b12653`). CMake reads it for `lb_version`, the build info and the
+native tests; the hub's build writes it and the SDK version into a resource, from which the User-Agent is
+`llamabro-hub/<version> (llama.cpp <build>)`. The scripts check compares the file with the submodule's tag when the
+checkout has one.
+Consequences: An upgrade edits one line, plus the demo's About row until the demo reads the SDK's.
+
+<a id="d202"></a>
+### D202. A conversation's settings are fixed when it is created
+
+Status: Decided (2026-11-27).
+
+Context: `Conversation` kept its builder as live configuration: the defaults, the turn limit, compaction and the tools were
+read from it on every turn, and the tool registry was a map without a lock. A builder that escaped `conversation { }` could
+change `maxTurns` or add a tool while a chat ran, from any thread.
+Decision: `conversation { }` and `restoreConversation { }` read their builder once. The defaults, the limits, the
+compaction switches and the tools become an immutable snapshot, and using the builder afterwards throws
+`IllegalStateException` (D103). Another setting means a new conversation from `messages`, or `send(options = …)` for one
+send. Compaction runs in a collaborator of its own beside the agent loop.
+Consequences: The tool registry needs no lock, and a leaked builder fails loudly instead of changing a running chat.
+
+<a id="d203"></a>
+### D203. Load settings are range-checked when they are built; request fields are left to llama-server
+
+Status: Decided (2026-11-27).
+
+Context: Of `ModelConfig`'s numbers only `memoryReserveMib` was checked. The rest went straight to upstream's argument
+handlers, most of which take any value, so a bad one failed the load late or misbehaved. `Conversation.Builder.maxTurns`
+was not checked either.
+Decision: `ModelConfig` checks each numeric setting when it is built, in one place that also covers `copy`: `threads` is
+null (upstream's default count) or at least 1, `batchSize`, `microBatchSize` and `parallelSlots` at least 1, `ramCacheMib`
+at least -1 (no limit, as upstream reads a negative size), `memoryReserveMib` and `checkpointsPerSlot` at least 0. The
+bounds are in its KDoc. A conversation's `maxTurns` is at least 1, also when a saved one is restored. Request fields are
+not checked: llama-server validates each request and answers `invalid_request_error`, which the SDK reports as
+`InvalidRequest`.
+Consequences: A wrong setting throws `IllegalArgumentException` where it is written. `parallelSlots = -1`, upstream's
+automatic count, is refused: the SDK sizes slots itself.
+
+<a id="d204"></a>
+### D204. Package roles: tool errors in `chat`, the raw exchange in `spi`, transport in `internal`
+
+Status: Decided (2026-11-27). Amends D104.
+
+Context: `ChatEvent.Done.abort` in `chat` named `conversation.LbToolAbort`, so `chat` and `conversation` depended on each
+other. `openRealtime` and `WavStream` sat in the root API package, and `Model.exchange` and `RawPart`, a seam only
+`llamabro-server` uses, too.
+Decision: `LbToolError` and `LbToolAbort` move to `chat`, so `chat` imports neither `conversation` nor `audio` (it
+still uses the root's `MediaSource`). `Model.exchange` and
+`RawPart` move to `spi`, D104's package for what only other Llama Bro modules use, under the same opt-in; `spi` imports
+nothing from `internal`. `openRealtime` and `WavStream` move to `internal`. The root package keeps the entry points.
+`PackageLayeringTest` checks both rules.
+Consequences: Apps import the tool errors from `com.suhel.llamabro.chat` (breaking).
+
+<a id="d205"></a>
+### D205. A refusal keeps llama-server's status
+
+Status: Decided (2026-11-27).
+
+Context: The SDK folded upstream's `not_found_error`, `authentication_error` and `permission_error` into `InvalidRequest`,
+and `llamabro-server` answered every `InvalidRequest` with 400, where llama-server answers 404, 401 and 403 (F201). Every
+`IllegalStateException` from a request was also reported as `ModelClosed`, which hid bugs.
+Decision: `InvalidRequest` has `httpStatus`: 400, or 404, 401 and 403 for those three types, the statuses upstream's
+`format_error_response` gives them. `llamabro-server` answers an `InvalidRequest` with that status and the matching
+type. Only the engine's closed status is `ModelClosed`; any other exception passes through as it is.
+Consequences: The server follows upstream if a route it serves starts raising these, and an app can tell "not found" from
+bad input. A request on a closed fake model fails with the fake's `IllegalStateException`.
+
+<a id="d211"></a>
+### D211. Sampling's fields are typed, from one table
+
+Status: Decided (2026-11-28).
+
+Context: `Sampling` kept its values in a `Map<String, Any>` read with unchecked casts, and typed each wire name three
+times: in the getter, the builder and the field list.
+Decision: `Sampling` and its builder hold typed properties. One internal table, in wire order, pairs each wire name
+with the two property references and its JSON codec, so a type mismatch does not compile and each wire name is written
+once; equality, the hash and the text form come from the table too. Options the SDK doesn't model go through
+`RequestOptions.extra`, as before.
+Consequences: An upstream sampling field is one property in each class and one table row. The public API and the wire
+JSON are unchanged.
+
+<a id="d208"></a>
+### D208. Okio is the SDK's file library for new code and the paths rag and the server expose
+
+Status: Decided (2026-11-28).
+
+Context: `llamabro-rag` reads and writes its folder with Okio, and `llamabro-server` wrote its upload files with
+kotlinx-io, so the public API had two `Path` types. rag's crash tests depend on Okio's `FakeFileSystem` and
+`ForwardingFileSystem`; the server's use of kotlinx-io for files was three calls.
+Decision: Okio, not kotlinx-io, is the SDK's file library: rag's folders, the server's uploads and
+`ServerConfig.workDir`, an `okio.Path` by default `FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "llamabro-server"`, and any
+new file code. kotlinx-io stays only as Ktor's buffer type inside the server. The hub, the testing modules and the
+backends keep their `java.io`/`java.nio` code, and `HubConfig.cacheDir` and `LlamaBro.withEngine` keep `java.io.File`,
+as CLAUDE.md's multiplatform rule leaves existing code.
+Consequences: rag and the server share one `Path` type, and rag keeps its fake and forwarding file systems. An app that
+set `workDir` changes its type. Moving the hub to Okio would change `HubConfig.cacheDir`, an open question.
+
+<a id="d209"></a>
+### D209. A library can be closed and joined
+
+Status: Decided (2026-11-28).
+
+Context: `Library.close()` sets a flag that every operation checks under the library's mutex, and the store holds no
+file open between calls, so a closed library refuses new work. But `close()` returned while a commit already inside the
+mutex could still be writing, so an app that deleted or rebuilt the folder right after it raced that write.
+Decision: `Library.closeAndJoin()` closes and then waits for an operation already inside the mutex to finish, as
+`Model.closeAndJoin` does; `close()` stays non-blocking.
+Consequences: An app deletes or rebuilds a library's folder only after `closeAndJoin`.
+
+<a id="d212"></a>
+### D212. The hub's test phases are injected, not global
+
+Status: Decided (2026-11-28).
+
+Context: `HubTestHooks.onPhase`, a process-wide `@Volatile` string callback, was read on the hub's production paths so
+that tests could stop a download at a chosen step, and every test had to reset it.
+Decision: An internal `HubPhase` enum and an `onPhase: (HubPhase) -> Unit` parameter of `LlamaBroHub`'s internal
+constructor, nothing by default, as `openOutput` and `createSymlink` are injected. The hub passes it to the classes that
+report a phase; the process-wide `Locks` takes its wait callback per call.
+Consequences: No global in production. A test's phases reach only the hub it built, so tests need no reset.
+
+<a id="d210"></a>
+### D210. Every public SDK declaration is documented, and detekt checks it
+
+Status: Decided (2026-11-28).
+
+Context: About 330 public declarations had no KDoc, the server's the most, and comments cited plan steps and review
+items ("W2's create()", "C.5", "T7") that mean nothing outside the session that wrote them.
+Decision: Detekt's `UndocumentedPublicClass`, `UndocumentedPublicFunction` and `UndocumentedPublicProperty` run on the
+SDK's main sources. A data class's constructor properties are documented with `@property`, and a builder `var` that
+mirrors a property says so. Public KDoc cites records as links, and internal code as bare IDs. No comment cites a plan
+step or a review item.
+Consequences: `qualityCheck` fails on an undocumented public declaration. The demo keeps its setup until its own stage.
+
+<a id="d214"></a>
+### D214. With a key, only the health routes are open, as upstream's are
+
+Status: Decided (2026-11-28). Amends D164 and D173.
+
+Context: D164 left `/health` and `/v1/models` open when the server has a key, "as upstream's `--api-key` leaves them",
+and D173 never throttled them. At the pinned build llama-server leaves only `/health`, `/v1/health` and its web UI's
+assets open and asks for the key everywhere else, `/v1/models` included (`tools/server/server-http.cpp`), and it
+answers `/v1/health` as `/health` (`tools/server/server.cpp`); D164's reading was wrong.
+Decision: With a key, `llamabro-server` leaves only `/health` and `/v1/health` open; `/v1/models` needs the key. It
+serves `/v1/health` as it serves `/health`. The pairing page sends the key it was just given when it asks for the
+model's name.
+Consequences: A client that lists models without the key gets 401, as it would from llama-server, and wrong keys on
+`/v1/models` count towards the throttle like any keyed route. The server serves no web UI, so upstream's open asset
+paths, `/` included, need the key here unless pairing serves them. Without a key every route stays open, as before.
+
+<a id="d213"></a>
+### D213. The bridge's internal functions return a result type
+
+Status: Decided (2026-11-28).
+
+Context: The bridge's helpers returned `bool` with an out-parameter and a `std::string & err`, some an extra
+`bool & insufficient`, and each `extern "C"` function set its status and error text by hand, so a helper's failure lost
+its status or code on the way to the boundary.
+Decision: `lb_result<T>` (C++17) carries a value or an `lb_error` (status, message, optional code), and `lb_report`
+turns an error into the C API's `lb_status` and `error_json` in one place. Every refusal a function makes itself
+goes through it; only `lb_guard`'s catch-all for an unexpected exception sets the error directly.
+"The model doesn't fit" is a value (`fits`), not an error: the estimate answers it and the load turns it into
+`insufficient_memory`. Files, descriptors, library handles and requests are owned by RAII types until handed on. The
+C API is unchanged.
+Consequences: A helper's failure reaches the boundary with its status and code, and no caller sets them by hand. The
+implementing runs' probes of the C API (60 init, fit and load cases, 129 request cases, 99 config cases) gave
+byte-identical answers before and after. One behaviour changes: the capture of llama.cpp's error lines that a failed
+load reports now ends with the load, where it used to grow on the worker thread for the model's whole life.
+
+<a id="d215"></a>
+### D215. CORS, preflight, key headers and route aliases follow llama-server
+
+Status: Decided (2026-11-28). Amends D164.
+
+Context: Three of `llamabro-server`'s answers differed from llama-server at the pinned build. Upstream answers every
+`OPTIONS` with a blank 200 before its key check, on any path (`tools/server/server-http.cpp`); it reads the key from
+`Authorization`, stripping `Bearer ` only when present, and from `x-api-key` only when `Authorization` is empty; and it
+serves unprefixed aliases of its routes (`/models`, `/completions`, `/chat/completions`, `/responses`, `/embedding`,
+`/rerank`, `/reranking`, `/audio/*` and others, `tools/server/server.cpp`). D164 had required every presented key to be
+right.
+Decision: The server does the same. Every `OPTIONS` gets a blank 200 before the key check. Under `Cors.Any` every
+reply, preflight and errors included, echoes the request's Origin, as upstream's default `*` does, so a browser reads
+a 401 as a 401. Under `Cors.None`, as upstream's `--cors localhost` (`request_origin_is_allowed` and
+`request_host_is_allowed`), no reply carries `Allow-Origin`, a request whose Origin is not its Host is refused with
+403, so is a cross-site fetch without one unless it navigates to `/`, and on a loopback bind a `Host` that isn't a
+loopback name is refused, against DNS rebinding. The 403 is upstream's `permission_error` without its pointer to
+`--cors-origins`, a flag the SDK doesn't have, and the app's log gets a `Rejected` event for it. One key is read, `Authorization` first. Each upstream alias of a route the server serves is served
+with that route's gating and guards; `/tts`, upstream's own handler, is not. One deviation: under `Cors.Any` the
+preflight lists the request headers it allows instead of upstream's `*`, which never covers `Authorization` (F203).
+Consequences: A bare key works and a non-Bearer `Authorization`, from a proxy say, hides a right `x-api-key`, as
+upstream. Clients written for upstream's unprefixed paths work unchanged. Under `Cors.None` a page or WebView on another
+origin is now refused; the default stays `Cors.None`, which is upstream's `localhost` mode rather than its `*` default,
+because the SDK leaves opening the server to browsers to the app (D164). As in upstream, the rebinding guard applies
+only on a loopback bind: on a LAN bind a page rebound to the phone's address counts as same-origin, so a server open to
+the network needs a key. Ktor's CORS plugin is gone with its one-day preflight cache, so browsers preflight more often,
+as they do against upstream.

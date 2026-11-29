@@ -6,6 +6,10 @@ import com.suhel.llamabro.rerank
 
 /**
  * A passage a search found, with where it came from.
+ *
+ * Its constructor is public so an app can build one in its own tests
+ * ([D206](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d206)).
+ *
  * @property documentId the [Document.id].
  * @property title the document's title.
  * @property text the passage, equal to `document.text.substring(start, end)`.
@@ -16,7 +20,9 @@ import com.suhel.llamabro.rerank
  * `1 / (60 + rank)` over the dense and keyword lists, so a passage both lists put first scores about 0.033 and one
  * only a list found, at most 0.0164). Higher is better; scores of different searches aren't comparable.
  * @property rank 1 for the best hit, in the order returned. In the hits [searchTool] passes to its `onHits` it is the
- * passage's `[n]` instead, which goes on across the tool's calls (D172), so it isn't the hit's rank in that one search.
+ * passage's `[n]` instead, which goes on across the tool's calls
+ * ([D172](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d172)), so it isn't the hit's rank
+ * in that one search.
  */
 public data class Hit(
     val documentId: String,

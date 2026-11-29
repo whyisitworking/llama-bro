@@ -13,6 +13,10 @@ public sealed interface LoadProgress {
      */
     public data class Fetching(public val download: DownloadProgress) : LoadProgress
 
-    /** llama.cpp's load progress, 0 to 1. */
+    /**
+     * llama.cpp's load progress.
+     *
+     * @property fraction how far the load is, 0 to 1.
+     */
     public data class Loading(public val fraction: Float) : LoadProgress
 }

@@ -5,6 +5,8 @@ import com.suhel.llamabro.chat.Timings
 /**
  * How full the context was after the last reply: `prompt_n + cache_n + predicted_n` from its timings, out of the
  * model's context size.
+ * @property used the tokens in the context.
+ * @property size the context size in tokens.
  */
 public data class ContextUsage(public val used: Int, public val size: Int) {
     internal companion object {

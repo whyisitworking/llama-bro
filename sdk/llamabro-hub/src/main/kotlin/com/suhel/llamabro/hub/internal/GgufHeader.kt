@@ -128,21 +128,13 @@ internal object GgufHeader {
 
         fun value(type: Long) {
             when (type) {
-                0L, 1L, 7L -> {
-                    skip(1)
-                }
+                0L, 1L, 7L -> skip(1)
 
-                2L, 3L -> {
-                    skip(2)
-                }
+                2L, 3L -> skip(2)
 
-                4L, 5L, 6L -> {
-                    skip(4)
-                }
+                4L, 5L, 6L -> skip(4)
 
-                8L -> {
-                    skip(u64())
-                }
+                8L -> skip(u64())
 
                 9L -> {
                     val element = u32()
@@ -151,13 +143,9 @@ internal object GgufHeader {
                     repeat(count.toInt()) { value(element) }
                 }
 
-                10L, 11L, 12L -> {
-                    skip(8)
-                }
+                10L, 11L, 12L -> skip(8)
 
-                else -> {
-                    throw IllegalArgumentException("invalid GGUF value type $type")
-                }
+                else -> throw IllegalArgumentException("invalid GGUF value type $type")
             }
         }
     }

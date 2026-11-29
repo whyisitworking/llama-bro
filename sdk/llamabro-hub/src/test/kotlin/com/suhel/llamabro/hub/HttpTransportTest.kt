@@ -3,6 +3,7 @@ package com.suhel.llamabro.hub
 import com.suhel.llamabro.LogLevel
 import com.suhel.llamabro.Logger
 import com.suhel.llamabro.hub.internal.HttpTransport
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -23,8 +24,11 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicReference
 
 /** HTTP behavior against independent API and CDN listeners, including faults and token scope. */
 internal class HttpTransportTest {
@@ -38,6 +42,31 @@ internal class HttpTransportTest {
                 assertEquals(hub.cdnPort, URL(response.finalUrl).port)
                 assertEquals(listedOid("test/flat"), sha256(response.body!!.readBytes()))
             }
+        }
+
+    @Test fun userAgentNamesTheSdkAndLlamaCppBuild() =
+        runBlocking {
+            val seen = AtomicReference<String?>()
+            val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+            server.createContext("/") { exchange ->
+                seen.set(exchange.requestHeaders.getFirst("User-Agent"))
+                exchange.sendResponseHeaders(200, -1)
+                exchange.close()
+            }
+            server.start()
+            try {
+                val url = "http://127.0.0.1:${server.address.port}/"
+                HttpTransport(url, null, null).open("GET", url).use { assertEquals(200, it.status) }
+            } finally {
+                server.stop(0)
+            }
+            // the real values the hub's build wrote into build.properties (D207), not a fallback
+            val agent = requireNotNull(seen.get())
+            val pattern = """^llamabro-hub/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?) \(llama\.cpp (b\d+)\)$"""
+            val match = Regex(pattern).matchEntire(agent)
+            assertTrue("User-Agent was $agent", match != null)
+            assertEquals(System.getProperty("llamabro.hub.version"), match!!.groupValues[1])
+            assertEquals(System.getProperty("llamabro.hub.llama.build"), match.groupValues[2])
         }
 
     @Test fun relativeRedirectResolved() =

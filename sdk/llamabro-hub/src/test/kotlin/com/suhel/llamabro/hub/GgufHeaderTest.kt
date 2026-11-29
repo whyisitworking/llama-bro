@@ -1,5 +1,6 @@
 package com.suhel.llamabro.hub
 
+import com.suhel.llamabro.hub.internal.CacheLayout
 import com.suhel.llamabro.hub.internal.GgufHeader
 import com.suhel.llamabro.hub.internal.HeaderFetch
 import com.suhel.llamabro.hub.internal.HttpTransport
@@ -86,13 +87,24 @@ internal class GgufHeaderTest {
             FakeHub(repos).use { server ->
                 val transport = HttpTransport(server.apiUrl, null, null)
                 val cache = Files.createTempDirectory("hub-header-cache-").toFile()
-                val listing = Resolver(server.apiUrl, cache, transport, JvmStorage()).list("test/largeheader")
+                val listing =
+                    Resolver(
+                        server.apiUrl,
+                        CacheLayout(cache),
+                        transport,
+                        JvmStorage(),
+                    ).list("test/largeheader")
                 val file = listing.files.single()
                 val selected =
-                    HubFile(file.path, HubFile.Role.Model, file.sizeBytes, file.oid, false).also {
-                        it.sourceRepo = "test/largeheader"
-                        it.sourceCommit = listing.commit
-                    }
+                    HubFile(
+                        file.path,
+                        HubFile.Role.Model,
+                        file.sizeBytes,
+                        file.oid,
+                        false,
+                        sourceRepo = "test/largeheader",
+                        sourceCommit = listing.commit,
+                    )
                 server.reset()
                 val stub = File(cache, "stub/${selected.path}")
                 val header = HeaderFetch(server.apiUrl, transport).fetch(selected, stub)
@@ -155,13 +167,18 @@ internal class GgufHeaderTest {
                     "test/notgguf" to "not a valid GGUF",
                     "test/cutgguf" to "ends inside",
                 )) {
-                    val listing = Resolver(server.apiUrl, cache, transport, JvmStorage()).list(repo)
+                    val listing = Resolver(server.apiUrl, CacheLayout(cache), transport, JvmStorage()).list(repo)
                     val file = listing.files.single()
                     val selected =
-                        HubFile(file.path, HubFile.Role.Model, file.sizeBytes, file.oid, false).also {
-                            it.sourceRepo = repo
-                            it.sourceCommit = listing.commit
-                        }
+                        HubFile(
+                            file.path,
+                            HubFile.Role.Model,
+                            file.sizeBytes,
+                            file.oid,
+                            false,
+                            sourceRepo = repo,
+                            sourceCommit = listing.commit,
+                        )
                     try {
                         HeaderFetch(server.apiUrl, transport).fetch(selected, File(cache, "stub/$repo.gguf"))
                         Assert.fail("$repo should fail")

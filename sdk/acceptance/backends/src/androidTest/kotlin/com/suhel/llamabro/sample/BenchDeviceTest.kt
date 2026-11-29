@@ -249,9 +249,7 @@ class BenchDeviceTest {
                         "```kotlin\n${asset("edit.kt")}```"
                 }
 
-                Workload.Voice, Workload.Embed, Workload.Rerank -> {
-                    error("the ${arm.name} arm sends no chat")
-                }
+                Workload.Voice, Workload.Embed, Workload.Rerank -> error("the ${arm.name} arm sends no chat")
             }
         return ChatRequest {
             messages(Message.user(prompt))
@@ -352,13 +350,9 @@ class BenchDeviceTest {
                         doneAt = SystemClock.elapsedRealtime()
                     }
 
-                    is VoiceEvent.Error -> {
-                        error("the session refused: ${event.type}: ${event.message}")
-                    }
+                    is VoiceEvent.Error -> error("the session refused: ${event.type}: ${event.message}")
 
-                    else -> {
-                        Unit
-                    }
+                    else -> Unit
                 }
             }
         val end = checkNotNull(done) { "the session ended without a reply" }

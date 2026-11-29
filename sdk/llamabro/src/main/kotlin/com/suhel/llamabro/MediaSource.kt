@@ -19,6 +19,8 @@ public sealed class MediaSource {
      * base64 copy ([D84](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d84),
      * [F157](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f157): about 100 ms less
      * per turn with three voice notes).
+     *
+     * @property path the file's path.
      */
     public data class File internal constructor(public val path: String) : MediaSource()
 
@@ -30,7 +32,11 @@ public sealed class MediaSource {
         override fun toString(): String = "Descriptor"
     }
 
-    /** Bytes in memory. The array is not copied: don't change it while a request may send it. */
+    /**
+     * Bytes in memory. The array is not copied: don't change it while a request may send it.
+     *
+     * @property bytes the bytes to send.
+     */
     public class Bytes internal constructor(public val bytes: ByteArray) : MediaSource() {
         // not a data class: a data class compares arrays by reference, and two copies of a picture are the same picture
         override fun equals(other: Any?): Boolean = other is Bytes && other.bytes.contentEquals(bytes)
@@ -40,6 +46,7 @@ public sealed class MediaSource {
         override fun toString(): String = "Bytes(${bytes.size} bytes)"
     }
 
+    /** Makes a [MediaSource] from a path, an open descriptor or bytes. */
     public companion object {
         /** A file on the phone, read natively each time a request sends it. */
         public fun file(path: String): MediaSource = File(path)

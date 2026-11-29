@@ -3,8 +3,8 @@ package com.suhel.llamabro.testing
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.InternalLlamaBroApi
 import com.suhel.llamabro.ModelSource
-import com.suhel.llamabro.RawPart
-import com.suhel.llamabro.exchange
+import com.suhel.llamabro.spi.RawPart
+import com.suhel.llamabro.spi.exchange
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking

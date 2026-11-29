@@ -6,6 +6,45 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
+  bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
+  that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,
+  `/chat/completions`, `/completions`, `/embedding`, `/rerank`, `/audio/*` and the rest) are served.
+- **Breaking, `llamabro-server`: `Cors.None`, the default, refuses cross-origin requests with 403** (D215), as
+  llama-server's `--cors localhost` does, and on a loopback bind refuses a `Host` that isn't a loopback name. Under
+  `Cors.Any` every reply, errors included, echoes the request's Origin instead of `*`.
+- **Breaking, `llamabro-server`: with a key, `/v1/models` needs it** (D214), as llama-server's does at the pinned
+  build; `/health` and the new `/v1/health` stay open. A client that listed models without the key gets 401.
+- **Breaking, `llamabro-server`: `ServerConfig.workDir` is an `okio.Path`** (D208), as rag's folders are; Okio, not
+  kotlinx-io, is the SDK's file library for new code. **Breaking:** `ServerState.Serving` and `Failed` have internal constructors and `copy`; only
+  the server makes them (D206).
+- **`llamabro-rag`: `Library.closeAndJoin()`** (D209) waits for a write already under way, so a folder can be deleted or
+  rebuilt safely after it. **Breaking:** `Chunk`, `EmbedderIdentity` and `LibraryContents` have internal constructors
+  and `copy`; only the library makes them (D206).
+- **Breaking: `LbToolError` and `LbToolAbort` moved to `com.suhel.llamabro.chat`** (D204), from `conversation`, so
+  `ChatEvent.Done.abort` no longer ties the two packages together. Change the imports.
+- **A conversation's settings are fixed when it is created** (D202). Using its builder after `conversation { }` or
+  `restoreConversation { }` returns throws `IllegalStateException`; start a new conversation from `messages`, or pass
+  `send(options = …)` for one send.
+- **Load settings are range-checked** (D203). `ModelConfig { }` and `copy { }` throw `IllegalArgumentException` for a
+  value out of its range (`threads` null or at least 1; `batchSize`, `microBatchSize`, `parallelSlots` at least 1;
+  `ramCacheMib` at least -1; `memoryReserveMib`, `checkpointsPerSlot` at least 0), and a conversation's `maxTurns` must
+  be at least 1.
+- **`InvalidRequest.httpStatus`** (D205): 400, or llama-server's 404, 401 and 403 for its not-found, authentication and
+  permission refusals; `llamabro-server` answers with that status. Only a closed model is `ModelClosed`: another
+  `IllegalStateException` from a request now reaches the app as itself.
+- **`llamabro-hub`: results compare by value** (D206). `HubPlan`, `HubFile`, `SearchPage`, `SearchResult`,
+  `CachedModel`, `ModelCapabilities`, the `DownloadState`s and the other results are data classes: two equal results
+  are `==`, and a `StateFlow` holding one no longer emits an equal value again. Their constructors and `copy` stay
+  internal.
+- **`llamabro-hub`: the User-Agent names the SDK's version and the llama.cpp build** (D207), not `0.0.0-dev`.
+- **A `/slots` error counts as idle** for a conversation's pre-encode, as tools/ui's `chat.service.ts` does, so the
+  next reply's prompt is still prepared.
+- **Strict string fields:** the realtime sessions, `ModelInfo.chatTemplate` and a JSON schema's `name` read a field only
+  when it is a JSON string; a number or `null` there now reads as absent, not as its text.
+- **Internal API (`@InternalLlamaBroApi`):** `Model.exchange` and `RawPart` moved to `com.suhel.llamabro.spi`, and
+  `spi.METRICS_CONTENT_TYPE` is new.
+
 ## 2.1.1-alpha
 
 No change to the SDK's API or behaviour; the modules are republished at the new version.

@@ -10,11 +10,12 @@ import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.ChatRequest
 import com.suhel.llamabro.chat.Content
 import com.suhel.llamabro.chat.FinishReason
+import com.suhel.llamabro.chat.LbToolAbort
+import com.suhel.llamabro.chat.LbToolError
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.chat.RequestOptions
 import com.suhel.llamabro.chat.Tool
 import com.suhel.llamabro.chat.ToolCall
-import com.suhel.llamabro.chatInternal
 import com.suhel.llamabro.internal.ErrorMapping
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -22,7 +23,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -37,8 +40,8 @@ import kotlinx.serialization.json.put
  * [deny] or [compact] while another runs ([isBusy]) fails with [LlamaBroException.Busy]; creating the flow never
  * throws.
  *
- * This class is the facade: it holds the history and the state flows, runs one operation at a time, and compacts.
- * The rest belongs to internal collaborators: [AgentLoop] runs the turns and the tools
+ * This class is the facade: it holds the history and the state flows and runs one operation at a time. The rest
+ * belongs to internal collaborators: [Compactor] summarises the history, [AgentLoop] runs the turns and the tools
  * ([D14](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d14),
  * [D62](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d62)), [ReplyStreamer] folds one model
  * request into the history, [PreEncoder] warms the server's cache in the background, and [MediaPrep] checks and reads a
@@ -48,8 +51,10 @@ public class Conversation internal constructor(
     private val model: Model,
     private val system: String?,
     restored: List<Message>,
-    private val config: Builder,
+    builder: Builder,
 ) {
+    private val settings = builder.build()
+
     private val _messages = MutableStateFlow(listOfNotNull(system?.let { Message.System(it) }) + restored)
 
     /** The full history, including the system message (first) and compaction nodes. */
@@ -79,17 +84,29 @@ public class Conversation internal constructor(
 
     private val streamer = ReplyStreamer(model, _reply, _contextUsage, { completionId = it }, ::append)
 
-    private val preEncoder = PreEncoder(model, config.registry, _contextUsage)
+    private val preEncoder = PreEncoder(model, settings.tools, _contextUsage)
+
+    private val compactor =
+        Compactor(
+            model = model,
+            settings = settings,
+            history = { _messages.value },
+            append = ::append,
+            requestMessages = { requestMessages(it) },
+            request = ::request,
+            onCompletionId = { completionId = it },
+            preEncoder = preEncoder,
+        )
 
     private val loop =
         AgentLoop(
-            registry = config.registry,
-            maxTurns = { config.maxTurns },
+            registry = settings.tools,
+            maxTurns = settings.maxTurns,
             history = { _messages.value },
             append = ::append,
             chat = { out, options -> streamer.stream(out, request(requestMessages(), options)) },
             awaitClosed = model::awaitClosed,
-            afterAnswer = { if (config.preEncodeAfterReply) preEncoder.start(requestMessages()) },
+            afterAnswer = { if (settings.preEncodeAfterReply) preEncoder.start(requestMessages()) },
         )
 
     // computed from the history and the registry, so a restored conversation (whose builder is filled before it is
@@ -131,7 +148,7 @@ public class Conversation internal constructor(
         options: RequestOptions.Builder.() -> Unit = {},
     ): Flow<ChatEvent> {
         val parts = listOf<Content>(Content.Text(text)) + attachments
-        val opts = config.defaults.copy(options)
+        val opts = settings.defaults.copy(options)
         return exclusive {
             val user = Message.User(MediaPrep.forMessage(model, parts))
             append(user)
@@ -169,7 +186,7 @@ public class Conversation internal constructor(
      */
     @CheckResult
     public fun resume(options: RequestOptions.Builder.() -> Unit = {}): Flow<ChatEvent> {
-        val opts = config.defaults.copy(options)
+        val opts = settings.defaults.copy(options)
         return exclusive { turns(opts) }
     }
 
@@ -181,7 +198,7 @@ public class Conversation internal constructor(
      */
     @CheckResult
     public fun approve(callId: String, options: RequestOptions.Builder.() -> Unit = {}): Flow<ChatEvent> {
-        val opts = config.defaults.copy(options)
+        val opts = settings.defaults.copy(options)
         // null when the approved call aborted: the loop has ended the flow with Done(ToolAborted)
         return exclusive { loop.approve(this, callId)?.let { turns(opts, from = it) } }
     }
@@ -199,7 +216,7 @@ public class Conversation internal constructor(
         reason: String? = null,
         options: RequestOptions.Builder.() -> Unit = {},
     ): Flow<ChatEvent> {
-        val opts = config.defaults.copy(options)
+        val opts = settings.defaults.copy(options)
         return exclusive { turns(opts, from = loop.deny(this, callId, reason)) }
     }
 
@@ -210,7 +227,7 @@ public class Conversation internal constructor(
      */
     @CheckResult
     public fun regenerate(options: RequestOptions.Builder.() -> Unit = {}): Flow<ChatEvent> {
-        val opts = config.defaults.copy(options)
+        val opts = settings.defaults.copy(options)
         return exclusive {
             val history = _messages.value
             val lastUser = history.indexOfLast { it is Message.User }
@@ -259,35 +276,78 @@ public class Conversation internal constructor(
      */
     public fun toJson(): String {
         val snapshot = MediaPrep.readHistory(_messages, model::readNow)
+        val skip = if (system != null) 1 else 0
         return ConversationJson.encode(
             system,
-            snapshot.drop(
-                if (system != null) {
-                    1
-                } else {
-                    0
-                },
-            ),
-            config,
+            snapshot.drop(skip),
+            settings,
             model::readNow,
         )
     }
 
-    /** The scope of `model.conversation { … }`: defaults, limits and tools. */
+    /**
+     * The scope of `model.conversation { … }`: defaults, limits and tools. It is read once, when the conversation is
+     * created ([D202](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d202)); using it
+     * afterwards throws [IllegalStateException]. Another setting means a new conversation from [messages], or
+     * `send(options = …)` for one send.
+     */
     public class Builder internal constructor() {
-        /** Sent with every request; unset options use the model's and llama-server's defaults. */
-        public var defaults: RequestOptions = RequestOptions.Default
+        // every setter, register and build run under it, so a tool() racing build() sees the freeze or is in
+        // before it, and never mutates the map build() is copying
+        private val lock = Any()
+        private var created = false
 
-        /** Changes [defaults] in place: `defaults { sampling { temperature = 0.7f }; stop("END") }`. */
+        private fun checkOpen() {
+            check(!created) {
+                "the conversation is created: configure it inside conversation { } or restoreConversation { }"
+            }
+        }
+
+        /**
+         * Sent with every request; unset options use the model's and llama-server's defaults.
+         * @throws IllegalStateException when set after the conversation is created.
+         */
+        public var defaults: RequestOptions = RequestOptions.Default
+            set(value) {
+                synchronized(lock) {
+                    checkOpen()
+                    field = value
+                }
+            }
+
+        /**
+         * Changes [defaults] in place: `defaults { sampling { temperature = 0.7f }; stop("END") }`.
+         * @throws IllegalStateException when called after the conversation is created.
+         */
         public fun defaults(configure: RequestOptions.Builder.() -> Unit) {
             defaults = defaults.copy(configure)
         }
 
-        /** Model requests per send before `Done(TurnLimit)` (tools/ui `agenticMaxTurns`, default 100). */
+        /**
+         * Model requests per send before `Done(TurnLimit)` (tools/ui `agenticMaxTurns`, default 100); at least 1
+         * ([D203](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d203)), checked when the
+         * conversation is created.
+         * @throws IllegalStateException when set after the conversation is created.
+         */
         public var maxTurns: Int = 100
+            set(value) {
+                synchronized(lock) {
+                    checkOpen()
+                    field = value
+                }
+            }
 
-        /** Pre-encode the history after each reply (tools/ui "Pre-fill KV cache after response", default off). */
+        /**
+         * Pre-encode the history after each reply (tools/ui "Pre-fill KV cache after response", default off).
+         * @throws IllegalStateException when set after the conversation is created.
+         */
         public var preEncodeAfterReply: Boolean = false
+            set(value) {
+                synchronized(lock) {
+                    checkOpen()
+                    field = value
+                }
+            }
 
         /**
          * When a send, resume, regenerate, approve or deny finds the history too long for the context
@@ -295,10 +355,46 @@ public class Conversation internal constructor(
          * tools/ui leaves it to the person). The summary isn't streamed as the reply: it appears in [messages] as a
          * [Message.Compaction]. When there is nothing to compact ([canCompact] is false) or the history is still too
          * long, the flow fails with `ContextExceeded` as it would without this.
+         * @throws IllegalStateException when set after the conversation is created.
          */
         public var autoCompact: Boolean = false
+            set(value) {
+                synchronized(lock) {
+                    checkOpen()
+                    field = value
+                }
+            }
 
-        internal val registry = ToolRegistry()
+        private val entries = linkedMapOf<String, ToolRegistry.Entry>()
+
+        private fun register(tool: Tool, handler: (suspend (ToolCall) -> String)?, requiresApproval: Boolean) {
+            synchronized(lock) {
+                checkOpen()
+                require(tool.name !in entries) { "tool registered twice: ${tool.name}" }
+                // a call to a tool without a handler already stops for the app, so approving it would mean nothing
+                require(handler != null || !requiresApproval) {
+                    "tool ${tool.name} requires approval but has no handler"
+                }
+                entries[tool.name] = ToolRegistry.Entry(tool, handler, requiresApproval)
+            }
+        }
+
+        /**
+         * The settings the conversation keeps; the builder is closed from here on.
+         * @throws IllegalArgumentException if [maxTurns] is below 1.
+         */
+        internal fun build(): ConversationSettings =
+            synchronized(lock) {
+                require(maxTurns >= 1) { "maxTurns must be at least 1, was $maxTurns" }
+                created = true
+                ConversationSettings(
+                    defaults,
+                    maxTurns,
+                    preEncodeAfterReply,
+                    autoCompact,
+                    ToolRegistry(entries.toMap()),
+                )
+            }
 
         /**
          * Registers a tool. With a [handler], the agent loop runs it and sends its result back. What a
@@ -315,7 +411,8 @@ public class Conversation internal constructor(
          * @param requiresApproval a call to it stops the loop with `Done(ToolCallsPending)` before the handler runs
          *   and shows as [pendingApproval]; [approve] runs it, [deny] answers the model instead
          *   ([D62](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d62)).
-         * @throws IllegalArgumentException if [requiresApproval] is set without a [handler].
+         * @throws IllegalArgumentException if [requiresApproval] is set without a [handler], or the name is taken.
+         * @throws IllegalStateException when called after the conversation is created.
          */
         public fun tool(
             name: String,
@@ -326,7 +423,7 @@ public class Conversation internal constructor(
         ) {
             val forCall: (suspend (ToolCall) -> String)? =
                 handler?.let { h -> { call -> h(JsonArgs(call.argumentsJson)) } }
-            registry.add(Tool.function(name, description, schema), forCall, requiresApproval)
+            register(Tool.function(name, description, schema), forCall, requiresApproval)
         }
 
         /**
@@ -334,10 +431,11 @@ public class Conversation internal constructor(
          * [ToolCall.argumentsJson] themselves
          * ([D61](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d61)). The loop treats it as
          * [tool] does a handler.
+         * @throws IllegalStateException when called after the conversation is created.
          */
         @InternalLlamaBroApi
         public fun toolForCall(tool: Tool, requiresApproval: Boolean, handler: suspend (ToolCall) -> String) {
-            registry.add(tool, handler, requiresApproval)
+            register(tool, handler, requiresApproval)
         }
     }
 
@@ -358,7 +456,7 @@ public class Conversation internal constructor(
         instruction: String = Compaction.DEFAULT_PROMPT,
     ): Flow<ChatEvent> {
         require(preservedSteps >= 0) { "preservedSteps must be >= 0" }
-        return exclusive { compactNow(preservedSteps, instruction, streamSummary = true) }
+        return exclusive { compactor.compact(this, preservedSteps, instruction, streamSummary = true) }
     }
 
     /**
@@ -368,7 +466,7 @@ public class Conversation internal constructor(
      * ([D62](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d62)).
      */
     public fun canCompact(preservedSteps: Int = Compaction.DEFAULT_PRESERVED_STEPS): Boolean =
-        CompactionPlanner.canCompact(_messages.value, preservedSteps) && unansweredToolCalls(_messages.value).isEmpty()
+        compactor.canCompact(preservedSteps)
 
     /**
      * Adds the result of a pending tool call (after `Done(ToolCallsPending)`); then call [resume].
@@ -390,63 +488,18 @@ public class Conversation internal constructor(
         }
     }
 
-    // --- internals ------------------------------------------------------------------------------------
-
-    /** The compaction itself, inside an operation; [streamSummary] false keeps the summary out of the flow. */
-    private suspend fun FlowCollector<ChatEvent>.compactNow(
-        preservedSteps: Int,
-        instruction: String,
-        streamSummary: Boolean,
-    ) {
-        val unanswered = unansweredToolCalls(_messages.value)
-        check(unanswered.isEmpty()) {
-            "can't compact: tool calls ${unanswered.map { it.id }} have no result; approve, deny or answer them first"
-        }
-        val source = CompactionPlanner.modelView(_messages.value)
-        val cut =
-            CompactionPlanner.cutIndex(source, preservedSteps)
-                ?: error("nothing to compact: no step before the $preservedSteps preserved ones")
-        // the request the chat sends, cut before the preserved steps, plus the instruction as a user message
-        val req = request(requestMessages(source.subList(0, cut)) + Message.user(instruction), compactionOptions())
-        val summary = StringBuilder()
-        var done: ChatEvent.Done? = null
-        try {
-            model.chatInternal(req) { completionId = it }.collect { ev ->
-                when (ev) {
-                    is ChatEvent.ContentDelta -> {
-                        summary.append(ev.delta)
-                        if (streamSummary) emit(ev)
-                    }
-
-                    is ChatEvent.Done -> {
-                        done = ev
-                    }
-
-                    else -> {
-                        if (streamSummary) emit(ev)
-                    }
-                }
-            }
-        } finally {
-            completionId = null
-        }
-        val d = checkNotNull(done)
-        // a summary the output limit cut is no summary (tools/ui COMPACTION.FINISH_CUT): roll back
-        if (d.reason == FinishReason.Length) throw LlamaBroException.CompactionTruncated()
-        if (summary.isNotBlank()) {
-            append(Message.Compaction(summary.toString(), preservedSteps))
-            if (streamSummary) preEncoder.start(requestMessages())
-        }
-        if (streamSummary) emit(d)
-    }
-
     /** The agent loop, with one compaction and retry on `ContextExceeded` when [Builder.autoCompact] is on. */
     private suspend fun FlowCollector<ChatEvent>.turns(options: RequestOptions, from: Int = 0) {
         try {
             loop.run(this, options, from)
         } catch (e: LlamaBroException.ContextExceeded) {
-            if (!config.autoCompact || !canCompact()) throw e
-            compactNow(Compaction.DEFAULT_PRESERVED_STEPS, Compaction.DEFAULT_PROMPT, streamSummary = false)
+            if (!settings.autoCompact || !compactor.canCompact(Compaction.DEFAULT_PRESERVED_STEPS)) throw e
+            compactor.compact(
+                this,
+                Compaction.DEFAULT_PRESERVED_STEPS,
+                Compaction.DEFAULT_PROMPT,
+                streamSummary = false,
+            )
             loop.run(this, options)
         }
     }
@@ -480,26 +533,12 @@ public class Conversation internal constructor(
         CompactionPlanner.forRequest(view).filterNot { it is Message.System && it.text.isBlank() }
 
     private fun request(messages: List<Message>, options: RequestOptions): ChatRequest =
-        ChatRequest(messages, config.registry.tools, options)
-
-    /**
-     * The summary request (tools/ui sends it like a chat request): the chat's tools, sampling, reasoning and
-     * `extra`, which shape the prompt or the sampler; not its format, stop words or tool choice, which would
-     * constrain a free-text summary.
-     */
-    private fun compactionOptions(): RequestOptions =
-        config.defaults.let { d ->
-            RequestOptions {
-                sampling = d.sampling
-                reasoning = d.reasoning
-                extra = d.extra
-            }
-        }
+        ChatRequest(messages, settings.tools.tools, options)
 
     /** [flow] collected: this turn's last reply, after its user message, so an older reply never counts. */
     private suspend fun collectReply(flow: Flow<ChatEvent>): Typed<String> {
-        var done: ChatEvent.Done? = null
-        flow.collect { if (it is ChatEvent.Done) done = it }
+        // collected for its effect on `messages`; lastOrNull still drains the flow
+        val done = flow.filterIsInstance<ChatEvent.Done>().lastOrNull()
         val history = messages.value
         val reply =
             history

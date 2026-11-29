@@ -5,6 +5,8 @@ import com.suhel.llamabro.audio.VoiceConfig
 import com.suhel.llamabro.audio.VoiceEvent
 import com.suhel.llamabro.audio.VoiceSession
 import com.suhel.llamabro.internal.RealtimeLink
+import com.suhel.llamabro.internal.openRealtime
+import com.suhel.llamabro.internal.stringOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.JsonObject
@@ -67,11 +69,11 @@ private fun session(
     return VoiceSession(
         link,
         events,
-        RealtimeJson.stringOf(session, "id").orEmpty(),
+        session.stringOrNull("id").orEmpty(),
         RealtimeJson.rate(audio?.get("input") as? JsonObject) ?: RealtimeJson.DEFAULT_INPUT_RATE,
         RealtimeJson.rate(output),
-        output?.let { RealtimeJson.stringOf(it, "voice") },
-        output?.let { RealtimeJson.stringOf(it, "language") },
+        output?.stringOrNull("voice"),
+        output?.stringOrNull("language"),
         scope,
     )
 }

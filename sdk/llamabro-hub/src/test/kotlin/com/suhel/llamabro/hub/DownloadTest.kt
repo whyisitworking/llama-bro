@@ -2,6 +2,7 @@ package com.suhel.llamabro.hub
 
 import com.suhel.llamabro.DownloadPhase
 import com.suhel.llamabro.hub.internal.HttpTransport
+import com.suhel.llamabro.hub.internal.HubPhase
 import com.suhel.llamabro.hub.internal.JvmStorage
 import com.suhel.llamabro.hub.internal.repoFolder
 import kotlinx.coroutines.CompletableDeferred
@@ -442,12 +443,12 @@ internal class DownloadTest {
 
     @Test fun killDuringEachPhaseResumes() =
         runBlocking {
-            for (phase in listOf("midBody", "beforeRename", "beforeLink")) {
+            for (phase in listOf(HubPhase.MidBody, HubPhase.BeforeRename, HubPhase.BeforeLink)) {
                 hub.reset()
                 val cache = Files.createTempDirectory("hub-kill-$phase-").toFile()
                 val child = startChild(cache, "test/download", phase)
                 try {
-                    assertEquals(phase, awaitChildPhase(child))
+                    assertEquals(phase.name, awaitChildPhase(child))
                 } finally {
                     child.destroyForcibly()
                     child.waitFor(5, TimeUnit.SECONDS)
@@ -464,9 +465,9 @@ internal class DownloadTest {
     @Test fun secondProcessWaitsForBlobLock() =
         runBlocking {
             val cache = Files.createTempDirectory("hub-process-lock-").toFile()
-            val child = startChild(cache, "test/download", "midBody")
+            val child = startChild(cache, "test/download", HubPhase.MidBody)
             try {
-                assertEquals("midBody", awaitChildPhase(child))
+                assertEquals(HubPhase.MidBody.name, awaitChildPhase(child))
                 val client = instance(cache)
                 val before = cdnGetRanges().size
                 val parent = async { client.download(HfModel("test/download")).toList() }
@@ -482,7 +483,7 @@ internal class DownloadTest {
             }
         }
 
-    private fun startChild(cache: File, ref: String, phase: String): Process {
+    private fun startChild(cache: File, ref: String, phase: HubPhase): Process {
         val javaBin = requireNotNull(System.getProperty("java.home")) + "/bin/java"
         return ProcessBuilder(
             javaBin,
@@ -492,7 +493,7 @@ internal class DownloadTest {
             cache.path,
             hub.apiUrl,
             ref,
-            phase,
+            phase.name,
         ).redirectErrorStream(true)
             .start()
     }

@@ -39,19 +39,87 @@ class AuthTest {
         withServer(keyed) { _, port -> assertEquals(404, guarded(port, mapOf("x-api-key" to "sesame"))) }
 
     @Test
-    fun eitherHeaderButNotMixed() =
+    fun aBareKeyInAuthorizationIsAccepted() =
+        withServer(keyed) { _, port ->
+            assertEquals(404, guarded(port, mapOf("Authorization" to "sesame")))
+            assertEquals(401, guarded(port, mapOf("Authorization" to "nope")))
+        }
+
+    // upstream reads Authorization, and x-api-key only when Authorization is empty (D215)
+    @Test
+    fun authorizationWinsOverXApiKey() =
         withServer(keyed) { _, port ->
             val wrongBearer = mapOf("Authorization" to "Bearer nope", "x-api-key" to "sesame")
             val wrongXApiKey = mapOf("Authorization" to "Bearer sesame", "x-api-key" to "nope")
             assertEquals(401, guarded(port, wrongBearer))
-            assertEquals(401, guarded(port, wrongXApiKey))
+            assertEquals(404, guarded(port, wrongXApiKey))
             assertEquals(404, guarded(port, mapOf("Authorization" to "Bearer sesame", "x-api-key" to "sesame")))
+        }
+
+    @Test
+    fun anEmptyAuthorizationFallsBackToXApiKey() {
+        assertEquals(true, carriesKey("sesame", "", "sesame"))
+        assertEquals(true, carriesKey("sesame", null, "sesame"))
+        assertEquals(false, carriesKey("sesame", "", "nope"))
+        assertEquals(false, carriesKey("sesame", null, null))
+        assertEquals(false, carriesKey("sesame", "", ""))
+        withServer(keyed) { _, port ->
+            assertEquals(
+                404,
+                guarded(
+                    port,
+                    mapOf(
+                        "Authorization" to "",
+                        "x-api-key" to "sesame",
+                    ),
+                ),
+            )
+        }
+    }
+
+    // upstream strips "Bearer " and compares what is left, so an empty key is a wrong key, and it never falls back
+    @Test
+    fun bearerWithAnEmptyKeyIsAWrongKey() {
+        assertEquals(false, carriesKey("sesame", "Bearer ", "sesame"))
+        assertEquals(false, carriesKey("sesame", "Bearer ", null))
+        assertEquals(false, carriesKey("sesame", "Bearer", null))
+    }
+
+    @Test
+    fun theKeyIsStrippedOfBearerOnXApiKeyToo() = assertEquals(true, carriesKey("sesame", null, "Bearer sesame"))
+
+    @Test
+    fun aBearerPrefixOnXApiKeyIsAcceptedOverHttp() =
+        withServer(keyed) { _, port ->
+            assertEquals(404, guarded(port, mapOf("x-api-key" to "Bearer sesame")))
+            assertEquals(401, guarded(port, mapOf("x-api-key" to "Bearer nope")))
+        }
+
+    // Authorization has something in it, so upstream never reads x-api-key, right or not
+    @Test
+    fun aWrongSchemeBesideARightXApiKeyIs401() =
+        withServer(keyed) { _, port ->
+            assertEquals(401, guarded(port, mapOf("Authorization" to "Basic dXNlcjpwdw==", "x-api-key" to "sesame")))
+        }
+
+    @Test
+    fun typableAcceptsABareKeyInEitherHeader() =
+        withServer(
+            ServerConfig {
+                port = 0
+                apiKey = "K7QM4RTX9HCD2WNB"
+                keyMatching = KeyMatching.Typable
+            },
+        ) { _, port ->
+            assertEquals(404, guarded(port, mapOf("Authorization" to "k7qm-4rtx-9hcd-2wnb")))
+            assertEquals(404, guarded(port, mapOf("x-api-key" to "K7QM 4RTX 9HCD 2WNB")))
+            assertEquals(401, guarded(port, mapOf("Authorization" to "K7QM-4RTX-9HCD-2WNC")))
         }
 
     @Test
     fun wrongKeyIs401WithErrorBody() =
         withServer(keyed) { _, port ->
-            listOf(emptyMap(), mapOf("Authorization" to "Bearer nope"), mapOf("Authorization" to "sesame")).forEach {
+            listOf(emptyMap(), mapOf("Authorization" to "Bearer nope"), mapOf("Authorization" to "sesam")).forEach {
                 val reply = call(port, "/no-such-route", headers = it)
                 assertEquals(401, reply.status)
                 val error =
@@ -136,10 +204,36 @@ class AuthTest {
     }
 
     @Test
-    fun healthAndModelsNeedNoKey() =
+    fun onlyTheHealthPathsNeedNoKey() =
         withServer(keyed) { _, port ->
             assertEquals(200, call(port, "/health").status)
+            val reply = call(port, "/v1/health")
+            assertEquals(200, reply.status)
+            assertEquals("""{"status":"ok"}""", reply.body)
+            assertEquals(401, call(port, "/v1/models").status)
+            assertEquals(200, call(port, "/v1/models", headers = mapOf("Authorization" to "Bearer sesame")).status)
+            assertEquals(200, call(port, "/v1/models", headers = mapOf("x-api-key" to "sesame")).status)
+            assertEquals(401, call(port, "/v1/models", headers = mapOf("Authorization" to "Bearer nope")).status)
+            // an open path ignores the key, right or wrong, as upstream's does
+            assertEquals(200, call(port, "/v1/health", headers = mapOf("Authorization" to "Bearer nope")).status)
+        }
+
+    // an alias is its target's route in every way the key can see: unprefixed upstream paths included (D215)
+    @Test
+    fun aliasesNeedTheKeyAsTheirTargetsDo() =
+        withServer(keyed) { _, port ->
+            listOf("/models", "/chat/completions", "/audio/speech", "/audio/transcriptions").forEach {
+                assertEquals(it, 401, call(port, it, if (it == "/models") "GET" else "POST", body = "{}").status)
+            }
+            assertEquals(200, call(port, "/models", headers = mapOf("Authorization" to "sesame")).status)
+        }
+
+    @Test
+    fun noKeyConfiguredLeavesModelsAndBothHealthPathsOpen() =
+        withServer { _, port ->
             assertEquals(200, call(port, "/v1/models").status)
+            assertEquals(200, call(port, "/health").status)
+            assertEquals(200, call(port, "/v1/health").status)
         }
 
     @Test

@@ -14,16 +14,16 @@ import com.suhel.llamabro.internal.Chunks
 import com.suhel.llamabro.internal.ErrorMapping
 import com.suhel.llamabro.internal.HttpStatus
 import com.suhel.llamabro.internal.Media
-import com.suhel.llamabro.internal.MediaIo
 import com.suhel.llamabro.internal.PreEncodeSlot
 import com.suhel.llamabro.internal.RealtimeLink
+import com.suhel.llamabro.internal.RuntimeDispatchers
 import com.suhel.llamabro.spi.EngineAttachment
 import com.suhel.llamabro.spi.EngineModel
+import com.suhel.llamabro.spi.METRICS_CONTENT_TYPE
 import com.suhel.llamabro.spi.NativeError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -57,13 +57,15 @@ public class Model internal constructor(
     /** What it was loaded for ([ModelConfig.task]): `embed`, `rerank` and `transcribe` check it first (D65). */
     internal val task: ModelTask,
     /**
-     * `lb_read_fd`, for a chat's descriptor, read once (D84), and where a request with attachments starts: the native
-     * side reads files in the call, so a slow descriptor (a remote `content://`) must not block the caller's thread.
+     * `lb_read_fd`, for a chat's descriptor, read once (D84). The native side reads files in the call, so a slow
+     * descriptor (a remote `content://`) is read on [io], not the caller's thread.
      */
-    private val mediaIo: MediaIo,
+    private val readFd: (Int) -> ByteArray,
+    /** Where the SDK's own work for this model runs: [RuntimeDispatchers.io] is [io], the one source of both. */
+    internal val dispatchers: RuntimeDispatchers,
 ) : AutoCloseable {
     /** Where file reads and requests with attachments run (D84). */
-    internal val io get() = mediaIo.dispatcher
+    internal val io get() = dispatchers.io
 
     /** What the loaded model is and what it supports, read once at load. */
     public val info: ModelInfo = ModelInfo.parse(engineModel.infoJson)
@@ -74,10 +76,13 @@ public class Model internal constructor(
     /** True while a close waits on the gate for a request entering native code; tests wait on it. */
     internal val closeQueued: Boolean get() = gate.hasQueuedThreads()
 
+    /** The number of requests registered and not yet finished; tests check that a failed start leaves none. */
+    internal val activeCallCount: Int get() = synchronized(active) { active.size }
+
     private val closedSignal = CompletableDeferred<Unit>()
 
     /** Conversations' background pre-encode, one per model; any chat request cancels it, and [close] ends it. */
-    internal val preEncodeSlot = PreEncodeSlot(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    internal val preEncodeSlot = PreEncodeSlot(CoroutineScope(SupervisorJob() + dispatchers.background))
     private val active = mutableSetOf<ActiveCall<*>>()
 
     /** Completes when the native shutdown has finished; exists before [close] so a racing [closeAndJoin] waits too. */
@@ -109,7 +114,7 @@ public class Model internal constructor(
         params: Map<String, String> = emptyMap(),
     ): Flow<String> {
         val body = if (isStreamBody(jsonBody)) BodyMode.Sse else BodyMode.Whole
-        val flow = requestFlow(endpoint, jsonBody, attachments, params, body, Chunks.Text) {}
+        val flow = requestFlow(endpoint, jsonBody, attachments, params, body, Chunks.Text)
         return if (attachments.isEmpty()) flow else flow.flowOn(io)
     }
 
@@ -122,19 +127,28 @@ public class Model internal constructor(
         jsonBody: String,
         attachments: List<EngineAttachment>,
     ): Flow<ByteArray> {
-        val flow = requestFlow(endpoint, jsonBody, attachments, emptyMap(), BodyMode.Each, Chunks.Bytes) {}
+        val flow = requestFlow(endpoint, jsonBody, attachments, emptyMap(), BodyMode.Each, Chunks.Bytes)
         return if (attachments.isEmpty()) flow else flow.flowOn(io)
     }
 
     /**
-     * [exchange]'s source: each chunk with the status it came with, so an error status is data, not a failure.
+     * [com.suhel.llamabro.spi.exchange]'s source: each chunk with the status it came with, so an error status is data,
+     * not a failure.
      */
     internal fun requestStatused(
         endpoint: Endpoint,
         body: ByteArray,
         params: Map<String, String>,
     ): Flow<Chunks.Statused> =
-        requestFlow(endpoint, body.decodeToString(), emptyList(), params, BodyMode.Raw, Chunks.Statuses) {}
+        requestFlow(endpoint, body.decodeToString(), emptyList(), params, BodyMode.Raw, Chunks.Statuses)
+
+    /** The content type follows from the route and the body, as upstream sets it, errors included. */
+    internal fun contentTypeOf(endpoint: Endpoint, body: ByteArray, status: Int): String =
+        when {
+            endpoint == Endpoint.Metrics -> METRICS_CONTENT_TYPE
+            status == HttpStatus.OK && isStreamBody(body.decodeToString()) -> "text/event-stream"
+            else -> "application/json"
+        }
 
     /**
      * A realtime conversation (`/v1/realtime`, D97): emits each server event as it comes and ends when the server
@@ -150,7 +164,7 @@ public class Model internal constructor(
     /** [read] on the caller's thread, for `Conversation.toJson`, which is not suspending. */
     internal fun readNow(descriptor: MediaSource.Descriptor): ByteArray =
         try {
-            mediaIo.readFd(Media.fdOf(descriptor))
+            readFd(Media.fdOf(descriptor))
         } catch (e: NativeError) {
             throw LlamaBroException.InvalidRequest(ErrorMapping.nativeMessage(e.errorJson), e)
         }
@@ -162,20 +176,14 @@ public class Model internal constructor(
         params: Map<String, String>,
         mode: BodyMode,
         chunks: Chunks<T>,
-        onOpen: (RealtimeLink) -> Unit,
+        onOpen: (RealtimeLink) -> Unit = {},
     ): Flow<T> =
         callbackFlow {
             val call = ActiveCall(this, chunks)
             onOpen(call)
             val paramsJson =
-                if (params.isEmpty()) {
-                    null
-                } else {
-                    buildJsonObject {
-                        params.forEach { (k, v) ->
-                            put(k, v)
-                        }
-                    }.toString()
+                params.takeIf { it.isNotEmpty() }?.let { p ->
+                    buildJsonObject { p.forEach { (k, v) -> put(k, v) } }.toString()
                 }
             val handle =
                 try {
@@ -204,9 +212,12 @@ public class Model internal constructor(
                     } else {
                         LlamaBroException.InvalidRequest(ErrorMapping.nativeMessage(e.errorJson), e)
                     }
-                } catch (e: IllegalStateException) {
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    // anything else (a failure in the engine's own code) must not leave the call registered
                     unregister(call)
-                    throw LlamaBroException.ModelClosed(e)
+                    throw e
                 }
             call.setHandle(handle)
             awaitClose {
@@ -312,7 +323,8 @@ internal fun Model.chatInternal(request: ChatRequest, onCompletionId: ((String) 
  * tool-result and compaction messages, in order, without the system prompt, which has its own parameter. The next
  * request sends them before the new message. To continue a conversation saved with `toJson`, use [restoreConversation].
  *
- * @throws IllegalArgumentException if [history] contains a system message.
+ * @throws IllegalArgumentException if [history] contains a system message, or `maxTurns` is set below 1 in
+ *   [configure].
  */
 public fun Model.conversation(
     system: String? = null,
@@ -326,9 +338,7 @@ public fun Model.conversation(
         this,
         system,
         history.toList(),
-        Conversation
-            .Builder()
-            .apply(configure),
+        Conversation.Builder().apply(configure),
     )
 }
 
@@ -338,16 +348,11 @@ public fun Model.conversation(
  * saved settings. With the same tools, the next request is byte-identical to the original's, so the server's
  * prompt cache still hits.
  *
- * @throws IllegalArgumentException if [json] isn't a saved conversation.
+ * @throws IllegalArgumentException if [json] isn't a saved conversation, or `maxTurns` is below 1, whether saved so
+ *   or set in [configure].
  */
 public fun Model.restoreConversation(json: String, configure: Conversation.Builder.() -> Unit = {}): Conversation {
-    val saved =
-        ConversationJson
-            .decode(json)
-    val builder =
-        Conversation
-            .Builder()
-            .apply(saved.settings)
-            .apply(configure)
+    val saved = ConversationJson.decode(json)
+    val builder = Conversation.Builder().apply(saved.settings).apply(configure)
     return Conversation(this, saved.system, saved.messages, builder)
 }

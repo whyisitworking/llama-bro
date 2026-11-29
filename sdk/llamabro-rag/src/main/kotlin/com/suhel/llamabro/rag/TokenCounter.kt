@@ -13,6 +13,7 @@ import com.suhel.llamabro.Model as LoadedModel
  * How many tokens a text is, to the model that will embed it. A [Chunker] takes one; tests can pass a lambda.
  */
 public fun interface TokenCounter {
+    /** How many tokens [text] is. */
     public suspend fun count(text: String): Int
 
     /**

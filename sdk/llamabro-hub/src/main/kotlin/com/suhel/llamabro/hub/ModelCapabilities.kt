@@ -5,7 +5,7 @@ package com.suhel.llamabro.hub
  * ([D155](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d155)). A load's `ModelInfo`
  * is the final word; this is the earlier, offline guess.
  */
-public class ModelCapabilities internal constructor(
+public data class ModelCapabilities internal constructor(
     /** The GGUF's `tokenizer.chat_template`, null when it has none. */
     public val chatTemplate: String?,
     /** An installed projector declares `clip.has_vision_encoder`. */

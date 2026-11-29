@@ -16,7 +16,10 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
-/** Explicit T8 phone measurements; ordinary Hub device checks skip this large transfer. */
+/**
+ * Explicit phone measurements of download parallelism and resume verification; ordinary Hub device checks skip this
+ * large transfer.
+ */
 class HubMeasureTest {
     @Test fun parallelismAndResumeVerification() =
         runBlocking {

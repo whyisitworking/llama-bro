@@ -60,6 +60,45 @@ subprojects {
     // generated code (Room, KSP) is not ours to style
     val buildDir = layout.buildDirectory.get().asFile
     tasks.withType<dev.detekt.gradle.Detekt>().configureEach { exclude { it.file.startsWith(buildDir) } }
+    // The type-resolving tasks' classpath holds R.jar and dependency jars only, so BuildConfig, which javac generates
+    // into the variant's classes directory, is unresolved (F200). The SDK's projects get it here; the demo's get it in
+    // the demo's own stage. The classpath is a convention the plugin sets (the variant's Kotlin output and libraries),
+    // which `from` would replace, so the same convention is set again with javac's output added. The flatMap does not
+    // carry javac's task dependency (without the dependsOn, javac did not run), so it is declared.
+    if (projectDir.toPath().startsWith(rootDir.toPath().resolve("sdk"))) {
+        val androidProject =
+            listOf(
+                "com.android.library",
+                "com.android.application",
+            ).any { pluginManager.hasPlugin(it) }
+
+        fun addJavacOutput(task: Task, classpath: ConfigurableFileCollection, prefix: String) {
+            val variant = task.name.removePrefix(prefix) // detektDebug -> Debug
+            if (variant.isEmpty()) return
+            val javac = "compile${variant}JavaWithJavac"
+            val kotlin = "compile${variant}Kotlin"
+            if (javac !in task.project.tasks.names || kotlin !in task.project.tasks.names) {
+                if (androidProject) {
+                    logger.warn(
+                        "${task.path}: no $javac sibling, so BuildConfig stays unresolved (F200)",
+                    )
+                }
+                return
+            }
+            val kotlinTask = task.project.tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>(kotlin)
+            val javacTask = task.project.tasks.named<JavaCompile>(javac)
+            classpath.convention(
+                kotlinTask.flatMap { it.destinationDirectory },
+                kotlinTask.map { it.libraries },
+                javacTask.flatMap { it.destinationDirectory },
+            )
+            task.dependsOn(javacTask)
+        }
+        tasks.withType<dev.detekt.gradle.Detekt>().configureEach { addJavacOutput(this, classpath, "detekt") }
+        tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+            addJavacOutput(this, classpath, "detektBaseline")
+        }
+    }
 }
 
 // neither ktlint 1.x nor detekt without type resolution reports an unused import

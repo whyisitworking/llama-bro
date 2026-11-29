@@ -79,7 +79,7 @@ class ContextFitTest {
     @Test
     fun twoLoadsAtOnceEachFitToTheMemoryTheOtherLeft() =
         runBlocking {
-            // A2: without one load at a time, both read 8 GiB free before either holds its 3 GiB, and both fit to it
+            // without one load at a time, both read 8 GiB free before either holds its 3 GiB, and both fit to it
             val loaded = AtomicInteger()
             val reads = CountDownLatch(2)
             val e =

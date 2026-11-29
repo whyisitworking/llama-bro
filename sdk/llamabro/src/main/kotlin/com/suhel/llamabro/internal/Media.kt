@@ -7,7 +7,6 @@ import com.suhel.llamabro.chat.AudioFormat
 import com.suhel.llamabro.chat.Content
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.spi.EngineAttachment
-import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Media before a request (D84): the checks that make a wrong picture or clip an [LlamaBroException.InvalidRequest]
@@ -46,9 +45,7 @@ internal object Media {
     fun check(info: ModelInfo, content: List<Content>) {
         for (c in content) {
             when (c) {
-                is Content.Text -> {
-                    Unit
-                }
+                is Content.Text -> Unit
 
                 is Content.Image -> {
                     if (!info.supportsVision) {
@@ -60,9 +57,7 @@ internal object Media {
                     }
                 }
 
-                is Content.Audio -> {
-                    checkAudio(info, c.source)
-                }
+                is Content.Audio -> checkAudio(info, c.source)
             }
         }
     }
@@ -98,9 +93,9 @@ internal object Media {
         if (b.size < MIN_HEADER) return false
 
         fun at(i: Int, s: String) = s.indices.all { b[i + it] == s[it].code.toByte() }
-        val first = b[0].toInt() and BYTE
-        val second = b[1].toInt() and BYTE
-        val mpeg = first == BYTE && (second and SYNC) == SYNC && (second and LAYER) != 0
+        val first = b[0].toInt() and BYTE_MASK
+        val second = b[1].toInt() and BYTE_MASK
+        val mpeg = first == MPEG_SYNC && (second and SYNC) == SYNC && (second and LAYER) != 0
         return (at(0, "RIFF") && at(WAVE_AT, "WAVE")) || at(0, "ID3") || mpeg || at(0, "fLaC")
     }
 
@@ -162,18 +157,14 @@ internal object Media {
 
     private const val MIN_HEADER = 12
     private const val WAVE_AT = 8
-    private const val BYTE = 0xFF
 
-    /** An MPEG frame header's second byte: the sync word's last three bits, and the layer (00 is ADTS AAC). */
+    /** An MPEG frame header's first byte. */
+    private const val MPEG_SYNC = 0xFF
+
+    /** Its second byte: the sync word's last three bits, and the layer (00 is ADTS AAC). */
     private const val SYNC = 0xE0
     private const val LAYER = 0x06
 }
-
-/**
- * How a model reads media (D84): [readFd] is `lb_read_fd`, and [dispatcher] runs whatever reads a file, which may block
- * (a remote `content://` descriptor), off the caller's thread.
- */
-internal class MediaIo(val readFd: (Int) -> ByteArray, val dispatcher: CoroutineDispatcher)
 
 /** How a picture's or a clip's place in a request body is written: a placeholder the native side fills (D84). */
 internal fun interface MediaWriter {

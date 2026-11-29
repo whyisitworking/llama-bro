@@ -24,13 +24,43 @@ class RouteTableTest {
         assertEquals(expected, routeTable.associate { it.endpoint to it.onByDefault })
     }
 
+    // server.cpp's server_register_routes: each unprefixed path (and /v1/reranking) with the path we serve for its handler
+    private val upstreamAliases =
+        mapOf(
+            "POST /chat/completions" to "/v1/chat/completions",
+            "POST /chat/completions/input_tokens" to "/v1/chat/completions/input_tokens",
+            "POST /completions" to "/completion",
+            "POST /responses" to "/v1/responses",
+            "POST /responses/input_tokens" to "/v1/responses/input_tokens",
+            "POST /embedding" to "/embeddings",
+            "POST /rerank" to "/v1/rerank",
+            "POST /reranking" to "/v1/rerank",
+            "POST /v1/reranking" to "/v1/rerank",
+            "GET /models" to "/v1/models",
+        )
+
     @Test
-    fun eachRouteIsItsEndpointsMethodAndPath() =
-        routeTable.forEach { route ->
+    fun eachCanonicalRouteIsItsEndpointsMethodAndPath() =
+        routeTable.filter { it.aliasOf == null }.forEach { route ->
             // Ktor writes a path parameter {id_slot}, llamabro.h :id_slot
             val path = route.path.replace(Regex("\\{(\\w+)}"), ":$1")
             assertEquals(route.endpoint.toString(), "${route.method.value} $path")
         }
+
+    @Test
+    fun eachAliasIsUpstreamsAndSharesItsTargetsEndpointAndGate() {
+        val aliases = routeTable.filter { it.aliasOf != null }
+        assertEquals(upstreamAliases, aliases.associate { "${it.method.value} ${it.path}" to it.aliasOf })
+        aliases.forEach { alias ->
+            val target =
+                routeTable.single {
+                    it.aliasOf == null && it.method == alias.method && it.path == alias.aliasOf
+                }
+            assertEquals(target.endpoint, alias.endpoint)
+            assertEquals(target.onByDefault, alias.onByDefault)
+            assertEquals(target.answeredHere, alias.answeredHere)
+        }
+    }
 
     @Test
     fun noRouteTwice() = assertEquals(routeTable.size, routeTable.map { it.method to it.path }.toSet().size)

@@ -77,26 +77,18 @@ internal class ToolReader(private val logger: KSPLogger) {
         val overridden = annotatedOverridee(f)
         val problem =
             when {
-                f.isPrivate() || f.isProtected() -> {
-                    "is not visible to generated code: make it public or internal"
-                }
+                f.isPrivate() || f.isProtected() -> "is not visible to generated code: make it public or internal"
 
-                f.typeParameters.isNotEmpty() -> {
-                    "has type parameters: a tool's types must be fixed"
-                }
+                f.typeParameters.isNotEmpty() -> "has type parameters: a tool's types must be fixed"
 
-                f.extensionReceiver != null -> {
-                    "is an extension: declare it as a plain method"
-                }
+                f.extensionReceiver != null -> "is an extension: declare it as a plain method"
 
                 overridden != null -> {
                     "overrides a tool and is annotated again: remove @LbTool from the override; $overridden " +
                         "declares the tool, and the override implements it"
                 }
 
-                else -> {
-                    null
-                }
+                else -> null
             }
         problem?.let { error("tool $method $it", f) }
         return problem == null
@@ -150,9 +142,7 @@ internal class ToolReader(private val logger: KSPLogger) {
         val defaultProblem = if (optional) defaultProblem(name, type.isMarkedNullable, writtenDefault(p)) else null
         val problem =
             when {
-                defaultProblem != null -> {
-                    defaultProblem
-                }
+                defaultProblem != null -> defaultProblem
 
                 serial.runtimeChosen(type, p.type.annotations) -> {
                     "parameter $name has type ${type.render()}: a schema can't hold a contextual or open-polymorphic " +
@@ -164,9 +154,7 @@ internal class ToolReader(private val logger: KSPLogger) {
                         "@Serializable, give the type @Serializable(with = …), or take one @Serializable arguments class"
                 }
 
-                else -> {
-                    null
-                }
+                else -> null
             }
         if (problem != null) {
             error(problem, p)

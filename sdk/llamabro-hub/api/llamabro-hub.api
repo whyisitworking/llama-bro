@@ -1,6 +1,11 @@
 public final class com/suhel/llamabro/hub/CachedModel {
+	public final fun component1 ()Lcom/suhel/llamabro/hub/HfModel;
+	public final fun component2 ()J
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getModel ()Lcom/suhel/llamabro/hub/HfModel;
 	public final fun getSizeBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class com/suhel/llamabro/hub/DownloadState {
@@ -21,22 +26,39 @@ public final class com/suhel/llamabro/hub/DownloadState$Complete : com/suhel/lla
 }
 
 public final class com/suhel/llamabro/hub/DownloadState$Downloading : com/suhel/llamabro/hub/DownloadState {
+	public final fun component1 ()Lcom/suhel/llamabro/DownloadProgress;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getProgress ()Lcom/suhel/llamabro/DownloadProgress;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/DownloadState$Failed : com/suhel/llamabro/hub/DownloadState {
+	public final fun component1 ()Lcom/suhel/llamabro/hub/HubException;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getError ()Lcom/suhel/llamabro/hub/HubException;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/DownloadState$Partial : com/suhel/llamabro/hub/DownloadState {
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBytesDone ()J
 	public final fun getBytesTotal ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/DraftRequest {
 	public static final field Companion Lcom/suhel/llamabro/hub/DraftRequest$Companion;
 	public synthetic fun <init> (Lcom/suhel/llamabro/hub/HfModel;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/suhel/llamabro/hub/HfModel;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFrom ()Lcom/suhel/llamabro/hub/HfModel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/DraftRequest$Companion {
@@ -45,10 +67,17 @@ public final class com/suhel/llamabro/hub/DraftRequest$Companion {
 }
 
 public final class com/suhel/llamabro/hub/GgufSummary {
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()Z
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArchitecture ()Ljava/lang/String;
 	public final fun getContextLength ()Ljava/lang/Long;
 	public final fun getHasChatTemplate ()Z
 	public final fun getParameters ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/HfModel {
@@ -145,11 +174,19 @@ public final class com/suhel/llamabro/hub/HubException$Unauthorized : com/suhel/
 }
 
 public final class com/suhel/llamabro/hub/HubFile {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/suhel/llamabro/hub/HubFile$Role;
+	public final fun component3 ()J
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCached ()Z
 	public final fun getOid ()Ljava/lang/String;
 	public final fun getPath ()Ljava/lang/String;
 	public final fun getRole ()Lcom/suhel/llamabro/hub/HubFile$Role;
 	public final fun getSizeBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/HubFile$Role : java/lang/Enum {
@@ -162,6 +199,12 @@ public final class com/suhel/llamabro/hub/HubFile$Role : java/lang/Enum {
 }
 
 public final class com/suhel/llamabro/hub/HubPlan {
+	public final fun component1 ()Lcom/suhel/llamabro/hub/HfModel;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBytesToDownload ()J
 	public final fun getBytesTotal ()J
 	public final fun getCommit ()Ljava/lang/String;
@@ -169,6 +212,8 @@ public final class com/suhel/llamabro/hub/HubPlan {
 	public final fun getModel ()Lcom/suhel/llamabro/hub/HfModel;
 	public final fun getNotes ()Ljava/util/List;
 	public final fun getOffline ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/LlamaBroHub {
@@ -206,9 +251,14 @@ public final class com/suhel/llamabro/hub/LlamaBroHub$Companion {
 }
 
 public final class com/suhel/llamabro/hub/ModelCapabilities {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChatTemplate ()Ljava/lang/String;
 	public final fun getTakesAudio ()Z
 	public final fun getTakesImages ()Z
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -220,34 +270,59 @@ public final class com/suhel/llamabro/hub/PlanOptions {
 }
 
 public final class com/suhel/llamabro/hub/Quantization {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()I
+	public final fun component5 ()Lcom/suhel/llamabro/hub/HfModel;
+	public final fun component6 ()J
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEncoderBytes ()J
 	public final fun getModel ()Lcom/suhel/llamabro/hub/HfModel;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getParts ()I
 	public final fun getPath ()Ljava/lang/String;
 	public final fun getSizeBytes ()J
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/RecommendedSampling {
+	public final fun component1 ()Lcom/suhel/llamabro/chat/Sampling;
+	public final fun component2 ()Lcom/suhel/llamabro/chat/Sampling;
+	public final fun component3 ()Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBaseModel ()Ljava/lang/String;
 	public final fun getFromBaseModel ()Lcom/suhel/llamabro/chat/Sampling;
 	public final fun getFromFile ()Lcom/suhel/llamabro/chat/Sampling;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/RepoFiles {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCommit ()Ljava/lang/String;
 	public final fun getHasImageEncoder ()Z
 	public final fun getOffline ()Z
 	public final fun getQuantizations ()Ljava/util/List;
 	public final fun getRepo ()Ljava/lang/String;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/SearchCursor {
 	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/suhel/llamabro/hub/SearchCursor;
+	public static synthetic fun copy$default (Lcom/suhel/llamabro/hub/SearchCursor;Ljava/lang/String;ILjava/lang/Object;)Lcom/suhel/llamabro/hub/SearchCursor;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -271,12 +346,26 @@ public final class com/suhel/llamabro/hub/SearchOptions {
 }
 
 public final class com/suhel/llamabro/hub/SearchPage {
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lcom/suhel/llamabro/hub/SearchCursor;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getNext ()Lcom/suhel/llamabro/hub/SearchCursor;
 	public final fun getResults ()Ljava/util/List;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/SearchRepo {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Lcom/suhel/llamabro/hub/GgufSummary;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuthor ()Ljava/lang/String;
 	public final fun getBaseModel ()Ljava/lang/String;
 	public final fun getDownloads ()J
@@ -287,15 +376,20 @@ public final class com/suhel/llamabro/hub/SearchRepo {
 	public final fun getTags ()Ljava/util/List;
 	public final fun getTakesImages ()Z
 	public final fun getTask ()Ljava/lang/String;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/hub/SearchResult {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDownloads ()J
 	public final fun getId ()Ljava/lang/String;
 	public final fun getLikes ()J
 	public final fun getRepos ()Ljava/util/List;
 	public final fun getTakesImages ()Z
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 

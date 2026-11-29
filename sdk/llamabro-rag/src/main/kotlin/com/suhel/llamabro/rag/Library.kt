@@ -21,16 +21,18 @@ import okio.Path
 
 /**
  * A document in a [Library].
+ *
+ * Its constructor is public so an app can build one in its own tests
+ * ([D206](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d206)).
+ *
+ * @property id the [Document.id].
+ * @property title the document's title.
+ * @property source where it came from, as given in [Document.source].
  * @property chunks how many passages it was cut into.
  */
 public data class DocumentInfo(val id: String, val title: String, val source: String?, val chunks: Int)
 
 /**
- * Decisions: the module and its scope,
- * [D167](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d167); the folder and its crash
- * safety,
- * [D168](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d168).
- *
  * Documents cut into passages, embedded by one model and kept in a folder (docs/design/rag.md). Open it with [open];
  * [add] and [remove] documents; it survives a crash with the last document committed whole.
  *
@@ -40,6 +42,10 @@ public data class DocumentInfo(val id: String, val title: String, val source: St
  * [IOException] and the folder holds the library as it was; the next call opens the folder again and carries on. A
  * compaction that fails after a document is committed doesn't fail its [add]: the document is in, and the next write
  * compacts again.
+ *
+ * The module and its scope:
+ * [D167](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d167). The folder and its crash
+ * safety: [D168](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d168).
  */
 public class Library internal constructor(
     private val fs: FileSystem,
@@ -50,7 +56,6 @@ public class Library internal constructor(
     private var store: LibraryStore,
 ) : AutoCloseable {
     private val mutex = Mutex()
-    private var failed = false
 
     @Volatile
     private var closed = false
@@ -70,13 +75,13 @@ public class Library internal constructor(
             val embedded =
                 Ingest(embedder, chunker).embed(chunks) { done, of -> emit(IngestProgress.Embedded(done, of)) }
             val (passages, vectors) = embedded.unzip()
-            writing { store.commit(document.id, document.title, document.source, passages, vectors) }
+            locked { store.commit(document.id, document.title, document.source, passages, vectors) }
             emit(IngestProgress.Saved)
         }
 
     /** Removes [documentId] and its passages; nothing if it isn't in the library. A failed write is as in [add]. */
     public suspend fun remove(documentId: String) {
-        writing { store.remove(documentId) }
+        locked { store.remove(documentId) }
     }
 
     /** The documents, in the order they were added (a replaced one moves to the end). */
@@ -89,9 +94,23 @@ public class Library internal constructor(
     internal suspend fun embedQuery(query: String): FloatArray =
         embedder.embed(identity.format.queryPrefix + query, Normalization.Euclidean)
 
-    /** Closes the library; later calls throw [IllegalStateException]. Its files are already whole on disk. */
+    /**
+     * Closes the library and returns at once; later calls throw [IllegalStateException]. A write already inside the
+     * mutex still finishes: every step of it leaves the folder whole, but one may still be under way, so use
+     * [closeAndJoin] before deleting or rebuilding the folder.
+     */
     override fun close() {
         closed = true
+    }
+
+    /**
+     * [close], then suspends until a write in progress has finished: after it returns nothing is writing to the folder
+     * ([D209](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d209)), so it may be deleted or
+     * rebuilt.
+     */
+    public suspend fun closeAndJoin() {
+        close()
+        mutex.withLock { }
     }
 
     private fun checkOpen() = check(!closed) { "the library is closed" }
@@ -101,25 +120,12 @@ public class Library internal constructor(
         mutex.withLock {
             checkOpen()
             withContext(Dispatchers.IO) {
-                if (failed || store.needsReopen) {
-                    store = LibraryStore(fs, dir).apply { open(identity) }
-                    failed = false
-                }
+                if (store.needsReopen) store = LibraryStore(fs, dir).apply { open(identity) }
                 block()
             }
         }
 
-    private suspend fun writing(block: suspend () -> Unit) {
-        locked {
-            try {
-                block()
-            } catch (e: IOException) {
-                failed = true
-                throw e
-            }
-        }
-    }
-
+    /** Opens, reads and rebuilds libraries. */
     public companion object {
         /**
          * Opens the library in [dir], creating it if there is none, for [embedder], a model loaded with
@@ -215,7 +221,7 @@ public class Library internal constructor(
                                     emit(IngestProgress.Embedded(done + n, done + of + left))
                                 }
                             val (chunks, vectors) = embedded.unzip()
-                            library.writing {
+                            library.locked {
                                 library.store.commit(document.id, document.title, document.source, chunks, vectors)
                             }
                             done += embedded.size

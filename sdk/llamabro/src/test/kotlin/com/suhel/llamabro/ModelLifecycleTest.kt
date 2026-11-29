@@ -1,5 +1,6 @@
 package com.suhel.llamabro
 
+import com.suhel.llamabro.internal.RuntimeDispatchers
 import com.suhel.llamabro.spi.Engine
 import com.suhel.llamabro.spi.EngineModel
 import com.suhel.llamabro.spi.NativeError
@@ -69,6 +70,19 @@ class ModelLifecycleTest {
         val model = runBlocking { testLlamaBro(engine).loadModel(ModelSource.file("/m.gguf")) }
         val failure = runCatching { runBlocking { model.rawRequest(Endpoint.Props, "").collect() } }.exceptionOrNull()
         assertTrue("expected ModelClosed, got $failure", failure is LlamaBroException.ModelClosed)
+        model.close()
+    }
+
+    /** A bug that throws IllegalStateException at request start is the caller's to see, not a closed model (C7). */
+    @Test
+    fun illegalStateIsNotModelClosed() {
+        val engine = FakeEngine()
+        engine.model.onRequest = { throw IllegalStateException("bug") }
+        val model = runBlocking { testLlamaBro(engine).loadModel(ModelSource.file("/m.gguf")) }
+        val failure = runCatching { runBlocking { model.rawRequest(Endpoint.Props, "").collect() } }.exceptionOrNull()
+        assertTrue("expected the ISE, got $failure", failure is IllegalStateException)
+        assertEquals("bug", failure?.message)
+        assertEquals("the failed start left its call registered", 0, model.activeCallCount)
         model.close()
     }
 
@@ -209,7 +223,13 @@ class ModelLifecycleTest {
             val llama =
                 LlamaBro(
                     com.suhel.llamabro.internal
-                        .LlamaBroRuntime(s.engine, tempDir(), "/b", LlamaBroConfig.Default, io),
+                        .LlamaBroRuntime(
+                            s.engine,
+                            tempDir(),
+                            "/b",
+                            LlamaBroConfig.Default,
+                            RuntimeDispatchers(io = io),
+                        ),
                 )
             val first = llama.loadModel(ModelSource.file("/a.gguf"))
             val firstEngine = s.engine.loadConfigs.size

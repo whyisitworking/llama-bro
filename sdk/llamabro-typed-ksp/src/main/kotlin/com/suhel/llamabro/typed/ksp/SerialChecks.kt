@@ -41,9 +41,13 @@ internal class SerialChecks(private val report: (String, KSNode) -> Unit) {
                 "break (reached from the arguments of tool ${tool.simpleName.asString()}): give it a short @SerialName"
         val ok =
             when {
-                serialName == null -> {
-                    false.also { report("the sealed subclass ${sub.fqn()} has no @SerialName; $why", sub) }
-                }
+                serialName == null ->
+                    false.also {
+                        report(
+                            "the sealed subclass ${sub.fqn()} has no @SerialName; $why",
+                            sub,
+                        )
+                    }
 
                 looksQualified(serialName) -> {
                     false.also {
@@ -51,9 +55,7 @@ internal class SerialChecks(private val report: (String, KSNode) -> Unit) {
                     }
                 }
 
-                else -> {
-                    true
-                }
+                else -> true
             }
         return visit(sub.asStarProjectedType(), tool, seen) && ok
     }
@@ -74,9 +76,7 @@ internal class SerialChecks(private val report: (String, KSNode) -> Unit) {
     fun sendable(type: KSType): Boolean {
         val decl = type.classDeclaration() ?: return false
         return when (decl.fqn()) {
-            in SIMPLE -> {
-                true
-            }
+            in SIMPLE -> true
 
             "kotlin.collections.List" -> {
                 type.arguments
@@ -86,9 +86,7 @@ internal class SerialChecks(private val report: (String, KSNode) -> Unit) {
                     ?.let(::sendable) ?: false
             }
 
-            else -> {
-                decl.classKind == ClassKind.ENUM_CLASS || decl.has(SERIALIZABLE)
-            }
+            else -> decl.classKind == ClassKind.ENUM_CLASS || decl.has(SERIALIZABLE)
         }
     }
 

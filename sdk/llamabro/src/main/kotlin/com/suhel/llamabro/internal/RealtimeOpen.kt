@@ -1,12 +1,11 @@
-package com.suhel.llamabro
+package com.suhel.llamabro.internal
 
+import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.Model
 import com.suhel.llamabro.audio.RealtimeJson
-import com.suhel.llamabro.internal.ErrorMapping
-import com.suhel.llamabro.internal.RealtimeLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -32,7 +31,7 @@ internal suspend fun <S, E> Model.openRealtime(
     val events = Channel<E>(Channel.UNLIMITED)
     lateinit var link: RealtimeLink
     // its own scope: the session outlives the call that opened it, and ends with close() or the model
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val scope = CoroutineScope(SupervisorJob() + dispatchers.background)
     scope.launch {
         try {
             realtime(params) {
@@ -57,24 +56,7 @@ internal suspend fun <S, E> Model.openRealtime(
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
-            // an event the SDK can't read is the server's fault, as ErrorMapping.readReply classes a reply (D103):
-            // not a JSON object or not base64 (IllegalArgumentException, which SerializationException extends), a
-            // missing field, a field of another type. Anything else is the SDK's own bug and passes through as it
-            // is; either way the open can't hang.
-            val failure =
-                when (e) {
-                    is LlamaBroException -> {
-                        e
-                    }
-
-                    is IllegalArgumentException, is NoSuchElementException, is ClassCastException -> {
-                        ErrorMapping.unreadable("$what event", e)
-                    }
-
-                    else -> {
-                        e
-                    }
-                }
+            val failure = failureOf(what, e)
             opened.completeExceptionally(failure)
             events.close(failure)
         } finally {
@@ -85,3 +67,19 @@ internal suspend fun <S, E> Model.openRealtime(
         .onFailure { scope.cancel() }
         .getOrThrow()
 }
+
+/**
+ * What fails a session's open or events. An event the SDK can't read is the server's fault, as ErrorMapping.readReply
+ * classes a reply (D103): not a JSON object or not base64 (IllegalArgumentException, which SerializationException
+ * extends), a missing field, a field of another type. Anything else is the SDK's own bug and passes through as it is;
+ * either way the open can't hang.
+ */
+private fun failureOf(what: String, e: Exception): Exception =
+    when (e) {
+        is LlamaBroException -> e
+
+        is IllegalArgumentException, is NoSuchElementException, is ClassCastException ->
+            ErrorMapping.unreadable("$what event", e)
+
+        else -> e
+    }

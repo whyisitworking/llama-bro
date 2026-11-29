@@ -116,12 +116,13 @@ class ServerModeTest {
             assertTrue(server.isServing(a))
             assertFalse(server.isServing(b))
 
-            val listed = call(serving.port, "/v1/models")
+            // the key is always set, and with a key only the health routes are open, as upstream's are (D214)
+            val key = keys.current()
+            assertEquals(401, call(serving.port, "/v1/models").status)
+            val listed = call(serving.port, "/v1/models", key = key)
             assertEquals(200, listed.status)
             assertTrue(listed.body, listed.body.contains("\"id\":\"$a\""))
-            // the key is always set
             assertEquals(401, call(serving.port, chat, body = "{}").status)
-            val key = keys.current()
             assertEquals(200, call(serving.port, chat, key = key, body = "{}").status)
             // the request had its own lease and the model is the one the host holds
             assertEquals(1, fake.openModels)
@@ -173,7 +174,7 @@ class ServerModeTest {
             fake.raw(200, "{}")
             assertEquals(200, call(port, "/v1/messages", key = key, body = """{"model":"claude-haiku-4-5"}""").status)
             // the listing still names the served model alone
-            val listed = call(port, "/v1/models").body
+            val listed = call(port, "/v1/models", key = key).body
             assertTrue(listed, listed.contains("\"id\":\"$a\"") && !listed.contains("claude"))
         }
 

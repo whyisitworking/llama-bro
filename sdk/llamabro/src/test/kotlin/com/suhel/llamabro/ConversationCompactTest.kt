@@ -93,9 +93,7 @@ class ConversationCompactTest {
         val queue = ArrayDeque(replies.toList())
         model.onRequest = { r ->
             when {
-                r.endpoint == "chat" && isPreEncode(r.body) -> {
-                    r.chunk("{}")
-                }
+                r.endpoint == "chat" && isPreEncode(r.body) -> r.chunk("{}")
 
                 r.endpoint == "chat" -> {
                     val next = queue.removeFirst()
@@ -108,9 +106,7 @@ class ConversationCompactTest {
                     }
                 }
 
-                else -> {
-                    r.chunk("{}")
-                }
+                else -> r.chunk("{}")
             }
             r.done()
         }
@@ -273,7 +269,11 @@ class ConversationCompactTest {
      * A pre-encode whose slots answer [slotBusy]; its own reply carries timings of 27 tokens. [onPreEncode] runs when
      * a pre-encode request reaches the engine.
      */
-    private suspend fun answeredPreEncode(slotBusy: Boolean, onPreEncode: () -> Unit = {}): Pair<FakeEngine, Model> {
+    private suspend fun answeredPreEncode(
+        slotBusy: Boolean,
+        slotsStatus: Int = 200,
+        onPreEncode: () -> Unit = {},
+    ): Pair<FakeEngine, Model> {
         val engine = FakeEngine()
         engine.model.onRequest = { r ->
             when {
@@ -289,7 +289,14 @@ class ConversationCompactTest {
                 }
 
                 r.endpoint == "slots" -> {
-                    r.chunk("""[{"id":0,"is_processing":$slotBusy}]""")
+                    if (slotsStatus >= 400) {
+                        r.chunk(
+                            """{"error":{"code":$slotsStatus,"message":"slots disabled","type":"not_supported_error"}}""",
+                            slotsStatus,
+                        )
+                    } else {
+                        r.chunk("""[{"id":0,"is_processing":$slotBusy}]""")
+                    }
                     r.done()
                 }
 
@@ -320,7 +327,7 @@ class ConversationCompactTest {
     fun noPreEncodeWhileASlotIsBusy() =
         runTest {
             val preEncoded = CompletableDeferred<Unit>()
-            val (engine, model) = answeredPreEncode(slotBusy = true) { preEncoded.complete(Unit) }
+            val (engine, model) = answeredPreEncode(slotBusy = true, onPreEncode = { preEncoded.complete(Unit) })
             val chat = model.conversation { preEncodeAfterReply = true }
             chat.send("u1").toList()
             withContext(Dispatchers.Default) {
@@ -333,6 +340,19 @@ class ConversationCompactTest {
             assertFalse(preEncoded.isCompleted)
             assertTrue(engine.model.chatBodies.none { isPreEncode(it) })
             assertEquals(ContextUsage(13, 8192), chat.contextUsage.value)
+        }
+
+    /** tools/ui chat.service.ts:102: `/slots` answering an error (it needs `--slots`) counts as idle. */
+    @Test
+    fun aSlotsErrorCountsAsIdleSoThePreEncodeRuns() =
+        runTest {
+            val (_, model) = answeredPreEncode(slotBusy = true, slotsStatus = 501)
+            val chat = model.conversation { preEncodeAfterReply = true }
+            chat.send("u1").toList()
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { while (chat.contextUsage.value.used != 27) delay(5) }
+            }
+            assertEquals(ContextUsage(27, 8192), chat.contextUsage.value)
         }
 
     @Test

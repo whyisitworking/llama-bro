@@ -12,10 +12,6 @@ android {
     namespace = "com.suhel.llamabro.testing"
 }
 
-kotlin {
-    explicitApi()
-}
-
 dependencies {
     api(project(":llamabro"))
     implementation(libs.kotlinx.serialization.json)

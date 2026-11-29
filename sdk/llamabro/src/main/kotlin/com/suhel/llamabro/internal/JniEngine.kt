@@ -4,6 +4,7 @@ import com.suhel.llamabro.spi.Engine
 import com.suhel.llamabro.spi.EngineAttachment
 import com.suhel.llamabro.spi.EngineModel
 import com.suhel.llamabro.spi.EngineRequest
+import com.suhel.llamabro.spi.NativeError
 import com.suhel.llamabro.spi.RequestSink
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -47,7 +48,7 @@ private class JniModel(private val handle: Long) : EngineModel {
         attachments: List<EngineAttachment>,
         sink: RequestSink,
     ): EngineRequest {
-        check(!freed.get()) { "model is closed" }
+        if (freed.get()) throw NativeError(NativeError.CLOSED, """{"error":"model is closed"}""")
         // parallel arrays: JNI reads them without a field lookup per attachment
         val names = Array(attachments.size) { attachments[it].name }
         val mimes = Array(attachments.size) { attachments[it].mime }

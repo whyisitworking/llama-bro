@@ -31,12 +31,12 @@ internal class FitEstimator(
     private val mediaDir: File,
     private val budgetFor: (ModelSource, ModelConfig) -> Long?,
 ) {
-    fun estimate(source: ModelSource, builder: ModelConfig, backends: List<Backend>): FitEstimate {
-        val plan = LoadPlanner.plan(source, builder, backends)
+    fun estimate(source: ModelSource, config: ModelConfig, backends: List<Backend>): FitEstimate {
+        val plan = LoadPlanner.plan(source, config, backends)
         val candidate =
             plan.steps.firstOrNull { it.skip == null }?.candidate
                 ?: run {
-                    val kind = (builder.devicePolicy as? DevicePolicy.Only)?.kind ?: DeviceKind.Cpu
+                    val kind = (config.devicePolicy as? DevicePolicy.Only)?.kind ?: DeviceKind.Cpu
                     val reasons = plan.skipped.map { it.reason } + plan.steps.mapNotNull { it.skip?.reason }
                     throw LlamaBroException.DeviceUnavailable(
                         kind,
@@ -45,7 +45,7 @@ internal class FitEstimator(
                     )
                 }
         slotsDir.mkdirs()
-        val configJson = builder.loadJson(slotsDir, mediaDir, source, candidate.devices, budgetFor(source, builder))
+        val configJson = config.loadJson(slotsDir, mediaDir, source, candidate.devices, budgetFor(source, config))
         val result =
             try {
                 Json.parseToJsonElement(engine.fitEstimate(configJson)) as JsonObject

@@ -19,12 +19,17 @@ import kotlin.io.encoding.Base64
  * the same address.
  */
 public fun interface Pairing {
+    /** Whether the person approves [request]: true hands the asking page the key, false denies it. */
     public suspend fun approve(request: PairingRequest): Boolean
 }
 
 /**
  * A computer at [client] (its address) asks for the key; its page shows [code], four digits, for the person to check
  * against the app's. [userAgent] is the browser's, as it sent it.
+ *
+ * The constructor is public, so an app can build one to test its [Pairing]: a result an app must fake while no testing
+ * artifact exists keeps a public constructor
+ * ([D206](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d206)).
  */
 public data class PairingRequest(val code: String, val client: String, val userAgent: String?)
 

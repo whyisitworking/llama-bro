@@ -30,12 +30,12 @@ internal class RepoListing(val commit: String, val files: List<RepoFile>, val of
  */
 internal class Resolver(
     endpoint: String,
-    private val cacheDir: File,
+    private val layout: CacheLayout,
     private val transport: Transport,
     private val storage: Storage,
     private val look: Boolean = false,
 ) {
-    private val endpoint = endpoint.trimEnd('/') + "/"
+    private val endpoint = withTrailingSlash(endpoint)
 
     @Suppress("InstanceOfCheckForException") // a boundary that classifies what it caught
     suspend fun list(repo: String): RepoListing =
@@ -59,13 +59,12 @@ internal class Resolver(
 
     /** The branch's commit and its file tree from the Hub, falling back to the cache when the tree comes back empty. */
     private suspend fun listOnline(repo: String): RepoListing {
-        val repoDir = File(cacheDir, repoFolder(repo))
-        val (branch, commit) = pickBranch(repo, branches(repo, repoDir))
-        if (!look) writeAtomic(File(repoDir, "refs/$branch"), commit.toByteArray(), storage)
+        val (branch, commit) = pickBranch(repo, branches(repo))
+        if (!look) writeAtomic(layout.ref(repo, branch), commit.toByteArray(), storage)
         val tree =
-            getJson("${endpoint}api/models/$repo/tree/$commit?recursive=true", repo) as? JsonArray
+            listingJson("${endpoint}api/models/$repo/tree/$commit?recursive=true", repo) as? JsonArray
                 ?: throw invalidResponse(repo, "tree")
-        val files = filesOf(tree, File(repoDir, "snapshots/$commit"))
+        val files = filesOf(tree, layout.snapshotDir(repo, commit))
         // download.cpp falls back to the cache whenever the online listing is empty.
         return if (files.isEmpty()) {
             cachedListing(
@@ -77,15 +76,15 @@ internal class Resolver(
     }
 
     /** The repo's branches as (name, commit), leaving out any whose name or commit isn't safe to use. */
-    private suspend fun branches(repo: String, repoDir: File): List<Pair<String, String>> {
+    private suspend fun branches(repo: String): List<Pair<String, String>> {
         val refs =
-            getJson("${endpoint}api/models/$repo/refs", repo) as? JsonObject
+            listingJson("${endpoint}api/models/$repo/refs", repo) as? JsonObject
                 ?: throw invalidResponse(repo, "refs")
-        val refsDir = File(repoDir, "refs").toPath()
+        val refsDir = layout.refsDir(repo).toPath()
         return (refs["branches"] as? JsonArray).orEmpty().mapNotNull { entry ->
             val obj = entry as? JsonObject ?: return@mapNotNull null
-            val name = obj.string("name") ?: return@mapNotNull null
-            val commit = obj.string("targetCommit") ?: return@mapNotNull null
+            val name = obj.stringOrNull("name") ?: return@mapNotNull null
+            val commit = obj.stringOrNull("targetCommit") ?: return@mapNotNull null
             if (isValidCommit(commit) && isValidSubpath(refsDir, name)) name to commit else null
         }
     }
@@ -98,12 +97,12 @@ internal class Resolver(
     private fun filesOf(tree: JsonArray, snapshotDir: File): List<RepoFile> =
         tree.mapNotNull { entry ->
             val obj = entry as? JsonObject ?: return@mapNotNull null
-            if (obj.string("type") != "file") return@mapNotNull null
-            val path = obj.string("path") ?: return@mapNotNull null
+            if (obj.stringOrNull("type") != "file") return@mapNotNull null
+            val path = obj.stringOrNull("path") ?: return@mapNotNull null
             if (!isValidSubpath(snapshotDir.toPath(), path)) return@mapNotNull null
             // As get_repo_files: an lfs object supplies the oid, and only without one is the git oid used.
             val lfs = obj["lfs"] as? JsonObject
-            val oid = (if (lfs != null) lfs.string("oid") else obj.string("oid")) ?: return@mapNotNull null
+            val oid = (if (lfs != null) lfs.stringOrNull("oid") else obj.stringOrNull("oid")) ?: return@mapNotNull null
             if (!isValidOid(oid)) return@mapNotNull null
             val size = ((lfs?.get("size") ?: obj["size"]) as? JsonPrimitive)?.longOrNull ?: 0L
             RepoFile(path, oid, size)
@@ -112,9 +111,9 @@ internal class Resolver(
     private fun invalidResponse(repo: String, what: String) =
         HubException.Network("invalid Hub $what response for $repo", null, true)
 
-    private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-    private suspend fun getJson(url: String, repo: String): JsonElement {
+    // Not [com.suhel.llamabro.hub.internal.getJson]: a listing words a refusal for the repo's gating (the token to set)
+    // and with the Hub's own error text, and needs no headers. Invalid JSON reads "from $url" here, "for $what" there.
+    private suspend fun listingJson(url: String, repo: String): JsonElement {
         transport.open("GET", url, mapOf("Accept" to "application/json")).use { response ->
             val body =
                 response.body
@@ -157,8 +156,7 @@ internal class Resolver(
         }
 
     internal fun cachedListing(repo: String): RepoListing? {
-        val repoDir = File(cacheDir, repoFolder(repo))
-        val refsDir = File(repoDir, "refs")
+        val refsDir = layout.refsDir(repo)
         // A ref is its file's first line, as upstream reads it; writeAtomic's temp files are not refs.
         val refs =
             refsDir
@@ -177,7 +175,7 @@ internal class Resolver(
         val commit =
             (refs.firstOrNull { it.first == "main" } ?: refs.minByOrNull { it.first })?.second
                 ?: return null
-        val snapshotDir = File(repoDir, "snapshots/$commit")
+        val snapshotDir = layout.snapshotDir(repo, commit)
         if (!snapshotDir.exists()) return null
         val files =
             snapshotDir

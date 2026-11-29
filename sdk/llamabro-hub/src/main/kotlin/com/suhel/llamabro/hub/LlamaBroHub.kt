@@ -13,18 +13,21 @@ import com.suhel.llamabro.chat.Sampling
 import com.suhel.llamabro.hub.internal.AndroidStorage
 import com.suhel.llamabro.hub.internal.BlobDownloader
 import com.suhel.llamabro.hub.internal.Cache
+import com.suhel.llamabro.hub.internal.CacheLayout
 import com.suhel.llamabro.hub.internal.CacheLookup
 import com.suhel.llamabro.hub.internal.DownloadStates
 import com.suhel.llamabro.hub.internal.HttpTransport
+import com.suhel.llamabro.hub.internal.HubPhase
+import com.suhel.llamabro.hub.internal.HubSearch
 import com.suhel.llamabro.hub.internal.LocalCopies
 import com.suhel.llamabro.hub.internal.Locks
+import com.suhel.llamabro.hub.internal.ModelMetadata
 import com.suhel.llamabro.hub.internal.NetworkFailures
 import com.suhel.llamabro.hub.internal.PlanStore
 import com.suhel.llamabro.hub.internal.Planner
 import com.suhel.llamabro.hub.internal.ProgressMeter
 import com.suhel.llamabro.hub.internal.Transfers
 import com.suhel.llamabro.hub.internal.isUnreachable
-import com.suhel.llamabro.hub.internal.repoFolder
 import com.suhel.llamabro.hub.spi.Storage
 import com.suhel.llamabro.hub.spi.Transport
 import com.suhel.llamabro.spi.LogcatLogger
@@ -58,10 +61,8 @@ public class LlamaBroHub internal constructor(
     internal val transport: Transport,
     internal val storage: Storage,
     internal val openOutput: (File, Boolean) -> FileOutputStream = { file, append -> FileOutputStream(file, append) },
-    internal val createSymlink: (Path, Path) -> Unit = { link, target ->
-        Files.createSymbolicLink(link, target)
-        Unit
-    },
+    internal val createSymlink: (Path, Path) -> Unit = { link, target -> Files.createSymbolicLink(link, target) },
+    internal val onPhase: (HubPhase) -> Unit = {},
     internal val parallelDownloads: Int = 1,
     defaultLogger: Logger? = null,
 ) {
@@ -76,12 +77,14 @@ public class LlamaBroHub internal constructor(
 
     // The models a delete is removing now, one entry per running delete: a download of one of them fails fast.
     private val deleting = mutableListOf<HfModel>()
-    private val plans: PlanStore = PlanStore(cacheDir, storage)
-    private val lookup = CacheLookup(cacheDir)
-    private val copies = LocalCopies(cacheDir, storage, logger)
-    private val planner = Planner(config.endpoint, cacheDir, storage, lookup, plans, transport)
+    internal val layout = CacheLayout(cacheDir)
+    private val plans: PlanStore = PlanStore(layout, storage)
+    private val lookup = CacheLookup(layout)
+    private val copies = LocalCopies(layout, storage, logger, onPhase)
+    private val planner = Planner(config.endpoint, layout, storage, lookup, plans, transport)
     private val states = DownloadStates(plans, copies, lookup, planner, logger)
-    private val searches = HubSearch(config.endpoint, cacheDir, logger)
+    private val searches = HubSearch(config.endpoint)
+    private val metadata = ModelMetadata(config.endpoint, layout, logger)
 
     internal suspend fun operationTransport(): Transport =
         transportFor(config.token?.invoke(), config, transport, logger)
@@ -195,7 +198,7 @@ public class LlamaBroHub internal constructor(
      * [HubException.Unauthorized] when it refuses (a gated repo without a token).
      * @throws IllegalArgumentException if [repo] is not a repo id.
      */
-    public suspend fun modelCard(repo: String): String? = searches.modelCard(operationTransport(), repo)
+    public suspend fun modelCard(repo: String): String? = metadata.modelCard(operationTransport(), repo)
 
     /**
      * The original model [repo] (`owner/name`, usually a GGUF upload) was quantized from: its `base_model:quantized:`
@@ -207,7 +210,7 @@ public class LlamaBroHub internal constructor(
      * [HubException.Network] as [files] does.
      * @throws IllegalArgumentException if [repo] is not a valid repo id.
      */
-    public suspend fun baseModel(repo: String): String? = searches.baseModelOf(operationTransport(), repo)
+    public suspend fun baseModel(repo: String): String? = metadata.baseModelOf(operationTransport(), repo)
 
     /**
      * The sampling recommended for [model] from both places the Hub can hold it, each null when absent
@@ -232,7 +235,7 @@ public class LlamaBroHub internal constructor(
         withContext(Dispatchers.IO) {
             val token = config.token?.invoke()
             val transport = transportFor(token, config, this@LlamaBroHub.transport, logger)
-            val local = copies.installedModelFile(model)?.let { file -> localSampling(searches, file, logger) }
+            val local = copies.installedModelFile(model)?.let { file -> localSampling(metadata, file, logger) }
             // a header read from disk with no values is the answer: the same file on the Hub holds none either, and
             // asking again would fail offline for a model that is on the phone
             val fromFile =
@@ -241,12 +244,12 @@ public class LlamaBroHub internal constructor(
                 } else {
                     unlessGated(token, model, logger) {
                         val plan = planInternal(model, PlanOptions(), transport, record = false)
-                        searches.fromRemoteFile(transport, plan)
+                        metadata.fromRemoteFile(transport, plan)
                     }
                 }
             try {
-                val base = unlessGated(token, model, logger) { searches.baseModelOf(transport, model.repo) }
-                RecommendedSampling(fromFile, base?.let { searches.fromBaseModel(transport, it) }, base)
+                val base = unlessGated(token, model, logger) { metadata.baseModelOf(transport, model.repo) }
+                RecommendedSampling(fromFile, base?.let { metadata.fromBaseModel(transport, it) }, base)
             } catch (offline: HubException.Network) {
                 // D79: a local header works offline; the base model can't be known then, which isn't the file's loss.
                 // Only no route to the Hub is offline: an error it answered with is thrown as it is.
@@ -269,7 +272,7 @@ public class LlamaBroHub internal constructor(
     public suspend fun capabilities(model: HfModel): ModelCapabilities? =
         withContext(Dispatchers.IO) {
             val file = copies.installedModelFile(model) ?: return@withContext null
-            searches.capabilitiesOf(file, copies.installedProjectorFile(model))
+            metadata.capabilitiesOf(file, copies.installedProjectorFile(model))
         }
 
     /**
@@ -309,23 +312,27 @@ public class LlamaBroHub internal constructor(
     public fun download(model: HfModel, configure: PlanOptions.() -> Unit = {}): Flow<DownloadProgress> {
         val options = PlanOptions().apply(configure)
         val key = states.key(model, options)
-        val state = states.track(key, model, options)
+        // for its side effect: the selection is remembered and its state started before the first write
+        @Suppress("IgnoredReturnValue")
+        states.track(key, model, options)
         return transfers
             .join(key, run = { emit -> transfer(model, options, emit) }, onIdle = {
-                states.settleIdle(state, model, options)
+                states.settleIdle(key, model, options)
             })
             .onEach { update ->
-                state.value =
+                states.set(
+                    key,
                     if (update.phase == DownloadPhase.Complete) {
                         DownloadState.Complete
                     } else {
                         DownloadState.Downloading(update)
-                    }
+                    },
+                )
             }.catch { error ->
                 // Only the transfer's own failures: a collector's exceptions pass through untouched. A delete sets the
                 // state from disk itself, whenever this collector gets here.
                 if (error is HubException && error.cause !is DeletedWhileDownloading) {
-                    state.value = DownloadState.Failed(error)
+                    states.set(key, DownloadState.Failed(error))
                 }
                 throw error
             }
@@ -333,8 +340,7 @@ public class LlamaBroHub internal constructor(
 
     /**
      * Shared process state. A selection first seen starts as [DownloadState.Absent] and is filled from the local plan
-     * and
-     * cache on Dispatchers.IO, so calling this on the main thread does no disk I/O.
+     * and cache on Dispatchers.IO, so calling this on the main thread does no disk I/O.
      */
     public fun progress(model: HfModel, configure: PlanOptions.() -> Unit = {}): StateFlow<DownloadState> {
         val options = PlanOptions().apply(configure)
@@ -350,17 +356,38 @@ public class LlamaBroHub internal constructor(
         // there to find. So either the delete stopped it, or it sees the gate here.
         synchronized(deleting) { deleting.firstOrNull { deletes(it, model, options) } }?.let { throw stoppedBy(it) }
         val meter = ProgressMeter(config.progressInterval, emit)
-        meter.update(DownloadPhase.Resolving, 0, 0, null, 0, 0)
+        meter.update(
+            DownloadPhase.Resolving,
+            bytesDone = 0,
+            bytesTotal = 0,
+            currentFile = null,
+            fileIndex = 0,
+            fileCount = 0,
+        )
         val requestTransport = operationTransport()
         val plan = planInternal(model, options, requestTransport)
         cacheDir.mkdirs()
         val needed = plan.bytesToDownload
         reserveSpace(needed)
         val done = AtomicLong(plan.bytesTotal - needed)
-        meter.update(DownloadPhase.Downloading, done.get(), plan.bytesTotal, null, 0, plan.files.size)
+        meter.update(
+            DownloadPhase.Downloading,
+            bytesDone = done.get(),
+            bytesTotal = plan.bytesTotal,
+            currentFile = null,
+            fileIndex = 0,
+            fileCount = plan.files.size,
+        )
         downloadFiles(plan, requestTransport, done, meter)
         copies.install(plan, options) // only now does the new copy replace the installed one (D64)
-        meter.update(DownloadPhase.Complete, plan.bytesTotal, plan.bytesTotal, null, 0, plan.files.size)
+        meter.update(
+            DownloadPhase.Complete,
+            bytesDone = plan.bytesTotal,
+            bytesTotal = plan.bytesTotal,
+            currentFile = null,
+            fileIndex = 0,
+            fileCount = plan.files.size,
+        )
     }
 
     /** Fails before any byte is fetched when the phone can't hold [needed] bytes, and sets them aside. */
@@ -369,8 +396,8 @@ public class LlamaBroHub internal constructor(
         if (needed > available) throw HubException.InsufficientStorage(needed, available)
         try {
             storage.allocate(cacheDir, needed)
-        } catch (ignored: IOException) {
-            throw HubException.InsufficientStorage(needed, storage.allocatableBytes(cacheDir))
+        } catch (e: IOException) {
+            throw HubException.InsufficientStorage(needed, storage.allocatableBytes(cacheDir), e)
         }
     }
 
@@ -388,13 +415,14 @@ public class LlamaBroHub internal constructor(
         val downloader =
             BlobDownloader(
                 config.endpoint,
-                cacheDir,
+                layout,
                 requestTransport,
                 storage,
                 logger,
                 degradedSymlinks,
                 openOutput,
                 createSymlink,
+                onPhase,
             )
         val next = AtomicInteger()
         coroutineScope {
@@ -407,11 +435,11 @@ public class LlamaBroHub internal constructor(
                             val phase = if (verifying) DownloadPhase.Verifying else DownloadPhase.Downloading
                             meter.update(
                                 phase,
-                                done.addAndGet(delta),
-                                plan.bytesTotal,
-                                file.path,
-                                index + 1,
-                                plan.files.size,
+                                bytesDone = done.addAndGet(delta),
+                                bytesTotal = plan.bytesTotal,
+                                currentFile = file.path,
+                                fileIndex = index + 1,
+                                fileCount = plan.files.size,
                             )
                         }
                     }
@@ -427,7 +455,7 @@ public class LlamaBroHub internal constructor(
      */
     public suspend fun cached(): List<CachedModel> =
         withContext(Dispatchers.IO) {
-            Cache(cacheDir).list()
+            Cache(layout, onPhase).list()
         }
 
     /**
@@ -449,8 +477,8 @@ public class LlamaBroHub internal constructor(
                     states.selectionOf(key)?.let { (selected, options) -> deletes(model, selected, options) } == true
                 }
                 val removed =
-                    Locks.withFileLock(File(cacheDir, ".locks/${repoFolder(model.repo)}/delete.lock")) {
-                        Cache(cacheDir).delete(model)
+                    Locks.withFileLock(layout.deleteLock(model.repo), { onPhase(HubPhase.LockWait) }) {
+                        Cache(layout, onPhase).delete(model)
                     }
                 if (removed) states.refreshAfterDelete(model)
                 removed
@@ -468,6 +496,7 @@ public class LlamaBroHub internal constructor(
     public suspend fun source(model: HfModel, configure: PlanOptions.() -> Unit = {}): ModelSource =
         withContext(Dispatchers.IO) { copies.source(model, PlanOptions().apply(configure)) }
 
+    /** The hub for a cache folder. */
     public companion object {
         private val created = mutableMapOf<String, Pair<HubConfig, LlamaBroHub>>()
 
@@ -610,9 +639,9 @@ private class LocalSampling(val sampling: Sampling?)
  * The sampling in [file]'s header (D79: free, and works offline), or null when the file went between finding and
  * reading it, or its header doesn't parse: the caller then reads the Hub's copy, as with no local file.
  */
-private fun localSampling(searches: HubSearch, file: File, logger: Logger?): LocalSampling? =
+private fun localSampling(metadata: ModelMetadata, file: File, logger: Logger?): LocalSampling? =
     try {
-        LocalSampling(searches.fromLocalFile(file))
+        LocalSampling(metadata.fromLocalFile(file))
     } catch (unreadable: IOException) {
         logger?.log(LogLevel.Warn, "recommendedSampling: local header unreadable, reading the Hub's: $unreadable")
         null

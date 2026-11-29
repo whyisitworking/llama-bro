@@ -393,9 +393,13 @@ class DownloadWorkerTest {
     /** HubException's constructors are internal to the hub; the test reaches one by reflection. */
     private fun networkError(retryable: Boolean): HubException =
         HubException.Network::class.java
-            .getDeclaredConstructor(String::class.java, Throwable::class.java, Boolean::class.javaPrimitiveType)
-            .apply { isAccessible = true }
-            .newInstance("connection refused", null, retryable)
+            .getDeclaredConstructor(
+                String::class.java,
+                Throwable::class.java,
+                Boolean::class.javaPrimitiveType,
+                Boolean::class.javaPrimitiveType,
+            ).apply { isAccessible = true }
+            .newInstance("connection refused", null, retryable, false)
 }
 
 /**

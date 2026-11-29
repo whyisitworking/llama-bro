@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -37,10 +38,39 @@ class ModelConfigTest {
     }
 
     @Test
-    fun aNegativeReserveFailsWhenItIsSet() {
-        assertTrue(runCatching { ModelConfig { memoryReserveMib = -1 } }.exceptionOrNull() is IllegalArgumentException)
+    fun everyLoadSettingIsRangeCheckedWhenTheConfigIsBuilt() {
+        val rejected: List<Pair<String, ModelConfig.Builder.() -> Unit>> =
+            listOf(
+                "threads" to { threads = 0 },
+                "batchSize" to { batchSize = 0 },
+                "microBatchSize" to { microBatchSize = 0 },
+                "parallelSlots" to { parallelSlots = 0 },
+                "ramCacheMib" to { ramCacheMib = -2 },
+                "memoryReserveMib" to { memoryReserveMib = -1 },
+                "checkpointsPerSlot" to { checkpointsPerSlot = -1 },
+            )
+        for ((name, change) in rejected) {
+            val e = runCatching { ModelConfig(change) }.exceptionOrNull()
+            assertTrue("$name: $e", e is IllegalArgumentException && e.message!!.startsWith("$name must be"))
+        }
+        // each bound itself is allowed
+        ModelConfig {
+            threads = 1
+            batchSize = 1
+            microBatchSize = 1
+            parallelSlots = 1
+            ramCacheMib = -1
+            memoryReserveMib = 0
+            checkpointsPerSlot = 0
+        }
+        assertEquals(null, ModelConfig { threads = null }.threads)
+        assertEquals(0, ModelConfig { ramCacheMib = 0 }.ramCacheMib)
+    }
+
+    @Test
+    fun copyChecksTheRangesToo() {
         assertTrue(
-            runCatching { ModelConfig.Default.copy { memoryReserveMib = -1 } }.exceptionOrNull()
+            runCatching { ModelConfig.Default.copy { batchSize = 0 } }.exceptionOrNull()
                 is IllegalArgumentException,
         )
     }
@@ -81,7 +111,7 @@ class ModelConfigTest {
             assertTrue(slots, slots.endsWith("llamabro/slots/"))
             assertTrue(File(slots).isDirectory)
             // path attachments reach llama-server as file:// links made here (D84, F157)
-            // in this process's own folder (A7), named by its pid and a random token
+            // in this process's own folder, named by its pid and a random token
             val media = cfg["media_dir"]!!.jsonPrimitive.content
             assertTrue(media, Regex(".*/llamabro/media/\\d+-[0-9a-f]{16}/").matches(media))
             assertTrue(File(media).isDirectory)
@@ -92,7 +122,7 @@ class ModelConfigTest {
     @Test
     fun startSweepsOnlyTheMediaFoldersOfProcessesThatEnded() =
         runTest {
-            // A7: every process of the app shares noBackupFilesDir; a start must not delete a live process's links
+            // every process of the app shares noBackupFilesDir; a start must not delete a live process's links
             val media = File(tempDir(), "llamabro/media")
 
             fun file(path: String) = File(media, path).apply { parentFile!!.mkdirs() }.apply { writeText("link") }
@@ -323,4 +353,16 @@ class ModelConfigTest {
             assertEquals("qwen35", info.metadata["general.architecture"])
             assertEquals("{{ messages }}", info.chatTemplate)
         }
+
+    @Test
+    fun aTemplateThatIsNotTextIsNull() {
+        for (template in listOf("null", "7", "{}")) {
+            val json =
+                FakeModel.DEFAULT_INFO.replace(
+                    "\"chat_template\":\"{{ messages }}\"",
+                    "\"chat_template\":$template",
+                )
+            assertNull(template, ModelInfo.parse(json).chatTemplate)
+        }
+    }
 }

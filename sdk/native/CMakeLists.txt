@@ -8,12 +8,19 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(LB_LLAMA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/llama.cpp" CACHE PATH "Patched llama.cpp copy (prepare-llama.sh)")
 # not a cache entry: a build directory made before an upgrade must not keep the old name
-set(LB_LLAMA_BUILD "b12653")
+# (llama.build sits in sdk/native because the backends' Docker build sees only this folder, D207)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/llama.build" LB_LLAMA_BUILD LIMIT_COUNT 1)
+# editing it re-runs cmake, so the compile definition below follows it
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/llama.build")
+if(NOT LB_LLAMA_BUILD MATCHES "^b[0-9]+$")
+    message(FATAL_ERROR "llama.build must hold one llama.cpp build tag like b12653, not '${LB_LLAMA_BUILD}'")
+endif()
 # The SDK's version, read from the version catalog every published module takes it from (D133), so lb_version() names
 # the release it ships in. Not a cache entry, for the same reason as LB_LLAMA_BUILD. The backends' Docker build
 # (build-backends.sh) sees only sdk/native and builds no libllamabro, so it goes without.
 set(lb_catalog "${CMAKE_CURRENT_SOURCE_DIR}/../../gradle/libs.versions.toml")
 if(EXISTS "${lb_catalog}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${lb_catalog}")
     file(STRINGS "${lb_catalog}" lb_version_line REGEX "^llamabro = \"")
     string(REGEX REPLACE "^llamabro = \"([^\"]+)\".*" "\\1" LB_VERSION "${lb_version_line}")
     if(NOT LB_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+")
@@ -199,7 +206,8 @@ if(LB_BUILD_TESTS)
     set_target_properties(lb-test-backend PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     add_dependencies(lb-tests lb-test-backend)
     target_compile_definitions(lb-tests PRIVATE "LB_TEST_BACKEND_FILE=\"$<TARGET_FILE_NAME:lb-test-backend>\"")
-    target_compile_definitions(lb-tests PRIVATE "LB_TEST_VERSION=\"${LB_VERSION}\"")
+    target_compile_definitions(lb-tests PRIVATE "LB_TEST_VERSION=\"${LB_VERSION}\""
+        "LB_TEST_LLAMA_BUILD=\"${LB_LLAMA_BUILD}\"" "LB_TEST_LLAMA_COMMIT=\"${lb_llama_commit_short}\"")
 
     add_executable(lb-run bridge/tools/lb-run.cpp)
     target_include_directories(lb-run PRIVATE bridge/src)
@@ -208,6 +216,7 @@ if(LB_BUILD_TESTS)
     add_executable(lb-hub-golden tests/hub-golden/lb_hub_golden.cpp)
     target_include_directories(lb-hub-golden SYSTEM PRIVATE ${LB_LLAMA_DIR})
     target_link_libraries(lb-hub-golden PRIVATE llama-common cpp-httplib)
+    target_compile_definitions(lb-hub-golden PRIVATE "LB_TEST_LLAMA_BUILD=\"${LB_LLAMA_BUILD}\"")
     foreach(t lb-tests lb-test-backend lb-run lb-hub-golden)
         lb_strict(${t})
     endforeach()

@@ -2,7 +2,7 @@ package com.suhel.llamabro.hub
 
 import com.suhel.llamabro.DownloadPhase
 import com.suhel.llamabro.hub.internal.HttpTransport
-import com.suhel.llamabro.hub.internal.HubTestHooks
+import com.suhel.llamabro.hub.internal.HubPhase
 import com.suhel.llamabro.hub.internal.JvmStorage
 import com.suhel.llamabro.hub.internal.repoFolder
 import com.suhel.llamabro.hub.spi.Response
@@ -93,25 +93,22 @@ internal class DownloadEndTest {
     @Test fun aDownloadStartedWhileADeleteRunsFailsAsDeleted() =
         runBlocking {
             val cache = Files.createTempDirectory("hub-delete-gate-").toFile()
-            val client = instance(cache)
             val ref = HfModel("test/download:Q4_K_M")
-            client.download(ref).collect()
             val started = AtomicBoolean()
             var raced: Throwable? = null
-            HubTestHooks.onPhase = { phase ->
-                // after the delete stopped what ran, before it removes the blobs: a UI collecting again, say
-                if (phase == "deleteEntries" && started.compareAndSet(false, true)) {
-                    raced =
-                        runBlocking(Dispatchers.IO) {
-                            withTimeout(15_000) { runCatching { client.download(ref).collect() }.exceptionOrNull() }
-                        }
+            lateinit var client: LlamaBroHub
+            client =
+                instance(cache) { phase ->
+                    // after the delete stopped what ran, before it removes the blobs: a UI collecting again, say
+                    if (phase == HubPhase.DeleteEntries && started.compareAndSet(false, true)) {
+                        raced =
+                            runBlocking(Dispatchers.IO) {
+                                withTimeout(15_000) { runCatching { client.download(ref).collect() }.exceptionOrNull() }
+                            }
+                    }
                 }
-            }
-            try {
-                assertTrue(client.delete(ref))
-            } finally {
-                HubTestHooks.onPhase = null
-            }
+            client.download(ref).collect()
+            assertTrue(client.delete(ref))
             assertTrue(started.get())
             val error = raced
             assertTrue("fails fast as deleted: $error", error is HubException.Network && !error.retryable)
@@ -169,13 +166,17 @@ internal class DownloadEndTest {
                     .jsonPrimitive.content == "GET"
         }
 
-    private fun instance(cache: File, transport: Transport = HttpTransport(hub.apiUrl, null, null)): LlamaBroHub {
+    private fun instance(
+        cache: File,
+        transport: Transport = HttpTransport(hub.apiUrl, null, null),
+        onPhase: (HubPhase) -> Unit = {},
+    ): LlamaBroHub {
         val config =
             HubConfig {
                 endpoint = hub.apiUrl
                 cacheDir = cache
             }
-        return LlamaBroHub(config, cache, transport, JvmStorage())
+        return LlamaBroHub(config, cache, transport, JvmStorage(), onPhase = onPhase)
     }
 
     private companion object {

@@ -146,11 +146,7 @@ private fun <T> Typed<String>.decode(serializer: KSerializer<T>, json: Json): Ty
             }
         }
 
-        is Typed.Incomplete -> {
-            this
-        }
+        is Typed.Incomplete -> this
 
-        is Typed.Invalid -> {
-            this
-        }
+        is Typed.Invalid -> this
     }

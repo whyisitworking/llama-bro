@@ -51,15 +51,25 @@ public class SpeechConfig internal constructor(
 
     /** Mutable scope of `Model.speak(text) { }` and [copy]; it starts from the current config. */
     public class Builder internal constructor(from: SpeechConfig) {
+        /** As [SpeechConfig.voice]. */
         public var voice: String? = from.voice
+
+        /** As [SpeechConfig.speakerReference]. */
         public var speakerReference: MediaSource? = from.speakerReference
+
+        /** As [SpeechConfig.speakerReferenceText]. */
         public var speakerReferenceText: String? = from.speakerReferenceText
+
+        /** As [SpeechConfig.language]. */
         public var language: String? = from.language
 
+        /** As [SpeechConfig.speed]. */
         public var speed: Float? = from.speed
 
+        /** As [SpeechConfig.seed]. */
         public var seed: Long? = from.seed
 
+        /** As [SpeechConfig.temperature]. */
         public var temperature: Float? = from.temperature
 
         /** @throws IllegalArgumentException when set below 1. */
@@ -94,6 +104,7 @@ public class SpeechConfig internal constructor(
             )
     }
 
+    /** The defaults. */
     public companion object {
         /** Nothing set: upstream's and the model's defaults. */
         public val Default: SpeechConfig = SpeechConfig(null, null, null, null, null, null, null, null, null)

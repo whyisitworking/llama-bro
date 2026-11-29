@@ -35,13 +35,11 @@ internal object Float16 {
         val mantissa = bits and FLOAT_MANTISSA
         val magnitude =
             when {
-                exponent == FLOAT_EXPONENT -> {
-                    HALF_INFINITY or (if (mantissa != 0) HALF_QUIET_NAN or (mantissa ushr MANTISSA_SHIFT) else 0)
-                }
+                exponent == FLOAT_EXPONENT ->
+                    HALF_INFINITY or
+                        (if (mantissa != 0) HALF_QUIET_NAN or (mantissa ushr MANTISSA_SHIFT) else 0)
 
-                else -> {
-                    finite(exponent - FLOAT_BIAS + HALF_BIAS, mantissa)
-                }
+                else -> finite(exponent - FLOAT_BIAS + HALF_BIAS, mantissa)
             }
         return (sign or magnitude).toShort()
     }
@@ -79,9 +77,8 @@ internal object Float16 {
                 if (sign != 0) -magnitude else magnitude
             }
 
-            HALF_MAX_EXPONENT -> {
+            HALF_MAX_EXPONENT ->
                 Float.fromBits(sign or (FLOAT_EXPONENT shl FLOAT_MANTISSA_BITS) or (mantissa shl MANTISSA_SHIFT))
-            }
 
             else -> {
                 Float.fromBits(

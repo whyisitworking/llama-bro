@@ -2,9 +2,9 @@ package com.suhel.llamabro
 
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
+import com.suhel.llamabro.chat.LbToolAbort
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.conversation.Conversation
-import com.suhel.llamabro.conversation.LbToolAbort
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList

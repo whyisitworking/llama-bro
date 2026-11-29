@@ -109,13 +109,9 @@ public open class DownloadNotifications {
     /** "1.2 GB of 2.5 GB · 3 min left", or what the hub is doing before bytes move. */
     private fun detail(context: Context, progress: DownloadProgress): String =
         when (progress.phase) {
-            DownloadPhase.Resolving -> {
-                context.getString(R.string.llamabro_download_preparing)
-            }
+            DownloadPhase.Resolving -> context.getString(R.string.llamabro_download_preparing)
 
-            DownloadPhase.Verifying -> {
-                context.getString(R.string.llamabro_download_verifying)
-            }
+            DownloadPhase.Verifying -> context.getString(R.string.llamabro_download_verifying)
 
             DownloadPhase.Downloading, DownloadPhase.Complete -> {
                 val size =
@@ -141,6 +137,7 @@ public open class DownloadNotifications {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
         }
 
+    /** The channel the default notifications use. */
     public companion object {
         /** The channel the default notifications use; [createChannel] makes it. */
         public const val CHANNEL_ID: String = "llamabro_downloads"
@@ -171,13 +168,9 @@ public open class DownloadNotifications {
             val format = MeasureFormat.getInstance(Locale.getDefault(), MeasureFormat.FormatWidth.SHORT)
             val minutes = seconds / SECONDS_PER_MINUTE
             return when {
-                minutes == 0L -> {
-                    format.format(Measure(seconds, MeasureUnit.SECOND))
-                }
+                minutes == 0L -> format.format(Measure(seconds, MeasureUnit.SECOND))
 
-                minutes < MINUTES_PER_HOUR -> {
-                    format.format(Measure(minutes, MeasureUnit.MINUTE))
-                }
+                minutes < MINUTES_PER_HOUR -> format.format(Measure(minutes, MeasureUnit.MINUTE))
 
                 else -> {
                     format.formatMeasures(

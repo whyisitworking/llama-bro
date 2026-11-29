@@ -12,12 +12,14 @@ internal class Piece(val start: Int, val end: Int, val tokens: Int, val exact: B
 /** A Markdown section: from its heading line to the next one, and the heading path above and including it. */
 internal class Section(val start: Int, val end: Int, val headings: List<String>)
 
+private class HeadingStart(val offset: Int, val level: Int, val title: String)
+
 private val HeadingLine = Regex("""^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$""")
 private val FenceLine = Regex("""^ {0,3}(```|~~~)""")
 
 /** Splits [text] at ATX headings (`#` to `######`), leaving fenced code alone; text before the first is a section. */
 internal fun markdownSections(text: String): List<Section> {
-    val starts = ArrayList<Triple<Int, Int, String>>() // offset, level, title
+    val starts = ArrayList<HeadingStart>()
     var fence: String? = null
     var offset = 0
     for (line in text.split('\n')) {
@@ -26,19 +28,29 @@ internal fun markdownSections(text: String): List<Section> {
         when {
             marker != null && fence == null -> fence = marker
             marker != null && marker == fence -> fence = null
-            heading != null -> starts += Triple(offset, heading.groupValues[1].length, heading.groupValues[2])
+            heading != null -> starts += HeadingStart(offset, heading.groupValues[1].length, heading.groupValues[2])
         }
         offset += line.length + 1
     }
-    val bounds = (listOf(0) + starts.map { it.first } + text.length).distinct()
+    val bounds = (listOf(0) + starts.map { it.offset } + text.length).distinct()
     val path = ArrayList<Pair<Int, String>>()
     return bounds.zipWithNext().map { (start, end) ->
-        starts.firstOrNull { it.first == start }?.let { (_, level, title) ->
-            while (path.isNotEmpty() && path.last().first >= level) path.removeAt(path.lastIndex)
-            path += level to title
+        starts.firstOrNull { it.offset == start }?.let {
+            while (path.isNotEmpty() && path.last().first >= it.level) path.removeAt(path.lastIndex)
+            path += it.level to it.title
         }
         Section(start, end, path.map { it.second })
     }
+}
+
+/** How far a range is cut: at blank lines, then at sentence ends, then wherever the limit falls. */
+internal enum class Cut {
+    Paragraph,
+    Sentence,
+    Character,
+    ;
+
+    fun next(): Cut = entries[minOf(ordinal + 1, entries.lastIndex)]
 }
 
 /**
@@ -60,19 +72,19 @@ internal class Splitter(
     val estimating: Boolean get() = counter is TokenCounter.Estimate
 
     /** Splits an estimated piece that turned out too big, counting every part. */
-    suspend fun resplit(piece: Piece): List<Piece> = pieces(piece.start, piece.end, 1, exact = true)
+    suspend fun resplit(piece: Piece): List<Piece> = pieces(piece.start, piece.end, Cut.Sentence, exact = true)
 
-    suspend fun pieces(start: Int, end: Int, level: Int, exact: Boolean = false): List<Piece> {
+    suspend fun pieces(start: Int, end: Int, cut: Cut, exact: Boolean = false): List<Piece> {
         val whole = measure(start, end, exact)
         if (whole.tokens <= max) return listOf(whole)
         val parts =
-            when (level) {
-                0 -> paragraphs(start, end)
-                1 -> sentences(start, end)
-                else -> return characters(start, end, exact)
+            when (cut) {
+                Cut.Paragraph -> paragraphs(start, end)
+                Cut.Sentence -> sentences(start, end)
+                Cut.Character -> return characters(start, end, exact)
             }
-        if (parts.size <= 1) return pieces(start, end, level + 1, exact)
-        return parts.flatMap { pieces(it.start, it.end, level + 1, exact) }
+        if (parts.size <= 1) return pieces(start, end, cut.next(), exact)
+        return parts.flatMap { pieces(it.start, it.end, cut.next(), exact) }
     }
 
     /** The tokens the model embeds for the text from [start] to [end]: the prefix and the text, counted once. */
@@ -82,24 +94,20 @@ internal class Splitter(
         }
 
     // The estimate (three characters a token for Latin, Greek and Cyrillic, one for other scripts) only guides where to
-    // split: a range far under the limit by it is taken as a piece without a request, and the chunker counts every
-    // chunk it builds before it keeps it. Otherwise, or when [exact], the counter is asked. Text of more than eight
-    // limits cannot fit.
+    // split: a range of at most half the limit by it is taken as a piece without a request, and the chunker counts
+    // every chunk it builds before it keeps it. Otherwise, or when [exact], the counter is asked. Text of more than
+    // eight limits cannot fit.
     private suspend fun measure(start: Int, end: Int, exact: Boolean = false): Piece {
         val chars = end - start
-        val estimate = (chars + 2) / 3
+        val estimate = (chars + CHARS_PER_TOKEN - 1) / CHARS_PER_TOKEN
         return when {
-            counter is TokenCounter.Estimate -> {
-                Piece(start, end, estimate)
-            }
+            counter is TokenCounter.Estimate -> Piece(start, end, estimate)
 
-            chars > max * TOO_LONG_CHARS_PER_TOKEN -> {
-                Piece(start, end, max + 1)
-            }
+            chars > max * TOO_LONG_CHARS_PER_TOKEN -> Piece(start, end, max + 1)
 
             else -> {
                 val guess = if ((start until end).all { text[it].code < WIDE_SCRIPTS }) estimate else chars
-                if (!exact && guess * 2 <= max) {
+                if (!exact && guess * ESTIMATE_MARGIN <= max) {
                     Piece(start, end, guess, exact = false)
                 } else {
                     Piece(start, end, maxOf(0, count(start, end) - prefixTokens))
@@ -109,53 +117,53 @@ internal class Splitter(
     }
 
     private fun paragraphs(start: Int, end: Int): List<Span> {
-        val parts = ArrayList<Span>()
         var from = start
-        for (gap in BlankLine.findAll(text.substring(start, end))) {
-            val cut = start + gap.range.last + 1
-            parts += Span(from, cut)
-            from = cut
+        return buildList {
+            for (gap in BlankLine.findAll(text.substring(start, end))) {
+                val cut = start + gap.range.last + 1
+                add(Span(from, cut))
+                from = cut
+            }
+            if (from < end) add(Span(from, end))
         }
-        if (from < end) parts += Span(from, end)
-        return parts
     }
 
     // `. ! ?` end a sentence before a space or the end; CJK stops end one wherever they stand, as there are no spaces
     private fun sentences(start: Int, end: Int): List<Span> {
-        val parts = ArrayList<Span>()
         var from = start
         var i = start
-        while (i < end) {
-            val c = text[i++]
-            val stop = c in CJK_STOPS || (c in STOPS && (i == end || text[i].isWhitespace()))
-            if (!stop) continue
-            while (i < end && text[i].isWhitespace()) i++
-            parts += Span(from, i)
-            from = i
+        return buildList {
+            while (i < end) {
+                val c = text[i++]
+                val stop = c in CJK_STOPS || (c in STOPS && (i == end || text[i].isWhitespace()))
+                if (!stop) continue
+                while (i < end && text[i].isWhitespace()) i++
+                add(Span(from, i))
+                from = i
+            }
+            if (from < end) add(Span(from, end))
         }
-        if (from < end) parts += Span(from, end)
-        return parts
     }
 
     // as many characters as fit, never between the halves of a surrogate pair
     private suspend fun characters(start: Int, end: Int, exact: Boolean): List<Piece> {
-        val pieces = ArrayList<Piece>()
         var from = start
-        while (from < end) {
-            var to = minOf(end, from + max * CHARS_PER_TOKEN)
-            var piece = measure(from, to, exact)
-            while (piece.tokens > max && to - from > 1) {
-                to = from + maxOf(1, (to - from) * max / piece.tokens)
-                piece = measure(from, to, exact)
+        return buildList {
+            while (from < end) {
+                var to = minOf(end, from + max * CHARS_PER_TOKEN)
+                var piece = measure(from, to, exact)
+                while (piece.tokens > max && to - from > 1) {
+                    to = from + maxOf(1, (to - from) * max / piece.tokens)
+                    piece = measure(from, to, exact)
+                }
+                if (to < end && text[to - 1].isHighSurrogate() && text[to].isLowSurrogate()) {
+                    to = if (to - from > 1) to - 1 else to + 1
+                    piece = measure(from, to, exact)
+                }
+                add(piece)
+                from = to
             }
-            if (to < end && text[to - 1].isHighSurrogate() && text[to].isLowSurrogate()) {
-                to = if (to - from > 1) to - 1 else to + 1
-                piece = measure(from, to, exact)
-            }
-            pieces += piece
-            from = to
         }
-        return pieces
     }
 
     private companion object {
@@ -165,5 +173,8 @@ internal class Splitter(
         const val WIDE_SCRIPTS = 0x0800
         const val TOO_LONG_CHARS_PER_TOKEN = 8
         const val CHARS_PER_TOKEN = 3
+
+        // a range is taken without a request only when its estimate is at most 1/ESTIMATE_MARGIN of the limit
+        const val ESTIMATE_MARGIN = 2
     }
 }

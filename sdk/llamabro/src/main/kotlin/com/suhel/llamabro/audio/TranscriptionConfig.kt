@@ -43,7 +43,10 @@ public class TranscriptionConfig internal constructor(
 
     /** Mutable scope of `Model.transcriptionSession { }` and [copy]; it starts from the current config. */
     public class Builder internal constructor(from: TranscriptionConfig) {
+        /** As [TranscriptionConfig.language]. */
         public var language: String? = from.language
+
+        /** As [TranscriptionConfig.prompt]. */
         public var prompt: String? = from.prompt
 
         /** @throws IllegalArgumentException outside upstream's 8000 to 192000 Hz. */
@@ -67,6 +70,7 @@ public class TranscriptionConfig internal constructor(
         internal fun build(): TranscriptionConfig = TranscriptionConfig(language, prompt, inputSampleRate, extra)
     }
 
+    /** The defaults. */
     public companion object {
         /** Nothing set: upstream's and the model's defaults. */
         public val Default: TranscriptionConfig = TranscriptionConfig(null, null, null, null)

@@ -8,20 +8,16 @@ public sealed class HubException(message: String, cause: Throwable?) : Exception
     public abstract val retryable: Boolean
 
     /** A connection, timeout, or server failure. */
-    public class Network internal constructor(message: String, cause: Throwable?, override val retryable: Boolean) :
-        HubException(message, cause) {
-            /**
-             * No route to the Hub (a connection or read that failed, or the cache standing in for it), as opposed to an
-             * HTTP answer the Hub gave: a 5xx, malformed JSON. Only this is "offline" to a look such as `hasUpdate`.
-             */
-            public var unreachable: Boolean = cause is IOException
-                private set
-
-            internal constructor(message: String, cause: Throwable?, retryable: Boolean, unreachable: Boolean) :
-                this(message, cause, retryable) {
-                this.unreachable = unreachable
-            }
-        }
+    public class Network internal constructor(
+        message: String,
+        cause: Throwable?,
+        override val retryable: Boolean,
+        /**
+         * No route to the Hub (a connection or read that failed, or the cache standing in for it), as opposed to an
+         * HTTP answer the Hub gave: a 5xx, malformed JSON. Only this is "offline" to a look such as `hasUpdate`.
+         */
+        public val unreachable: Boolean = cause is IOException,
+    ) : HubException(message, cause)
 
     /** The repository needs access the current token does not provide. */
     public class Unauthorized internal constructor(
@@ -58,9 +54,10 @@ public sealed class HubException(message: String, cause: Throwable?) : Exception
         public val neededBytes: Long,
         /** Space available on the cache volume. */
         public val availableBytes: Long,
+        cause: Throwable? = null,
     ) : HubException(
             "needs ${neededBytes / 1_048_576} MiB, ${availableBytes / 1_048_576} MiB available",
-            null,
+            cause,
         ) {
         override val retryable: Boolean get() = false
     }
