@@ -351,12 +351,17 @@ if [ $device -eq 1 ]; then
     [ $perf -eq 1 ] && wants perf && wants_device=1
     [ $real -eq 1 ] && wants real && wants_device=1
 fi
+# LeakCanary's heap dumps (tens of megabytes each) are not kept: they filled an emulator and failed a later install
+clear_heap_dumps() {
+    adb -s "${DEMO_DEVICE:-}" shell 'rm -rf /sdcard/Download/leakcanary-com.suhel.llamabro.demo*' > /dev/null 2>&1
+}
 # nothing of the demo is left running for the next session's pre-flight to find, and the lock goes, also on Ctrl-C
 let_device_go() {
     local app
     for app in $demo_packages; do
         adb -s "${DEMO_DEVICE:-}" shell am force-stop "$app" > /dev/null 2>&1
     done
+    clear_heap_dumps
     rm -f "$device_lock"
 }
 if [ $wants_device -eq 1 ]; then
@@ -369,6 +374,7 @@ if [ $wants_device -eq 1 ]; then
         ANDROID_SERIAL="${DEMO_DEVICE:-}" bash "$root/sdk/scripts/installed-guard.sh" com.suhel.llamabro.demo.debug \
             "$root/demo/app/build/outputs/apk/debug/app-debug.apk" 2>> "$logs/preflight.log"; then
         trap let_device_go EXIT
+        clear_heap_dumps
         echo PASS; cat "$logs/preflight.log"
         run device step_device
         run journey step_journey

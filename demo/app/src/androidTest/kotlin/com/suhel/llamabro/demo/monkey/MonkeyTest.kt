@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.journey.Journey
 import com.suhel.llamabro.demo.journey.Robot
 import com.suhel.llamabro.demo.models.Catalog
+import leakcanary.LeakCanary
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,7 +23,10 @@ class MonkeyTest : Journey() {
 
     private val robot = Robot()
 
-    @After fun putThePhoneBack() = robot.restoreSystem()
+    @After fun putThePhoneBack() {
+        robot.restoreSystem()
+        LeakCanary.showLeakDisplayActivityLauncherIcon(true)
+    }
 
     private fun monkey(seed: Int) {
         onPhone(swift, deep)
@@ -31,6 +35,9 @@ class MonkeyTest : Journey() {
         send("hello")
         see("A short reply", substring = true)
 
+        // monkey -p also launches LeakCanary's launcher alias and taps "Dump Heap Now": tens of megabytes per dump in
+        // Downloads, and leaks are already checked by TestAppRule
+        LeakCanary.showLeakDisplayActivityLauncherIcon(false)
         val packageName = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         val command =
             "monkey -p $packageName -s $seed --throttle $THROTTLE_MILLIS --pct-syskeys 0 --pct-appswitch 0 " +
