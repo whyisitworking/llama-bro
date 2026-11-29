@@ -237,6 +237,7 @@ its amendments to know what holds now.
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
+| [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 
 **Repository and process**
@@ -3323,6 +3324,22 @@ move the call volume while a reply plays, and replies sound like a call's voice 
 without headphones is the risk: round 2 of the tuning note is the acceptance check; if a reply stops itself there, the
 fallback is decided by the route (no interruption on the bare loudspeaker, said in the hint), never by a setting. The
 goldens of the voice view are one per state, light and dark.
+
+<a id="d194"></a>
+### D194. PDFs are read with the platform's text API, on Android 12 and later
+
+Status: Decided (2026-11-30).
+
+Context: Chat attachments and the Library will accept PDFs. The options were pdf.js in a WebView (upstream's web UI
+uses it), the platform's text API, a bundled PDFium (about 6.8 MB), and smaller libraries. Upstream's way runs
+JavaScript in a hidden WebView, which isn't idiomatic on Android.
+Decision: Text comes from `PdfRenderer.Page.getTextContents()` on API 35 and later, and from `PdfRendererPreV` on
+Android 12 to 14 with S extension 13. Older phones get a plain refusal that says why. A PDF with no text (a scan) is
+reported as such; there is no OCR. In a chat the whole text goes with the message when it fits the context, and is
+indexed and searched when it doesn't; the Library always indexes it.
+Consequences: No JavaScript and no native library are added, and PDFium is not bundled: a phone whose reader gives
+poor text keeps it, since the platform's reader is PDFium updated with the system. Text quality is measured in F196.
+Android 10 and 11 can't attach PDFs.
 
 <a id="d200"></a>
 ### D200. One set of build conventions, one module list

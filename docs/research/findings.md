@@ -2552,6 +2552,22 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   stayed loaded, and a load of another model waited for it.
 - **Feeds:** `VoiceConversation`, `AppContainer.close`.
 
+<a id="f196"></a>
+### F196. The platform's PDF text reader gives clean text quickly on the owner's phone
+
+- **Finding:** `PdfRenderer.Page.getTextContents()` read six of the owner's PDFs (1 to 167 pages: letters, a résumé,
+  a policy document, a book and a scanned page) with no replacement characters, no ligature code points, no control
+  characters and no words run together. The scanned page was reported as having no text. The book left 13 words split
+  by an end-of-line hyphen in 312,000 characters; an offer letter kept three icon-font glyphs as private-use code
+  points. Each page came back as one text item.
+- **Evidence:** The debug PDF probe (`PdfProbeActivity`) on Android 17 (API 37, S extension 23), reader
+  `PdfRenderer`. The book: 167 pages, first page in 8 ms, all text in 363 ms cold and 364 ms warm, about 21 MB more
+  memory while open. A 2 MB, 14-page document: 384 ms cold, 143 ms warm. The scan: 139 ms, no text. Not covered: a
+  two-column layout, and `PdfRendererPreV` on Android 12 to 14, which this phone doesn't use.
+- **Means:** The platform reader is good enough for chat attachments and the Library, so no PDF library is bundled.
+  Line-end hyphens are left as they come.
+- **Feeds:** D194.
+
 ## Detekt type resolution (F200)
 
 <a id="f200"></a>
@@ -2629,6 +2645,7 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
 | F202 | The JNI log listener is touched only by Kotlin's one runtime, one call at a time | lb_jni.cpp |
 | F201 | At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error` | D205 |
 | F200 | Detekt's analysis sees neither a compiler plugin's output nor javac's generated classes | D201 |
+| F196 | The platform's PDF text reader gives clean text quickly on the owner's phone | D194 |
 | F195 | Voice mode's hold on the model could outlive its session, and a model release then waited forever | `VoiceConversation`, `AppContainer.close` |
 | F194 | Upstream's `input_audio_buffer.clear` keeps the audio, so a turn streamed to a session can't be taken back | D191 |
 | F193 | A row slid under a floating bar is reported to accessibility as the sliver beside the bar | `withAccessibilityChecks` |
