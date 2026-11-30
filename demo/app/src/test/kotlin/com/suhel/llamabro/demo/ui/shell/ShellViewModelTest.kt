@@ -151,6 +151,13 @@ class ShellViewModelTest {
             assertEquals("seen once is seen for good", false, launch())
         }
 
+    @Test fun theLibrarysEmbedderAloneStillStartsOnFirstRun() =
+        runBlocking<Unit> {
+            testHub.install(Catalog.embedder.key)
+            val vm = viewModelOver(testHub)
+            assertEquals(true, awaitValue({ vm.startsWithFirstRun.value }) { it != null })
+        }
+
     @Test fun theModelCountIsUnknownUntilTheLibraryIsRead() =
         runBlocking<Unit> {
             // a drawer opened before the library's first read says nothing rather than "0", then the count

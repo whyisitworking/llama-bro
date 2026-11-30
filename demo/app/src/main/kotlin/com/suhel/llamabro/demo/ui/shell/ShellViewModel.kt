@@ -87,13 +87,14 @@ class ShellViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     /**
-     * Whether the app starts on first run, the Models page's empty state: nothing seen yet and no model on the phone.
+     * Whether the app starts on first run, the Models page's empty state: nothing seen yet and no model on the phone
+     * but the Library's embedder, which that page doesn't list.
      * Null until both are known; the shell reads it once, for the start destination.
      */
     val startsWithFirstRun: StateFlow<Boolean?> =
         combine(
             settings.settings.map { it.seenFirstRun },
-            models.library.map { it.isEmpty() },
+            models.library.map { it.withoutEmbedder().isEmpty() },
         ) { seen, empty -> !seen && empty }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
