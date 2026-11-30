@@ -215,7 +215,7 @@ class ModelsTest {
 
     @Test fun emptyPhoneSaysNoModelsYet() {
         showModels()
-        waitFor("No models on this phone yet.")
+        waitFor("No chat models on this phone yet.")
         compose.onNodeWithText("Suggested for this phone").assertIsDisplayed()
         compose.onAllNodesWithText("On this phone").assertCountEquals(0)
         compose.onAllNodesWithText("Downloading").assertCountEquals(0)

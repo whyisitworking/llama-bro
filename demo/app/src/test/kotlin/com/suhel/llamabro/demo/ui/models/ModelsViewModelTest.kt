@@ -105,6 +105,39 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             assertFalse(deep.repo in repos)
         }
 
+    /** The Library shows its embedder; the page lists every other model, other embedding models too. */
+    @Test fun theLibrarysEmbedderIsInNoGroupAndInNoSearch() =
+        runTest {
+            val embedder = Catalog.embedder.key
+            testHub.install(embedder)
+            val vm = viewModel()
+            val alone = vm.ready()
+            assertEquals(emptyList<ModelEntry>(), alone.onPhone)
+            assertNull("no models listed, no storage to say", alone.storage)
+            val items = modelsItems(ModelsPage(alone, vm.search.value, searching = false, fetching = false))
+            assertEquals("true beside an embedder", NO_CHAT_MODELS, (items.first() as ModelsItem.Line).text)
+
+            models.get(HfModel.parse("${embedder.repo}:F16"))
+            val other = HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0")
+            testHub.install(other)
+            models.changed()
+            val browse = vm.browse.arrives { it?.onPhone?.isNotEmpty() == true }!!
+            assertEquals(listOf(other), browse.onPhone.map { it.key })
+            assertEquals(emptyList<ModelEntry>(), browse.downloading)
+
+            cache.stored.value =
+                mapOf(
+                    "em" to
+                        listOf(
+                            result("bge-small-en-v1.5", repo = embedder.repo),
+                            result("bge-small", repo = "x/bge", repos = listOf("x/bge", embedder.repo.uppercase())),
+                            result("bge-large-en-v1.5"),
+                        ),
+                )
+            searchFor(vm, "em")
+            assertEquals(listOf("Bge large en v1.5"), vm.hubRows())
+        }
+
     @Test fun anEmptyPhoneHasNoStorageLine() =
         runTest {
             assertNull("no \"0 B used\" for a newcomer (M26)", viewModel().ready().storage)

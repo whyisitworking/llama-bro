@@ -58,6 +58,9 @@ data class ModelEntry(
     /** Every upload a Hub row stands for ([repo] is the representative), so a duplicate of any of them is caught. */
     val uploads: List<String> = emptyList(),
 ) {
+    /** Every repo the row stands for: its own and, for a Hub row, its other uploads. */
+    val uploadRepos: List<String> get() = uploads + repo
+
     companion object {
         fun of(entry: CatalogEntry) =
             ModelEntry(

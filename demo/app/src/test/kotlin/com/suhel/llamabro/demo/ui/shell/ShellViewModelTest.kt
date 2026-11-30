@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -163,6 +164,25 @@ class ShellViewModelTest {
             library.shelf.value =
                 listOf(LibraryModel(HfModel.parse(swift), "Qwen3.5 0.8B", 1, lastUsed = null, isDefault = false))
             assertEquals(1, awaitValue({ vm.modelCount.value }) { it == 1 })
+        }
+
+    @Test fun theCountLeavesOutTheLibrarysEmbedderAlone() =
+        runBlocking<Unit> {
+            fun on(key: String) = LibraryModel(HfModel.parse(key), key, 1, lastUsed = null, isDefault = false)
+            val library = FakeModelLibrary().apply { shelf.value = listOf(on(Catalog.embedder.key.toString())) }
+            val vm =
+                ShellViewModel(chats, settings, library, { now }, zone, SavedStateHandle()).also {
+                    viewModels += it
+                    it.modelCount.keepAlive(collectors)
+                }
+            assertEquals("the Models page lists none", 0, awaitValue({ vm.modelCount.value }) { it != null })
+            library.shelf.value =
+                listOf(
+                    on("${Catalog.embedder.key.repo}:F16"),
+                    on(swift),
+                    on("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"),
+                )
+            assertEquals(2, awaitValue({ vm.modelCount.value }) { it != 0 })
         }
 
     @Test fun chatsAreGroupedByDay() =

@@ -65,6 +65,9 @@ private const val INTRO = "intro"
 
 internal const val MODELS_INTRO = "Pick a model to talk to. It runs on this phone, private and offline."
 internal const val MODELS_SEARCH = "models_search"
+
+/** True with nothing on the phone, and with only the Library's embedder, which this page doesn't list. */
+internal const val NO_CHAT_MODELS = "No chat models on this phone yet."
 internal const val NO_MATCHES = "No models match. Try a shorter name."
 internal const val SEARCH_FAILED = "Couldn't search Hugging Face just now."
 internal const val OFFLINE_LINE = "You're offline, so Hugging Face can't be searched."
@@ -423,7 +426,7 @@ internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
         items.hubPart(search.hub, page.filters)
     } else if (browse != null) {
         if (browse.downloading.isEmpty() && browse.onPhone.isEmpty() && !page.intro) {
-            items += ModelsItem.Line("empty", "No models on this phone yet.")
+            items += ModelsItem.Line("empty", NO_CHAT_MODELS)
         }
         items.group(DOWNLOADING, null, browse.downloading)
         items.group(ON_THIS_PHONE, browse.storage?.let(::storageNote), browse.onPhone)

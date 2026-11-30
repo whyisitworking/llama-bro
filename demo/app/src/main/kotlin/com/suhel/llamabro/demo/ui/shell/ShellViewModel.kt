@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.withoutEmbedder
 import com.suhel.llamabro.demo.ui.mode
 import com.suhel.llamabro.demo.ui.settings.SavedGlass
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -93,10 +94,10 @@ class ShellViewModel(
             .map { ChatListFormat.group(it, clock(), zone) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
 
-    /** How many models are on the phone; null until the library is read, so the drawer never says "0" first. */
+    /** How many models the Models page lists as on the phone; null until the library is read, so the drawer never says "0" first. */
     val modelCount: StateFlow<Int?> =
         models.library
-            .map<_, Int?> { it.size }
+            .map<_, Int?> { it.withoutEmbedder().size }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     val serving: StateFlow<Boolean> =

@@ -19,6 +19,8 @@ import com.suhel.llamabro.demo.models.HubSearch
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.models.isLibraryEmbedder
+import com.suhel.llamabro.demo.models.withoutEmbedder
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -205,12 +207,16 @@ class ModelsViewModel(
     private val deviceFacts: StateFlow<DeviceFacts?> =
         flow { emit(facts()) }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Null until the first read of the hub's list. */
+    /** The models on the phone, without the Library's embedder; null until the first read of the hub's list. */
     private val library: StateFlow<List<LibraryModel>?> =
-        models.library.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        models.library
+            .map { it.withoutEmbedder() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     private val downloading: StateFlow<List<HfModel>?> =
-        models.downloading.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        models.downloading
+            .map { keys -> keys.filterNot { isLibraryEmbedder(it.repo) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     /**
      * The catalog's models with the Hub's facts for each repo as Room holds them, read in the same flow: the first
@@ -382,7 +388,7 @@ class ModelsViewModel(
         // once per repo per process, like the suggestions'
         viewModelScope.launch {
             models.library
-                .map { list -> list.map { it.key.repo }.distinctBy { it.lowercase() } }
+                .map { list -> list.withoutEmbedder().map { it.key.repo }.distinctBy { it.lowercase() } }
                 .distinctUntilChanged()
                 .collect { repos -> repos.forEach { repo -> launch { hub.refreshRepoFactsOnce(repo) } } }
         }
