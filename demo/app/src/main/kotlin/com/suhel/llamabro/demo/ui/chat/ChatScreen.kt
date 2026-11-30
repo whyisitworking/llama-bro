@@ -341,7 +341,8 @@ private fun StopServingQuestion(vm: ChatViewModel, to: HfModel, onDone: () -> Un
  * The bar's voice controls: dictation (D140), voice messages (D76, D192) and voice mode (D100). Each asks for the
  * microphone the first time, then starts, except a hold: its finger has lifted by then, so the line about the mic says
  * to hold it. The mic's record action has no finger to lift, and records. Refused, a line offers Android's settings for
- * the app. Leaving the screen stops a recording and keeps it in the bar, never sent by itself.
+ * the app, until the person comes back with the microphone allowed. Leaving the screen stops a recording and keeps it
+ * in the bar, never sent by itself.
  */
 @Composable
 internal fun rememberComposerVoiceActions(vm: ChatViewModel): ComposerVoiceActions {
@@ -361,6 +362,7 @@ internal fun rememberComposerVoiceActions(vm: ChatViewModel): ComposerVoiceActio
                 null -> Unit
             }
         }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (hasMicrophone(context)) voice?.allowed() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         voice?.pause()
         dictation?.leave()

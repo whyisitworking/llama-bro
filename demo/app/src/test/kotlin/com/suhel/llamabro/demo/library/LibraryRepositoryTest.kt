@@ -16,6 +16,7 @@ import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import org.junit.After
@@ -177,6 +183,59 @@ class LibraryRepositoryTest {
             keeping.remove("a")
             assertNull(keeping.documentText("a"))
             assertEquals("nothing is left behind", emptyList<okio.Path>(), fs.list(texts))
+        }
+
+    /** The repository keeping texts in [texts], over [files]. */
+    private fun keeping(files: FileSystem) =
+        LibraryRepository(files, dir, host, bge, scope, read = ::read, chunker = { chunker }, texts = texts)
+
+    private val texts = "/data/no_backup/library-texts".toPath()
+
+    @Test fun aDocumentRemovedAsItsTextIsKeptLeavesNoTextBehind() =
+        runBlocking {
+            lateinit var repository: LibraryRepository
+            var removal: Job? = null
+            val slow =
+                object : ForwardingFileSystem(fs) {
+                    // the document is committed and its text is about to be written
+                    override fun createDirectory(dir: Path, mustCreate: Boolean) {
+                        if (dir == texts) {
+                            removal =
+                                scope.launch { repository.remove("a") }.also { runBlocking { letEnd(it) } }
+                        }
+                        super.createDirectory(dir, mustCreate)
+                    }
+                }
+            repository = keeping(slow)
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(1))
+            repository.add(file("a.md", "Para 00 text."))
+            checkNotNull(removal).join()
+            assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
+            assertEquals("nothing is left behind", emptyList<Path>(), fs.list(texts))
+        }
+
+    /** Lets a removal that waits for nothing end; one that waits for the text goes on after it. */
+    private suspend fun letEnd(removal: Job) {
+        withTimeoutOrNull(1_000) { removal.join() }
+    }
+
+    @Test fun aTextThatCantBeDeletedDoesntKeepItsDocument() =
+        runBlocking {
+            val failing =
+                object : ForwardingFileSystem(fs) {
+                    override fun delete(path: Path, mustExist: Boolean) {
+                        if (path.parent == texts) throw IOException("the disk failed")
+                        super.delete(path, mustExist)
+                    }
+                }
+            val repository = keeping(failing)
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(1))
+            repository.add(file("a.md", "Para 00 text."))
+            repository.remove("a") // a removal that throws says the document is still in the library
+            assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
+            assertNull(repository.documentText("a"))
         }
 
     @Test fun eachFileThatFindsNoRoomIsAFailureAndAsksTheFitAgain() =

@@ -10,6 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.chat.LimitAction
@@ -18,6 +22,7 @@ import com.suhel.llamabro.demo.eventually
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,6 +51,17 @@ class MicPermissionTest : ChatViewModelFixture() {
         }
     private lateinit var actions: ComposerVoiceActions
 
+    /** The screen's lifecycle: leaving the app for Android's settings stops it, and coming back resumes it. */
+    private val screenLifecycle =
+        object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+
+    private fun moveTo(state: Lifecycle.State) {
+        rule.runOnUiThread { screenLifecycle.lifecycle.currentState = state }
+        rule.waitForIdle()
+    }
+
     /** The bar's actions for a model that hears, in a screen that can be rebuilt as a rotation does. */
     private fun show(): Pair<ChatViewModel, StateRestorationTester> {
         val vm =
@@ -62,11 +78,14 @@ class MicPermissionTest : ChatViewModelFixture() {
                 override val activityResultRegistry = registry
             }
         screen.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+            CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides owner,
+                LocalLifecycleOwner provides screenLifecycle,
+            ) {
                 actions = rememberComposerVoiceActions(vm)
             }
         }
-        rule.waitForIdle()
+        moveTo(Lifecycle.State.RESUMED)
         return vm to screen
     }
 
@@ -122,6 +141,22 @@ class MicPermissionTest : ChatViewModelFixture() {
         } finally {
             endDictation(vm)
         }
+    }
+
+    @Test fun theRefusalsLineGoesOnComingBackWithTheMicrophoneAllowed() {
+        val (vm, _) = show()
+        rule.runOnUiThread { actions.onHold() }
+        answer(granted = false)
+        runBlocking { eventually("the line") { vm.limit.value != null } }
+        moveTo(Lifecycle.State.CREATED)
+        moveTo(Lifecycle.State.RESUMED)
+        assertNotNull("still refused", vm.voice!!.limit.value)
+
+        moveTo(Lifecycle.State.CREATED)
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        moveTo(Lifecycle.State.RESUMED)
+        assertNull(vm.voice!!.limit.value)
     }
 
     @Test fun aGrantAfterATapDictatesAlsoWhenThePhoneWasTurnedMeanwhile() {

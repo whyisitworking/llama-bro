@@ -152,7 +152,7 @@ class LibraryRepository(
     suspend fun remove(id: String) {
         writing {
             it.remove(id)
-            texts?.let { folder -> withContext(Dispatchers.IO) { fs.delete(folder / textName(id)) } }
+            deleteText(id)
         }
     }
 
@@ -186,18 +186,37 @@ class LibraryRepository(
         }
     }
 
-    // after the document is committed: a text that fails to save only loses the passage's surroundings
-    private suspend fun keepText(document: Document) {
-        val folder = texts ?: return
-        withContext(Dispatchers.IO) {
-            try {
+    // a text is written and deleted after its document's own commit, when another change to the document may have
+    // been committed too: under this lock, each first looks at whether the document is in the library now
+    private val textLock = Mutex()
+
+    private suspend fun isIn(id: String): Boolean = documents.first().any { it.id == id }
+
+    // a text that fails to save only loses the passage's surroundings
+    private suspend fun keepText(document: Document) =
+        changingTexts("kept") { folder ->
+            if (isIn(document.id)) {
                 fs.createDirectories(folder)
                 val file = folder / textName(document.id)
                 val partial = folder / (textName(document.id) + ".tmp")
                 fs.write(partial) { writeUtf8(document.text) }
                 fs.atomicMove(partial, file)
-            } catch (e: IOException) {
-                Log.w("LibraryRepository", "a document's text can't be kept: ${e.javaClass.simpleName}")
+            }
+        }
+
+    // the document is out of the library, whether or not its text can be deleted
+    private suspend fun deleteText(id: String) =
+        changingTexts("deleted") { folder -> if (!isIn(id)) fs.delete(folder / textName(id)) }
+
+    private suspend fun changingTexts(what: String, change: suspend (Path) -> Unit) {
+        val folder = texts ?: return
+        withContext(Dispatchers.IO) {
+            textLock.withLock {
+                try {
+                    change(folder)
+                } catch (e: IOException) {
+                    Log.w("LibraryRepository", "a document's text can't be $what: ${e.javaClass.simpleName}")
+                }
             }
         }
     }
