@@ -54,12 +54,12 @@ import org.robolectric.annotation.GraphicsMode
  * name whole and the download's ring inside it, in both layouts, at the usual font size and at twice it.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [35], qualifiers = "w360dp-h800dp")
+@Config(sdk = [35], qualifiers = "w800dp-h800dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChatTopBarTest {
     @get:Rule val rule = createComposeRule()
 
-    private data class Shown(val layout: AppLayout, val bar: ChatBar, val fontScale: Float)
+    private data class Shown(val layout: AppLayout, val bar: ChatBar, val fontScale: Float, val width: Dp = WIDTH)
 
     private fun bar(
         layout: AppLayout,
@@ -81,7 +81,7 @@ class ChatTopBarTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, shown.fontScale)) {
                 DemoTheme(ThemeMode.Light) {
-                    Box(Modifier.width(WIDTH).height(780.dp)) {
+                    Box(Modifier.width(shown.width).height(780.dp)) {
                         ChatContent(
                             ChatScreenState(shown.bar, emptyList(), false, ChatBottom(false, null, null)),
                             ChatLive({ null }, { ComposerDraft() }, { ChatPreviewData.composerThinking }, { null }),
@@ -188,6 +188,36 @@ class ChatTopBarTest {
         }
     }
 
+    @Test fun thePercentageIsOneWholeLineAtAnyFontAndProgress() {
+        show(bar(AppLayout.Sidebar, "Trip plan"))
+        val names = Catalog.suggested.map { it.realName }
+        for (layout in AppLayout.entries) {
+            for (fontScale in listOf(1f, 1.3f, 2f)) {
+                for (percent in listOf("41%", "100%")) {
+                    for (model in names) assertPercentageWhole(layout, fontScale, percent, model)
+                }
+            }
+        }
+    }
+
+    /**
+     * The percentage is as tall as in a window with room to spare, so it is one line, and all of it is inside the pill,
+     * on a small phone too.
+     */
+    private fun assertPercentageWhole(layout: AppLayout, fontScale: Float, percent: String, model: String) {
+        val header = ChatPreviewData.header(model, 0.41f, "$percent · about 2 min")
+        val narrow = Shown(layout, ChatBar(header, "Trip plan", waking = false), fontScale)
+        shown = narrow.copy(width = 800.dp)
+        val whole = bounds("download_ring")
+        for (width in listOf(WIDTH, SMALLEST)) {
+            shown = narrow.copy(width = width)
+            val ring = bounds("download_ring")
+            val at = "$layout, $width, font $fontScale, $percent beside $model"
+            assertEquals(at, whole.height.value, ring.height.value, 1f)
+            assertTrue(at, ring.left + whole.width <= bounds("model_title").right)
+        }
+    }
+
     @Test fun aScreenReaderHearsTheRingOnItsOwnWithItsProgress() {
         show(bar(AppLayout.Sidebar, "Trip plan", downloading = true))
         // its own stop in the merged tree, the one a screen reader walks: the title's button doesn't swallow it
@@ -208,6 +238,7 @@ class ChatTopBarTest {
 
     private companion object {
         val WIDTH: Dp = 360.dp
+        val SMALLEST: Dp = 320.dp
         const val ARRIVING = "41% · about 2 min"
     }
 }

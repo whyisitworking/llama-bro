@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,6 +38,22 @@ class SheetHeaderTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun aTitleIsAtTheSameHeightWithAndWithoutAnAction() {
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) {
+                Row {
+                    Box(Modifier.width(150.dp)) { SheetHeader("Think") }
+                    Box(Modifier.width(200.dp)) { SheetHeader("Card") { QuietButton("Reset", {}) } }
+                }
+            }
+        }
+        val alone = rule.onNodeWithText("Think").getBoundsInRoot()
+        val beside = rule.onNodeWithText("Card").getBoundsInRoot()
+        assertEquals(beside.top.value, alone.top.value, 0.1f)
+        assertEquals(beside.bottom.value, alone.bottom.value, 0.1f)
     }
 
     @Test

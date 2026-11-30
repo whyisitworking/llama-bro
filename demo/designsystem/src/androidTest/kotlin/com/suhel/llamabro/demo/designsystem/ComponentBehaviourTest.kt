@@ -97,24 +97,15 @@ class ComponentBehaviourTest {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 Column(Modifier.width(360.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    QuantRow("Q2_K", "1.6 GB", "Fits", FitLevel.TooBig, selected = false)
-                    QuantRow(
-                        "Q4_K_M",
-                        "2.8 GB",
-                        "Runs well",
-                        FitLevel.Great,
-                        selected = true,
-                        edgeLabel = "Recommended",
-                    )
-                    QuantRow("Q8_0", "4.5 GB", "Slow", FitLevel.Slow, selected = false)
-                    QuantRow("BF16", "0.7 GB", "Included", FitLevel.Great, selected = false, included = true)
-                    QuantRow(
-                        "UD-Q4_K_XL-with-a-long-name",
-                        "12.4 GB",
-                        "A long label that cannot fit",
-                        FitLevel.Well,
-                        selected = false,
-                    )
+                    QuantRow("Q2_K", "1.6 GB", selected = false) { FitText("Fits", FitLevel.TooBig) }
+                    QuantRow("Q4_K_M", "2.8 GB", selected = true) { FitText("Runs well", FitLevel.Great) }
+                    QuantRow("Q8_0", "4.5 GB", selected = false) { FitText("Slow", FitLevel.Slow) }
+                    QuantRow("BF16", "0.7 GB", selected = false, included = true) {
+                        FitText("Included", FitLevel.Great)
+                    }
+                    QuantRow("UD-Q4_K_XL-with-a-long-name", "12.4 GB", selected = false) {
+                        FitText("A long label that cannot fit", FitLevel.Well)
+                    }
                 }
             }
         }

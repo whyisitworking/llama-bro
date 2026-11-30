@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.data.AppLayout
@@ -230,6 +231,10 @@ private fun DownloadIndicator(fraction: Float, downloadLabel: String?) {
                 it.substringBefore(" ·"),
                 Modifier.clearAndSetSemantics { },
                 color = LocalDemoColors.current.muted,
+                // where a narrow title has no room for it (a small phone at a large font), it runs on into the pill's
+                // own padding rather than break
+                softWrap = false,
+                overflow = TextOverflow.Visible,
                 style = DemoType.bodySmall,
             )
         }

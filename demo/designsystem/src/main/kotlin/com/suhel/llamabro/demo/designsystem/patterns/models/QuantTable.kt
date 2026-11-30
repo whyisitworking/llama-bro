@@ -22,7 +22,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
-import com.suhel.llamabro.demo.designsystem.components.EdgeChip
 import com.suhel.llamabro.demo.designsystem.foundation.DemoAlpha
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMeasure
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -98,30 +97,12 @@ fun QuantHeader(quant: String, size: String, fit: String, modifier: Modifier = M
 }
 
 /**
- * One file of a model in the Advanced list: the [quant] name, its [size] and how it runs here, [fit] in the ink of
- * [level], in three aligned columns. Every row has the same height, whatever it holds. [selected] outlines it;
- * [edgeLabel] puts "Recommended" beside the quant's name. An [included] row (the image reader, a file already on the
- * phone) can't be picked and is not outlined. [note] ("Recommended", "On phone") is a word under the quant instead of
- * a chip beside it; [notes] reserves its line on every row of a list, so the rows stay one height.
- */
-@Composable
-fun QuantRow(
-    quant: String,
-    size: String,
-    fit: String,
-    level: FitLevel,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    included: Boolean = false,
-    edgeLabel: String? = null,
-    onClick: () -> Unit = {},
-) = QuantRow(quant, size, selected, modifier, included, edgeLabel, onClick, symbol = { FitText(fit, level) })
-
-/**
- * As the [QuantRow] with words, with a [symbol] (such as a [FitSymbol]) in the fit's column instead. The quant is plain
- * label text, not a pill (a pill is a state's). The quant, the size and the symbol are centred on one line, with or
- * without a note under it. A [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a
- * choice.
+ * One file of a model in the Advanced list, in three aligned columns centred on one line, with or without a note under
+ * it: the [quant], its [size] and how it runs here, a [symbol] (a [FitSymbol]). The quant is plain label text, not a
+ * pill (a pill is a state's). Every row has the same height, whatever it holds. [selected] outlines it. An [included]
+ * row (the image reader, a file already on the phone) can't be picked and is not outlined. [note] ("Recommended", "On
+ * phone") is a word under the quant; [notes] reserves its line on every row of a list, so the rows stay one height. A
+ * [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a choice.
  */
 @Composable
 fun QuantRow(
@@ -130,7 +111,6 @@ fun QuantRow(
     selected: Boolean,
     modifier: Modifier = Modifier,
     included: Boolean = false,
-    edgeLabel: String? = null,
     onClick: () -> Unit = {},
     note: String? = null,
     notes: Boolean = note != null,
@@ -139,14 +119,8 @@ fun QuantRow(
 ) {
     val colors = LocalDemoColors.current
     val grid = rememberQuantGrid()
-    val chips: @Composable () -> Unit = {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
-        ) {
-            Text(quant, color = colors.ink, style = DemoType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (edgeLabel != null) EdgeChip(edgeLabel)
-        }
+    val name: @Composable () -> Unit = {
+        Text(quant, color = colors.ink, style = DemoType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     val noteLine: @Composable () -> Unit = {
         if (note != null) {
@@ -168,7 +142,7 @@ fun QuantRow(
     val body: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().height(grid.rowHeight + reserved), verticalArrangement = Arrangement.Center) {
             if (grid.stacked) {
-                chips()
+                name()
                 noteLine()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     sizeText(Modifier.weight(1f))
@@ -177,7 +151,7 @@ fun QuantRow(
             } else {
                 // the three columns are one line, and the note hangs under it, so they line up with and without one
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { chips() }
+                    Box(Modifier.weight(1f)) { name() }
                     sizeText(Modifier.width(grid.sizeWidth))
                     Box(Modifier.width(grid.fitWidth), contentAlignment = Alignment.CenterEnd) { symbol() }
                 }

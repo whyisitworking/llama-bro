@@ -20,6 +20,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -31,11 +34,14 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
+import kotlinx.coroutines.delay
 
 /**
  * Q3: a row that asks in place (D185). While [asking], [content] fades through (D119) to the [question] (title ink),
  * the [detail] (bodyMedium muted: what goes with it), then Cancel (a text action) and [confirm] (the filled
- * [PrimaryButtonStyle.Danger] button, D216) at the end, stacked at large font. No dialog. The question is a polite
+ * [PrimaryButtonStyle.Danger] button, D216) at the end, stacked at large font, [DemoSpacing.compact] under the words.
+ * The confirm ignores touch for a double tap's length after the question appears, because it can come under the finger
+ * that asked; a screen reader's click and a key act at once. No dialog. The question is a polite
  * live region: that is what announces it to TalkBack. It also takes focus, and when the question goes (Cancel) focus
  * returns to [content], so a keyboard or switch user keeps their place; focus movement is for them, the live region
  * carries the announcement. Back is the caller's (BackHandler is not a dependency of :designsystem). The question and
@@ -86,6 +92,13 @@ fun ConfirmInPlace(
                 asked.value = true
                 runCatching { focus.requestFocus() }
             }
+            val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
+            var takesTouch by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(doubleTap)
+                takesTouch = true
+            }
+            val confirmTouch = Modifier.ignoreTouchUnless { takesTouch }
             Column(
                 Modifier.padding(
                     start = questionInset,
@@ -93,18 +106,20 @@ fun ConfirmInPlace(
                     top = DemoSpacing.compact,
                     bottom = DemoSpacing.compact,
                 ),
-                verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+                verticalArrangement = Arrangement.spacedBy(DemoSpacing.compact),
             ) {
-                Text(
-                    question,
-                    Modifier
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                        .focusRequester(focus)
-                        .focusable(),
-                    color = colors.ink,
-                    style = DemoType.title,
-                )
-                if (detail != null) Text(detail, color = colors.muted, style = DemoType.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
+                    Text(
+                        question,
+                        Modifier
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                            .focusRequester(focus)
+                            .focusable(),
+                        color = colors.ink,
+                        style = DemoType.title,
+                    )
+                    if (detail != null) Text(detail, color = colors.muted, style = DemoType.bodyMedium)
+                }
                 val cancel = stringResource(R.string.ds_cancel)
                 if (isLargeText()) {
                     // at large font the pair stacks, the confirm first, so neither label is broken across lines
@@ -112,7 +127,7 @@ fun ConfirmInPlace(
                         PrimaryButton(
                             confirm.label,
                             confirm.onClick,
-                            Modifier.fillMaxWidth(),
+                            confirmTouch.fillMaxWidth(),
                             style = PrimaryButtonStyle.Danger,
                         )
                         QuietButton(cancel, onCancel, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
@@ -123,13 +138,24 @@ fun ConfirmInPlace(
                         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block, Alignment.End),
                     ) {
                         QuietButton(cancel, onCancel, maxLines = Int.MAX_VALUE)
-                        PrimaryButton(confirm.label, confirm.onClick, style = PrimaryButtonStyle.Danger)
+                        PrimaryButton(confirm.label, confirm.onClick, confirmTouch, style = PrimaryButtonStyle.Danger)
                     }
                 }
             }
         }
     }
 }
+
+/** Takes touches away from what is under it while not [takes]. A semantics click, which is no touch, gets through. */
+private fun Modifier.ignoreTouchUnless(takes: () -> Boolean): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (!takes()) event.changes.forEach { it.consume() }
+            }
+        }
+    }
 
 /** A flag kept across recompositions and read only by effects and focus callbacks, never by composition. */
 private class Asked {

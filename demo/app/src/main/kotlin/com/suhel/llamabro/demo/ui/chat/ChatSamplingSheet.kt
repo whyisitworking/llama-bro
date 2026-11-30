@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -10,7 +11,9 @@ import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.ui.settings.knobRows
 import com.suhel.llamabro.demo.ui.settings.unchangedNote
@@ -44,7 +47,16 @@ fun ColumnScope.ChatSamplingContent(
         GroupedList { knobRows(values, KnobSource.Chat, ::chatNote, onChange) }
         unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it) }
     }
-    if (!layers.chat.isEmpty) QuietButton("Use the model's values", onReset, maxLines = 2)
+    if (!layers.chat.isEmpty) {
+        QuietButton(
+            "Use the model's values",
+            onReset,
+            // with its own padding, the words start where the note's do
+            Modifier.padding(start = DemoSpacing.block),
+            maxLines = 2,
+            align = QuietButtonAlign.Start,
+        )
+    }
 }
 
 /** In a chat: only a value changed for it, or set for the model in Settings, says so. */

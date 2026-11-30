@@ -81,7 +81,12 @@ fun Notice(
                 horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
             ) {
                 line(Modifier.weight(1f))
-                QuietButton(action.label, action.onClick, Modifier.padding(end = DemoSpacing.item))
+                QuietButton(
+                    action.label,
+                    action.onClick,
+                    Modifier.padding(end = DemoSpacing.item),
+                    align = QuietButtonAlign.End,
+                )
             }
         }
     }

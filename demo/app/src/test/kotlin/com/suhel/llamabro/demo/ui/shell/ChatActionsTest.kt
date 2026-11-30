@@ -65,6 +65,8 @@ class ChatActionsTest {
         assertAsking()
         assertEquals("nothing is deleted by asking", emptyList<Long>(), deleted)
 
+        // a tap sooner could be the second of a double tap, and is ignored
+        rule.mainClock.advanceTimeBy(PAST_A_DOUBLE_TAP)
         rule.onNodeWithText("Delete").performClick()
         rule.waitForIdle()
         assertEquals(listOf(CHAT), deleted)
@@ -112,6 +114,7 @@ class ChatActionsTest {
 
     private companion object {
         const val CHAT = 7L
+        const val PAST_A_DOUBLE_TAP = 500L
         const val QUESTION = "Delete Trip plan?"
     }
 }

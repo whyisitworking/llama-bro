@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -29,8 +28,6 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatRow
 import com.suhel.llamabro.demo.designsystem.patterns.chat.SidebarChatRow
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
-import com.suhel.llamabro.demo.designsystem.patterns.models.QuantHeader
-import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
 
 /**
  * Section labels, notes (one with an action), notices, a status pill, the drawer's places and rows, the chat list and
@@ -121,18 +118,6 @@ internal fun ListsSheetSamples() {
             }
             GroupedList {
                 row { ListRow("Get more models", leading = DemoIcons.Plus, chevron = true, onClick = {}) }
-            }
-        }
-        SheetFrame {
-            QuantHeader("Quant", "Size", "On this phone")
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                QuantRow("Q3_K_M", "1.9 GB", "Fits", FitLevel.TooBig, selected = false)
-                QuantRow("IQ4_XS", "2.4 GB", "Runs well", FitLevel.Great, selected = false)
-                QuantRow("Q4_K_M", "2.8 GB", "Runs well", FitLevel.Great, selected = true, edgeLabel = "Recommended")
-                QuantRow("Q8_0", "4.5 GB", "Slow", FitLevel.Slow, selected = false)
-            }
-            Section("Image reader") {
-                QuantRow("BF16", "0.7 GB", "Included", FitLevel.Great, selected = false, included = true)
             }
         }
     }

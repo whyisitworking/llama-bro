@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui
 
+import android.view.ViewConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -260,6 +261,8 @@ class ShellTest {
             compose.onNodeWithText("Delete").performClick()
             compose.waitUntilAtLeastOneExists(hasText("Delete $title?"), 10_000)
         }
+        // the question ignores a touch that could be the second of a double tap
+        compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
         whileItMoves { compose.onNodeWithText("Delete").performClick() }
     }
 

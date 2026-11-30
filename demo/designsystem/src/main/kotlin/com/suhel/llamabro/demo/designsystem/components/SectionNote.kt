@@ -39,6 +39,6 @@ fun SectionNote(text: String, modifier: Modifier = Modifier, action: TextAction?
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
     ) {
         line(Modifier.weight(1f))
-        QuietButton(action.label, action.onClick)
+        QuietButton(action.label, action.onClick, align = QuietButtonAlign.End)
     }
 }

@@ -21,6 +21,7 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -68,10 +69,14 @@ fun LimitLine(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (secondAction != null) {
-                        QuietButton(text = secondAction.label, onClick = secondAction.onClick)
+                        QuietButton(
+                            text = secondAction.label,
+                            onClick = secondAction.onClick,
+                            align = QuietButtonAlign.End,
+                        )
                         Spacer(Modifier.width(DemoSpacing.block))
                     }
-                    QuietButton(text = action.label, onClick = action.onClick)
+                    QuietButton(text = action.label, onClick = action.onClick, align = QuietButtonAlign.End)
                     if (onDismiss != null) DismissAction(onDismiss)
                 }
             }
@@ -80,7 +85,7 @@ fun LimitLine(
                 Text(text, Modifier.weight(1f), color = colors.ink, style = DemoType.bodyMedium)
                 if (action != null) {
                     Spacer(Modifier.width(DemoSpacing.block))
-                    QuietButton(text = action.label, onClick = action.onClick)
+                    QuietButton(text = action.label, onClick = action.onClick, align = QuietButtonAlign.End)
                 }
                 if (onDismiss != null) DismissAction(onDismiss)
             }

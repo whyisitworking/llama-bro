@@ -122,7 +122,7 @@ internal fun RowsSheetSamples() {
                         "Sees images",
                         checked = true,
                         onCheckedChange = {},
-                        subtitle = "Only models tagged as seeing pictures. Untagged ones are left out.",
+                        subtitle = "Only models tagged as taking pictures.",
                     )
                 }
                 row { SwitchRow("Sees images", checked = false, onCheckedChange = {}) }

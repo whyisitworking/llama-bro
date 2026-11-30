@@ -60,6 +60,7 @@ fun SectionLabel(
                 text = action.label,
                 onClick = action.onClick,
                 modifier = Modifier.padding(end = DemoSpacing.item),
+                align = QuietButtonAlign.End,
             )
         }
         // text items end where a text action's words end (D218)

@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +21,10 @@ import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.hub.HfModel
@@ -216,7 +219,16 @@ fun InferenceModelContent(
             GroupedList { knobRows(values, KnobSource.Model, ::modelNote, onChange) }
             unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it) }
         }
-        if (!layers.model.isEmpty) QuietButton("Reset to the model's defaults", onReset, maxLines = 2)
+        if (!layers.model.isEmpty) {
+            QuietButton(
+                "Reset to the model's defaults",
+                onReset,
+                // with its own padding, the words start where the note's do
+                Modifier.padding(start = DemoSpacing.block),
+                maxLines = 2,
+                align = QuietButtonAlign.Start,
+            )
+        }
     }
 }
 

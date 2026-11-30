@@ -66,9 +66,11 @@ class ValueEntry(val range: String, val read: (String) -> TypedValue, val onValu
  * and the value as [valueText] on one line, under them what it does ([detail]) and where the value comes from ([note]),
  * with Reset beside the note when there is an [onReset], then the slider over the row's width. With an [entry] the
  * value is a text action that opens a field to type it in. [steps] are the stops between the ends, as Material's slider
- * counts them; the ticks are not drawn, as there can be a hundred. The row keeps the value under the finger while it
- * moves and calls [onValueChange] once, when the finger lifts or a key moves it, so a setting is written once per
- * change, not once per frame.
+ * counts them; the ticks are not drawn, as there can be a hundred. [stop] is the value a place on the slider sets,
+ * for a caller whose stops are round numbers, which the slider's own floats are not quite. A [value] past an end of
+ * [range] shows as it is, with the thumb at that end. The row keeps the value under the finger while it moves and
+ * calls [onValueChange] once, when the finger lifts or a key moves it, so a setting is written once per change, not
+ * once per frame.
  */
 @Composable
 fun SliderRow(
@@ -79,6 +81,7 @@ fun SliderRow(
     steps: Int,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    stop: (Float) -> Float = { it },
     detail: String? = null,
     note: String? = null,
     onReset: (() -> Unit)? = null,
@@ -149,7 +152,7 @@ fun SliderRow(
             valueText,
             range,
             steps,
-            onMove = { moving = it },
+            onMove = { moving = stop(it) },
             onRelease = {
                 moving?.let {
                     onValueChange(it)
@@ -209,6 +212,7 @@ private fun ValueAction(title: String, value: String, onClick: () -> Unit) {
             contentDescription = name
             onClick(action, null)
         },
+        align = QuietButtonAlign.End,
     )
 }
 
@@ -226,6 +230,7 @@ private fun SourceNote(title: String, note: String, onReset: (() -> Unit)?) {
                 stringResource(R.string.ds_reset_value),
                 onReset,
                 Modifier.semantics { contentDescription = name },
+                align = QuietButtonAlign.End,
             )
         }
     }
@@ -262,7 +267,12 @@ private fun ColumnScope.ValueField(
     }
     val buttons: @Composable () -> Unit = {
         QuietButton(stringResource(R.string.ds_cancel), onCancel)
-        QuietButton(stringResource(R.string.ds_set_value), { set?.invoke() }, enabled = set != null)
+        QuietButton(
+            stringResource(R.string.ds_set_value),
+            { set?.invoke() },
+            enabled = set != null,
+            align = QuietButtonAlign.End,
+        )
     }
     if (isLargeText()) {
         field(Modifier.fillMaxWidth())

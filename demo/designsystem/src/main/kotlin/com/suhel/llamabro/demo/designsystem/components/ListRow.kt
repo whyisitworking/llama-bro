@@ -125,8 +125,13 @@ fun ListRow(
  */
 @Composable
 fun RowAction(action: TextAction, modifier: Modifier = Modifier) {
-    val under = if (isLargeText()) Modifier.offset(x = -DemoSpacing.block) else Modifier
-    QuietButton(action.label, action.onClick, modifier.then(under))
+    val under = isLargeText()
+    QuietButton(
+        action.label,
+        action.onClick,
+        if (under) modifier.offset(x = -DemoSpacing.block) else modifier,
+        align = if (under) QuietButtonAlign.Start else QuietButtonAlign.End,
+    )
 }
 
 /** A row's words: the [title] over its [subtitle] with the [trailing] part beside or, at large font, under them. */

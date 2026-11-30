@@ -197,7 +197,7 @@ internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (
                     filters.seesImages,
                     { on -> onFilters { it.copy(seesImages = on) } },
                     // many uploads leave the Hub's tag blank: it can include, never safely exclude (models-search)
-                    subtitle = "Only models tagged as taking pictures. Untagged ones are left out.",
+                    subtitle = "Only models tagged as taking pictures.",
                 )
             }
         }

@@ -5,12 +5,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -103,9 +108,38 @@ class ModelCardFootTest {
         rule.waitForIdle()
         assertEquals("Back answers the question before it closes the card", listOf("kept"), did)
         rule.onNodeWithTag("remove_model").performClick()
-        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(PAST_A_DOUBLE_TAP)
         rule.onNodeWithText("Remove").performClick()
         assertEquals(listOf("kept", "removed"), did)
+    }
+
+    @Test
+    fun aDoubleTapOnRemoveOnlyAsks() {
+        show()
+        val place =
+            rule
+                .onNodeWithTag("remove_model")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+        // the card is in a window of its own, the last root
+        val card = rule.onAllNodes(isRoot()).onLast()
+        // the clock stops as soon as the question's confirm, which rises as the foot grows, is under the finger
+        rule.mainClock.autoAdvance = false
+        card.performTouchInput { click(place) }
+        rule.mainClock.advanceTimeUntil {
+            rule.onAllNodes(hasText("Remove Qwen3.5\u00A04B?")).fetchSemanticsNodes().isNotEmpty() &&
+                rule
+                    .onNodeWithText("Remove")
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .contains(place)
+        }
+        card.performTouchInput { click(place) }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Remove Qwen3.5\u00A04B?").assertIsDisplayed()
+        assertEquals(emptyList<String>(), did)
     }
 
     @Test
@@ -119,5 +153,8 @@ class ModelCardFootTest {
 
     private companion object {
         const val SCREEN = 360f
+
+        /** Longer than a double tap can take: the question ignores a touch before that. */
+        const val PAST_A_DOUBLE_TAP = 500L
     }
 }

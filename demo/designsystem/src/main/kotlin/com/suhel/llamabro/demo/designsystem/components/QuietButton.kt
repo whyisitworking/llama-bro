@@ -29,11 +29,23 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 enum class QuietButtonStyle { Link, Outlined, Danger }
 
 /**
+ * Where a link's words are in a target wider than they are: [Center], alone or stacked under a wide button; [End],
+ * closing a row, so the words end on its text edge; or [Start], under text that the words line up with. Words that wrap
+ * are centred over each other, but each line starts at the start with [Start].
+ */
+enum class QuietButtonAlign(internal val content: Alignment) {
+    Start(Alignment.CenterStart),
+    Center(Alignment.Center),
+    End(Alignment.CenterEnd),
+}
+
+/**
  * A quiet text action in the ink ("Unload", "Reset to the model's defaults"). With no hue to tell it from body text
  * (D69) the [QuietButtonStyle.Link] is underlined, and so is [QuietButtonStyle.Danger], for what removes something
  * ("Remove"); [QuietButtonStyle.Outlined] gives it a small hairline outline (D184, D223). Whatever the style it is
  * [DemoSize.button] tall, the primary's height, and a label too long for its width ellipsises rather than clipping,
- * unless it may wrap ([maxLines]: a dialog's buttons at large font, whose labels are never cut).
+ * unless it may wrap ([maxLines]: a dialog's buttons at large font, whose labels are never cut). [align] places a
+ * link's words; an outlined pill's are always centred.
  */
 @Composable
 fun QuietButton(
@@ -43,15 +55,17 @@ fun QuietButton(
     style: QuietButtonStyle = QuietButtonStyle.Link,
     enabled: Boolean = true,
     maxLines: Int = 1,
+    align: QuietButtonAlign = QuietButtonAlign.Center,
 ) {
     val colors = LocalDemoColors.current
     val outlined = style == QuietButtonStyle.Outlined
+    val placed = if (outlined) QuietButtonAlign.Center else align
     // an outlined button is Material's outlined button, a full pill; a link is text on a small corner
     val shape = if (outlined) CircleShape else DemoShapes.chip
     val ink = if (style == QuietButtonStyle.Danger) colors.danger else colors.accent
     Box(
         modifier
-            // the 48 dp target is the box itself, so that a short label can end at the box's end
+            // the 48 dp target is the box itself, so that a short label can be at the box's start or end
             .defaultMinSize(minWidth = DemoSize.target, minHeight = DemoSize.target)
             .alpha(if (enabled) 1f else DemoAlpha.DISABLED)
             .clip(shape)
@@ -64,15 +78,14 @@ fun QuietButton(
             ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = DemoSize.button)
             .padding(horizontal = if (outlined) DemoSpacing.item else DemoSpacing.block, vertical = DemoSpacing.block),
-        // a link that is shorter than its 48 dp target ends its label at the target's end, where a row's text edge is
-        contentAlignment = if (outlined) Alignment.Center else Alignment.CenterEnd,
+        contentAlignment = placed.content,
     ) {
         Text(
             text,
             color = ink,
             // a link is only words, so the underline says that it acts
             style = if (outlined) DemoType.label else DemoType.label.underlined(),
-            textAlign = TextAlign.Center,
+            textAlign = if (placed == QuietButtonAlign.Start) TextAlign.Start else TextAlign.Center,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )

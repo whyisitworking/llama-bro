@@ -367,6 +367,8 @@ class LibraryPartsTest {
         rule.onNodeWithText("Fern care guide").assertDoesNotExist()
         val question = rule.onNodeWithText("Remove Fern care guide?").getBoundsInRoot()
         assertEquals(DemoSpacing.textStart, question.left)
+        // a tap sooner could be the second of a double tap, and is ignored
+        rule.mainClock.advanceTimeBy(PAST_A_DOUBLE_TAP)
         rule.onNodeWithText("Remove").performClick()
         rule.onNodeWithText("Cancel").performClick()
         assertEquals(1, removed)
@@ -511,5 +513,6 @@ class LibraryPartsTest {
     private companion object {
         /** How far a pixel's three channels, in 0 to 255, sum from the card's surface before it counts as drawn. */
         const val INK = 60
+        const val PAST_A_DOUBLE_TAP = 500L
     }
 }

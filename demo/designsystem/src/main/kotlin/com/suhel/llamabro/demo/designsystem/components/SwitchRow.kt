@@ -13,7 +13,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
 /**
  * A setting that is on or off ("Sees images"): a [ListRow] whose whole width toggles it, with a switch at its end and
- * its caveat as the [subtitle], one muted line. A screen reader hears one switch with the title and its state. The
+ * its caveat as the [subtitle], muted and never cut. A screen reader hears one switch with the title and its state. The
  * switch is the one accent (on: the accent track; off: a muted ring on the surface), so it adds no colour (D123).
  */
 @Composable
@@ -29,6 +29,7 @@ fun SwitchRow(
         modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         subtitle = subtitle,
         control = { DemoSwitch(checked) },
+        wrapSubtitle = true,
     )
 }
 
