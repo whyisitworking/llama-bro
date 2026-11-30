@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -81,6 +83,36 @@ class LargeTextAndNoticeTest {
         rule.waitForIdle()
         assertFalse(at129)
         assertTrue(at130)
+    }
+
+    private fun showNavRow(fontScale: Float) =
+        show(fontScale) {
+            // as wide as the drawer leaves it on a 360 dp phone
+            Box(Modifier.width(296.dp)) {
+                NavRow(DemoIcons.Models, "Models", onClick = {}, Modifier.testTag("row"), note = "3 on this phone")
+            }
+        }
+
+    // the row speaks as one node, so its words have no nodes of their own: its height says they are stacked
+    @Test
+    fun atLargeFontANavRowPutsItsNoteUnderTheWholeTitleAndSpeaksTheSame() {
+        showNavRow(fontScale = 2f)
+        val row = rule.onNodeWithTag("row").getBoundsInRoot()
+        // two lines of words, the title's and the note's, with a line's space around them
+        assertTrue("the row is ${row.height}", row.height > 72.dp)
+        rule.onNodeWithContentDescription("Models, 3 on this phone").assertHasClickAction()
+    }
+
+    @Test
+    fun belowLargeFontANavRowIsOneTouchTargetTall() {
+        showNavRow(fontScale = 1f)
+        assertEquals(DemoSize.target, rule.onNodeWithTag("row").getBoundsInRoot().height)
+    }
+
+    @Test
+    fun atLargeFontANavRowWithNoNoteIsStillATouchTarget() {
+        show(fontScale = 1.3f) { NavRow(DemoIcons.Library, "Library", onClick = {}, Modifier.testTag("row")) }
+        assertTrue(rule.onNodeWithTag("row").getBoundsInRoot().height >= DemoSize.target)
     }
 
     @Test

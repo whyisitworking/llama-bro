@@ -36,6 +36,7 @@ import com.suhel.llamabro.demo.designsystem.samples.LibrarySamples
 import com.suhel.llamabro.demo.designsystem.samples.ListsSamples
 import com.suhel.llamabro.demo.designsystem.samples.ListsSheetSamples
 import com.suhel.llamabro.demo.designsystem.samples.ModelRowSamples
+import com.suhel.llamabro.demo.designsystem.samples.NavRowSamples
 import com.suhel.llamabro.demo.designsystem.samples.PhotoViewerSamples
 import com.suhel.llamabro.demo.designsystem.samples.ProgressSamples
 import com.suhel.llamabro.demo.designsystem.samples.RemovalSamples
@@ -74,6 +75,7 @@ private val Groups: List<Pair<String, @Composable () -> Unit>> =
         "Message bar voice" to { ComposerVoiceSamples() },
         "Message bar held" to { ComposerHeldSamples() },
         "Lists" to { ListsSamples() },
+        "Places in a menu" to { NavRowSamples() },
         "Lists on a sheet" to { ListsSheetSamples() },
         "Removal" to { RemovalSamples() },
         "Chat, open page" to { ChatOpenSamples() },

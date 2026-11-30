@@ -136,6 +136,18 @@ internal fun ListsSheetSamples() {
     }
 }
 
+/** The sidebar's places: one with a note, one without. At large font the note is under its place's name. */
+@Composable
+internal fun NavRowSamples() {
+    SampleFrame {
+        Column {
+            NavRow(DemoIcons.Models, "Models", onClick = {}, note = "3 on this phone")
+            NavRow(DemoIcons.Library, "Library", onClick = {})
+            NavRow(DemoIcons.Serve, "Server", onClick = {}, note = "Serving")
+        }
+    }
+}
+
 @LightDarkPreviews
 @Composable
 private fun ListsPreview() = DemoTheme { ListsSamples() }

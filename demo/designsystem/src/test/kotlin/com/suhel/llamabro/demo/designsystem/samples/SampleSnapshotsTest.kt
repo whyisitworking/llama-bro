@@ -79,6 +79,12 @@ class SampleSnapshotsTest {
 
     @Test fun lists() = capture("Lists") { ListsSamples() }
 
+    @Test fun navRowLargeFont() =
+        capture("NavRow-LargeFont") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) { NavRowSamples() }
+        }
+
     @Test fun listsSheet() = capture("ListsSheet") { ListsSheetSamples() }
 
     @Test fun removal() = capture("Removal") { RemovalSamples() }

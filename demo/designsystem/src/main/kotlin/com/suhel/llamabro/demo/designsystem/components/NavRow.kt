@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,12 +28,14 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
  * A place to go from a menu (the sidebar's Models and Settings, D126): a muted [icon], the [title], and at the end a
- * soft [note] ("3 on this phone"). One touch target tall, rounded like a card where it presses. A screen reader hears
- * one button, "[title], [note]" ("Models, 3 on this phone"), or the title alone while there is no note; the visible
- * words are not read twice.
+ * soft [note] ("3 on this phone"). One touch target tall, rounded like a card where it presses. At large font
+ * ([isLargeText]) the title wraps, the note moves under it and the row grows, so the title is never cut. A screen
+ * reader hears one button, "[title], [note]" ("Models, 3 on this phone"), or the title alone while there is no note;
+ * the visible words are not read twice.
  */
 @Composable
 fun NavRow(
@@ -64,14 +67,22 @@ fun NavRow(
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
         Icon(icon, contentDescription = null, tint = colors.muted, modifier = Modifier.size(DemoSize.icon))
-        Text(
-            title,
-            Modifier.weight(1f),
-            color = colors.ink,
-            style = DemoType.rowLine,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (note != null) Text(note, color = colors.soft, style = DemoType.quietLabel, maxLines = 1)
+        if (isLargeText()) {
+            // the row grows with its words, so they keep the space above and below that a line has in 48 dp
+            Column(Modifier.weight(1f).padding(vertical = DemoSpacing.block)) {
+                Text(title, color = colors.ink, style = DemoType.rowLine)
+                if (note != null) Text(note, color = colors.soft, style = DemoType.quietLabel)
+            }
+        } else {
+            Text(
+                title,
+                Modifier.weight(1f),
+                color = colors.ink,
+                style = DemoType.rowLine,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (note != null) Text(note, color = colors.soft, style = DemoType.quietLabel, maxLines = 1)
+        }
     }
 }
