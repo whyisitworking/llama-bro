@@ -7,7 +7,6 @@ import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,14 +33,13 @@ import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.WakeHairline
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.foundation.DemoType
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.BottomBar
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
@@ -198,7 +196,14 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
     }
     Section("Model") {
         if (page.models.isEmpty()) {
-            Notice("No models on this phone yet.", action = TextAction("Get a model", actions.onGetModels))
+            GroupedList {
+                row {
+                    ListRow(
+                        "No models on this phone yet",
+                        end = { RowAction(TextAction("Get a model", actions.onGetModels)) },
+                    )
+                }
+            }
         } else {
             ChoiceList(
                 page.models.map { Choice(it.key, it.name, it.detail) },
@@ -225,9 +230,13 @@ private const val OFF_EXPLAINER =
 
 @Composable
 private fun StartingPage(page: ServerPage.Starting) {
-    Stack(DemoSpacing.block, Modifier.testTag("server_starting")) {
-        Text("Loading ${page.name}", color = LocalDemoColors.current.ink, style = DemoType.body)
-        WakeHairline(active = true, progress = page.progress)
+    Section("Model", Modifier.testTag("server_starting")) {
+        GroupedList {
+            row {
+                ListRow("Loading ${page.name}")
+                WakeHairline(active = true, progress = page.progress)
+            }
+        }
     }
 }
 
@@ -307,16 +316,12 @@ private fun Key(key: KeyView, actions: ServerActions) {
                     },
                 )
             }
-            row {
-                ListRow(
-                    "New key",
-                    subtitle = "Disconnects the computers using this one",
-                    onClick = actions.onNewKey,
-                )
-            }
         }
+        SectionNote(NEW_KEY_NOTE, Modifier.testTag("server_new_key"), TextAction("New key", actions.onNewKey))
     }
 }
+
+private const val NEW_KEY_NOTE = "A new key disconnects the computers using this one."
 
 /** Live status: the model, its slots, the last request's speed and the phone's heat. */
 @Composable
@@ -325,8 +330,8 @@ private fun Now(page: ServerPage.Serving, actions: ServerActions) {
         GroupedList(Modifier.testTag("server_now")) {
             row { ListRow("Serving", trailing = page.name) }
             row { ListRow("Requests at once", trailing = ServerFormat.busy(page.busy, page.slots)) }
-            row { ListRow("Speed", trailing = page.speed ?: "No requests yet") }
-            page.heat?.let { heat -> row { ListRow("Heat", subtitle = heat) } }
+            row { ListRow("Speed", trailing = page.speed ?: ServerFormat.noSpeed(asked = page.log.isNotEmpty())) }
+            page.heat?.let { heat -> row { ListRow("Heat", trailing = heat) } }
             row {
                 ListRow(
                     "Docked view",
@@ -358,12 +363,9 @@ private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit,
 @Composable
 private fun Log(rows: List<LogRow>) {
     Section("Requests") {
-        if (rows.isEmpty()) {
-            Notice("No requests yet.")
-        } else {
-            GroupedList(Modifier.testTag("server_log")) {
-                for (line in rows) row { ListRow(line.title, subtitle = line.line, trailing = line.status) }
-            }
+        GroupedList(Modifier.testTag("server_log")) {
+            if (rows.isEmpty()) row { ListRow(ServerFormat.NO_REQUESTS) }
+            for (line in rows) row { ListRow(line.title, subtitle = line.line, trailing = line.status) }
         }
     }
 }

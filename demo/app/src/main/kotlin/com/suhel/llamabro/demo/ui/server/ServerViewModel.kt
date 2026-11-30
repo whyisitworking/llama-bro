@@ -93,16 +93,17 @@ sealed interface ServerPage {
 
 /**
  * The docked view (docs/design/server.md §3): [Ended] once serving has, so the view goes back; else [Showing] what a
- * glance wants. [speed] is the last finished request's tokens per second, "—" before any; [temperature] and [url] are
- * null when the phone gives none.
+ * glance wants. [speed][Showing.speed] is the last finished request's tokens per second, null before any request has
+ * written something; [last][Showing.last] is the newest request, null before any; [heat][Showing.heat] and
+ * [url][Showing.url] are null when the phone gives none.
  */
 sealed interface Docked {
     data object Ended : Docked
 
     data class Showing(
-        val speed: String,
+        val speed: String?,
         val busy: String,
-        val temperature: String?,
+        val heat: String?,
         val last: String?,
         val url: String?,
     ) : Docked
@@ -114,7 +115,10 @@ sealed interface Docked {
  */
 data class Approval(val code: String, val client: String, val request: PairingRequest)
 
-/** A downloaded model the server can serve: its [name] and the quantisation and size telling its files apart. */
+/**
+ * A downloaded model the server can serve: its [name], and the quantisation telling its files apart with the one size
+ * Models says (the file and its image reader).
+ */
 data class ServeChoice(val key: HfModel, val name: String, val detail: String)
 
 /** The key as its row shows it ([shown]: masked unless [revealed]) and as Copy puts it on the clipboard ([copy]). */
@@ -245,9 +249,9 @@ class ServerViewModel(
     private fun dockedOf(s: Server, p: Phone): Docked {
         val state = s.state as? ServingState.Serving ?: return Docked.Ended
         return Docked.Showing(
-            speed = ServerFormat.tokensPerSecond(s.log, locale) ?: NO_SPEED,
+            speed = ServerFormat.tokensPerSecond(s.log, locale),
             busy = ServerFormat.slots(s.busy, state.slots),
-            temperature = p.thermal?.let(ServerFormat::temperature),
+            heat = p.thermal?.let(ServerFormat::heat),
             last = s.log.firstOrNull()?.let { ServerFormat.lastRequest(it, zone, locale) },
             url = p.addresses.firstOrNull()?.let { ServerFormat.url(it, state.port) },
         )
@@ -256,7 +260,7 @@ class ServerViewModel(
     private fun serving(state: ServingState.Serving, s: Server, revealed: Boolean, p: Phone): ServerPage.Serving {
         // in four groups wherever a person reads or pastes it; Typable matching takes it with or without the dashes
         val key = s.key?.let(ServerKey::grouped).orEmpty()
-        val shownKey = if (revealed) key else ServerFormat.MASK
+        val shownKey = if (revealed) key else ServerFormat.masked(key)
         val urls = p.addresses.map { ServerFormat.url(it, state.port) }
         val first = urls.firstOrNull()
         val id = state.model.toString()
@@ -292,7 +296,7 @@ class ServerViewModel(
         ServeChoice(
             model.key,
             model.name,
-            listOfNotNull(model.key.tag, Format.size(model.sizeBytes)).joinToString(" · "),
+            listOfNotNull(model.key.tag, Format.size(model.totalBytes)).joinToString(" · "),
         )
 
     /** The model for new chats, else the first on the phone. */
@@ -307,8 +311,5 @@ class ServerViewModel(
 
         /** The log's newest rows the page lists; the server keeps more. */
         const val LOG_ROWS = 20
-
-        /** The docked view's speed before a request has finished. */
-        const val NO_SPEED = "—"
     }
 }

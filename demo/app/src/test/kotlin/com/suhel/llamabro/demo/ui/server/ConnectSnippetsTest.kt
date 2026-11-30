@@ -55,7 +55,7 @@ class ConnectSnippetsTest {
     }
 
     @Test fun theKeyIsWhereverTheSnippetSaysAndNowhereElse() {
-        val masked = ConnectSnippets.of(url, ServerFormat.MASK, model)
+        val masked = ConnectSnippets.of(url, ServerFormat.masked(key), model)
         masked.forEach { assertFalse(it.code, key in it.code) }
         assertEquals(1, Regex(Regex.escape(key)).findAll(snippets.getValue(ConnectTool.Curl)).count())
     }

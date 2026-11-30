@@ -13,8 +13,10 @@ data class LogRow(val title: String, val line: String, val status: String)
 
 /** The Server page's words for the server's numbers: the masked key, the log, the speed and the heat. */
 object ServerFormat {
-    /** The key while it is hidden, in its row and in every snippet: the same length whatever the key. */
-    const val MASK = "••••••••"
+    /** [key] while it is hidden, in its row and in every snippet: a dot for each character, its dashes kept. */
+    fun masked(key: String): String = key.map { if (it == '-') it else '•' }.joinToString("")
+
+    const val NO_REQUESTS = "No requests yet"
 
     fun url(address: String, port: Int) = "http://$address:$port"
 
@@ -62,6 +64,9 @@ object ServerFormat {
      */
     fun speed(log: List<LogLine>, locale: Locale): String? = tokensPerSecond(log, locale)?.let { "$it tok/s" }
 
+    /** What stands for the speed while there is none: nobody has [asked] yet, or no request has written anything. */
+    fun noSpeed(asked: Boolean): String = if (asked) "No speed yet" else NO_REQUESTS
+
     /** [speed]'s number alone, "18.4", for where the unit is written beside it. */
     fun tokensPerSecond(log: List<LogLine>, locale: Locale): String? =
         log.firstNotNullOfOrNull(::tokensPerSecond)?.let { String.format(locale, "%.1f", it) }
@@ -69,8 +74,8 @@ object ServerFormat {
     /** "1 of 2": the requests being answered of the ones the model takes at once. */
     fun slots(busy: Int, slots: Int) = "$busy of $slots"
 
-    /** Android's thermal status in one word, "Light": the docked view's, where the page's [heat] is a sentence. */
-    fun temperature(thermal: Thermal): String = TEMPERATURE.getOrElse(thermal.status) { TEMPERATURE.last() }
+    /** Android's thermal status in one word, "Light": what the page and the docked view say under "Heat". */
+    fun heat(thermal: Thermal): String = HEAT.getOrElse(thermal.status) { HEAT.last() }
 
     /** "POST /v1/messages · 200 · 12:04:51": the newest request, in a line. */
     fun lastRequest(line: LogLine, zone: ZoneId, locale: Locale): String {
@@ -84,31 +89,10 @@ object ServerFormat {
         return if (tokens > 0 && millis > 0) tokens * MILLIS_PER_SECOND / millis else null
     }
 
-    /**
-     * "Lightly throttled · 62% of the way to heavy throttling": Android's status in words, then its forecast headroom
-     * where the phone gives one (1 is `THERMAL_STATUS_SEVERE`).
-     */
-    fun heat(thermal: Thermal): String {
-        val status = STATUS.getOrElse(thermal.status) { STATUS.last() }
-        val headroom = thermal.headroom?.let { "${(it * PERCENT).toInt()}% of the way to heavy throttling" }
-        return listOfNotNull(status, headroom).joinToString(" · ")
-    }
-
     private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f s", millis / MILLIS_PER_SECOND)
 
     /** `THERMAL_STATUS_NONE` to `THERMAL_STATUS_SHUTDOWN`, in the order of their values. */
-    private val STATUS =
-        listOf(
-            "Not throttled",
-            "Lightly throttled",
-            "Moderately throttled",
-            "Heavily throttled",
-            "Critically hot",
-            "Too hot: Android may close apps",
-            "Too hot: the phone may shut down",
-        )
-
-    private val TEMPERATURE = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
+    private val HEAT = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
 
     // first match wins: Android's agent says Linux too, and Edge's and Opera's say Chrome
     private val SYSTEMS =
@@ -133,5 +117,4 @@ object ServerFormat {
         )
 
     private const val MILLIS_PER_SECOND = 1_000.0
-    private const val PERCENT = 100
 }

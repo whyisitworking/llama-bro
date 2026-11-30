@@ -41,14 +41,14 @@ class ServerJourneys : Journey() {
         val address =
             app.container.network.addresses.value
                 .firstOrNull()
-        compose.waitUntilAtLeastOneExists(hasText("••••••••") and hasAnyAncestor(hasTestTag("server_key")), WAIT)
+        compose.waitUntilAtLeastOneExists(hasText(HIDDEN_KEY) and hasAnyAncestor(hasTestTag("server_key")), WAIT)
         if (address != null) {
             see("http://$address:$port")
             // no QR code (a laptop can't scan one); the key shows in four groups once the person asks
             goneTag("server_qr")
             shot("2-serving")
             tap("Show")
-            gone("••••••••")
+            gone(HIDDEN_KEY)
             shot("3-key-shown")
         } else {
             seeTag("server_no_address")
@@ -61,7 +61,7 @@ class ServerJourneys : Journey() {
         compose.onNodeWithTag("server_dock").performSemanticsAction(SemanticsActions.OnClick)
         seeTag("docked_page")
         seeTag("docked_speed")
-        seeTag("docked_busy")
+        seeTag("docked_requests")
         goneTag("server_key")
         shot("4-docked")
         tapDescription("Back")
@@ -71,5 +71,10 @@ class ServerJourneys : Journey() {
         seeTag("server_start")
         compose.waitUntil(WAIT) { app.container.server.state.value == ServingState.Off }
         shot("5-stopped")
+    }
+
+    private companion object {
+        /** A key's 16 characters, in four groups, while it is hidden. */
+        const val HIDDEN_KEY = "••••-••••-••••-••••"
     }
 }
