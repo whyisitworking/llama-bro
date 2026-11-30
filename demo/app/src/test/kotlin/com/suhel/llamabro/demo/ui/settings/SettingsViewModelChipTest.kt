@@ -26,6 +26,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.HfModel
@@ -95,9 +96,10 @@ class SettingsViewModelChipTest {
         gate.complete(Unit)
         shutDown(main, viewModels)
         collectors.cancel()
-        runBlocking { host.release() }
-        scope.cancel()
-        testHub.close()
+        tearDown(host) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     private fun viewModel(facts: suspend () -> DeviceFacts): SettingsViewModel =

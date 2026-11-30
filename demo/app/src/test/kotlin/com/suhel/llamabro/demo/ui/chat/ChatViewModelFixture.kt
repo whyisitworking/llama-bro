@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.VoiceConversation
@@ -34,7 +35,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -119,9 +119,10 @@ abstract class ChatViewModelFixture {
 
     @After fun stop() {
         shutDown(main, viewModels)
-        runBlocking { host.release() }
-        scope.cancel()
-        testHub.close()
+        tearDown(host) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     protected suspend fun viewModel(

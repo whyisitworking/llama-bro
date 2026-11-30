@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.models.WorkDownloadScheduler
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.LlamaBroHub
 import java.io.File
 
@@ -63,9 +64,9 @@ class TestDemoApp : DemoApp() {
     /** Closes the current container and deletes the files of its config. */
     fun release() =
         synchronized(this) {
-            current?.close()
+            val closing = current
             current = null
-            deleteFiles(config)
+            tearDown("AppContainer.close()", wait = { closing?.close() }) { deleteFiles(config) }
         }
 
     private fun build(c: TestConfig): AppContainer =

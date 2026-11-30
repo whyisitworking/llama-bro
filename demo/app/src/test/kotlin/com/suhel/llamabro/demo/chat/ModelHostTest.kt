@@ -5,6 +5,7 @@ import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.data.settings.LoadConfig
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -38,8 +39,9 @@ class ModelHostTest {
     private val host = ModelHost(FakeLlamaBro().llamaBro, { onSource(it) }, scope)
 
     @After fun stop() {
-        runBlocking { host.release() }
-        scope.cancel()
+        tearDown(host) {
+            scope.cancel()
+        }
     }
 
     private suspend fun isClosed(model: Model): Boolean =

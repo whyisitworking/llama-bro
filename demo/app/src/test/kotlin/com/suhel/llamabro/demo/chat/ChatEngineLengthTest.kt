@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -82,9 +83,10 @@ class ChatEngineLengthTest {
     @Before fun installModel() = testHub.install(swift)
 
     @After fun stop() {
-        runBlocking { host.release() }
-        scope.cancel()
-        testHub.close()
+        tearDown(host) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     private suspend fun newChat(): ChatEngine.ChatHandle {

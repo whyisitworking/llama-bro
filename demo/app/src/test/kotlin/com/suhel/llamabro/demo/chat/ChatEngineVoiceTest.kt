@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
@@ -80,10 +81,10 @@ class ChatEngineVoiceTest {
     }
 
     @After fun stop() {
-        // bounded: a lease left held would make this wait for good instead of failing the test
-        runBlocking { withTimeoutOrNull(5_000) { host.release() } }
-        scope.cancel()
-        testHub.close()
+        tearDown(host) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     private fun rows(handle: ChatEngine.ChatHandle): List<StoredMessage> = handle.messages.value

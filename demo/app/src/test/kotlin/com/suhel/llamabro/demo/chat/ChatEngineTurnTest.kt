@@ -16,6 +16,7 @@ import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.NotOnPhone
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -81,9 +82,10 @@ class ChatEngineTurnTest {
     }
 
     @After fun stop() {
-        runBlocking { host.release() }
-        scope.cancel()
-        testHub.close()
+        tearDown(host) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     private fun onPhone(vararg keys: HfModel) {

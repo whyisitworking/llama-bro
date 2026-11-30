@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DevicePolicy
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
 import com.suhel.llamabro.rag.Document
@@ -63,8 +64,9 @@ class LibraryRepositoryTest {
         LibraryRepository(fs, dir, host, bge, read = { files.getValue(it.toString()) }, chunker = { chunker })
 
     @After fun stop() {
-        runBlocking { host.release() }
-        scope.cancel()
+        tearDown("host.release()", wait = { host.release() }) {
+            scope.cancel()
+        }
     }
 
     private fun unit(i: Int, dims: Int = 4) = FloatArray(dims) { if (it == i % dims) 1f else 0f }
