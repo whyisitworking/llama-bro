@@ -39,16 +39,31 @@ fun ViewModel.clear() {
 }
 
 /**
- * Ends [viewModels]' scopes, then resets Main. A cancelled coroutine winding down on an IO thread resumes onto Main,
- * which for a standard [main] queues on its scheduler that nothing runs once the test has returned; so this runs that
- * queue until every scope has ended, and only then resets Main. Main is never swapped meanwhile: setting it while an IO
- * thread dispatches onto it fails ("Dispatchers.Main is used concurrently with setting it"), and resetting it while a
- * scope still winds down leaves that scope's last resume with no Main, failing whichever test runs next.
+ * Clears every one of [viewModels] ([clear]), waits for their scopes to end, then resets Main and fails with what
+ * clearing threw. A cancelled coroutine winding down on an IO thread resumes onto Main, which for a standard [main]
+ * queues on its scheduler that nothing runs once the test has returned; so this runs that queue until every scope has
+ * ended. Main is never swapped meanwhile: setting it while an IO thread dispatches onto it fails ("Dispatchers.Main is
+ * used concurrently with setting it"), and resetting it while a scope still winds down leaves that scope's last resume
+ * with no Main, failing whichever test runs next. Only a scope that never ends has Main reset under it: that fails
+ * this test, and the next one needs its own Main.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun shutDown(main: TestDispatcher, viewModels: Collection<ViewModel>) {
     val jobs = viewModels.mapNotNull { it.viewModelScope.coroutineContext[Job] }
-    jobs.forEach { it.cancel() }
+    try {
+        val clears = viewModels.map { runCatching { it.clear() } }
+        val failures = (clears + runCatching { awaitEnd(main, jobs) }).mapNotNull { it.exceptionOrNull() }
+        failures.firstOrNull()?.let { first ->
+            failures.drop(1).forEach(first::addSuppressed)
+            throw first
+        }
+    } finally {
+        Dispatchers.resetMain()
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun awaitEnd(main: TestDispatcher, jobs: List<Job>) {
     val deadline = System.nanoTime() + SHUT_DOWN_NANOS
     while (jobs.any { !it.isCompleted }) {
         main.scheduler.runCurrent()
@@ -56,7 +71,6 @@ fun shutDown(main: TestDispatcher, viewModels: Collection<ViewModel>) {
         LockSupport.parkNanos(POLL_NANOS)
     }
     main.scheduler.runCurrent()
-    Dispatchers.resetMain()
 }
 
 private const val SHUT_DOWN_NANOS = 5_000_000_000L
