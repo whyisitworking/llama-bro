@@ -134,7 +134,7 @@ page has two modes on one surface.
 **Search** (field focused, the moment it is tapped, before any typing):
 
 - The intro folds away (animated, back with Back); the body shows **recent searches** as one-tap chips, then browse's
-  own groups (Downloading, On this phone, Suggested for this phone) under the same labels, so a row in both modes stays
+  own groups (Downloading, On this phone, Suggested for this phone) under the same labels (the catalog's other matches under "From the catalog", D222), so a row in both modes stays
   put as one item; only what enters or leaves animates (one list with stable keys across both modes, D119). In search
   the suggestions group lists every catalog model not on the phone whose name has the query, whatever its fit here,
   with the catalog's sizes and its fit symbol: a person who searches a model by name finds it, offline too.
@@ -198,22 +198,22 @@ than a card (an 18 dp inset, 16 dp corners, 12 dp apart).
 Every model opens the same sheet (first run's pick sheet is removed). Fixed anatomy, top to bottom; each part sits in
 the same place in every state, and its height is reserved from the first frame:
 
-1. **Header** (D123): a top row (D156): Back (a small icon) on a card a page's link opened, nothing there on the
-   root, and at the row's end "Open on Hugging Face" (a small open-in-new icon) on every card, opening the card's repo
-   in the browser; then the name (`cardTitle`, the serif at 24 sp SemiBold, D180), and one quiet line under it: the maker
+1. **Header** (D123): Back (a small icon) above the name on a card a page's link opened (D156); the name
+   (`SheetHeader`, `sheetTitle`, D222) with "Open on Hugging Face" (a small open-in-new icon) at the end of its row,
+   opening the card's repo in the browser; and one quiet line under it: the maker
    (bodyMedium, muted), the capabilities as soft light icons with no words (a screen reader hears them), and the fit
    symbol in its colour (its words in a long-press and to a screen reader). The line's height is held from the first
    frame. The repo is not in the header: it is the page's source, at its end (4).
-2. **State** (one line, bodyMedium, muted, after a clear gap): "Not on this phone", "On this phone · Q4_K_M · 3.4
-   GB", "Not for chat: this is an embedding model". While a download runs, its state is said in the pinned download
+2. **State** (one line, bodyMedium, muted, after a clear gap): "Not on this phone", "On this phone · 3.4 GB"
+   (with the quant in Advanced, or when the phone has several sizes), "Not for chat: this is an embedding model". While a download runs, its state is said in the pinned download
    panel (5), not here; this line is dropped (a maintainer ruling in acceptance): the panel is the only
    place the download is described, and the line returns, folding in, when the model is on the phone or not here.
 3. **Choice**: the size choice (Basic/Advanced, a segmented button, the chosen segment filled with the accent, D183) when getting is possible; nothing for a
    model that can't chat. Basic tiers are titled Smaller, Recommended and Best quality (bodyMedium, Regular), with the
-   quant under the title ("Q4_K_M · 3.4 GB", muted), the fit symbol centred on the right, and the selection with a
+   size under the title ("3.4 GB", muted) and no quant name (D222), the fit symbol centred on the right, and the selection with a
    radio mark; Advanced lists every quant in the sheet's one scroll (no nested list),
    its fit column titled "Runs here", "Recommended" and "On phone" as words under the quant, not chips in the name column;
-   the quant is plain label text on its size's baseline (a pill is a state's), and the image reader is one flat row,
+   the quant is plain label text (a pill is a state's), on one centred line with its size and its fit symbol, and the image reader is one flat row,
    "Image reader" with "Included", not a card like the choices. The selected row's outline is 1.5 dp, the radio
    carrying the selection. Basic and Advanced fade through while the part's height eases between them.
 4. **Page**, after a larger gap (D123): a quiet "About" (`quietLabel`, soft, sentence case, no rule) on the gutter
@@ -229,9 +229,10 @@ the same place in every state, and its height is reserved from the first frame:
    the state line while the Hub is asked; any other link opens the browser (D156): a file, folder or discussion in a
    repo (`/blob/`, `/resolve/`, `/raw/`, `/discussions`, a deeper `/tree/` path), and a link to the card already
    shown.
-5. **Pinned foot**, outside the scroll, 64 dp in every state, so the page scrolls under it and nothing above it moves
-   when a download starts or ends:
-   - **Not here:** Get, naming the file: "Get Q4_K_M · 3.4 GB · about 8 min" (the same formula in Basic and Advanced).
+5. **Pinned foot**, outside the scroll, 64 dp in every state but on the phone, so the page scrolls under it and
+   nothing above it moves when a download starts:
+   - **Not here:** Get, with the size and the time: "Get · 3.4 GB · about 8 min", and in Advanced "Get Q4_K_M · 3.4 GB ·
+     about 8 min".
    - **Downloading, the ring panel** (the maintainer's choice of the sketched A Strip, B Ring and C Seam): the progress is a
      ring drawn around the Pause icon, so the control and the amount are one object; then two lines, "Downloading ·
      Q4_K_M" (label) over "0.9 of 3.4 GB · 4 min left" (bodySmall, muted); then Cancel as a quieter ✕ icon at the end,
@@ -245,21 +246,24 @@ the same place in every state, and its height is reserved from the first frame:
      first once more than 300 MB have arrived, whether or not the total is known ("420 MB has arrived" without one). Both icons are 48 dp targets with descriptions, offset so the ring's
      edge and the ✕'s glyph meet the gutters; the ring's progress is announced. The ✕ stays quiet (muted); the
      confirm that deletes ("Cancel download") is in danger.
-   - **On this phone:** "Start a chat" (primary) and "Another size" (bordered by the hairline), one height, both
-     labels Medium (D123, D180); "Another size" is the Outlined style (D184). "Another size" unfolds the choice with one muted line, "Q4_K_M is already on this phone.", and a bordered Done that returns the
+   - **On this phone** (D222): "Start a chat" (the one filled button, across the foot) over centred text actions:
+     "Another size", "Use for new chats" unless the model is the default, and "Remove". The foot grows upward by them
+     and the sheet's top stays put. Remove asks in the foot's place, as the page's swipe does in a dialog: both
+     share `ModelRemoval`, which asks first to stop serving a served model. "Another size" unfolds the choice with one
+     muted line, "The 3.4 GB size is on this phone." ("Q4_K_M is already on this phone." in Advanced), and a bordered Done that returns the
      foot to "Start a chat"; a size on the phone can't be picked in Basic or Advanced. It is one motion (D121): when
      the size Get would fetch isn't in view, the sheet grows to its full height with its scroll held while the choice
      unfolds, and only then, if that size is still out of view, the least scroll brings it there, in Basic and in
      Advanced.
    - **Couldn't get:** not a separate state: a failed download is the ring panel's Stopped.
    - A foot that changes kind (Get, the ring panel, "Start a chat") fades through.
-   - **At large font** (scale 1.3 and up) the foot grows rather than cut: Get's time is a line of its own ("Get
-     Q4_K_M · 3.4 GB" over "about 8 min"), the ring panel's two lines keep two lines each, the on-phone buttons stack;
-     and in every state the foot is the height of its tallest kind, measured beside the one shown, so a download
-     starting or landing moves nothing above it.
-   - **Can't chat:** the state line says so; the foot holds its height with nothing in it, and the header has no
+   - **At large font** (scale 1.3 and up) the foot grows rather than cut: Get's time is a line of its own ("Get ·
+     3.4 GB" over "about 8 min") and the ring panel's two lines keep two lines each, both as tall as the taller of
+     the two, so a download starting moves nothing above it; on the phone the text actions wrap.
+   - **Can't chat:** the state line says so; the foot holds its height with nothing in it, or on the phone has Remove alone (the
+     Library's embedder is removed only on the Library page), and the header has no
      "Embeddings, not chat" word: one statement.
-   Buttons one height; secondary actions bordered, never underlined text.
+   Buttons one height; each state has at most one filled button.
    - The model row's download footer uses the same ring, text and icons at row size, so a download looks the same in
      the list and in the card.
 
