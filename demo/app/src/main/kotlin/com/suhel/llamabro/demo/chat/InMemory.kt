@@ -52,7 +52,7 @@ fun HostState.inMemory(totalBytes: Long? = null): InMemory? =
         InMemory(
             Names.of(ready.key),
             listOf(
-                Format.sizeInGb(totalBytes?.takeIf { it > 0 } ?: ready.model.info.sizeBytes),
+                Format.size(totalBytes?.takeIf { it > 0 } ?: ready.model.info.sizeBytes),
                 ready.model.loadReport.device.label,
                 contextLabel(ready.model.loadReport.contextSize),
             ).joinToString(" · "),

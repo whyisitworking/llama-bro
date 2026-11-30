@@ -64,8 +64,8 @@ internal fun EntryRow(
 /** "3.4 GB", or "about 3.4 GB" for a size guessed from the parameter count (models-page design §7). */
 internal fun SizeText.text(): String =
     when (this) {
-        is SizeText.Exact -> Format.sizeInGb(bytes)
-        is SizeText.About -> "about ${Format.sizeInGb(bytes)}"
+        is SizeText.Exact -> Format.size(bytes)
+        is SizeText.About -> "about ${Format.size(bytes)}"
     }
 
 /**
@@ -136,7 +136,7 @@ internal fun DownloadStatus.Downloading.fraction(): Float = bytesDone.toFloat() 
 internal fun RemoveDialog(model: LibraryModel, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     DemoDialog(
         title = "Remove ${keepSizeWithName(model.name)}?",
-        text = "This frees ${Format.sizeInGb(model.totalBytes)}. You can get it again from Hugging Face.",
+        text = "This frees ${Format.size(model.totalBytes)}. You can get it again from Hugging Face.",
         confirmLabel = "Remove",
         onConfirm = onConfirm,
         cancellable = true,
@@ -155,7 +155,7 @@ internal fun StopServingToRemoveDialog(model: LibraryModel, onConfirm: () -> Uni
         title = "Stop serving ${keepSizeWithName(model.name)} to delete it?",
         text =
             "Computers on the Wi-Fi using it lose their connection. Deleting it frees " +
-                "${Format.sizeInGb(model.totalBytes)}.",
+                "${Format.size(model.totalBytes)}.",
         confirmLabel = "Stop and delete",
         onConfirm = onConfirm,
         cancellable = true,

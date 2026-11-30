@@ -39,12 +39,12 @@ object Format {
     /** "2.7 GB", its space one that doesn't break: a size stays on one line with its unit. */
     fun sizeInGb(bytes: Long): String = String.format(Locale.ROOT, "%.1f\u00A0GB", bytes / BYTES_PER_GB)
 
-    /** "6.1 GB", and from 10 GB up without the decimal: "120 GB" (the storage line of the library). */
-    fun storageGb(bytes: Long): String =
+    /** As [size], and from 10 GB up without the decimal: "120 GB" (the Models page's storage note). */
+    fun storage(bytes: Long): String =
         if (bytes >= WHOLE_GB_FROM_BYTES) {
             String.format(Locale.ROOT, "%.0f\u00A0GB", bytes / BYTES_PER_GB)
         } else {
-            sizeInGb(bytes)
+            size(bytes)
         }
 
     /** "about 3 min", or "under a minute", for a button. */
@@ -108,7 +108,7 @@ object Format {
     fun dotted(vararg parts: String?): String =
         parts.mapNotNull { it?.takeIf(String::isNotBlank) }.joinToString("\u00A0· ")
 
-    /** "3.4 GB", or "310 MB" under a gigabyte. */
+    /** A model's size wherever one shows: "3.4 GB", or "310 MB" under a gigabyte, so a small one never reads "0.0 GB". */
     fun size(bytes: Long): String =
         if (bytes >= BYTES_PER_GB) sizeInGb(bytes) else "${(bytes / BYTES_PER_MB).toLong()}\u00A0MB"
 

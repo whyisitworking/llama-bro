@@ -624,7 +624,7 @@ private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, 
             }
 
             else -> {
-                listOfNotNull(quant, tier.bytes?.let(Format::sizeInGb), ON_PHONE.takeIf { tier.onPhone })
+                listOfNotNull(quant, tier.bytes?.let(Format::size), ON_PHONE.takeIf { tier.onPhone })
                     .joinToString(" · ")
             }
         }
@@ -665,7 +665,7 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
         val selected = quant.quant == choice.selected
         QuantRow(
             quant = quant.quant,
-            size = Format.sizeInGb(quant.bytes),
+            size = Format.size(quant.bytes),
             selected = selected,
             modifier = (if (selected) target else Modifier).testTag("quant_row"),
             // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
@@ -685,7 +685,7 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
     choice.readerBytes?.let { bytes ->
         QuantRow(
             quant = "Image reader",
-            size = Format.sizeInGb(bytes),
+            size = Format.size(bytes),
             selected = false,
             modifier = Modifier.testTag("image_reader"),
             included = true,

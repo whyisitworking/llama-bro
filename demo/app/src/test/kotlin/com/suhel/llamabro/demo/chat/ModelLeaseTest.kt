@@ -191,7 +191,7 @@ class ModelLeaseTest {
             val lease = host.hold(swift, LoadConfig())
             val weights = lease.model.info.sizeBytes
             val state = host.state.value
-            assertEquals(Format.sizeInGb(weights), state.inMemory()?.detail?.substringBefore(" · "))
+            assertEquals(Format.size(weights), state.inMemory()?.detail?.substringBefore(" · "))
             assertEquals("1.2\u00A0GB", state.inMemory(totalBytes = 1_200_000_000)?.detail?.substringBefore(" · "))
             lease.release()
         }

@@ -63,15 +63,20 @@ internal class RowStates(
 
     /**
      * How [row] runs here, with no call of its own: a catalog model from the sizes it ships, any other guessed from
-     * the Hub's facts the search brought (F175); none when the Hub gave no parameter count. An [exactFit] replaces a
+     * the Hub's facts the search brought (F175). A row with no size of its own (no parameter count, or one its name
+     * contradicts) has none until the card has cached the repo's files, and then theirs. An [exactFit] replaces a
      * guess. Kept per file ([fileOf]), never per model: a suggestion, its download in another quant and the file on
      * the phone each have their own fit.
      */
     fun fit(row: ModelEntry, scope: CoroutineScope): StateFlow<FitView?> {
         val file = fileOf(row)
         val exact = exactFits.map { it[file] }.distinctUntilChanged()
-        return combine(deviceFacts, exact) { phone, known -> known ?: phone?.let { guess(row, it) } }
-            .stateIn(scope, SharingStarted.Eagerly, exactFits.value[file] ?: deviceFacts.value?.let { guess(row, it) })
+        val sizes = if (row.size == null) size(row, scope) else MutableStateFlow(row.size)
+        val fitOf = { phone: DeviceFacts?, known: FitView?, size: SizeText? ->
+            known ?: phone?.let { guess(row, size, it) }
+        }
+        return combine(deviceFacts, exact, sizes, fitOf)
+            .stateIn(scope, SharingStarted.Eagerly, fitOf(deviceFacts.value, exactFits.value[file], sizes.value))
     }
 
     /**
@@ -170,10 +175,11 @@ internal class RowStates(
 /**
  * How [row] runs on [phone] before the card measures it, by the one formula every row, the switcher and the card use
  * ([Fits.quick]: the whole size for memory, the model file for speed, D121): from its size, which is
- * the file on the phone's, the catalog's, a download's record or the guess from the Hub's facts (F175).
+ * the file on the phone's, the catalog's, a download's record or the guess from the Hub's facts (F175), or from the
+ * [size] of the Recommended file in its cached listing.
  */
-private fun guess(row: ModelEntry, phone: DeviceFacts): FitView? =
-    row.size?.takeIf { it.bytes > 0 }?.let {
+private fun guess(row: ModelEntry, size: SizeText?, phone: DeviceFacts): FitView? =
+    size?.takeIf { it.bytes > 0 }?.let {
         Fits.quick(it.bytes, Fits.speedBytes(it.modelBytes, row.repo, row.parameters, row.activeParameters), phone)
     }
 

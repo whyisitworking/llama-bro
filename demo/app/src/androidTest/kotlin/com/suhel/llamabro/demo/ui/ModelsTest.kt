@@ -602,7 +602,7 @@ class ModelsTest {
         val used = sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M") + sizeOf("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
         showModels()
         // On this phone's note: "6.1\u00A0GB · 120\u00A0GB free"
-        waitFor("${Format.storageGb(used)} · ", substring = true)
+        waitFor("${Format.storage(used)} · ", substring = true)
         compose.onNodeWithText(" free", substring = true).assertIsDisplayed()
         shots.capture("storage")
     }
@@ -612,7 +612,7 @@ class ModelsTest {
         showModels()
         waitFor("Qwen3.5 0.8B")
         // line 2 of the row, "maker · size" (On this phone's note says what all of them take, so the row is asked)
-        val size = Format.sizeInGb(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"))
+        val size = Format.size(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"))
         compose.onNode(hasTestTag("model_row") and hasText(size, substring = true)).assertIsDisplayed()
     }
 
@@ -762,7 +762,7 @@ class ModelsTest {
         waitFor("Qwen3.5 0.8B")
         compose.onNodeWithTag("library_model").performTouchInput { swipeLeft() }
         waitFor("Remove Qwen3.5 0.8B?")
-        val frees = "This frees ${Format.sizeInGb(sizeOf(swift.toString()))}"
+        val frees = "This frees ${Format.size(sizeOf(swift.toString()))}"
         compose.onNodeWithText(frees, substring = true).assertIsDisplayed()
         assertTrue("nothing is deleted until confirmed", hub.onPhone(swift))
         compose.onNodeWithText("Cancel").performClick()

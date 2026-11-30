@@ -148,7 +148,7 @@ class ChatEngineLengthTest {
             assertEquals(ContextSize.UpTo(8_192), ready().config.context)
             // the fake picks 8 192 tokens
             assertEquals(
-                "0.0\u00A0GB · CPU · 8k context",
+                "0\u00A0MB · CPU · 8k context",
                 host.state.value
                     .inMemory()
                     ?.detail,

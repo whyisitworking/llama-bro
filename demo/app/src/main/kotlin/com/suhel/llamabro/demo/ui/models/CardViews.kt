@@ -225,7 +225,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     }
 
     private fun onPhoneLine(situation: Situation.OnPhone): String =
-        listOfNotNull(ON_PHONE, situation.key.tag, situation.bytes?.takeIf { it > 0 }?.let(Format::sizeInGb))
+        listOfNotNull(ON_PHONE, situation.key.tag, situation.bytes?.takeIf { it > 0 }?.let(Format::size))
             .joinToString(" · ")
 
     private fun onPhoneFoot(inputs: CardInputs, choice: ChoiceView?, choosing: Boolean): CardFoot =
@@ -234,7 +234,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     private fun getFoot(inputs: CardInputs, choice: ChoiceView?): CardFoot.Get {
         val target = target(inputs, choice) ?: return CardFoot.Get("Get", enabled = false)
         return CardFoot.Get(
-            "Get ${target.quant} · ${Format.sizeInGb(target.bytes)}",
+            "Get ${target.quant} · ${Format.size(target.bytes)}",
             enabled = true,
             time = Format.downloadTime(target.bytes),
         )
