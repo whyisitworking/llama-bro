@@ -5,6 +5,10 @@
 here="$(cd "$(dirname "$0")" && pwd)"
 S="$(mktemp -d)"; trap 'kill $(jobs -p) 2> /dev/null; rm -rf "$S"' EXIT
 export PATH="$here/stub-bin:$PATH" STUB_LOG="$S/adb.log" DEMO_DEVICE=STUB1
+unset "${!DEMO_STEP_TIMEOUT_@}" # the caller's own limits would change the ones tested here
+# sleeps no other process on the machine has, so this finds and stops only its own
+hang="600.$$"
+long_limit=$((100000 + $$))
 fails=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=1; }
@@ -13,7 +17,7 @@ bad() { echo "FAIL $1"; fails=1; }
 
 # limits: defaults, the two overrides, off
 [ "$(step_limit_seconds device)" = 900 ] && ok "device default 15 min" || bad "device default"
-[ -z "$(step_limit_seconds unit)" ] && ok "unit has no limit" || bad "unit limit"
+[ "$(step_limit_seconds unit)" = 1800 ] && ok "a host step's default is 30 min" || bad "unit default"
 [ "$(DEMO_STEP_TIMEOUT_MIN=2 step_limit_seconds monkey)" = 120 ] && ok "DEMO_STEP_TIMEOUT_MIN" || bad "all-steps override"
 [ "$(DEMO_STEP_TIMEOUT_MIN=2 DEMO_STEP_TIMEOUT_MIN_MONKEY=5 step_limit_seconds monkey)" = 300 ] && ok "per-step override wins" || bad "per-step override"
 [ -z "$(DEMO_STEP_TIMEOUT_MIN_JOURNEY=0 step_limit_seconds journey)" ] && ok "0 turns it off" || bad "off"
@@ -26,8 +30,9 @@ only=""
 # shellcheck disable=SC2034
 skipped=0
 eval "$(sed -n '/^demo_packages=/,/^gradle() /p' "$here/../check.sh" | sed '$d')"
-step_journey() { sleep 600 & sleep 600; }   # a hang with a child
+step_journey() { sleep "$hang" & sleep "$hang"; }   # a hang with a child
 step_monkey() { echo quick; }
+step_unit() { step_journey; }
 export DEMO_STEP_TIMEOUT_SEC=3
 out="$(run journey step_journey 2>&1)"
 echo "$out" | sed 's/^/       /'
@@ -40,7 +45,17 @@ grep -q "am force-stop com.suhel.llamabro.demo.debug.test$" "$STUB_LOG" && ok "t
 grep -q "reverse --remove tcp:18190" "$STUB_LOG" && ok "reverse removed" || bad "reverse"
 grep -q "timed out after 3 s" "$logs/journey.log" && ok "message in the step's log" || bad "log message"
 sleep 1
-if pgrep -f "sleep 600" > /dev/null; then bad "a sleep 600 survived"; pkill -f "sleep 600"; else ok "the step's whole tree is gone"; fi
+if pgrep -f "sleep $hang" > /dev/null; then bad "the hang survived"; pkill -f "sleep $hang"; else ok "the step's whole tree is gone"; fi
+
+# a host step that hangs is stopped too, and never touches the device, though DEMO_DEVICE names one
+: > "$STUB_LOG"
+out="$(run unit step_unit 2>&1)"
+echo "$out" | sed 's/^/       /'
+case "$out" in "unit       FAIL ("*"): timed out after 3 s"*) ok "a host step times out" ;; *) bad "host step message" ;; esac
+case "$out" in *evidence*) bad "a host step names evidence it doesn't have" ;; *) ok "no evidence named" ;; esac
+[ ! -s "$STUB_LOG" ] && ok "no adb call in a host step" || bad "adb was called: $(cat "$STUB_LOG")"
+sleep 1
+if pgrep -f "sleep $hang" > /dev/null; then bad "the hang survived"; pkill -f "sleep $hang"; else ok "the host step's whole tree is gone"; fi
 
 # the run goes on: the next step passes, and the failure is counted
 out="$(run monkey step_monkey 2>&1)"
@@ -48,7 +63,7 @@ case "$out" in "monkey     PASS"*) ok "the next step runs" ;; *) bad "next step:
 run journey step_journey > /dev/null 2>&1
 [ "$failed" = 1 ] && [ "${results[0]}" = "FAIL journey" ] && ok "recorded as FAIL" || bad "result: $failed ${results[*]}"
 # a step under its limit passes and leaves no watchdog behind
-unset DEMO_STEP_TIMEOUT_SEC
+export DEMO_STEP_TIMEOUT_SEC=$long_limit
 run monkey step_monkey > /dev/null 2>&1
-left="$(pgrep -fl "sleep 720")"; [ -z "$left" ] && ok "no watchdog left behind" || bad "watchdog left: $left"
+left="$(pgrep -fl "sleep $long_limit")"; [ -z "$left" ] && ok "no watchdog left behind" || bad "watchdog left: $left"
 echo; [ $fails = 0 ] && echo "STEP TIMEOUT TESTS PASS" || echo "STEP TIMEOUT TESTS FAILED"; exit $fails

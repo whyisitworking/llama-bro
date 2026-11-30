@@ -1,4 +1,5 @@
 import org.gradle.api.attributes.Bundling
+import java.time.Duration
 
 // The repository's root build: the SDK's modules, its acceptance apps and the demo app (see settings.gradle.kts).
 plugins {
@@ -60,6 +61,11 @@ subprojects {
     // generated code (Room, KSP) is not ours to style
     val buildDir = layout.buildDirectory.get().asFile
     tasks.withType<dev.detekt.gradle.Detekt>().configureEach { exclude { it.file.startsWith(buildDir) } }
+    // A hung test fails its task, and Gradle stops the test's process, which outlives a gradlew that is killed.
+    // The longest task takes about a minute. Not the SDK's: its host tests can run real models.
+    if (path.startsWith(":demo:")) {
+        tasks.withType<Test>().configureEach { timeout.set(Duration.ofMinutes(10)) }
+    }
     // The type-resolving tasks' classpath holds R.jar and dependency jars only, so BuildConfig, which javac generates
     // into the variant's classes directory, is unresolved (F200). The SDK's projects get it here; the demo's get it in
     // the demo's own stage. The classpath is a convention the plugin sets (the variant's Kotlin output and libraries),

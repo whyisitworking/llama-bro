@@ -27,11 +27,12 @@
 # The fake hub listens on ports the OS picks (F159); --device first checks that no other session uses the device
 # (sdk/scripts/device-preflight.sh, F150), holds it until the end, and stops the demo app when the device steps end.
 #
-# A device step (device, journey, monkey, coverage, perf, real) that outlasts its time limit fails with "timed out after
-# N min" instead of hanging: the Java thread dump, logcat and top activity go to demo/build/check/<step>-timeout, then
-# the step's processes, the apps and the adb forwards and reverses are stopped and the run goes on. Limits are about
-# three times a step's usual time; DEMO_STEP_TIMEOUT_MIN sets one for all, DEMO_STEP_TIMEOUT_MIN_<STEP> for one
-# (0: none); details in scripts/step-timeout.sh.
+# A step that outlasts its time limit fails with "timed out after N min" instead of hanging: the processes it started are
+# stopped and the run goes on. A device step (device, journey, monkey, coverage, perf, real) first saves the Java thread
+# dump, logcat and top activity in demo/build/check/<step>-timeout, and its apps and the adb forwards and reverses are
+# stopped after. A hung test's process belongs to the Gradle daemon, so Gradle itself limits each demo test task to 10
+# minutes (build.gradle.kts). DEMO_STEP_TIMEOUT_MIN sets one limit for every
+# step, DEMO_STEP_TIMEOUT_MIN_<STEP> for one (0: none); details in scripts/step-timeout.sh.
 #
 # usage: demo/scripts/check.sh [--device [--perf] [--real]] [--only step,step]
 set -uo pipefail
@@ -83,16 +84,24 @@ skipped=0
 demo_packages="com.suhel.llamabro.demo.debug com.suhel.llamabro.demo.debug.test com.suhel.llamabro.demo.designsystem.test
     com.suhel.llamabro.demo.benchmark com.suhel.llamabro.demo.benchmark.test"
 
+# timed_out_text NAME LIMIT: what a timed-out step says, with where its evidence is when it has some (a device step)
+timed_out_text() {
+    local evidence=""
+    [ -d "$logs/$1-timeout" ] && evidence="; evidence in $logs/$1-timeout"
+    echo "timed out after $(step_limit_text "$2")$evidence"
+}
+
 # run_limited NAME LIMIT COMMAND...: the command's exit code, or 124 when LIMIT seconds pass first (step-timeout.sh);
-# the evidence of a timed-out step goes to $logs/NAME-timeout, and the log gets the message
+# the evidence of a timed-out device step goes to $logs/NAME-timeout, and the log gets the message
 run_limited() {
-    local name="$1" limit="$2" pid wd rc flag="$logs/.$1.timeout"; shift 2
+    local name="$1" limit="$2" pid wd rc serial="" flag="$logs/.$1.timeout"; shift 2
     local dir="$logs/$name-timeout"
+    is_device_step "$name" && serial="${DEMO_DEVICE:-}"
     rm -rf "$dir" "$flag" "$flag.fired"
     "$@" > "$logs/$name.log" 2>&1 < /dev/null &
     pid=$!
     # shellcheck disable=SC2086
-    watchdog "$pid" "$limit" "$flag" "${DEMO_DEVICE:-}" "$dir" "$logs/hub-server.log" $demo_packages &
+    watchdog "$pid" "$limit" "$flag" "$serial" "$dir" "$logs/hub-server.log" $demo_packages &
     wd=$!
     # a background job ignores Ctrl-C in a script: pass it on, and leave nothing behind
     trap 'kill_tree "$pid"; kill_tree "$wd"; exit 130' INT TERM
@@ -100,7 +109,7 @@ run_limited() {
     if [ -e "$flag.fired" ]; then
         wait "$wd"
         rc=124
-        echo "timed out after $(step_limit_text "$limit"); evidence in $dir" >> "$logs/$name.log"
+        timed_out_text "$name" "$limit" >> "$logs/$name.log"
     else
         kill_tree "$wd"; wait "$wd" 2> /dev/null
     fi
@@ -123,7 +132,7 @@ run() {  # run NAME COMMAND...: logs to $logs/NAME.log, records PASS, SKIP (exit
     if [ $rc -eq 0 ]; then
         echo "PASS ($((SECONDS - t0)) s)"; results+=("PASS $name")
     elif [ $rc -eq 124 ] && [ -n "$limit" ]; then
-        echo "FAIL ($((SECONDS - t0)) s): timed out after $(step_limit_text "$limit"); evidence in $logs/$name-timeout"
+        echo "FAIL ($((SECONDS - t0)) s): $(timed_out_text "$name" "$limit")"
         results+=("FAIL $name"); failed=1
         tail -15 "$logs/$name.log" | sed 's/^/    /'
     elif [ $rc -eq 77 ]; then
