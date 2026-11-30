@@ -25,13 +25,13 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
-/** How a [QuietButton] looks: [Link] underlined text, [Outlined] a muted hairline pill, [Danger] a danger-ink pill. */
+/** A [QuietButton]'s look: [Link] underlined text, [Danger] the same in the danger ink, [Outlined] a hairline pill. */
 enum class QuietButtonStyle { Link, Outlined, Danger }
 
 /**
  * A quiet text action in the ink ("Unload", "Reset to the model's defaults"). With no hue to tell it from body text
- * (D69) the [QuietButtonStyle.Link] is underlined; [QuietButtonStyle.Outlined] gives it the small hairline outline of
- * the download controls, and [QuietButtonStyle.Danger] its own colour (D184). Whatever the style it is
+ * (D69) the [QuietButtonStyle.Link] is underlined, and so is [QuietButtonStyle.Danger], for what removes something
+ * ("Remove"); [QuietButtonStyle.Outlined] gives it a small hairline outline (D184, D223). Whatever the style it is
  * [DemoSize.button] tall, the primary's height, and a label too long for its width ellipsises rather than clipping,
  * unless it may wrap ([maxLines]: a dialog's buttons at large font, whose labels are never cut).
  */
@@ -45,7 +45,7 @@ fun QuietButton(
     maxLines: Int = 1,
 ) {
     val colors = LocalDemoColors.current
-    val outlined = style != QuietButtonStyle.Link
+    val outlined = style == QuietButtonStyle.Outlined
     // an outlined button is Material's outlined button, a full pill; a link is text on a small corner
     val shape = if (outlined) CircleShape else DemoShapes.chip
     val ink = if (style == QuietButtonStyle.Danger) colors.danger else colors.accent
@@ -57,11 +57,7 @@ fun QuietButton(
             .clip(shape)
             .then(
                 if (outlined) {
-                    Modifier.border(
-                        DemoSize.hairline,
-                        if (style == QuietButtonStyle.Danger) colors.danger else colors.muted,
-                        shape,
-                    )
+                    Modifier.border(DemoSize.hairline, colors.muted, shape)
                 } else {
                     Modifier
                 },
@@ -74,7 +70,7 @@ fun QuietButton(
         Text(
             text,
             color = ink,
-            // a link's ink-coloured label has no hue to say it acts, so it is underlined
+            // a link is only words, so the underline says that it acts
             style = if (outlined) DemoType.label else DemoType.label.underlined(),
             textAlign = TextAlign.Center,
             maxLines = maxLines,

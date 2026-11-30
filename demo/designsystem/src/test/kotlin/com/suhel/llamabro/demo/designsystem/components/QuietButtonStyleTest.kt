@@ -10,11 +10,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -23,14 +25,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** D184: a quiet button's style: Link is underlined text, Outlined and Danger are pills; all are a button tall. */
+/** D184: a quiet button's style: Link and Danger are underlined text, Outlined is a pill; all are a button tall. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp")
 class QuietButtonStyleTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun decorationOf(text: String): TextDecoration? {
+    private fun decorationOf(text: String): TextDecoration? = styleOf(text).textDecoration
+
+    private fun styleOf(text: String): TextStyle {
         val results = mutableListOf<TextLayoutResult>()
         rule
             .onNodeWithText(text)
@@ -39,13 +43,11 @@ class QuietButtonStyleTest {
             .getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(results)
-        return results
-            .single()
-            .layoutInput.style.textDecoration
+        return results.single().layoutInput.style
     }
 
     @Test
-    fun aLinkIsUnderlinedAndAnOutlinedOrDangerButtonIsNot() {
+    fun aLinkAndADangerLinkAreUnderlinedAndAnOutlinedButtonIsNot() {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 Column {
@@ -57,7 +59,8 @@ class QuietButtonStyleTest {
         }
         assertEquals(TextDecoration.Underline, decorationOf("Link"))
         assertNotEquals(TextDecoration.Underline, decorationOf("Outlined"))
-        assertNotEquals(TextDecoration.Underline, decorationOf("Danger"))
+        assertEquals(TextDecoration.Underline, decorationOf("Danger"))
+        assertEquals(LightDemoColors.danger, styleOf("Danger").color)
     }
 
     @Test
