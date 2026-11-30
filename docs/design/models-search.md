@@ -39,7 +39,7 @@ library (no homegrown pager), for the API's own criteria to shape results, and f
    default, remembered across launches:
    - **Sort:** Most downloaded (default), Trending, Most liked, Newest, Recently updated.
    - **Size:** Fits this phone (default), Any size, or a custom min–max parameter range.
-   - **Sees images:** only models tagged as taking pictures (says that untagged ones are left out).
+   - **Sees images:** only models tagged as taking pictures, as it says.
    When any filter differs from the default, the action shows it (a dot) and the "From Hugging Face" label names the
    active filters in one muted line with a way to reset them.
 6. **Local matches** (your models, suggestions) are never filtered by these: they're yours, or already chosen for the

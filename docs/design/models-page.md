@@ -249,7 +249,7 @@ the same place in every state, and its height is reserved from the first frame:
    - **On this phone** (D222): "Start a chat" (the one filled button, across the foot) over centred text actions:
      "Another size", "Use for new chats" unless the model is the default, and "Remove". The foot grows upward by them
      and the sheet's top stays put. Remove asks in the foot's place, as the page's swipe does in a dialog: both
-     share `ModelRemoval`, which asks first to stop serving a served model. "Another size" unfolds the choice with one
+     share `ModelRemoval`, which asks first to stop serving a served model, and one app-wide `ModelRemover`. "Another size" unfolds the choice with one
      muted line, "The 3.4 GB size is on this phone." ("Q4_K_M is already on this phone." in Advanced), and a bordered Done that returns the
      foot to "Start a chat"; a size on the phone can't be picked in Basic or Advanced. It is one motion (D121): when
      the size Get would fetch isn't in view, the sheet grows to its full height with its scroll held while the choice
@@ -352,8 +352,8 @@ The dialog adds the five fit symbols with their words, so the symbols are taught
   already gives its fit (F175, the maintainer's "no extra call beyond the list"), written "about 3.4 GB". When the card has
   read the repo's files (cached), the row shows the exact size without "about": the same slot, a more precise value.
   No call per row. *(Answered by an earlier decision; the "about" marking is a design choice.)*
-- **Fresh install** keeps today's rule: Models is the start screen while first run hasn't been seen and the library is
-  empty (`seenFirstRun`, kept). The intro line shows while `seenFirstRun` is false. The first Get while it is false opens
+- **Fresh install** keeps today's rule: Models is the start screen while first run hasn't been seen and the library holds
+  at most the Library's embedder (`seenFirstRun`, kept). The intro line shows while `seenFirstRun` is false. The first Get while it is false opens
   the waiting chat and marks it seen; searching no longer marks it seen. With models but no chats, the app starts as it
   does today. *(My call: the doc's "no chats" was loose.)*
 - **A row moves with its state, animated.** Browse keeps Downloading, On this phone and Suggested; rows are keyed by

@@ -245,7 +245,7 @@ its amendments to know what holds now.
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
-| [D219](#d219) The Library page: one grammar, the truth of each state, and the queue in the repository | 2026-11-30 | |
+| [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
 | [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | |
 | [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | |
@@ -3750,7 +3750,7 @@ end of its own. In a room that grows louder, or never goes quiet, no pause is he
 limit. The numbers are first choices, to be checked on a phone.
 
 <a id="d219"></a>
-### D219. The Library page: one grammar, the truth of each state, and the queue in the repository
+### D219. The Library page: one grammar, the truth of each state, and imports that outlive the page
 
 Status: Decided (2026-11-30). Builds on D216 to D218.
 
@@ -3780,6 +3780,9 @@ Decision:
   it until the file is gone.
 - **Reading:** a document opens as the text the library kept, in Markdown, only as far as it is shown. The passage sheet
   draws Markdown too. PDF is not accepted yet, so the page says "Text or Markdown".
+- **Kept texts:** a text is written or deleted after its document's commit, one at a time, and only if the library
+  still agrees: a text is kept for a document that is in it, and deleted for one that isn't. A removal whose text can't
+  be deleted is still a removal, since the document is gone.
 - **Screenshots:** Roborazzi keeps a lean set of the app's screens in `demo/app/src/test/snapshots`: each distinct state
   in light and dark, and the busiest at twice the font size. `demo/scripts/check.sh` compares them and CI doesn't (D178).
 
@@ -3818,7 +3821,8 @@ Decision:
   uploads of its draft model report 469,518,852. When the count and the number in the name differ ten times or more,
   the row shows no size and no fit until the files have been read.
 - **Headers:** `SheetHeader` sets a sheet's title in `sheetTitle`, with an optional action on its first line: the card
-  (Open on Hugging Face), the filters (Reset), the switcher and Think. `cardTitle` is deleted. Filters apply at once, so
+  (Open on Hugging Face), the filters (Reset), the switcher, Think and the licences. Its row is 48 dp tall with or
+  without an action, so every title it sets is at one height. `cardTitle` is deleted. Filters apply at once, so
   the filters sheet has no Done.
 - **Compact height:** it is 560 dp, or the full height where that is less, so the sheet never reaches under the status
   bar.
@@ -3826,17 +3830,25 @@ Decision:
   Other embedding models stay. While none of the counted models is on the phone, the count says "N downloading" for
   those arriving. A paused, stopped or waiting download isn't arriving, and one that has landed is on the phone.
 - **The foot:** each state has at most one filled button. On the phone, Another size, Use for new chats and Remove are
-  text actions under Start a chat, and the foot grows by them. Remove asks in the foot's place. `ModelRemoval` serves
-  the card and the page's swipe: it names the size when the phone has several, deletes only that file, and asks first
-  to stop serving a served model. If another model is served by then, that one keeps serving. The card's removal runs
-  in the app's scope, so closing the card can't leave it half done.
+  text actions under Start a chat, and the foot grows by them. Remove asks in the foot's place, and the question goes
+  for good when the foot's model changes. `ModelRemoval` asks for the card and for the page's swipe: it names the size
+  when the phone has several, and asks first to stop serving a served model. One `ModelRemover` does both removals in
+  the app's scope, so closing the card or the page can't leave one half done. It deletes only the file named and stops
+  serving only if the person agreed to that. A model that began to be served after they agreed only to remove it keeps
+  serving: the screen asks again, or nothing happens if it has closed. If another model is served by then, that one
+  keeps serving. A failed removal is kept until its line is closed or the model is tried again, so one a closed card
+  asked for is said on the Models page, or on that model's card.
+- **Words:** the action on a model is always "remove", also in the question about a served one.
+- **Filters:** "Only models tagged as taking pictures." is the switch's whole caveat, and a switch's caveat is never
+  cut.
 - **Quants:** Basic names none. Advanced does, and so do a download's panel and, when the phone has several sizes of
   the model, its state line and Remove's question, because only the quant tells those apart for certain. In Advanced
   the quant, the size and the fit symbol share one line.
 - **Labels:** "Suggested for this phone" is only over models that run well here. Search's other catalog models, and
   the smallest one named when none runs well, are under "From the catalog".
-- **First run:** with no Back, the title is on the gutter and Settings is at the bar's end, in both layouts. When search
-  adds Back, the title eases along to make room.
+- **First run:** the Library's embedder alone on the phone doesn't end it, as Models doesn't list it. With no Back, the
+  title is on the gutter and Settings is at the bar's end, in both layouts. When search adds Back, the title eases along
+  to make room.
 - **The fade under a search field:** on Models and Chats it starts 36 dp above the list's resting top, unless the
   glass's own hold reaches lower. As a share of the taller bar, it faded out behind the field and left text sharp under
   it. The length used under a plain bar, with no status bar, streaked the list's first line upward at rest: the vertical
@@ -3866,9 +3878,14 @@ Decision:
   chips are read.
 - **Sampling:** each value has one line on what it does, from llama.cpp's own documentation and code, and Reset once it
   is changed there. It can be typed as well as dragged, within the same limits: two decimals at most, whole for Top K.
-  Text outside them sets nothing and says why. Stored values are no longer moved to a slider stop (`Knob.exact`), so a
-  typed 0.93 stays 0.93. This also covers the values the hub recommends (D79). One line under the values says whose the
-  unchanged ones are, in place of a note under each.
+  Text outside them sets nothing and says why, and Top K refuses a point or a comma, where "1,000" would become 1.
+  Stored values are no longer moved to a slider stop (`Knob.exact`), so a typed 0.93 stays 0.93. The limits and the
+  rounding are only for what a person types or drags: the values the hub recommends (D79) are sent as received, such
+  as a Top K of 0, -1 or 200, or a temperature of 0.001. A value reads as the number it is, and one past an end of its
+  slider has the thumb at that end. One line under the values says whose the unchanged ones are, in place of a note
+  under each.
+- **Default model:** a pinned model that isn't on the phone is the chosen row, off and marked "Not on this phone", and
+  another can be picked. New chats still start on it. A pinned key that names no model says what the page is about.
 - **Glass:** the tuner stays for everyone. It starts with the press and with each kind's blur, tint and coloured edges;
   the rest is under "Advanced". Names are plain, shares are percentages and lengths have no unit. No value, default,
   range or saved setting changes. "Copy values" is composed in debug builds only. The sample says it is one, and has
@@ -3876,16 +3893,24 @@ Decision:
 - **Server:** it gives a model's total size (`LibraryModel.totalBytes`), as Models does. The hidden key shows a dot for
   each character and keeps its dashes. Heat is Android's status in one word, the same on the page and in the docked
   view; the forecast (`getThermalHeadroom`) is no longer read. In the docked view the speed leads in `glance`, and the
-  others are labels over values in `screenTitle`. "No requests yet" shows only when there have been none. After
-  requests that wrote nothing, it says "No speed yet".
+  others are labels over values in `screenTitle`. "No requests yet" shows only when there have been none, and a
+  request counts from its start. Until one has written something, it says "No speed yet". The log carries whether any
+  request has come and the last speed beside its 200 lines, so neither is lost with a line. It is the app's, so serving
+  again keeps all three. While the first request is being answered, the page has no Requests section. With no chat
+  model here, the page says what Models says, "No chat models on this phone yet."
 - **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
   are a switch. The token page can open Hugging Face's token page, and the licences open texts kept in the app.
   `QuietButtonStyle.Danger` is underlined text in the danger ink, for an action that removes something.
+  The licences include commonmark-java's and the whole Apache licence.
+- **Links:** where its words go in a wider target is the caller's choice (`QuietButtonAlign`): centred, at the end for
+  one that closes a row, or at the start under text. The links under the values and under the Server's failure start
+  where the text above them does.
 - **Window and splash:** both use the canvas token. A test compares the XML with the token, because the window is drawn
   before Compose.
 
 Consequences: A typed value can fall between two slider stops: its text is exact, and the thumb sits at the nearest
-stop. The licence texts are copies; a test compares llama.cpp's with the one in the submodule.
+stop. The licence texts are copies; a test compares llama.cpp's with the one in the submodule, the Apache one with
+the repository's and commonmark-java's with the one in its jar.
 
 <a id="d224"></a>
 ### D224. Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring
@@ -3902,17 +3927,27 @@ Decision:
   photos and recordings in them.", Cancel and the filled danger Delete. "Any" keeps the line true for every chat. The
   row is a bin and the word in the danger ink (`ListRowTitle.Danger`). The sheet is at one step at a time. A rotation
   keeps a question asked from the open chat's menu, and closing the sheet forgets it; only the question's answer deletes.
+- **A question in place:** its confirm can come under the finger that asked, so `ConfirmInPlace` ignores touch on it for
+  a double tap's length after the question appears. A screen reader's click and a key act at once. Its buttons are
+  12 dp under its words, and stacked at a large font, Cancel is centred.
 - **Menu:** the top bar of a stored chat ends with ⋮, "Chat options", in both layouts. It opens the sheet that a long
   press on the chat in a list opens. A stored chat's title is never empty, so the title decides whether there is a menu,
   whenever it is that a chat gets stored.
 - **The open chat, deleted:** a new chat takes its place, as when it is deleted from the drawer, through the same
-  `ChatEngine.delete`. In Chat list the new chat is over the list alone, because the tabs can lead to the same chat
-  twice and Back must not reach either.
+  `ChatEngine.delete`. In Chat list it is over the list when nothing else is left.
+- **Back:** every deletion, in either layout, takes every screen of the chat out of the history (`forgetChat`), because
+  the tabs and a switch of layout can leave a chat in it more than once. Each chat's entry records the chat it shows, so
+  one opened as a new chat is found too. The rest of the history stays, except that of two visits to one page with
+  nothing left between them, one goes. The navigation library removes screens only from the top, so those above are
+  closed and opened again, the last of each kind with its state. The page on screen therefore stays as it was, but an
+  earlier screen of the same kind starts afresh.
 - **Title:** `TopBarTitle` has a `trailing` slot beside the model's name, inside the pill, and the ring (20 dp) and its
   percentage are in it. When the two don't fit beside the name they go on a line of their own under it, so the name is
-  never cut to make room. The pill's corners stop at 28 dp, or a tall title's would cut into its words and the ring.
-  At a large font the model's name may take two lines in Chat list too, as in Sidebar. The ring and percentage stay a stop of their own for a screen reader.
-- **Problem line:** "This phone has no photo picker." has a ✕. The problems above the bar are `ProblemLine`'s, and each
+  never cut to make room. The percentage is always one line. The pill's corners stop at 28 dp, or a tall title's would
+  cut into its words and the ring. At a large font the model's name may take two lines in Chat list too, as in Sidebar.
+  The ring and percentage stay a stop of their own for a screen reader.
+- **Problem line:** "This phone has no photo picker." has a ✕. The line about a refused microphone also goes when the
+  person comes back with the microphone allowed. The problems above the bar are `ProblemLine`'s, and each
   says whether it can be closed.
 - **`NavRow`:** at a large font the note goes under the title and the row grows. The spoken text is the same.
 
