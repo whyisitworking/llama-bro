@@ -203,16 +203,9 @@ private fun Shell(
                 if (current == AppLayout.Sidebar) popUpTo(Routes.CHAT_PATTERN) { inclusive = true }
             }
         }
-        // a deleted chat leaves the history, where its screen would go on writing to it, and the one on screen gives
-        // way to a new chat, over the list when nothing else is left in Chat list
         val deleteChat = { id: Long ->
-            val open = id == currentChat
             shell.delete(id)
-            nav.forgetChat(id)
-            if (open) {
-                if (current == AppLayout.ChatList && nav.currentBackStackEntry == null) nav.navigate(Routes.CHATS)
-                nav.navigate(Routes.chat(Routes.NEW_CHAT_ID))
-            }
+            if (id == currentChat) nav.replaceOpenChat(current)
         }
         when (current) {
             AppLayout.Sidebar -> {
@@ -306,7 +299,7 @@ private fun Shell(
                         BottomTabs(
                             ChatListTabs,
                             tab,
-                            { go(chatListRoutes[it]) },
+                            { if (it != tab) nav.openTab(chatListRoutes[it]) },
                             Modifier
                                 .align(Alignment.BottomCenter)
                                 .onSizeChanged { tabsHeight = with(density) { it.height.toDp() } },
@@ -335,7 +328,7 @@ private fun Graph(
     val back: () -> Unit = {
         if (layout == AppLayout.ChatList && nav.previousBackStackEntry == null) {
             // a chat opened under Sidebar has nothing beneath it; in Chat list, Back from it is the list
-            nav.navigate(Routes.CHATS) { popUpTo(nav.graph.id) { inclusive = true } }
+            nav.openList()
         } else {
             nav.popBackStack()
         }

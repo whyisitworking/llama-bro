@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.FakeChatDao
@@ -54,6 +57,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -65,8 +69,8 @@ import java.time.ZoneOffset
 
 /**
  * Deleting a chat, from its own menu or with a long press in a list (D224): a new chat takes the place of the one on
- * screen, in both layouts, and Back never reaches a deleted one, while the rest of the history stays. The shell is the app's; the chat's screen only
- * says which chat it was given.
+ * screen, in both layouts, and Back never reaches a deleted one. The tabs never stack their pages, so no chat is ever
+ * under the list. The shell is the app's; the chat's screen only says which chat it was given.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
@@ -87,6 +91,9 @@ class OpenChatDeleteTest {
     private val engine by lazy { ChatEngine(chats, host, models, settings, { NOW }, scope) }
     private val deleted = mutableListOf<Long>()
     private lateinit var chrome: ChatChrome
+
+    /** Each route's latest view model, in its page as the app's are. */
+    private val kept = mutableMapOf<Long, Kept>()
 
     @After fun stop() =
         tearDown(host) {
@@ -156,6 +163,7 @@ class OpenChatDeleteTest {
         rule.setContent {
             AppShell(screens, chatScreen = { chatId, itsChrome ->
                 chrome = itsChrome
+                kept[chatId] = viewModel<Kept>()
                 Column {
                     Text("chat $chatId")
                     Text(itsChrome.layout.name)
@@ -187,8 +195,14 @@ class OpenChatDeleteTest {
     /** From Models to the list, with the tabs. */
     private fun toChats() {
         seeModels()
-        rule.onNodeWithText("Chats").performClick()
+        tab("Chats")
         see("Search chats")
+    }
+
+    private fun tab(name: String) {
+        val tab = hasText(name) and hasClickAction()
+        rule.waitUntil(WAIT) { rule.onAllNodes(tab).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(tab).performClick()
     }
 
     private fun switchTo(layout: AppLayout) {
@@ -255,7 +269,7 @@ class OpenChatDeleteTest {
         see("Trip plan")
         rule.onNodeWithText("Trip plan").performClick()
         see("chat $id")
-        // from the chat to Models, whose tabs lead to the list and to the same chat again: two of it, one under another
+        // from the chat to Models, whose tabs lead to the list and to the same chat again
         onChat { onGetModels() }
         rule.waitUntil(WAIT) { rule.onAllNodes(hasText("Chats")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Chats").performClick()
@@ -267,28 +281,20 @@ class OpenChatDeleteTest {
         see("chat 0")
         back()
         see("Search chats")
-        back()
-        seeModels()
-        back()
-        see("Search chats")
         assertEquals("nothing is under the list", false, hasBack())
     }
 
     @Test fun inChatListALongPressTakesAChatOutOfTheHistoryAndKeepsTheListAsItWas() {
-        val id = start(AppLayout.ChatList, others = 30)
-        find("Trip plan")
-        rule.onNodeWithText("Trip plan").performClick()
+        val id = start(AppLayout.ChatList, others = 30) + 15
+        find("Chat 15")
+        rule.onNodeWithText("Chat 15").performClick()
         see("chat $id")
         onChat { onGetModels() }
         toChats()
-        find("Trip plan")
-        val top = rule.onNodeWithText("Trip plan").getBoundsInRoot().top
-        delete("Trip plan", inDrawer = false)
-        assertEquals("the list hasn't moved", top, rule.onNodeWithText("Trip plan").getBoundsInRoot().top)
-        back()
-        seeModels()
-        back()
-        see("Search chats")
+        find("Chat 15")
+        val top = rule.onNodeWithText("Chat 15").getBoundsInRoot().top
+        delete("Chat 15", inDrawer = false)
+        assertEquals("the list hasn't moved", top, rule.onNodeWithText("Chat 15").getBoundsInRoot().top)
         assertGone(id)
         assertEquals("nothing is under the list", false, hasBack())
     }
@@ -302,11 +308,7 @@ class OpenChatDeleteTest {
         onChat { onGetModels() }
         toChats()
         delete("Trip plan", inDrawer = false)
-        back()
-        seeModels()
-        back()
-        see("Search chats")
-        rule.onNodeWithText("chat 0").assertDoesNotExist()
+        assertEquals("nothing is under the list", false, hasBack())
     }
 
     @Test fun theSidebarTakesOutTheCopiesChatListLeftUnderTheOpenChat() {
@@ -330,31 +332,48 @@ class OpenChatDeleteTest {
         assertEquals("the app is left in the end", false, hasBack())
     }
 
-    @Test fun anotherChatInTheHistoryStays() {
+    @Test fun theTabsSwitchPagesAndBackFromAnyIsTheList() {
+        start(AppLayout.ChatList)
+        see("Trip plan")
+        tab("Models")
+        seeModels()
+        tab("Settings")
+        see("Appearance")
+        tab("Models")
+        seeModels()
+        back()
+        see("Search chats")
+        assertEquals("nothing is under the list", false, hasBack())
+    }
+
+    @Test fun theTabsLeaveAPageUnderSidebarForTheList() {
+        val id = start(AppLayout.Sidebar)
+        see("chat 0")
+        onChat { onChatResolved(id) }
+        onChat { onGetModels() }
+        seeModels()
+        runBlocking { settings.setLayout(AppLayout.ChatList) }
+        toChats()
+        assertEquals("the chat isn't under the list", false, hasBack())
+    }
+
+    @Test fun deletingTheOpenChatLeavesTheOneUnderItAsItWas() {
         val id = start(AppLayout.ChatList, others = 1)
         see("Chat 1")
         rule.onNodeWithText("Chat 1").performClick()
         see("chat ${id + 1}")
-        onChat { onChatResolved(id + 1) }
-        onChat { onGetModels() }
-        toChats()
-        rule.onNodeWithText("Trip plan").performClick()
-        see("chat $id")
-        onChat { onGetModels() }
-        toChats()
-        delete("Trip plan", inDrawer = false)
-        back()
-        // two visits to Models are one once nothing is between them
-        seeModels()
-        back()
-        see("Search chats")
-        back()
-        seeModels()
+        val before = kept.getValue(id + 1)
+        onChat { onNewChat() }
+        see("chat 0")
+        onChat { onChatResolved(id) }
+        onChat { onDelete(id) }
+        see("chat 0")
         back()
         see("chat ${id + 1}")
+        assertSame("its screen was never made anew", before, kept.getValue(id + 1))
+        assertEquals("nor cleared", false, before.cleared)
         back()
         see("Search chats")
-        assertEquals("nothing is under the list", false, hasBack())
     }
 
     @Test fun deletingTheOnlyScreenInChatListPutsTheNewChatOverTheList() {
@@ -387,6 +406,15 @@ class OpenChatDeleteTest {
     private fun inDrawer(text: String) = hasText(text) and hasAnyAncestor(hasTestTag("drawer"))
 
     private fun hasBack(): Boolean = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.hasEnabledCallbacks() }
+
+    class Kept : ViewModel() {
+        var cleared = false
+            private set
+
+        override fun onCleared() {
+            cleared = true
+        }
+    }
 
     private companion object {
         const val NOW = 1_800_000_000_000L

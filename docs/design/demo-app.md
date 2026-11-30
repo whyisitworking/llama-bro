@@ -111,13 +111,13 @@ on a top bar is its own raised circle, the model switcher a raised pill, over th
   ink, turns into "Delete <title>?" over "Its messages go, with any photos and recordings in them.", with Cancel and a
   filled danger Delete. There is no undo. The filled Delete
   ignores touch for a double tap's length after the question appears. Deleting the open chat shows a new chat in its
-  place. Wherever a chat is deleted, Back never reaches it, and the rest of the history stays. A chat that isn't stored has no menu.
+  place. What is under it stays as it was, and Back never reaches a deleted chat. A chat that isn't stored has no menu.
 - Sent messages are in a soft neutral bubble on the right; the model writes on the page, full width, with its small actions under the reply.
 
 **Chat list.**
 
 - Home is the list of chats, newest first, under a sans "Chats" title and a search box. A row shows an avatar with the model's initial, the title, the time or day, and the last message prefixed by its sender.
-- New chat is a floating button. Bottom tabs hold Chats, Models, Library, Server and Settings; Library and Server are tabs of their own, so their pages have no back arrow there.
+- New chat is a floating button. Bottom tabs hold Chats, Models, Library, Server and Settings. They switch between their pages, and Back from any of them is the list (D224), unless the page was opened from a chat, as "Get more" opens Models: then Back is that chat. Library and Server are tabs of their own, so their pages have no back arrow there.
 - A conversation screen has a back arrow, the avatar, the title and the model's name under it (tap to switch), then ⋮ as in Sidebar once the chat is stored. Both sides are in bubbles, the model's on a raised surface; the time sits in each bubble's corner, with the speed on the model's, and quiet day labels separate days. Back from a chat reached after a layout switch goes to the list.
 
 **Library** (docs/design/rag.md; `library`, `ui.library`, D219). The person's documents, indexed on the phone for search and used by a chat that has "Use my library" on. The drawer's Library row and the Library tab open it. The page is one grammar: a section label, then a card of rows, each with a 24 dp slot (a glyph, or a progress ring while something is under way), its title over a muted line, and at most one control at the end; dividers start on the text and labels on the glyph (§8.9). Top to bottom, in a fixed order: the search field, Documents (the passage count its note) or "How it works" while there are none, Search index (the embedder's card), one note, and in the bar the page's one primary, always the next step, with a muted reason above it when it is off. The page scrolls clear of the bar. It reads the library once; nothing shows before.
