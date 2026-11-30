@@ -168,7 +168,7 @@ its amendments to know what holds now.
 | [D48](#d48-the-demo-app-follows-one-design-system) The demo app follows one design system | 2026-11-12 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps), [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app), [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree), [D179](#d179) |
 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps) Where Material is silent, follow the leading chat apps | 2026-11-12 | |
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
-| [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | |
+| [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D221](#d221) |
 | [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
 | [D60](#d60-each-model-starts-from-its-cards-sampling-a-chat-can-change-it-again-and-a-reply-has-a-length-limit-with-continue) Each model starts from its card's sampling, a chat can change it again, and a reply has a length… | 2026-11-14 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) |
@@ -242,6 +242,7 @@ its amendments to know what holds now.
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
+| [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
 
 **Repository and process**
 
@@ -3670,3 +3671,17 @@ behind.
 Consequences: A document row is one component in every state, with the same layout in each. A bar button is never off
 without a reason. The glass pass's copy of the page is covered to its last pixel: a bar whose layer is an odd number of pixels tall used to leave
 the copy a half-clear last row, which the blur read past the edge as a pale cyan band (a defect, not a Robolectric artefact).
+
+<a id="d221"></a>
+### D221. A message being sent when its chat is left is still sent
+
+Status: Decided (2026-11-30). Amends D56.
+
+Context: Leaving a chat cancels its view model's scope, where a send ran. A send can wait for a new chat to be created
+or for an edit's reply, so leaving during that wait lost the message, its pictures and its recording.
+Decision: A send, typed or voice, runs to its end once it has started. A message that is taken is stored, with its
+files, and is answered when its chat is open again: leaving still stops the reply and starts none (D56). One that is
+refused or fails goes with the draft, and its files are deleted. The microphone stops as soon as the chat is left; the
+recording waits for the send, which decides whether a message owns it. A turn is over only when its reply is saved, also
+in a chat that was left, so a send waiting for it isn't refused as if a reply were coming.
+Consequences: A send can outlive its screen, for as long as saving its message takes.

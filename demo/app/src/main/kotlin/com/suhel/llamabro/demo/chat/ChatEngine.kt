@@ -741,12 +741,13 @@ class ChatEngine(
 
         /**
          * Runs [block] as the turn [stop] cancels ([running]) and waits for it; a newer turn that took its place
-         * meanwhile stays.
+         * meanwhile stays. It waits even when this handle closes: the stopped reply is still being saved, and [turn]
+         * let go before that would have a send that waited for it refused as if a reply were coming.
          */
         private suspend fun runAsCurrent(block: suspend () -> Unit) {
             val job = hs.launch { block() }
             running = job
-            job.join()
+            withContext(NonCancellable) { job.join() }
             if (running === job) running = null
         }
 

@@ -1,12 +1,17 @@
 package com.suhel.llamabro.demo.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -19,6 +24,18 @@ import java.util.concurrent.locks.LockSupport
 fun <T> StateFlow<T>.keepAlive(scope: CoroutineScope): StateFlow<T> {
     scope.launch { collect { } }
     return this
+}
+
+/**
+ * Clears this view model as the app does when its screen goes: its scope is cancelled, then `onCleared` runs. Only a
+ * store can do both. Clearing twice would run `onCleared` again, so one already cleared (its scope has ended) is left.
+ */
+fun ViewModel.clear() {
+    if (!viewModelScope.isActive) return
+    val store = ViewModelStore()
+    val cleared = this
+    ViewModelProvider.create(store, viewModelFactory { initializer<ViewModel> { cleared } })[ViewModel::class]
+    store.clear()
 }
 
 /**

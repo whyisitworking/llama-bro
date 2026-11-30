@@ -21,9 +21,11 @@ import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -419,6 +421,56 @@ class ChatEngineTurnTest {
                 rows(chat).map { it.text } == listOf("changed", "Edited.", "second", "Second.") &&
                     rows(chat).all { it.state == MessageState.Done }
             }
+        }
+
+    @Test fun aSendWaitingForAReplyIsTakenWhenItsChatClosesOnceTheReplyIsSaved() =
+        runBlocking {
+            val replying = CompletableDeferred<Unit>()
+            streamer = { convo, text, media, options ->
+                if (text == "changed") {
+                    flow {
+                        replying.complete(Unit)
+                        awaitCancellation()
+                    }
+                } else {
+                    sdkStream(convo, text, media, options)
+                }
+            }
+            reply("First.")
+            val chat = newChat()
+            assertTrue(chat.send("first", emptyList()))
+            eventually("answered") { rows(chat).count { it.state == MessageState.Done } == 2 }
+            val cut = holdTheCut()
+            chat.edit(0, "changed")
+            eventually("the edit cuts") { cut.reached }
+            val sent = async(start = CoroutineStart.UNDISPATCHED) { chat.send("second", emptyList()) }
+            // runs on the handle's one thread after the send, which by then waits for the edit
+            chat.voiceChat()
+            cut.release()
+            eventually("the edit is being answered") { replying.isCompleted }
+            letAWrongActionLand()
+            assertFalse("the send waits for the edit's reply", sent.isCompleted)
+
+            // the chat closes, and its stopped reply takes a while to save: until then its turn isn't over
+            val saving = CompletableDeferred<Unit>()
+            val save = CompletableDeferred<Unit>()
+            dao.beforeUpdateMessage = {
+                if (it.state == "stopped") {
+                    saving.complete(Unit)
+                    save.await()
+                }
+            }
+            try {
+                chat.close()
+                eventually("the stopped reply is being saved") { saving.isCompleted }
+                letAWrongActionLand()
+            } finally {
+                save.complete(Unit)
+            }
+            assertTrue("the message is taken", sent.await())
+            val stored = chats.messages(chat.chatId.value).first()
+            assertEquals(listOf("changed", "", "second"), stored.map { it.text })
+            assertEquals(MessageState.Held, stored.last().state)
         }
 
     @Test fun aChatDeletedFromTheDrawerTakesNoMoreMessages() =

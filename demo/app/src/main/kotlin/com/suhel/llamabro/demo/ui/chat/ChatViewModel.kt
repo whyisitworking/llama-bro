@@ -270,7 +270,7 @@ class ChatViewModel(
                 sending = sending,
                 photos = { draft.value.attachments },
                 onSent = { sent ->
-                    updateDraft { if (it.attachments == sent) it.copy(attachments = emptyList()) else it }
+                    updateDraft { it.copy(attachments = it.attachments - sent) }
                     _problem.value = null
                 },
                 problem = { _problem.value = it },
@@ -438,9 +438,7 @@ class ChatViewModel(
             updateDraft { ComposerDraft() }
             return
         }
-        if (!sending.tryStart()) return
-        sending.carry(d.attachments)
-        viewModelScope.launch {
+        sending.start(viewModelScope, d.attachments) {
             try {
                 if (handle.send(d.text, d.attachments)) {
                     // what was typed or picked meanwhile stays; what was sent goes
@@ -455,8 +453,6 @@ class ChatViewModel(
             } catch (ignored: Exception) {
                 // the database refused the message (its chat went meanwhile): the draft stays, and the bar says so
                 _problem.value = "That message couldn't be sent."
-            } finally {
-                sending.end()
             }
         }
     }
@@ -570,7 +566,8 @@ class ChatViewModel(
 
     override fun onCleared() {
         // the chat is gone: its engine handle ends, and pictures attached to a draft nobody sent are deleted, with a
-        // recording nobody sent; a send under way keeps its pictures, and deletes those it didn't store when it ends
+        // recording nobody sent; a send under way keeps its pictures, and deletes those it didn't store when it ends,
+        // and lets its recording go if it was stored
         val left = sending.notCarried(draft.value.attachments, closing = true)
         voiceMode.close()
         dictation?.discard()
@@ -578,7 +575,13 @@ class ChatViewModel(
         handle.close()
         player.release()
         if (left.isNotEmpty()) background.launch { discardImages(left) }
-        recorder?.let { r -> background.launch { r.discard() } }
+        recorder?.let { r ->
+            background.launch {
+                r.stop() // at once: the microphone must not wait for a send
+                sending.join()
+                r.discard()
+            }
+        }
     }
 
     companion object {

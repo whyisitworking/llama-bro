@@ -105,7 +105,11 @@ class FakeChatDao : ChatDao() {
         return id
     }
 
+    /** Awaited before a message is updated: a test holds the save of how a reply ended. */
+    var beforeUpdateMessage: suspend (MessageEntity) -> Unit = {}
+
     override suspend fun updateMessage(message: MessageEntity) {
+        beforeUpdateMessage(message)
         messageUpdates.incrementAndGet()
         messages.update { list -> list.map { if (it.id == message.id) message else it } }
     }

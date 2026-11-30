@@ -72,15 +72,15 @@ class VoiceComposer(
 
     /** Sends the recording as a voice message; when the engine refuses it, the recording stays in the bar. */
     fun send() {
-        if (!sending.tryStart()) return
-        scope.launch {
+        // taken before the recording is finished: leaving the screen meanwhile deletes the photos no send has
+        val sent = photos()
+        sending.start(scope, sent) {
             try {
                 val voice = recorder.finish()
                 if (voice == null) {
                     recorder.discard()
-                    return@launch
+                    return@start
                 }
-                val sent = photos().also(sending::carry)
                 if (handle.send("", sent, voice)) {
                     recorder.clear()
                     onSent(sent)
@@ -91,8 +91,6 @@ class VoiceComposer(
                 // as the typed send: the database refused the message (its chat went meanwhile), so the recording
                 // stays in the bar and the bar says so, rather than the app crashing
                 problem("That message couldn't be sent.")
-            } finally {
-                sending.end()
             }
         }
     }
