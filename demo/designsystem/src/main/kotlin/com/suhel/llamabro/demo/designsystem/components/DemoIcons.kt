@@ -207,6 +207,17 @@ object DemoIcons {
             "M16,9v10H8V9h8m-1.5,-6h-5l-1,1H5v2h14V4h-3.5l-1,-1z" +
                 "M18,7H6v12c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7z",
         )
+
+    /**
+     * More (Material's `Filled.MoreVert`): three dots, what opens a screen's own menu. The path is the one in
+     * material-icons-core 1.7.8, `filled/MoreVert.kt`, written as SVG commands.
+     */
+    val More =
+        icon(
+            "More",
+            "M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 " +
+                "2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
+        )
     val Settings =
         icon(
             "Settings",

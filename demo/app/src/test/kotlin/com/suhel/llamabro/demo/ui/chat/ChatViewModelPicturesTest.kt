@@ -147,15 +147,19 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
         runBlocking {
             val vm = viewModel()
             vm.attachWith { throw IOException("not an image") }
-            eventually("the line") { vm.problem.value != null }
-            assertEquals("That photo couldn't be opened.", vm.problem.value)
+            eventually("the line") { vm.problem.shown.value != null }
+            assertEquals(
+                "That photo couldn't be opened.",
+                vm.problem.shown.value
+                    ?.line,
+            )
             assertTrue(
                 vm.composer.value.attachments
                     .isEmpty(),
             )
             vm.attachWith { "ok.jpg" }
             eventually("attached") { vm.composer.value.attachments == listOf("ok.jpg") }
-            assertNull(vm.problem.value) // a good pick clears it
+            assertNull(vm.problem.shown.value) // a good pick clears it
         }
 
     @Test fun aPhotoThatLosesTheRaceForTheLastSlotIsDeleted() =
@@ -220,7 +224,11 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             val vm = viewModel(saved = saved, draftPictureExists = { it == "kept.jpg" })
             assertEquals(listOf("kept.jpg"), vm.composer.value.attachments)
             assertEquals("look", vm.composer.value.text)
-            assertEquals("A photo in your draft is gone.", vm.problem.value)
+            assertEquals(
+                "A photo in your draft is gone.",
+                vm.problem.shown.value
+                    ?.line,
+            )
             // the saved state is cleaned too, so the next restore doesn't say it again
             assertEquals(arrayListOf("kept.jpg"), saved.get<ArrayList<String>>("draft.images"))
         }
@@ -230,7 +238,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             val saved = SavedStateHandle(mapOf("draft.images" to arrayListOf("a.jpg", "b.jpg")))
             val vm = viewModel(saved = saved)
             assertEquals(listOf("a.jpg", "b.jpg"), vm.composer.value.attachments)
-            assertNull(vm.problem.value)
+            assertNull(vm.problem.shown.value)
         }
 
     @Test fun leavingTheChatClosesItsHandleAndDeletesTheUnsentPictures() =

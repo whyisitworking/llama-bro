@@ -52,6 +52,9 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
     private val swift = ChatBar(ChatPreviewData.header("Qwen3.5 0.8B"), "", waking = false)
     private val writer = ChatBar(ChatPreviewData.header("Gemma 3 4B"), "Portfolio bio", waking = false)
 
+    private val arriving =
+        ChatBar(ChatPreviewData.header("Qwen3.5 0.8B", 0.41f, "41% · about 2 min"), "Portfolio bio", waking = false)
+
     override val values =
         sequenceOf(
             ChatPreview("Empty chat", AppLayout.Sidebar, screen(swift, emptyList())),
@@ -110,7 +113,7 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                 screen(
                     swift,
                     ChatPreviewData.conversation,
-                    bottom = ChatBottom(false, "That photo couldn't be opened.", null),
+                    bottom = ChatBottom(false, ChatProblem("That photo couldn't be opened."), null),
                 ),
                 draft =
                     ComposerDraft(
@@ -126,6 +129,21 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                 screen(swift, ChatPreviewData.fromLibrary),
                 library = true,
             ),
+            ChatPreview(
+                "No photo picker",
+                AppLayout.Sidebar,
+                screen(
+                    writer,
+                    ChatPreviewData.conversation,
+                    bottom = ChatBottom(false, ChatProblem("This phone has no photo picker.", true), null),
+                ),
+            ),
+            ChatPreview("Stored chat, downloading", AppLayout.Sidebar, screen(arriving, ChatPreviewData.held)),
+            ChatPreview(
+                "Stored chat, downloading, bubbles",
+                AppLayout.ChatList,
+                screen(arriving, ChatPreviewData.bubbles),
+            ),
         )
 }
 
@@ -134,23 +152,27 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
 internal fun ChatContentPreview(
     @PreviewParameter(ChatScreenStates::class) preview: ChatPreview,
 ) {
-    PreviewFrame {
-        ChatContent(
-            state = preview.state,
-            live =
-                ChatLive(
-                    streaming = { preview.streaming },
-                    draft = { preview.draft },
-                    composer = { preview.composer },
-                    thumbnail = { null },
-                    library = { preview.library },
-                ),
-            actions = ChatScreenActions(),
-            layout = preview.layout,
-            style = preview.layout.messageStyle(),
-            modifier = Modifier.height(780.dp),
-        )
-    }
+    PreviewFrame { ChatPreviewScreen(preview) }
+}
+
+/** The chat in one of its preview states, in whatever theme is around it. */
+@Composable
+internal fun ChatPreviewScreen(preview: ChatPreview) {
+    ChatContent(
+        state = preview.state,
+        live =
+            ChatLive(
+                streaming = { preview.streaming },
+                draft = { preview.draft },
+                composer = { preview.composer },
+                thumbnail = { null },
+                library = { preview.library },
+            ),
+        actions = ChatScreenActions(),
+        layout = preview.layout,
+        style = preview.layout.messageStyle(),
+        modifier = Modifier.height(780.dp),
+    )
 }
 
 internal data class RowPreview(

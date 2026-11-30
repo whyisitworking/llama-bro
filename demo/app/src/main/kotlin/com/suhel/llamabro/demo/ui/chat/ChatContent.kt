@@ -52,6 +52,7 @@ import com.suhel.llamabro.demo.designsystem.components.WakeHairline
 import com.suhel.llamabro.demo.designsystem.effects.Reveal
 import com.suhel.llamabro.demo.designsystem.effects.TypingDots
 import com.suhel.llamabro.demo.designsystem.effects.messageMotion
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -128,12 +129,13 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
         // a problem or a note unfolds above the bar when it arrives and folds away when it is fixed or closed
         Reveal(state.bottom.problem) { problem ->
             LimitLine(
-                problem,
+                problem.line,
                 null,
                 // it answers what the person just did, and nothing else on the bar says it
                 Modifier
                     .testTag("problem_line")
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                onDismiss = actions.onDismissProblem.takeIf { problem.dismissible },
             )
         }
         Reveal(state.bottom.limit) { LimitRow(it, actions.onLimitAction, actions.onDismissLimit) }
@@ -141,7 +143,11 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
     }
 }
 
-/** The model's name (a switcher on tap), the way back or to the chats, the download's ring, and a new chat. */
+/**
+ * The model's name (a switcher on tap), the way back or to the chats, the download's ring, a new chat, and last the
+ * chat's own menu (D224). A chat that isn't stored has nothing to rename or delete, so it has no menu: a stored chat's
+ * title is never empty.
+ */
 @Composable
 private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActions) {
     val sidebar = layout == AppLayout.Sidebar
@@ -165,30 +171,31 @@ private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActio
             }
         },
         end = {
-            if (sidebar) IconAction(DemoIcons.NewChat, "New chat", actions.onNewChat)
+            Inline(DemoSpacing.block) {
+                if (sidebar) IconAction(DemoIcons.NewChat, "New chat", actions.onNewChat)
+                if (bar.title.isNotEmpty()) IconAction(DemoIcons.More, "Chat options", actions.onChatActions)
+            }
         },
     )
 }
 
 /**
- * The Sidebar layout's title, small (D159): the chat's name on one line over its model's, dimmer, with the download's
- * ring and words right beside it (while the model arrives). A chat not yet named shows its model's name alone, on two
+ * The Sidebar layout's title, small (D159): the chat's name on one line over its model's, dimmer, which has the
+ * download's ring and words with it while the model arrives. A chat not yet named shows its model's name alone, on two
  * lines if it needs them: which model answers must be read, not guessed (D150).
  */
 @Composable
 private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit) {
     val modelName = bar.header.name
-    Inline(DemoSpacing.block) {
-        TopBarTitle(
-            bar.title.ifEmpty { modelName },
-            subtitle = modelName.takeIf { bar.title.isNotEmpty() },
-            onClick = onSwitcher,
-            lines = if (bar.title.isEmpty()) 2 else 1,
-            size = TopBarTitleSize.Compact,
-            modifier = Modifier.weight(1f).testTag("model_title"),
-        )
-        DownloadIndicator(bar.header)
-    }
+    TopBarTitle(
+        bar.title.ifEmpty { modelName },
+        subtitle = modelName.takeIf { bar.title.isNotEmpty() },
+        onClick = onSwitcher,
+        lines = if (bar.title.isEmpty()) 2 else 1,
+        size = TopBarTitleSize.Compact,
+        modifier = Modifier.testTag("model_title"),
+        trailing = downloadIndicator(bar.header),
+    )
 }
 
 /** The chat list layout's title: the chat's own title over the model's name, beside the model's initial. */
@@ -202,21 +209,23 @@ private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
             subtitle = if (bar.title.isEmpty()) null else modelName,
             onClick = onSwitcher,
             modifier = Modifier.weight(1f).testTag("model_title"),
+            trailing = downloadIndicator(bar.header),
         )
-        DownloadIndicator(bar.header)
     }
 }
 
-/** The ring and its words while the model downloads; nothing otherwise. */
+/** What goes with the model's name in the title: its ring and words while the model downloads; null otherwise. */
+private fun downloadIndicator(header: ChatHeader): (@Composable () -> Unit)? =
+    header.downloadFraction?.let { fraction -> { DownloadIndicator(fraction, header.downloadLabel) } }
+
+/** The download's ring and percentage. Inside the title it stays a stop of its own, read apart from the names. */
 @Composable
-private fun DownloadIndicator(header: ChatHeader) {
-    val fraction = header.downloadFraction ?: return
-    val label = "Arriving · ${header.downloadLabel.orEmpty()}".trimEnd(' ', '·')
-    Inline(DemoSpacing.block, Modifier.testTag("download_ring")) {
-        DownloadRing(fraction, label = label)
-        // the ring already says it, with the time left, to a screen reader; the bar shows the percentage so that the
-        // model's own (long) name keeps its room
-        header.downloadLabel?.let {
+private fun DownloadIndicator(fraction: Float, downloadLabel: String?) {
+    val label = "Arriving · ${downloadLabel.orEmpty()}".trimEnd(' ', '·')
+    Inline(DemoSpacing.inline, Modifier.testTag("download_ring").semantics(mergeDescendants = true) {}) {
+        DownloadRing(fraction, label = label, size = DemoSize.rowRing)
+        // the ring already says it, with the time left, to a screen reader; the bar shows the percentage alone
+        downloadLabel?.let {
             Text(
                 it.substringBefore(" ·"),
                 Modifier.clearAndSetSemantics { },

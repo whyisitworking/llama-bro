@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -231,13 +230,16 @@ class ChatViewModel(
     private val sending =
         Sending(inBar = { draft.value.attachments }, discard = { background.launch { discardImages(it) } })
 
+    /** The plain line above the bar, for what the person just did that came to nothing. */
+    val problem = ProblemLine()
+
     /** The line by the mic (D192). */
     val micHint = MicHint(audio?.micHint ?: flowOf(false), { audio?.onMicHintSeen?.invoke() }, background)
 
     // what came of the mic's last use is no longer news once it is used again
     private val micUsed = {
         micHint.micUsed()
-        _problem.value = null
+        problem.clear()
     }
 
     /** The bar's dictation (D140); null without a microphone. */
@@ -253,7 +255,7 @@ class ChatViewModel(
                 },
                 onText = { heard -> updateDraft { it.copy(text = Transcripts.insert(it.text, heard)) } },
                 onUsed = micUsed,
-                problem = { _problem.value = it },
+                problem = problem::show,
             )
         }
 
@@ -261,7 +263,7 @@ class ChatViewModel(
     val readAloud: ReadAloud? =
         audio?.speech?.let { out ->
             // in the app's scope, as dictation is: stop() in onCleared must still run and let the speaker and model go
-            ReadAloud(background, handle::holdModel, audio.chosenVoice, out, problem = { _problem.value = it })
+            ReadAloud(background, handle::holdModel, audio.chosenVoice, out, problem = problem::show)
         }
 
     /** The reply being read aloud, or null (always null without a speaker). */
@@ -279,11 +281,11 @@ class ChatViewModel(
                 photos = { draft.value.attachments },
                 onSent = { sent ->
                     updateDraft { it.copy(attachments = it.attachments - sent) }
-                    _problem.value = null
+                    problem.clear()
                     micHint.learnt()
                 },
                 onStart = micUsed,
-                problem = { _problem.value = it },
+                problem = problem::show,
             )
         }
 
@@ -308,22 +310,13 @@ class ChatViewModel(
                 }
         }.stateIn(viewModelScope, eager, null)
 
-    // the person's actions' outcome (a photo that couldn't be used, a message that couldn't be stored): an input
-    private val _problem = MutableStateFlow<String?>(null)
-
-    /**
-     * A plain line above the bar when a picked photo can't be used, a message couldn't be stored, or a voice message or
-     * dictation came to nothing; the next successful pick or send, or the next use of the mic, clears it.
-     */
-    val problem: StateFlow<String?> = _problem.asStateFlow()
-
     /** Everything the screen draws apart from the reply being written and the message bar, derived in one place. */
     val uiState: StateFlow<ChatScreenState> =
         combine(
             combine(header, title, waking, wakeProgress, ::ChatBar),
             rows,
             handle.busy,
-            combine(readOnly, problem, limit, ::ChatBottom),
+            combine(readOnly, problem.shown, limit, ::ChatBottom),
         ) { bar, rows, busy, bottom ->
             ChatScreenState(bar, rows, busy, bottom)
         }.stateIn(
@@ -413,7 +406,7 @@ class ChatViewModel(
         val kept = saved.filter(draftPictureExists)
         if (kept.size != saved.size) {
             savedState[DRAFT_IMAGES_KEY] = ArrayList(kept)
-            _problem.value = "A photo in your draft is gone."
+            problem.show("A photo in your draft is gone.")
         }
         return ComposerDraft(
             text = savedState.get<String>(DRAFT_TEXT_KEY).orEmpty(),
@@ -456,13 +449,13 @@ class ChatViewModel(
                         val text = it.text.takeIf { typed -> typed != d.text }.orEmpty()
                         it.copy(attachments = it.attachments - d.attachments, text = text)
                     }
-                    _problem.value = null
+                    problem.clear()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (ignored: Exception) {
                 // the database refused the message (its chat went meanwhile): the draft stays, and the bar says so
-                _problem.value = "That message couldn't be sent."
+                problem.show("That message couldn't be sent.")
             }
         }
     }
@@ -509,11 +502,6 @@ class ChatViewModel(
     /** Server mode from the chat: the switcher's question and the serving line's Stop serving. */
     val serving: ChatServingActions = ChatServingActions(servingMode, handle, ::retry, background)
 
-    /** The system has no photo picker to open: one plain line instead of a crash. */
-    fun photoPickerMissing() {
-        _problem.value = "This phone has no photo picker."
-    }
-
     /** Saves the picked photo (downscaled) and attaches it; at most four. */
     fun attach(uri: Uri) = attachWith { saveImage(uri) }
 
@@ -526,7 +514,7 @@ class ChatViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (ignored: Exception) {
-                    _problem.value = "That photo couldn't be opened."
+                    problem.show("That photo couldn't be opened.")
                     return@launch
                 }
             // two picks can race past the limit: the draft decides, atomically, whether this one fits
@@ -540,7 +528,7 @@ class ChatViewModel(
                         it
                     }
                 }
-            if (before.canTakePhoto()) _problem.value = null else discardImages(listOf(name))
+            if (before.canTakePhoto()) problem.clear() else discardImages(listOf(name))
         }
     }
 

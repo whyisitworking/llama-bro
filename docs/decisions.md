@@ -169,6 +169,7 @@ its amendments to know what holds now.
 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps) Where Material is silent, follow the leading chat apps | 2026-11-12 | |
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
 | [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D221](#d221) |
+| [D224](#d224) Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring | 2026-11-30 | |
 | [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
 | [D60](#d60-each-model-starts-from-its-cards-sampling-a-chat-can-change-it-again-and-a-reply-has-a-length-limit-with-continue) Each model starts from its card's sampling, a chat can change it again, and a reply has a length… | 2026-11-14 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) |
@@ -230,7 +231,7 @@ its amendments to know what holds now.
 | [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
 | [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | |
 | [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217) |
-| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216) |
+| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216), [D224](#d224) |
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
@@ -3796,3 +3797,36 @@ recording waits for the send, which decides whether a message owns it. A turn is
 in a chat that was left, so a send waiting for it isn't refused as if a reply were coming.
 Consequences: An opened chat looks for held messages once its own model is known, and a message stored after its
 chat was left is answered by the chat's new screen, if there is one.
+
+<a id="d224"></a>
+### D224. Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring
+
+Status: Decided (2026-11-30). Amends D185 and D187.
+
+Context: A chat's Delete was instant, with no undo, and it takes the chat's pictures and recordings with it. Rename and
+Delete were only a long press away, so an open chat showed neither. The download's ring stood loose between the title's
+pill and New chat. The line about a missing photo picker stayed until something else cleared it. At a large font the
+drawer's note cut "Models" to "M…".
+Decision:
+
+- **Delete:** its row in the chat's actions turns into a `ConfirmInPlace`: "Delete <title>?", "Its messages go, with any
+  photos and recordings in them.", Cancel and the filled danger Delete. "Any" keeps the line true for every chat. The
+  row is a bin and the word in the danger ink (`ListRowTitle.Danger`). The sheet is at one step at a time. A rotation
+  keeps a question asked from the open chat's menu, and closing the sheet forgets it; only the question's answer deletes.
+- **Menu:** the top bar of a stored chat ends with ⋮, "Chat options", in both layouts. It opens the sheet that a long
+  press on the chat in a list opens. A stored chat's title is never empty, so the title decides whether there is a menu,
+  whenever it is that a chat gets stored.
+- **The open chat, deleted:** a new chat takes its place, as when it is deleted from the drawer, through the same
+  `ChatEngine.delete`. In Chat list the new chat is over the list alone, because the tabs can lead to the same chat
+  twice and Back must not reach either.
+- **Title:** `TopBarTitle` has a `trailing` slot beside the model's name, inside the pill, and the ring (20 dp) and its
+  percentage are in it. When the two don't fit beside the name they go on a line of their own under it, so the name is
+  never cut to make room. The pill's corners stop at 28 dp, or a tall title's would cut into its words and the ring.
+  At a large font the model's name may take two lines in Chat list too, as in Sidebar. The ring and percentage stay a stop of their own for a screen reader.
+- **Problem line:** "This phone has no photo picker." has a ✕. The problems above the bar are `ProblemLine`'s, and each
+  says whether it can be closed.
+- **`NavRow`:** at a large font the note goes under the title and the row grows. The spoken text is the same.
+
+Consequences: Each long press on a chat has a visible twin, and nothing is deleted by one tap. On a 360 dp phone the
+menu takes 56 dp from the title of a stored chat in Sidebar, and 48 dp in Chat list. `ChatTopBarTest` checks that every
+catalog model's name is whole in both layouts, at the usual font and at twice it, with and without the ring.

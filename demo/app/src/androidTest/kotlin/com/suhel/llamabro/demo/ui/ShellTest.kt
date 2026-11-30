@@ -253,6 +253,15 @@ class ShellTest {
         compose.onNodeWithText("Portfolio bio").assertIsDisplayed()
     }
 
+    /** Delete in the open actions sheet, then the answer to the question its row turns into. */
+    private fun answerDelete(title: String) {
+        whileItMoves {
+            compose.onNodeWithText("Delete").performClick()
+            compose.waitUntilAtLeastOneExists(hasText("Delete $title?"), 10_000)
+        }
+        whileItMoves { compose.onNodeWithText("Delete").performClick() }
+    }
+
     @Test fun drawerRenameAndDelete() {
         seedChat("Portfolio bio")
         waitForShell()
@@ -282,7 +291,7 @@ class ShellTest {
             compose.onNode(renamedRow).performTouchInput { longClick() }
             compose.waitUntilAtLeastOneExists(hasText("Delete"), 10_000)
         }
-        compose.onNodeWithText("Delete").performClick()
+        answerDelete("CV for the design role")
         compose.waitUntil(
             10_000,
         ) { compose.onAllNodes(hasText("CV for the design role")).fetchSemanticsNodes().isEmpty() }
@@ -302,13 +311,30 @@ class ShellTest {
                 .performTouchInput { longClick() }
             compose.waitUntilAtLeastOneExists(hasText("Delete"), 10_000)
         }
-        compose.onNodeWithText("Delete").performClick()
+        answerDelete("Trip plan")
         // the deleted chat's screen kept its model's name in the header; a new chat in a fresh app has no model yet,
         // so the name goes only once the screen is a new chat
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasText("Qwen3.5 0.8B", substring = true)).fetchSemanticsNodes().isEmpty() &&
                 compose.onAllNodes(hasText("three days in Lisbon")).fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    @Test fun theOpenChatsMenuDeletesItAndBackIsTheList() {
+        seedChat("Trip plan", last = "three days in Lisbon")
+        setLayout(AppLayout.ChatList)
+        waitForShell()
+        compose.waitUntilAtLeastOneExists(hasText("Trip plan"), 10_000)
+        compose.onNodeWithText("Trip plan").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Chat options"), 10_000)
+        whileItMoves {
+            compose.onNodeWithContentDescription("Chat options").performClick()
+            compose.waitUntilAtLeastOneExists(hasText("Delete"), 10_000)
+        }
+        answerDelete("Trip plan")
+        compose.waitUntilAtLeastOneExists(hasText("What's on your mind?"), 10_000)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("No chats yet. Start one."), 10_000)
     }
 
     @Test fun switchingLayoutKeepsTheOpenChat() {
