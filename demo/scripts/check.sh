@@ -370,6 +370,9 @@ let_device_go() {
     for app in $demo_packages; do
         adb -s "${DEMO_DEVICE:-}" shell am force-stop "$app" > /dev/null 2>&1
     done
+    # monkey ignores crashes, so it outlives a test process that crashed and would tap through whatever runs next; the
+    # brackets keep the pattern from matching the shell that runs it
+    adb -s "${DEMO_DEVICE:-}" shell "pkill -f '[c]om.android.commands.monkey'" > /dev/null 2>&1
     clear_heap_dumps
     rm -f "$device_lock"
 }
