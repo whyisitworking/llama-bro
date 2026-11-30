@@ -38,4 +38,16 @@ object DemoSpacing {
 
     /** The left and right edge of every screen, sheet, composer and banner. */
     val gutter = 16.dp
+
+    /**
+     * How far from the edge a text item ends: a row's text action (its [item] inset and the button's own [block]), a
+     * label's note, a label's or a notice's link. Filled shapes, pill buttons, end on the [item] inset instead (D218).
+     */
+    val textEdge = item + block
+
+    /**
+     * Where the text of a row that leads with a 24 dp glyph starts: the row's [item] inset, the glyph, and [item] after
+     * it. A divider under such rows, and a question that takes the row's place, start here (D218).
+     */
+    val textStart = item + DemoSize.icon + item
 }

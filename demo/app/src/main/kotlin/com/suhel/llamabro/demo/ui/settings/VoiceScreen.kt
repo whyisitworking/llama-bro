@@ -7,7 +7,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
-import com.suhel.llamabro.demo.designsystem.components.RuledLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import java.util.Locale
@@ -58,8 +57,8 @@ fun VoiceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 /**
  * Settings › Voice (demo design §4.8, D100): the voice a model that talks speaks with (its first unless another is
  * chosen; a model without the chosen one speaks with its first), and whether voice mode captions what the person
- * says, which loads the model with a second slot; and what talking does (D191), as a note. Two ruled parts (D157):
- * voice mode's options, then dictation's, which belongs to the message bar.
+ * says, which loads the model with a second slot; and what talking does (D191), as a note; then dictation's language,
+ * which belongs to the message bar. One level of sections, each a label over its rows (D217).
  */
 @Composable
 fun VoiceContent(
@@ -70,7 +69,6 @@ fun VoiceContent(
     onDictationLanguage: (String?) -> Unit = {},
 ) {
     SettingsPage("Voice", onBack, Modifier.testTag("voice_settings")) {
-        RuledLabel("Voice mode")
         Section("Its voice") {
             if (state.voices.isEmpty()) {
                 SectionNote("Talk with a model that speaks once, and its voices show here.")
@@ -104,7 +102,6 @@ fun VoiceContent(
                 onSelect = onCaption,
             )
         }
-        RuledLabel("In the message bar")
         Section("Dictation") {
             // one chosen before the phone's language changed stays, shown as chosen, until another is picked
             val other = state.dictationLanguage?.takeIf { it != state.phoneLanguage.code }

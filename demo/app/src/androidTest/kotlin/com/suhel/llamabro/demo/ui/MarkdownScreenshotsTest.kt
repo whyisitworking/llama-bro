@@ -58,8 +58,8 @@ class MarkdownScreenshotsTest(private val theme: ThemeMode) {
                 "table" to "| Left | Centre | Right |\n|:-----|:------:|------:|\n| a | b | 1.00 |\n" +
                     "| longer cell | **bold** | 22.50 |\n| `code` | [link](https://example.com) | 333 |\n\n" +
                     "| Model | Size | Speed | Context | Notes about this model |\n|---|---|---|---|---|\n" +
-                    "| Qwen3.5 0.8B | 739 MB | 41 words/s | 32k | quick, good for short answers |\n" +
-                    "| Qwen3.5 4B | 3.4 GB | 12 words/s | 128k | slower, deeper, more careful |",
+                    "| Qwen3.5 0.8B | 739\u00A0MB | 41 words/s | 32k | quick, good for short answers |\n" +
+                    "| Qwen3.5 4B | 3.4\u00A0GB | 12 words/s | 128k | slower, deeper, more careful |",
                 "code" to "Here is code:\n\n```kotlin\nfun main() {\n    val xs = listOf(1, 2, 3)\n" +
                     "    println(xs.asReversed()) // a very long comment that runs past the edge of the screen\n" +
                     "}\n```\n\n" +

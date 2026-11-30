@@ -24,7 +24,7 @@ fun PairingDialog(approval: Approval, onApprove: () -> Unit, onDeny: () -> Unit)
         confirmLabel = "Approve",
         onConfirm = onApprove,
         onDismiss = onDeny,
-        dismissLabel = "Deny",
+        cancellable = true,
     ) { PairingCode(approval.code) }
 }
 
@@ -38,7 +38,7 @@ fun PairingCard(approval: Approval, modifier: Modifier = Modifier) {
         onConfirm = {},
         onDismiss = {},
         modifier = modifier,
-        dismissLabel = "Deny",
+        cancellable = true,
     ) { PairingCode(approval.code) }
 }
 

@@ -29,7 +29,11 @@ class TextImport(private val resolver: ContentResolver) {
             val bytes =
                 resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
                     ?: throw ImportRefused("$name couldn't be opened.")
-            if (bytes.size > MAX_BYTES) throw ImportRefused("$name is larger than ${MAX_BYTES / BYTES_PER_MIB} MB.")
+            if (bytes.size >
+                MAX_BYTES
+            ) {
+                throw ImportRefused("$name is larger than ${MAX_BYTES / BYTES_PER_MIB}\u00A0MB.")
+            }
             val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
             if (text.isBlank()) throw ImportRefused("$name has no text.")
             Document(id = idOf(uri), title = name.substringBeforeLast('.').ifBlank { name }, text = text, source = name)

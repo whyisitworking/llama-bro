@@ -77,6 +77,16 @@ class SampleSnapshotsTest {
 
     @Test fun screen() = capture("Screen") { ScreenSamples() }
 
+    @Test fun library() = capture("Library") { LibrarySamples() }
+
+    @Test fun libraryLargeFont() =
+        capture("Library-LargeFont") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) { LibrarySamples() }
+        }
+
+    @Test fun libraryBar() = capture("Library-Bar") { LibraryBarSamples() }
+
     @Test fun voiceOpening() = voice(VoiceSampleState.Opening)
 
     @Test fun voiceListening() = voice(VoiceSampleState.Listening)

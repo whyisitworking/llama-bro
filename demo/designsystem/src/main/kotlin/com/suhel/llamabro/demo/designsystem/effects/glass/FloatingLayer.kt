@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
@@ -168,8 +169,9 @@ private fun BoxScope.ShaderBlur(
                 small.record(reduced) {
                     scale(1f / scale, pivot = Offset.Zero) {
                         // the page's content on its own ground, so no clear part of the copy lets the sharp page show
-                        // through
-                        drawRect(backdrop.pageColor, size = this@drawWithCache.size)
+                        // through: the ground covers every pixel of the copy, which is rounded up to a whole one, or a
+                        // layer of an odd height leaves a half-clear last row that the blur reads past the edge
+                        drawRect(backdrop.pageColor, size = Size(reduced.width * scale, reduced.height * scale))
                         translate(-over.x, -over.y) { drawLayer(page) }
                     }
                 }

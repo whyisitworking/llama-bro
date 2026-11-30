@@ -220,7 +220,7 @@ data class ModelsPage(
     val searching: Boolean,
     val fetching: Boolean,
     /** A remove or a cancel that didn't happen, said in one line the person can close. */
-    val problem: String? = null,
+    val problem: Problem? = null,
     val pendingRemove: LibraryModel? = null,
     val cancelQuestion: CancelQuestion? = null,
     /** The fresh install's intro, known from the settings before the list is. */
@@ -317,12 +317,12 @@ fun ModelsScreen(
             )
             // a remove or a cancel that didn't happen: one plain line under the field, its failure word in danger,
             // closed by its own action, never a row's card in the list
-            Unfold(page.problem) { text ->
+            Unfold(page.problem) { problem ->
                 Notice(
-                    text,
+                    problem.text,
                     Modifier.testTag("models_problem"),
                     action = TextAction("OK", actions.onDismissProblem),
-                    failure = true,
+                    lead = problem.lead,
                 )
             }
         },
@@ -564,7 +564,7 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
         is ModelsItem.Label -> {
             Column(Modifier.listItemMotion(this, label = true)) {
                 GapAbove(DemoSpacing.item)
-                SectionLabel(item.text, note = item.note, quiet = true)
+                SectionLabel(item.text, note = item.note)
             }
         }
 

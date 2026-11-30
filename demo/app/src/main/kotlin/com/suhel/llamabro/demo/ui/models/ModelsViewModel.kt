@@ -362,7 +362,7 @@ class ModelsViewModel(
     val pendingStopServing: StateFlow<LibraryModel?> = pendingStopServingInput.asStateFlow()
 
     // an action's outcome: a remove or cancel that failed, closed by the person
-    private val problemInput = MutableStateFlow<String?>(null)
+    private val problemInput = MutableStateFlow<Problem?>(null)
 
     /** A row's ring and ✕: the download its repo has, paused, resumed or cancelled (asking first past 300 MB). */
     val downloads = RowDownloads(models, viewModelScope, { downloading.value.orEmpty() }) { problemInput.value = it }
@@ -371,7 +371,7 @@ class ModelsViewModel(
      * A remove or a cancel that couldn't stop the download's work: nothing was deleted, and this line says so, so the
      * tap isn't lost. Closed with its ✕, or replaced by the next one.
      */
-    val problem: StateFlow<String?> = problemInput.asStateFlow()
+    val problem: StateFlow<Problem?> = problemInput.asStateFlow()
 
     init {
         // the suggestions' Hub facts (downloads), once per process rather than per visit; a failure keeps what's stored
@@ -493,7 +493,7 @@ class ModelsViewModel(
     }
 
     private suspend fun remove(model: LibraryModel) {
-        if (!models.remove(model.key)) problemInput.value = "Couldn't remove ${model.name}. Try again."
+        if (!models.remove(model.key)) problemInput.value = Problem("Couldn't remove ${model.name}.", "Try again.")
     }
 
     companion object {

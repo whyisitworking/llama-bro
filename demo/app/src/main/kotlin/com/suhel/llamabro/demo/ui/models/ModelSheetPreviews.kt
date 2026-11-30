@@ -224,7 +224,7 @@ internal fun CancelDownloadPreview() {
                 "Cancel download",
                 {},
                 {},
-                dismissLabel = "Keep",
+                cancellable = true,
                 danger = true,
             )
         }

@@ -19,8 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.edgeFade
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -31,10 +33,11 @@ import androidx.compose.ui.semantics.text as titleText
 
 /**
  * A small question with two answers ("Remove Qwen3.5 0.8B? This frees 0.7 GB."): the surface card on the scrim, the
- * title, one plain line, a primary [confirmLabel] and, when there is a [dismissLabel], a bordered quiet one beside it
- * ("Keep"), never underlined text. A [danger] confirm (it deletes: "Cancel download", "Remove") is drawn in the danger
- * ink, bordered, never the accent. [content], when given, sits between the line and the buttons
- * (the fit symbols' key in "What's a model?"). The window is Material's; the card is [DialogCard].
+ * title, one plain line, a filled primary [confirmLabel] and, when it is [cancellable], a text "Cancel" beside it: the
+ * answer that does something is the only filled shape (C1). A [danger] confirm (it deletes: "Cancel download",
+ * "Remove") is filled in the danger ink ([PrimaryButtonStyle.Danger]), never the accent. [content], when given, sits
+ * between the line and the buttons (the fit symbols' key in "What's a model?"). The window is Material's; the card is
+ * [DialogCard].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +48,7 @@ fun DemoDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    dismissLabel: String? = null,
+    cancellable: Boolean = false,
     danger: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -56,7 +59,7 @@ fun DemoDialog(
             confirmLabel,
             onConfirm,
             onDismiss,
-            dismissLabel = dismissLabel,
+            cancellable = cancellable,
             danger = danger,
             content = content,
         )
@@ -79,7 +82,7 @@ fun DialogCard(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    dismissLabel: String? = null,
+    cancellable: Boolean = false,
     danger: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -115,7 +118,7 @@ fun DialogCard(
             Text(text, color = colors.muted, style = DemoType.bodyMedium)
             content?.invoke()
         }
-        DialogButtons(confirmLabel, onConfirm, dismissLabel, onDismiss, danger)
+        DialogButtons(confirmLabel, onConfirm, cancellable, onDismiss, danger)
     }
 }
 
@@ -124,19 +127,20 @@ fun DialogCard(
 private fun DialogButtons(
     confirmLabel: String,
     onConfirm: () -> Unit,
-    dismissLabel: String?,
+    cancellable: Boolean,
     onDismiss: () -> Unit,
     danger: Boolean,
 ) {
     val confirm: @Composable (Modifier) -> Unit = { m ->
-        if (danger) {
-            QuietButton(confirmLabel, onConfirm, m, QuietButtonStyle.Danger, maxLines = Int.MAX_VALUE)
-        } else {
-            PrimaryButton(confirmLabel, onConfirm, m)
-        }
+        PrimaryButton(
+            confirmLabel,
+            onConfirm,
+            m,
+            style = if (danger) PrimaryButtonStyle.Danger else PrimaryButtonStyle.Accent,
+        )
     }
     val dismiss: @Composable (Modifier) -> Unit = { m ->
-        dismissLabel?.let { QuietButton(it, onDismiss, m, QuietButtonStyle.Outlined, maxLines = Int.MAX_VALUE) }
+        if (cancellable) QuietButton(stringResource(R.string.ds_cancel), onDismiss, m, maxLines = Int.MAX_VALUE)
     }
     if (isLargeText()) {
         Column(

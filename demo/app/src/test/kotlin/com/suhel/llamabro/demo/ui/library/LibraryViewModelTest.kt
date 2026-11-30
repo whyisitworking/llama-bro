@@ -116,16 +116,16 @@ class LibraryViewModelTest {
         assertFalse("one import at a time", vm.page().canImport)
 
         runBlocking { library.progress.send(IngestProgress.Chunked(4)) }
-        assertEquals(WorkLine("Adding a document: 0 of 4 passages", 0f), vm.page().work)
+        assertEquals(WorkLine("Adding a document: 0 of 4\u00A0passages", 0f), vm.page().work)
         runBlocking { library.progress.send(IngestProgress.Embedded(3, 4)) }
-        assertEquals(WorkLine("Adding a document: 3 of 4 passages", 0.75f), vm.page().work)
+        assertEquals(WorkLine("Adding a document: 3 of 4\u00A0passages", 0.75f), vm.page().work)
 
         library.documents.value = listOf(DocumentInfo("n", "Trip notes", "Trip notes.md", 4))
         runBlocking { library.progress.send(IngestProgress.Saved) }
         library.progress.close()
         val page = vm.page()
         assertNull(page.work)
-        assertEquals(listOf(DocumentRow("n", "Trip notes", "4 passages · Trip notes.md")), page.documents)
+        assertEquals(listOf(DocumentRow("n", "Trip notes", "4\u00A0passages · Trip notes.md")), page.documents)
         assertTrue(page.canImport)
     }
 
@@ -136,7 +136,7 @@ class LibraryViewModelTest {
 
         // the person leaves and comes back: a new page, the same import
         val back = viewModel()
-        assertEquals(WorkLine("Adding a document: 0 of 4 passages", 0f), back.page().work)
+        assertEquals(WorkLine("Adding a document: 0 of 4\u00A0passages", 0f), back.page().work)
         assertFalse("Add stays off while the import runs", back.page().canImport)
         back.import(Uri.parse("content://files/other.md"))
         assertEquals("no second import", listOf(notes), library.imported)
@@ -155,7 +155,7 @@ class LibraryViewModelTest {
         library.documents.value =
             listOf(DocumentInfo("a", "Handbook", "a.md", 1), DocumentInfo("b", "Notes", null, 12))
         val vm = viewModel()
-        assertEquals(listOf("1 passage · a.md", "12 passages"), vm.page().documents.map { it.detail })
+        assertEquals(listOf("1\u00A0passage · a.md", "12\u00A0passages"), vm.page().documents.map { it.detail })
         vm.remove("a")
         assertEquals(listOf("a"), library.removed)
         assertEquals(listOf("b"), vm.page().documents.map { it.id })
@@ -169,7 +169,7 @@ class LibraryViewModelTest {
         assertEquals("Rebuild with BGE Small", mismatch.action)
         assertEquals(
             "This library was indexed by bge-small-en-v1.5-f16, so BGE Small can't search it. Rebuilding " +
-                "indexes its 1 document again; nothing is deleted.",
+                "indexes its 1\u00A0document again; nothing is deleted.",
             mismatch.text,
         )
         assertFalse("nothing goes into a library that can't be searched", vm.page().canImport)
@@ -177,7 +177,7 @@ class LibraryViewModelTest {
         vm.rebuild()
         assertEquals(1, library.rebuilds)
         runBlocking { library.progress.send(IngestProgress.Chunked(2)) }
-        assertEquals(WorkLine("Rebuilding the library: 0 of 2 passages", 0f), vm.page().work)
+        assertEquals(WorkLine("Rebuilding the library: 0 of 2\u00A0passages", 0f), vm.page().work)
         library.mismatch.value = null
         runBlocking { library.progress.send(IngestProgress.Saved) }
         assertNull(vm.page().work)
@@ -189,7 +189,7 @@ class LibraryViewModelTest {
         val page = viewModel().page()
         assertEquals(
             EmbedderLine.DoesNotFit(
-                "BGE Small doesn't fit beside Gemma 3 4B: it needs 600 MB, and 250 MB is free.",
+                "BGE Small doesn't fit beside Gemma 3 4B: it needs 600\u00A0MB, and 250\u00A0MB is free.",
             ),
             page.embedder,
         )
@@ -201,7 +201,7 @@ class LibraryViewModelTest {
         val vm = viewModel()
         vm.import(notes)
         assertEquals(
-            EmbedderLine.DoesNotFit("BGE Small doesn't fit in the memory this phone has free: it needs 600 MB."),
+            EmbedderLine.DoesNotFit("BGE Small doesn't fit in the memory this phone has free: it needs 600\u00A0MB."),
             vm.page().embedder,
         )
         assertNull(vm.page().work)
@@ -230,7 +230,7 @@ class LibraryViewModelTest {
     @Test fun missingEmbedderOffersToGetIt() {
         library.embedder.value = EmbedderDownload.Absent
         val vm = viewModel()
-        assertEquals(EmbedderLine.Missing(EMBEDDER, "36 MB"), vm.page().embedder)
+        assertEquals(EmbedderLine.Missing(EMBEDDER, "36\u00A0MB"), vm.page().embedder)
         assertFalse(vm.page().canImport)
         vm.getEmbedder()
         assertEquals(1, library.gets)

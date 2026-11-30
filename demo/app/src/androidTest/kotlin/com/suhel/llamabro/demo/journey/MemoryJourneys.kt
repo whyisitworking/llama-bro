@@ -50,13 +50,13 @@ class MemoryJourneys : Journey() {
         see("First answer")
 
         compose.onNodeWithTag("model_title").performClick()
-        see("IN MEMORY")
+        see("In memory")
         see("Qwen3.5 0.8B")
         compose.waitForIdle()
         Thread.sleep(SHEET_SETTLE)
         shot("1-in-memory")
         tap("Unload")
-        gone("IN MEMORY")
+        gone("In memory")
         shot("2-unloaded")
         robot.pressBack()
 

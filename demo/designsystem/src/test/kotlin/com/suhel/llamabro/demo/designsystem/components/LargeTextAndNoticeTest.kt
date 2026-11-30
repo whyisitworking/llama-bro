@@ -14,18 +14,23 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
@@ -85,6 +90,56 @@ class LargeTextAndNoticeTest {
         rule.onNodeWithText("Couldn't reach Hugging Face.").assertExists()
         rule.onNodeWithText("Try again").performClick()
         assertEquals(1, tapped)
+    }
+
+    @Test
+    fun aNoticesActionIsUnderlinedTextNotAnOutlinedButton() {
+        show { Notice("Couldn't reach Hugging Face.", action = TextAction("Try again") {}) }
+        assertEquals(
+            TextDecoration.Underline,
+            rule
+                .onNodeWithText("Try again")
+                .layout()
+                .layoutInput.style.textDecoration,
+        )
+        assertEquals(DemoSize.button, rule.onNode(hasClickAction() and hasText("Try again")).getBoundsInRoot().height)
+    }
+
+    @Test
+    fun aNoticesLeadIsTheOnlyPartInTheDangerInkAndTheTextFollowsAfterASpace() {
+        show { Notice("It has no text.", lead = "Couldn't add Scan.pdf.") }
+        val painted =
+            rule
+                .onNodeWithText("Couldn't add Scan.pdf. It has no text.")
+                .layout()
+                .layoutInput.text.spanStyles
+        assertEquals(1, painted.size)
+        assertEquals(LightDemoColors.danger, painted.single().item.color)
+        assertEquals(0, painted.single().start)
+        assertEquals("Couldn't add Scan.pdf.".length, painted.single().end)
+    }
+
+    @Test
+    fun aNoticeWithNoLeadHasNoDangerInk() {
+        show { Notice("Couldn't reach Hugging Face.") }
+        val painted =
+            rule
+                .onNodeWithText("Couldn't reach Hugging Face.")
+                .layout()
+                .layoutInput.text.spanStyles
+        assertTrue(painted.isEmpty())
+    }
+
+    @Test
+    fun aSectionLabelIsSentenceCaseInTheSoftInk() {
+        show { SectionLabel("On this phone") }
+        val style =
+            rule
+                .onNodeWithText("On this phone")
+                .layout()
+                .layoutInput.style
+        assertEquals(LightDemoColors.soft, style.color)
+        assertEquals(DemoType.quietLabel.fontSize, style.fontSize)
     }
 
     @Test
@@ -197,7 +252,7 @@ class LargeTextAndNoticeTest {
     @Test
     fun atLargeTextASectionLabelPutsItsActionUnderTheLabel() {
         show(fontScale = 2f) { SectionLabel("Suggested for this phone", action = TextAction("What's a model?") {}) }
-        val label = rule.onNodeWithText("SUGGESTED FOR THIS PHONE")
+        val label = rule.onNodeWithText("Suggested for this phone")
         assertFalse("the label is cut", label.layout().ellipsised())
         val action = rule.onNodeWithText("What's a model?").getBoundsInRoot()
         assertTrue(action.top >= label.getBoundsInRoot().bottom)

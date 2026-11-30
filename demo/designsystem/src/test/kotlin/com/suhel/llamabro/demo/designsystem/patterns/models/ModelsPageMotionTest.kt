@@ -220,20 +220,21 @@ class ModelsPageMotionTest {
         }
     }
 
-    /** One notice: its action a bordered button of the standard height, the line on the gutter. */
+    /** One notice: its action underlined text of the standard height (C2), the line on the gutter. */
     @Test
-    fun aNoticesActionIsABorderedButtonAndItsLineCanSitOnTheGutter() {
+    fun aNoticesActionIsTextAndItsLineCanSitOnTheGutter() {
         show {
             Column(Modifier.width(360.dp).testTag("box")) {
                 Notice("Other sizes need the network.", action = TextAction("Try again") {}, inset = false)
             }
         }
         val action = rule.onNodeWithText("Try again")
-        assertTrue(
-            "never underlined",
+        assertEquals(
+            "underlined",
+            TextDecoration.Underline,
             action
                 .layout()
-                .layoutInput.style.textDecoration != TextDecoration.Underline,
+                .layoutInput.style.textDecoration,
         )
         val box = rule.onNodeWithTag("box").getBoundsInRoot()
         val line = rule.onNodeWithText("Other sizes need the network.").getBoundsInRoot()

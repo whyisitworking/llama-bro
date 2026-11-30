@@ -29,6 +29,8 @@ import com.suhel.llamabro.demo.designsystem.samples.FitSymbolSamples
 import com.suhel.llamabro.demo.designsystem.samples.GapSamples
 import com.suhel.llamabro.demo.designsystem.samples.InputSamples
 import com.suhel.llamabro.demo.designsystem.samples.LayoutSamples
+import com.suhel.llamabro.demo.designsystem.samples.LibraryBarSamples
+import com.suhel.llamabro.demo.designsystem.samples.LibrarySamples
 import com.suhel.llamabro.demo.designsystem.samples.ListsSamples
 import com.suhel.llamabro.demo.designsystem.samples.ListsSheetSamples
 import com.suhel.llamabro.demo.designsystem.samples.ModelRowSamples
@@ -79,6 +81,8 @@ private val Groups: List<Pair<String, @Composable () -> Unit>> =
         "Rows" to { RowsSamples() },
         "Rows on a sheet" to { RowsSheetSamples() },
         "Screen" to { ScreenSamples() },
+        "Library" to { LibrarySamples() },
+        "Library bar" to { LibraryBarSamples() },
         "Voice mode" to { VoiceModeSamples() },
     )
 

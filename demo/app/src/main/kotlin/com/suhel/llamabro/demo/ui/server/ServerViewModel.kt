@@ -87,8 +87,8 @@ sealed interface ServerPage {
         val snippets: List<SnippetView>,
     ) : ServerPage
 
-    /** The model didn't load or no port was free: [reason] says which. */
-    data class Failed(val reason: String) : ServerPage
+    /** The model didn't load or no port was free: [lead] says what was lost and [reason] why. */
+    data class Failed(val reason: String, val lead: String = "Couldn't start serving.") : ServerPage
 }
 
 /**

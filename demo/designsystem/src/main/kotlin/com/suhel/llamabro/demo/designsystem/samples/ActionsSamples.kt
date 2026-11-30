@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
+import com.suhel.llamabro.demo.designsystem.components.PrimaryButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
@@ -21,23 +22,25 @@ import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 
 /**
- * Every action: the strong button (on and off), quiet ones, icons (one with its mark), a card's top row, the FAB, the
- * Think chip, the Basic/Advanced switch and a few choices as chips.
+ * Every action: the strong button (on, off and the danger fill), quiet ones, icons (one with its mark), a card's top
+ * row, the FAB, the Think chip, the Basic/Advanced switch and a few choices as chips.
  */
 @Composable
 internal fun ActionsSamples() {
     SampleFrame {
         PrimaryButton("Get Qwen3.5 4B · about 3 min", onClick = {}, modifier = Modifier.fillMaxWidth())
         PrimaryButton("Get Qwen3.5 0.8B", onClick = {}, modifier = Modifier.fillMaxWidth(), enabled = false)
+        PrimaryButton(
+            "Remove download",
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(),
+            style = PrimaryButtonStyle.Danger,
+        )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietButton("What's a model?", onClick = {})
             QuietButton("Get more models", onClick = {})
-            QuietButton("Pause", onClick = {}, style = QuietButtonStyle.Outlined)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietButton("Keep", onClick = {}, style = QuietButtonStyle.Outlined)
-            QuietButton("Remove", onClick = {}, style = QuietButtonStyle.Danger)
-        }
+        QuietButton("Pause", onClick = {}, Modifier.fillMaxWidth(), style = QuietButtonStyle.Outlined)
         Row {
             IconAction(DemoIcons.Menu, "Chats", onClick = {})
             BackAction(onBack = {})

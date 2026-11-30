@@ -175,6 +175,29 @@ object DemoIcons {
             "M4,6H2v14c0,1.1 0.9,2 2,2h14v-2H4V6zM20,2H8c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4" +
                 "c0,-1.1 -0.9,-2 -2,-2zM19,11H9V9h10v2zM15,15H9v-2h6v2zM19,7H9V5h10v2z",
         )
+
+    /**
+     * One document (Material's `Outlined.Description`): a page with its corner folded and two lines of text. The path
+     * is the one in material-icons-extended 1.7.8, `outlined/Description.kt`, written as SVG commands.
+     */
+    val Document =
+        icon(
+            "Document",
+            "M8,16h8v2H8zM8,12h8v2H8zM14,2H6c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.89,2 1.99,2H18c1.1,0 2,-0.9 2,-2V8l-6,-6z" +
+                "M18,20H6V4h7v5h5v11z",
+        )
+
+    /**
+     * Delete (Material's `Outlined.Delete`): a bin. The path is the one in material-icons-core 1.7.8,
+     * `outlined/Delete.kt` (the outlined bin is in the core artifact, not the extended one), written as SVG commands.
+     * Neither it nor [Document] points a way, so neither mirrors in right-to-left.
+     */
+    val Delete =
+        icon(
+            "Delete",
+            "M16,9v10H8V9h8m-1.5,-6h-5l-1,1H5v2h14V4h-3.5l-1,-1z" +
+                "M18,7H6v12c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7z",
+        )
     val Settings =
         icon(
             "Settings",

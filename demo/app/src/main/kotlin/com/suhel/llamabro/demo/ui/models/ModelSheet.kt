@@ -262,7 +262,7 @@ fun ModelCardSheet(
     actions: CardActions,
     onDismiss: () -> Unit,
     state: DemoSheetState = rememberDemoSheetState(),
-    problem: String? = null,
+    problem: Problem? = null,
     asking: String? = null,
     chatWith: Boolean = true,
     opening: String? = null,
@@ -285,7 +285,7 @@ fun ModelCardSheet(
             confirmLabel = "Cancel download",
             onConfirm = actions.onConfirmCancel,
             onDismiss = actions.onKeep,
-            dismissLabel = "Keep",
+            cancellable = true,
             danger = true,
         )
     }
@@ -298,7 +298,7 @@ fun ModelCardSheet(
  * (the line, the choice) unfold and fold, fading, never in one frame.
  */
 @Composable
-fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: String? = null, opening: String? = null) {
+fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: Problem? = null, opening: String? = null) {
     HeaderPart(view.header, actions)
     Unfold(view.state.text) { text ->
         FadeThrough(text, Modifier.fillMaxWidth().padding(top = DemoSpacing.block)) { shown ->
@@ -312,11 +312,11 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: String? 
     }
     if (problem != null) {
         Notice(
-            problem,
+            problem.text,
             Modifier.testTag("sheet_problem"),
             action = TextAction("OK", actions.onDismissProblem),
             inset = false,
-            failure = true,
+            lead = problem.lead,
         )
     }
     if (opening != null) {

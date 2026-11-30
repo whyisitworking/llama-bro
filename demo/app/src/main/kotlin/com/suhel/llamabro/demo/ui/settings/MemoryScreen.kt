@@ -11,7 +11,8 @@ import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.RowAction
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
 
 @Composable
@@ -66,7 +67,11 @@ fun InMemoryList(inMemory: InMemory?, replying: Boolean, onUnload: () -> Unit) {
                 }
 
                 else -> {
-                    ListRow(inMemory.name, subtitle = inMemory.detail, control = { QuietButton("Unload", onUnload) })
+                    ListRow(
+                        inMemory.name,
+                        subtitle = inMemory.detail,
+                        end = { RowAction(TextAction("Unload", onUnload)) },
+                    )
                 }
             }
         }

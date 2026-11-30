@@ -47,9 +47,9 @@ class SamplingJourneys : Journey() {
         see("First answer")
 
         compose.onNodeWithTag("model_title").performClick()
-        see("THIS CHAT")
+        see("This chat")
         tap("Inference")
-        see("INFERENCE FOR THIS CHAT")
+        see("Inference for this chat")
         compose.waitForIdle()
         Thread.sleep(SHEET_SETTLE)
         compose.onNodeWithContentDescription("Temperature").performSemanticsAction(SemanticsActions.SetProgress) {

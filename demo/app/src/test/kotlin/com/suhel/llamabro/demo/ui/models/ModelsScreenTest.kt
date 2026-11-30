@@ -149,7 +149,7 @@ class ModelsScreenTest {
     @Test
     fun aProblemIsALineUnderTheFieldNotARowInTheList() {
         var closed = false
-        page = page.copy(problem = "Couldn't remove Qwen3.5 4B. Try again.")
+        page = page.copy(problem = Problem("Couldn't remove Qwen3.5 4B.", "Try again."))
         show(ModelsActions(onDismissProblem = { closed = true }))
         rule.onNodeWithTag("models_problem").assertIsDisplayed()
         rule.onNode(hasTestTag("models_problem") and hasAnyAncestor(hasTestTag("model_list"))).assertDoesNotExist()
@@ -188,8 +188,8 @@ class ModelsScreenTest {
         rule.onNodeWithText("phi coder").assertIsDisplayed()
         // one label per group in both modes, never renamed on focus
         rule.onNodeWithText("Suggested for this phone").assertIsDisplayed()
-        rule.onNodeWithText("SUGGESTIONS").assertDoesNotExist()
-        rule.onNodeWithText("YOUR MODELS").assertDoesNotExist()
+        rule.onNodeWithText("Suggestions").assertDoesNotExist()
+        rule.onNodeWithText("Your models").assertDoesNotExist()
         row("Qwen3.5 0.8B").assertExists()
     }
 
@@ -268,7 +268,7 @@ class ModelsScreenTest {
             )
         show()
         rule.onNodeWithText("On this phone").assertIsDisplayed()
-        rule.onNodeWithText("6.1 GB · 120 GB free").assertIsDisplayed()
+        rule.onNodeWithText("6.1\u00A0GB · 120\u00A0GB free").assertIsDisplayed()
         row("Qwen3.5 0.8B").assertExists()
         rule.onNodeWithText("Default", substring = true, useUnmergedTree = true).assertExists()
     }
@@ -415,13 +415,14 @@ class ModelsScreenTest {
     }
 
     @Test
-    fun theRemoveDialogsConfirmIsInTheDangerColour() {
+    fun theRemoveDialogsConfirmIsTheFilledDangerButtonWithOnAccentText() {
         val model = LibraryModel(Catalog.suggested[0].key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = false)
         page = page.copy(pendingRemove = model)
         show()
         val remove = rule.onNodeWithText("Remove", useUnmergedTree = true)
         remove.assertIsDisplayed()
-        // the colour the text is laid out in: the button's ink, read without a pixel copy of the dialog's window
+        // the colour the text is laid out in: the button's ink, read without a pixel copy of the dialog's window; the
+        // danger fill under it is the design system's Removal golden (D216)
         val layouts = mutableListOf<TextLayoutResult>()
         remove
             .fetchSemanticsNode()
@@ -429,8 +430,8 @@ class ModelsScreenTest {
             .action
             ?.invoke(layouts)
         assertEquals(
-            "Remove is drawn in the danger ink",
-            LightDemoColors.danger,
+            "Remove is drawn in the ink of a filled button",
+            LightDemoColors.onAccent,
             layouts
                 .single()
                 .layoutInput.style.color,
@@ -502,6 +503,6 @@ class ModelsScreenTest {
                 DownloadStage.Paused -> RowBadge.Paused
                 DownloadStage.Stopped -> RowBadge.Failed("The connection dropped.")
             },
-            DownloadView(stage, "Q4_K_M", fraction, "0.9 of 3.4 GB · 4 min left"),
+            DownloadView(stage, "Q4_K_M", fraction, "0.9 of 3.4\u00A0GB · 4\u00A0min left"),
         )
 }

@@ -33,16 +33,20 @@ internal fun ScreenSamples() {
         scrolls = false,
     ) {
         Section("On this phone") {
-            for (name in listOf("Qwen3.5 0.8B", "Gemma 3 4B")) {
+            for ((name, detail) in listOf(
+                "Qwen3.5 0.8B" to "Qwen · 0.7\u00A0GB",
+                "Gemma 3 4B" to "Google · 3.4\u00A0GB",
+            )) {
                 DemoCard(Modifier.fillMaxWidth()) {
                     Text(name, color = colors.ink, style = DemoType.title)
-                    Text("Qwen3.5 0.8B · 0.7 GB", color = colors.muted, style = DemoType.bodyMedium)
+                    Text(detail, color = colors.muted, style = DemoType.bodyMedium)
                 }
             }
         }
         Section("Downloading") {
             DemoCard(Modifier.fillMaxWidth()) {
-                Text("Deep", color = colors.ink, style = DemoType.title)
+                Text("Qwen3.5 4B", color = colors.ink, style = DemoType.title)
+                Text("Downloading · 38%", color = colors.muted, style = DemoType.bodyMedium)
             }
         }
     }

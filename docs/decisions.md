@@ -192,7 +192,7 @@ its amendments to know what holds now.
 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page) Lists move in one order, exit then place then enter; one function per fact on the Models page | 2026-11-20 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion) One file has one fit; a download records its model bytes; a sheet's growth is one motion | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) |
 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) The cards' original look is back: no edges, the original surfaces and selection | 2026-11-21 | |
-| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180) |
+| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217) |
 | [D124](#d124-the-models-page-follows-the-size-choice-with-no-push-off-the-fold) The model's page follows the size choice with no push off the fold | 2026-11-21 | |
 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) Geist type, one monochrome accent and one selection outline | 2026-11-21 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree), [D180](#d180), [D183](#d183) |
 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) The sidebar is a quiet list: a name, a search, timed rows and labelled places | 2026-11-21 | [D180](#d180) |
@@ -229,14 +229,17 @@ its amendments to know what holds now.
 | [D181](#d181) A reply is set on GitHub's heading scale, with inline code on a rounded tint | 2026-11-27 | |
 | [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
 | [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | |
-| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | |
-| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | |
+| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217) |
+| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216) |
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
+| [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | |
+| [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
+| [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 
@@ -3596,3 +3599,74 @@ because the SDK leaves opening the server to browsers to the app (D164). As in u
 only on a loopback bind: on a LAN bind a page rebound to the phone's address counts as same-origin, so a server open to
 the network needs a key. Ktor's CORS plugin is gone with its one-day preflight cache, so browsers preflight more often,
 as they do against upstream.
+
+<a id="d216"></a>
+### D216. A question has one filled answer: the confirm is a primary button, the danger fill when it deletes
+
+Status: Decided (2026-11-30). Amends D184 and D185.
+
+Context: A dialog and a row that asks in place drew their answers as two outlined pills, "Keep" or "Cancel" beside a
+danger-ink outline. Neither pill outweighed the other, so the answer that does something looked no different from the
+one that doesn't, and every dialog looked like the quiet download controls.
+Decision: `PrimaryButton` takes a `PrimaryButtonStyle`, `Accent` (the default) or `Danger`. A danger button is the same
+48 dp pill filled with the danger ink and drawn with the on-accent ink, which is 5.97:1 on `#A23B2F` in light and 8.05:1
+on `#E59A90` in dark, both over WCAG's 4.5:1 (`TokensTest`). `DialogCard` and `ConfirmInPlace` fill the confirm, the
+danger style when the answer deletes, and draw the other answer as a text "Cancel" (a `Link` quiet button), the design
+system's own word: a dialog is `cancellable`, and says no more than that. At large font the pair stacks, the confirm
+first. Disabled, a danger button is the same flat hairline pill as an accent one.
+Consequences: The answer that does something is the one filled shape of the question. `QuietButtonStyle.Danger` stays
+for a quiet danger action that isn't a confirmation. The pairing dialog's "Deny" is "Cancel" too: leaving it answers no.
+
+<a id="d217"></a>
+### D217. One section label, and a notice's action is a text action
+
+Status: Decided (2026-11-30). Amends D123 and D184.
+
+Context: `SectionLabel` drew two looks, upper case in the muted ink for most screens and, with a `quiet` flag, sentence
+case in the soft ink for the Models page and the sidebar, and `Section` always drew the first. A table's column heads
+upper-cased their own words, Settings › Voice stacked a ruled label over every section's own, and a `Notice`'s action
+was an outlined pill, unlike a limit line's text action. A `failure` notice painted its first word in the danger ink,
+whatever the word was.
+Decision: There is one label: `quietLabel` (13 sp, Medium, no tracking) in sentence case and the soft ink. `quiet` is
+deleted, `Section` and the sidebar and Models page draw the same look, `QuantHeader` keeps its words as given and draws
+them in the same style and ink, Voice has one level of sections, and `RuledLabel`, which only it used, is deleted. A
+`Notice`'s action is a `Link`. `failure: Boolean` becomes `lead: String?`: a complete short sentence stating the loss
+("Couldn't add Scan 0412.pdf.", "Couldn't start serving."), drawn in the danger ink and followed by a space and the text
+in the muted one. The view model that knows what was lost owns the lead (`Problem`, `ServerPage.Failed`). A condition
+that may pass, such as Hugging Face being unreachable or the embedder not fitting, has no lead and no danger ink.
+Consequences: A screen cannot choose a label's look or paint a word red. Device tests find labels by their
+sentence-case spelling.
+
+<a id="d218"></a>
+### D218. The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason
+
+Status: Decided (2026-11-30). Amends D184 and D185.
+
+Context: The Library page was built from a `Notice` for every state, a dialog for removal and a disabled button with no
+reason. Its design needs rows that lead with a glyph or a progress ring, dividers under their words, one way to remove
+a thing, and a bottom bar that explains itself.
+Decision: `GroupedList` takes a `DividerInset`, `Edge` (16 dp, as before) or `Text` (56 dp, `DemoSpacing.textStart`).
+`DocumentRow`, in `patterns.library`, is a document in one of four states of `DocumentState` (ready; failed, with its
+lead in the danger ink; and, as the sealed `Underway`, adding with a ring and waiting with an empty ring that announces
+no progress), with the removal of a ready one asked in place by `ConfirmInPlace`, whose question now starts on the
+text's line (`questionInset`) and at the row's own top. Its one control is a 48 dp icon button named for its document
+through string resources ("Remove Fern care guide", "Cancel import of Fern care guide", "Clear the failed import of
+Fern care guide"), or by the state's own label ("Stop getting BGE Small"); the glyph and the words are one node for a
+screen reader, the button another. Past two lines of text the glyph and the button stay by the first line. The ring is
+20 dp in the 24 dp slot. One way to remove per kind of row: a delete glyph on a document, a text action on the single
+embedder model.
+
+One edge for trailing controls. Text items end on the text edge, 24 dp from the card (`DemoSpacing.textEdge`): a row's
+text action, a label's note, a label's or a notice's link. Filled shapes, pill buttons, end on the 16 dp inset. An icon
+button is a text item: its drawing sits 5 dp inside its box (`DemoSize.trailingGlyphInset`), so the icon button's box
+ends 7 dp from the card while a text action's ends 16 dp from it. A text action in a row is the row's `end`, which
+moves under the words at large font; a `control` (a switch, an icon) stays at the end.
+
+`DemoIcons.Document` and `Delete` are Material's `Outlined.Description` (material-icons-extended 1.7.8) and
+`Outlined.Delete` (material-icons-core 1.7.8, where the outlined bin lives). `PageActionBar(blockedBy)` is a page's one
+primary: off, with the reason in muted words above it, while something is in the way, and on otherwise. Sizes and counts
+are written with a no-break space before their unit or noun ("36 MB", "6 passages"), so a line never leaves a number
+behind.
+Consequences: A document row is one component in every state, with the same layout in each. A bar button is never off
+without a reason. The glass pass's copy of the page is covered to its last pixel: a bar whose layer is an odd number of pixels tall used to leave
+the copy a half-clear last row, which the blur read past the edge as a pale cyan band (a defect, not a Robolectric artefact).

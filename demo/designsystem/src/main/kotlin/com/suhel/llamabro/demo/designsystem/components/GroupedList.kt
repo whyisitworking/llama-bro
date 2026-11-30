@@ -12,10 +12,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+
+/**
+ * Where a [GroupedList]'s dividers start (D184: a variant, not a flag): [Edge] at the row's own inset, under whatever
+ * the row starts with, [Text] where the text of a row that leads with a glyph starts ([DemoSpacing.textStart]), so the
+ * divider runs under the words and not under the glyph.
+ */
+enum class DividerInset(internal val start: Dp) {
+    Edge(DemoSpacing.item),
+    Text(DemoSpacing.textStart),
+}
 
 /**
  * Where a [GroupedList]'s rows are added, as a ColumnScope is a Column's: only the adding, with no state of its own to
@@ -44,12 +56,16 @@ private class GroupRows : GroupScope {
 private data class Slot(val n: Int)
 
 /**
- * A group of rows in one card (Android's settings pattern): a 1 dp divider, inset 16 dp, between the rows, none after
- * the last. A card of the app's usual 12 dp corners on the surface (the canvas on a sheet). A row that opens a page
- * has a chevron; a group of one is an action ("Get more models").
+ * A group of rows in one card (Android's settings pattern): a 1 dp divider between the rows, none after the last,
+ * starting where [dividerInset] says. A card of the app's usual 12 dp corners on the surface (the canvas on a sheet).
+ * A row that opens a page has a chevron; a group of one is an action ("Get more models").
  */
 @Composable
-fun GroupedList(modifier: Modifier = Modifier, content: GroupScope.() -> Unit) {
+fun GroupedList(
+    modifier: Modifier = Modifier,
+    dividerInset: DividerInset = DividerInset.Edge,
+    content: GroupScope.() -> Unit,
+) {
     val colors = LocalDemoColors.current
     val rows = GroupRows().apply(content).rows
     var unkeyed = 0
@@ -59,9 +75,9 @@ fun GroupedList(modifier: Modifier = Modifier, content: GroupScope.() -> Unit) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(
-                            start = DemoSpacing.item,
-                        ).height(DemoSize.hairline)
+                        .padding(start = dividerInset.start)
+                        .testTag(DsTags.GROUP_DIVIDER)
+                        .height(DemoSize.hairline)
                         .background(colors.hairline),
                 )
             }

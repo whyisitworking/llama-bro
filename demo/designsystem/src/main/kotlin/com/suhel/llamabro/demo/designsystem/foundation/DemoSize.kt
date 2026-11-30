@@ -17,6 +17,16 @@ object DemoSize {
     val iconSmall = 18.dp
 
     /**
+     * A close or a delete glyph's drawing sits 5 dp inside its [icon] box (both Material paths span 5 to 19 of 24).
+     * Trailing controls line up by what is drawn, so an icon button's box ends 7 dp from the card while a text
+     * action's ends 16 dp from it (D218).
+     */
+    val trailingGlyphInset = 5.dp
+
+    /** The progress ring in a row's [icon]-sized leading slot, centred in it (D218). */
+    val rowRing = 20.dp
+
+    /**
      * A model's fit symbol: one box and one visual weight for all five figures (models-screen design). It grows with
      * the font up to [fitSymbolMax], so at large font it still reads beside the name.
      */

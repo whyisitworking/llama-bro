@@ -4,7 +4,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
@@ -141,7 +143,7 @@ class SettingsLargeTextTest {
             }
         }
 
-        // labels are drawn in capitals; the page's own title is "Voice" and is not a section
+        // the page's own title is "Voice" and is not a section: there is one "Voice" on the page
         fun top(text: String) =
             rule
                 .onNodeWithText(text, useUnmergedTree = true)
@@ -149,16 +151,14 @@ class SettingsLargeTextTest {
                 .boundsInRoot.top
         val order =
             listOf(
-                "VOICE MODE",
-                "ITS VOICE",
-                "TALKING",
-                "CAPTIONS",
-                "IN THE MESSAGE BAR",
-                "DICTATION",
+                "Its voice",
+                "Talking",
+                "Captions",
+                "Dictation",
             ).map(::top)
         assertEquals(order.sorted(), order)
         assertEquals(order.size, order.toSet().size)
-        rule.onNodeWithText("VOICE", useUnmergedTree = true).assertDoesNotExist()
+        rule.onAllNodesWithText("Voice", useUnmergedTree = true).assertCountEquals(1)
         rule
             .onNodeWithText("Uses less memory; your turns stay as voice messages; changing it reloads the model")
             .assertExists()

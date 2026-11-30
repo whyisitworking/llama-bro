@@ -194,7 +194,7 @@ fun StopServingDialog(served: String, other: String, onStop: () -> Unit, onCance
         confirmLabel = "Stop serving",
         onConfirm = onStop,
         onDismiss = onCancel,
-        dismissLabel = "Cancel",
+        cancellable = true,
     )
 }
 

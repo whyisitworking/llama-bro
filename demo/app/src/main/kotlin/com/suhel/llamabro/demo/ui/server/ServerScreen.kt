@@ -126,7 +126,7 @@ fun NewKeyDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         confirmLabel = "New key",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        dismissLabel = "Cancel",
+        cancellable = true,
     )
 }
 
@@ -235,9 +235,9 @@ private fun StartingPage(page: ServerPage.Starting) {
 private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
     Stack(DemoSpacing.block, Modifier.testTag("server_failed")) {
         Notice(
-            "Couldn't start serving: ${page.reason.trimEnd('.')}.",
+            "${page.reason.trimEnd('.')}.",
             action = TextAction("Try again", actions.onRetry),
-            failure = true,
+            lead = page.lead,
         )
         QuietButton("Choose another model", actions.onStop)
     }

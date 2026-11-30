@@ -150,6 +150,24 @@ class TokensTest {
     }
 
     @Test
+    fun theDangerButtonsLabelReadsOnItsFill() {
+        // C1: a filled danger button's text is the on-accent ink, 5.97:1 in light and 8.05:1 in dark
+        for ((name, c) in listOf("light" to LightDemoColors, "dark" to DarkDemoColors)) {
+            assertTrue("$name on-accent on danger", contrast(c.onAccent, c.danger) >= 4.5)
+        }
+        assertEquals(5.97, contrast(LightDemoColors.onAccent, LightDemoColors.danger), 0.005)
+        assertEquals(8.05, contrast(DarkDemoColors.onAccent, DarkDemoColors.danger), 0.005)
+    }
+
+    @Test
+    fun aDisabledPrimaryButtonsLabelReadsOnItsFlatFill() {
+        // the disabled bar's button is the hairline fill with muted text (PrimaryButton), still a readable label
+        for ((name, c) in listOf("light" to LightDemoColors, "dark" to DarkDemoColors)) {
+            assertTrue("$name muted on hairline", contrast(c.muted, c.hairline) >= 4.5)
+        }
+    }
+
+    @Test
     fun onlyTheDarkSetIsDark() {
         assertEquals(false, LightDemoColors.isDark)
         assertEquals(true, DarkDemoColors.isDark)

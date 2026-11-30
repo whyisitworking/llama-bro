@@ -67,29 +67,29 @@ private fun rememberQuantGrid(): QuantGrid {
 fun QuantHeader(quant: String, size: String, fit: String, modifier: Modifier = Modifier) {
     val colors = LocalDemoColors.current
     val grid = rememberQuantGrid()
-    val style = DemoType.labelSmall
+    val style = DemoType.quietLabel
     Row(modifier.fillMaxWidth().padding(QuantPadding).padding(bottom = DemoSpacing.inline)) {
         Text(
-            quant.uppercase(),
+            quant,
             Modifier.weight(1f),
-            color = colors.muted,
+            color = colors.soft,
             style = style,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (!grid.stacked) {
             Text(
-                size.uppercase(),
+                size,
                 Modifier.width(grid.sizeWidth),
-                color = colors.muted,
+                color = colors.soft,
                 style = style,
                 maxLines = 1,
             )
         }
         Text(
-            fit.uppercase(),
+            fit,
             if (grid.stacked) Modifier else Modifier.width(grid.fitWidth),
-            color = colors.muted,
+            color = colors.soft,
             style = style,
             maxLines = 1,
             textAlign = TextAlign.End,

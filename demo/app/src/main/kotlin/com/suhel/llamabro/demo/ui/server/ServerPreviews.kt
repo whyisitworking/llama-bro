@@ -104,7 +104,9 @@ internal fun ServerContentPreview(
 @DemoPreviews
 @Composable
 internal fun NewKeyDialogPreview() {
-    PreviewFrame { DialogCard(NEW_KEY_TITLE, NEW_KEY_TEXT, "New key", {}, {}, Modifier.gutterPadding(), "Cancel") }
+    PreviewFrame {
+        DialogCard(NEW_KEY_TITLE, NEW_KEY_TEXT, "New key", {}, {}, Modifier.gutterPadding(), cancellable = true)
+    }
 }
 
 @DemoPreviews
@@ -118,7 +120,7 @@ internal fun StopServingDialogPreview() {
             {},
             {},
             Modifier.gutterPadding(),
-            "Cancel",
+            cancellable = true,
         )
     }
 }

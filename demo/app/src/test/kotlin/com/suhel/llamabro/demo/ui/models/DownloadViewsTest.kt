@@ -20,16 +20,16 @@ class DownloadViewsTest {
                 DownloadStage.Downloading,
                 "Q4_K_M",
                 900_000_000f / 3_400_000_000f,
-                "0.9 of 3.4 GB · 4 min left",
+                "0.9 of 3.4\u00A0GB · 4\u00A0min left",
             ),
             view,
         )
     }
 
     @Test fun theRecordsTotalStandsInWhileTheHubHasNone() {
-        // after a restart the hub knows a partial with no total yet; the row still says "of 3.4 GB"
+        // after a restart the hub knows a partial with no total yet; the row still says "of 3.4\u00A0GB"
         val view = DownloadViews.of(key, DownloadStatus.Partial(0, 0), recordBytes = 3_400_000_000)
-        assertEquals(DownloadView(DownloadStage.Paused, "Q4_K_M", 0f, "0.0 of 3.4 GB"), view)
+        assertEquals(DownloadView(DownloadStage.Paused, "Q4_K_M", 0f, "0.0 of 3.4\u00A0GB"), view)
     }
 
     @Test fun theChosenSizeWinsOverTheHubsTotal() {
@@ -40,7 +40,7 @@ class DownloadViewsTest {
                 DownloadStatus.Downloading(1_000_000_000, 3_600_000_000, null, null),
                 3_400_000_000,
             )
-        assertEquals("1.0 of 3.4 GB", view?.detail)
+        assertEquals("1.0 of 3.4\u00A0GB", view?.detail)
         assertEquals(3_400_000_000, DownloadViews.totalOf(DownloadStatus.Partial(0, 3_600_000_000), 3_400_000_000))
         assertEquals(3_600_000_000, DownloadViews.totalOf(DownloadStatus.Partial(0, 3_600_000_000), null))
     }
@@ -63,6 +63,6 @@ class DownloadViewsTest {
 
     @Test fun underAGigabyteTheLineIsInMegabytes() {
         val view = DownloadViews.of(key, DownloadStatus.Downloading(310_000_000, 740_000_000, null, null), null)
-        assertEquals("310 of 740 MB", view?.detail)
+        assertEquals("310 of 740\u00A0MB", view?.detail)
     }
 }

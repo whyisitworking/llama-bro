@@ -6,12 +6,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,10 +43,11 @@ enum class ListRowTitle { Standard, Code, Secondary }
  * a card's title, not a row's. [titleKind] steps it aside where the surface's one title-sized line is something else
  * (a model card's sizes, under its state line; a URL or a key). A row that picks one of several is a [ChoiceRow].
  *
- * The title never loses its words to what follows it. [trailing] and [end] are text and status
- * marks (a time, a chip, a fit): below large font they sit at the end and a long title wraps beside them; at large
- * font ([isLargeText]) they move under the title and its subtitle. A [control] (a switch, a button such as "Unload")
- * acts on the row, so it stays at the end at every font scale and the title wraps beside it, as does the chevron.
+ * The title never loses its words to what follows it. [trailing] and [end] are text and status marks (a time, a chip,
+ * a fit): below large font they sit at the end and a long title wraps beside them; at large font ([isLargeText]) they
+ * move under the title and its subtitle. A text action ("Remove", "Unload") is an [end], so the words keep the width
+ * at large font. A [control] (a switch, an icon button) acts on the row, so it stays at the end at every font scale
+ * and the title wraps beside it, as does the chevron.
  */
 @Composable
 fun ListRow(
@@ -56,22 +63,31 @@ fun ListRow(
     control: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalDemoColors.current
+    var lines by remember { mutableIntStateOf(1) }
+    // past two lines of text the glyph and the chevron stay by the first line instead of centring on all of them
+    val tall = isTall(lines)
     Row(
         modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = if (subtitle != null) DemoSize.rowTwoLine else DemoSize.field)
             .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = rowAlignment(tall),
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
         if (leading != null) {
-            Icon(leading, contentDescription = null, tint = colors.ink, modifier = Modifier.size(DemoSize.icon))
+            Icon(
+                leading,
+                contentDescription = null,
+                tint = colors.ink,
+                modifier = Modifier.firstLineInset(tall).size(DemoSize.icon),
+            )
         }
         RowText(
             title = title,
             subtitle = subtitle,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).firstLineInset(tall),
+            onLines = { lines = it },
             titleStyle =
                 when (titleKind) {
                     ListRowTitle.Standard -> DemoType.title
@@ -86,10 +102,20 @@ fun ListRow(
                 DemoIcons.ChevronRight,
                 contentDescription = null,
                 tint = colors.muted,
-                modifier = Modifier.size(DemoSize.icon),
+                modifier = Modifier.firstLineInset(tall).size(DemoSize.icon),
             )
         }
     }
+}
+
+/**
+ * A row's text action ("Remove", "Unload"), for its [ListRow.end]: a [QuietButton] that, once large font has moved it
+ * under the words, starts on their line: the button's own padding is moved out of the way, the 48 dp target with it.
+ */
+@Composable
+fun RowAction(action: TextAction, modifier: Modifier = Modifier) {
+    val under = if (isLargeText()) Modifier.offset(x = -DemoSpacing.block) else Modifier
+    QuietButton(action.label, action.onClick, modifier.then(under))
 }
 
 /** A row's words: the [title] over its [subtitle] with the [trailing] part beside or, at large font, under them. */
@@ -100,9 +126,14 @@ internal fun RowText(
     modifier: Modifier,
     titleStyle: TextStyle,
     trailing: (@Composable () -> Unit)?,
+    onLines: ((Int) -> Unit)? = null,
 ) {
     val colors = LocalDemoColors.current
     val large = isLargeText()
+    var titleLines by remember { mutableIntStateOf(1) }
+    var subtitleLines by remember { mutableIntStateOf(0) }
+    val total = titleLines + subtitleLines
+    SideEffect { onLines?.invoke(total) }
     TitleFirst(
         stacked = large,
         modifier = modifier,
@@ -113,6 +144,7 @@ internal fun RowText(
                 style = titleStyle,
                 maxLines = TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { titleLines = it.lineCount },
             )
         },
         subtitle = {
@@ -124,6 +156,7 @@ internal fun RowText(
                     // at large font a settings line ("The model in memory, and when it's freed") needs a third
                     maxLines = if (large) SUBTITLE_LINES_LARGE else SUBTITLE_LINES,
                     overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { subtitleLines = it.lineCount },
                 )
             }
         },

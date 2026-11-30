@@ -202,7 +202,7 @@ class ModelsPageListTest {
         assertNull(stateWord(onPhone, null))
         assertEquals("Default", stateWord(onPhone.copy(isDefault = true), null))
         for (stage in DownloadStage.entries) {
-            val state = RowState(RowBadge.Paused, DownloadView(stage, "Q4_K_M", 0.3f, "1.0 of 3.4 GB"))
+            val state = RowState(RowBadge.Paused, DownloadView(stage, "Q4_K_M", 0.3f, "1.0 of 3.4\u00A0GB"))
             assertNull("the footer says $stage; no pill repeats it", stateWord(deep, state))
         }
         assertEquals("On phone", stateWord(deep, RowState(RowBadge.OnPhone, null)))
@@ -279,7 +279,7 @@ class ModelsPageListTest {
         val key = swiftEntry.key
         val downloading = ModelEntry.downloading(key, null)
         val landed = ModelEntry.of(LibraryModel(key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = true))
-        val view = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.99f, "690 of 700 MB")
+        val view = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.99f, "690 of 700\u00A0MB")
         var state by mutableStateOf<RowState?>(RowState(RowBadge.Downloading(0.99f), view))
         page =
             ModelsPage(Browse(false, listOf(downloading), emptyList(), null, emptyList(), null), noSearch, false, false)

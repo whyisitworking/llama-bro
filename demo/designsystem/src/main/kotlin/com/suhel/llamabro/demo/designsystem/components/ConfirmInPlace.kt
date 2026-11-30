@@ -24,19 +24,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
  * Q3: a row that asks in place (D185). While [asking], [content] fades through (D119) to the [question] (title ink),
- * the [detail] (bodyMedium muted: what goes with it), then Cancel ([QuietButtonStyle.Outlined]) and [confirm]
- * ([QuietButtonStyle.Danger]) at the end. No dialog. The question is a polite live region: that is what announces
- * it to TalkBack. It also takes focus, and when the question goes (Cancel) focus returns to [content], so a keyboard
- * or switch user keeps their place; focus movement is for them, the live region carries the announcement. Back is the
- * caller's (BackHandler is not a dependency of :designsystem).
+ * the [detail] (bodyMedium muted: what goes with it), then Cancel (a text action) and [confirm] (the filled
+ * [PrimaryButtonStyle.Danger] button, D216) at the end, stacked at large font. No dialog. The question is a polite
+ * live region: that is what announces it to TalkBack. It also takes focus, and when the question goes (Cancel) focus
+ * returns to [content], so a keyboard or switch user keeps their place; focus movement is for them, the live region
+ * carries the announcement. Back is the caller's (BackHandler is not a dependency of :designsystem). The question and
+ * what follows it start [questionInset] in, the row's own inset unless the row's text starts further in (a row that
+ * leads with a glyph asks on its text's line, [DemoSpacing.textStart]), and [DemoSpacing.compact] from the row's top
+ * and foot, where a row's first line starts, so that line stays put as the row turns into its question.
  */
 @Composable
 fun ConfirmInPlace(
@@ -46,6 +51,7 @@ fun ConfirmInPlace(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    questionInset: Dp = DemoSpacing.item,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalDemoColors.current
@@ -81,7 +87,12 @@ fun ConfirmInPlace(
                 runCatching { focus.requestFocus() }
             }
             Column(
-                Modifier.padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
+                Modifier.padding(
+                    start = questionInset,
+                    end = DemoSpacing.item,
+                    top = DemoSpacing.compact,
+                    bottom = DemoSpacing.compact,
+                ),
                 verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
             ) {
                 Text(
@@ -94,12 +105,26 @@ fun ConfirmInPlace(
                     style = DemoType.title,
                 )
                 if (detail != null) Text(detail, color = colors.muted, style = DemoType.bodyMedium)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block, Alignment.End),
-                ) {
-                    QuietButton(stringResource(R.string.ds_cancel), onCancel, style = QuietButtonStyle.Outlined)
-                    QuietButton(confirm.label, confirm.onClick, style = QuietButtonStyle.Danger)
+                val cancel = stringResource(R.string.ds_cancel)
+                if (isLargeText()) {
+                    // at large font the pair stacks, the confirm first, so neither label is broken across lines
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DemoSpacing.block)) {
+                        PrimaryButton(
+                            confirm.label,
+                            confirm.onClick,
+                            Modifier.fillMaxWidth(),
+                            style = PrimaryButtonStyle.Danger,
+                        )
+                        QuietButton(cancel, onCancel, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block, Alignment.End),
+                    ) {
+                        QuietButton(cancel, onCancel, maxLines = Int.MAX_VALUE)
+                        PrimaryButton(confirm.label, confirm.onClick, style = PrimaryButtonStyle.Danger)
+                    }
                 }
             }
         }

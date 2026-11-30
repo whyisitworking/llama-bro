@@ -31,7 +31,10 @@ fun SectionNote(text: String, modifier: Modifier = Modifier, action: TextAction?
         return
     }
     Row(
-        modifier.fillMaxWidth().padding(start = DemoSpacing.item).heightIn(min = DemoSize.target),
+        modifier
+            .fillMaxWidth()
+            .padding(start = DemoSpacing.item, end = DemoSpacing.item)
+            .heightIn(min = DemoSize.target),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
     ) {

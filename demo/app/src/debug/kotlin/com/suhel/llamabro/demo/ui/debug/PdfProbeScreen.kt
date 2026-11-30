@@ -85,7 +85,7 @@ fun PdfProbeContent(
         },
     ) {
         Section("Phone") {
-            device.unsupportedReason?.let { Notice(it, failure = true) }
+            device.unsupportedReason?.let { Notice(it) }
             GroupedList {
                 row { ListRow("Android", trailing = "${device.release} · API ${device.sdkInt}") }
                 row { ListRow("Android S extension", trailing = device.sExtension?.toString() ?: "None") }

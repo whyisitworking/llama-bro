@@ -93,7 +93,7 @@ fun RemoveDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
         confirmLabel = "Remove",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        dismissLabel = "Cancel",
+        cancellable = true,
         danger = true,
     )
 }
@@ -175,7 +175,7 @@ private fun EmbedderState(line: EmbedderLine, actions: LibraryActions) {
         }
 
         is EmbedderLine.DoesNotFit -> {
-            Notice(line.text, Modifier.testTag("library_no_fit"), failure = true)
+            Notice(line.text, Modifier.testTag("library_no_fit"))
         }
 
         EmbedderLine.Checking -> {

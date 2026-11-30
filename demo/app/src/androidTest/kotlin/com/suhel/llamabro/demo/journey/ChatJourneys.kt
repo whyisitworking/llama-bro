@@ -30,7 +30,7 @@ class ChatJourneys : Journey() {
 
     private fun openSwitcher() {
         compose.onNodeWithTag("model_title").performClick()
-        see("ON THIS PHONE")
+        see("On this phone")
         compose.waitForIdle()
         Thread.sleep(SHEET_SETTLE)
     }
@@ -109,7 +109,7 @@ class ChatJourneys : Journey() {
         compose.onAllNodes(hasTestTag("composer")).assertCountEquals(0) // read-only: nothing to type into
         shot("1-read-only")
         tap("Switch model")
-        see("ON THIS PHONE")
+        see("On this phone")
         Thread.sleep(SHEET_SETTLE)
         tap("Qwen3.5 4B")
         seeTag("composer")

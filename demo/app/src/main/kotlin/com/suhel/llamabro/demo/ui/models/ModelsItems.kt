@@ -139,7 +139,7 @@ internal fun RemoveDialog(model: LibraryModel, onConfirm: () -> Unit, onDismiss:
         text = "This frees ${Format.sizeInGb(model.totalBytes)}. You can get it again from Hugging Face.",
         confirmLabel = "Remove",
         onConfirm = onConfirm,
-        dismissLabel = "Keep",
+        cancellable = true,
         onDismiss = onDismiss,
         danger = true,
     )
@@ -158,7 +158,7 @@ internal fun StopServingToRemoveDialog(model: LibraryModel, onConfirm: () -> Uni
                 "${Format.sizeInGb(model.totalBytes)}.",
         confirmLabel = "Stop and delete",
         onConfirm = onConfirm,
-        dismissLabel = "Keep",
+        cancellable = true,
         onDismiss = onDismiss,
         danger = true,
     )
@@ -183,7 +183,7 @@ internal fun CancelDialog(question: CancelQuestion, onConfirm: () -> Unit, onKee
         text = question.text,
         confirmLabel = "Cancel download",
         onConfirm = onConfirm,
-        dismissLabel = "Keep",
+        cancellable = true,
         onDismiss = onKeep,
         danger = true,
     )

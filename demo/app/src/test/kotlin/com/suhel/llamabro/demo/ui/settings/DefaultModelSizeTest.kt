@@ -28,6 +28,6 @@ class DefaultModelSizeTest {
                 readerBytes = 850_000_000,
             )
         rule.setContent { DemoTheme(ThemeMode.Light) { DefaultModelContent(null, listOf(gemma), {}, {}) } }
-        assertEquals(1, rule.onAllNodesWithText("3.3 GB").fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodesWithText("3.3\u00A0GB").fetchSemanticsNodes().size)
     }
 }

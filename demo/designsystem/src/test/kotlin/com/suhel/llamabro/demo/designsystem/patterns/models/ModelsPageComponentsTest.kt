@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -42,7 +43,6 @@ import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.components.DsTags
-import com.suhel.llamabro.demo.designsystem.components.RuledLabel
 import com.suhel.llamabro.demo.designsystem.components.fullBodyPx
 import com.suhel.llamabro.demo.designsystem.components.scrimShade
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
@@ -156,7 +156,7 @@ class ModelsPageComponentsTest {
                     "Cancel download",
                     {},
                     {},
-                    dismissLabel = "Keep",
+                    cancellable = true,
                     danger = true,
                 )
             }
@@ -164,13 +164,13 @@ class ModelsPageComponentsTest {
         val confirm = rule.onNodeWithText("Cancel download")
         val layout = confirm.layout()
         assertFalse("the action label is cut", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
-        val keep = rule.onNodeWithText("Keep").getBoundsInRoot()
-        val cancel = confirm.getBoundsInRoot()
-        assertTrue("stacked: Keep under the confirm", keep.top >= cancel.bottom)
+        val cancel = rule.onNodeWithText("Cancel").getBoundsInRoot()
+        val remove = confirm.getBoundsInRoot()
+        assertTrue("stacked: Cancel under the confirm", cancel.top >= remove.bottom)
     }
 
     @Test
-    fun keepIsABorderedButtonTheConfirmsHeightNotUnderlinedText() {
+    fun cancelIsUnderlinedTextAndTheConfirmIsAFilledButtonOfTheSameHeight() {
         show {
             Box(Modifier.width(360.dp)) {
                 DialogCard(
@@ -179,20 +179,26 @@ class ModelsPageComponentsTest {
                     "Remove",
                     {},
                     {},
-                    dismissLabel = "Keep",
+                    cancellable = true,
                     danger = true,
                 )
             }
         }
-        val keep =
+        val cancel =
             rule
-                .onNodeWithText("Keep")
+                .onNodeWithText("Cancel")
                 .layout()
                 .layoutInput.style
-        assertNull("Keep is underlined text", keep.textDecoration)
+        assertEquals("Cancel is underlined text", TextDecoration.Underline, cancel.textDecoration)
+        val remove =
+            rule
+                .onNodeWithText("Remove")
+                .layout()
+                .layoutInput.style
+        assertNull("the confirm is a filled button, not text", remove.textDecoration)
         assertEquals(
             DemoSize.button,
-            rule.onNode(hasClickAction() and hasText("Keep")).getBoundsInRoot().height,
+            rule.onNode(hasClickAction() and hasText("Cancel")).getBoundsInRoot().height,
         )
         assertEquals(
             DemoSize.button,
@@ -330,20 +336,6 @@ class ModelsPageComponentsTest {
             .onNodeWithContentDescription(DRAG_HANDLE)
             .getBoundsInRoot()
             .top.value
-
-    // one inset
-
-    @Test
-    fun aRuledLabelStartsOnTheGutterLikeTheLinesAroundIt() {
-        show {
-            Column(Modifier.width(360.dp).testTag("column")) {
-                Text("On this phone · Q4_K_M · 3.4 GB", Modifier.testTag("line"))
-                RuledLabel("From the model's page on Hugging Face")
-            }
-        }
-        val line = rule.onNodeWithTag("line").getBoundsInRoot().left
-        assertEquals(line, rule.onNodeWithText("FROM THE MODEL'S PAGE ON HUGGING FACE").getBoundsInRoot().left)
-    }
 
     // the quant table
 

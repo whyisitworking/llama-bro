@@ -56,7 +56,7 @@ class OneFactTest {
         assertEquals(DownloadStatus.Failed(failure, 310_000_000, 739_000_000), kept)
         val view = DownloadViews.of(HfModel.parse("${deep.key.repo}:Q4_K_M"), kept, recordBytes = null)!!
         assertEquals(DownloadStage.Stopped, view.stage)
-        assertEquals("The connection dropped · 310 of 739 MB kept", view.detail)
+        assertEquals("The connection dropped · 310 of 739\u00A0MB kept", view.detail)
         assertEquals(310f / 739f, view.fraction, 0.001f)
     }
 
@@ -65,7 +65,7 @@ class OneFactTest {
         val status = DownloadStatus.Downloading(900_000_000, 3_400_000_000, null, null)
         val panel = DownloadViews.of(deep.key, status, 3_400_000_000)!!.detail
         val question = DownloadViews.cancelQuestion(status, 3_400_000_000)!!
-        assertEquals("0.9 of 3.4 GB", panel)
+        assertEquals("0.9 of 3.4\u00A0GB", panel)
         assertEquals("$panel has arrived. Cancelling deletes it.", question)
     }
 

@@ -40,13 +40,13 @@ internal fun ListsSamples() {
     SampleFrame {
         SectionLabel("Picked for your phone", action = TextAction("What's a model?") {})
         SectionLabel("On this phone", note = "6.1 GB · 120 GB free")
-        // the Models page's quiet label (D123)
-        SectionLabel("On this phone", note = "6.1 GB · 120 GB free", quiet = true)
         SectionNote("Changing this reloads the model.")
         // a label's note with its way back: the search's filters, named, and Reset (models-search design §5)
-        SectionLabel("From Hugging Face", quiet = true)
+        SectionLabel("From Hugging Face")
         SectionNote("Newest · Any size · Sees images", action = TextAction("Reset") {})
+        // a condition that may pass has no lead; a loss does
         Notice("Couldn't reach Hugging Face.", action = TextAction("Try again") {})
+        Notice("It has no text.", lead = "Couldn't add Scan 0412.pdf.")
         Notice("No models match \"llama 70b\".")
         StatusPill("On this phone")
         GroupedList {
@@ -166,7 +166,7 @@ internal fun RemovalSamples() {
             text = "This frees 2.8 GB. You can get it again from Hugging Face.",
             confirmLabel = "Remove",
             onConfirm = {},
-            dismissLabel = "Keep",
+            cancellable = true,
             onDismiss = {},
             danger = true,
         )

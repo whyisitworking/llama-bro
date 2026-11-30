@@ -115,7 +115,7 @@ internal class ModelsStates : PreviewParameterProvider<ModelsPreview> {
                     idle,
                     searching = false,
                     fetching = false,
-                    problem = "Couldn't cancel the download of Qwen3.5 0.8B. Try again.",
+                    problem = Problem("Couldn't cancel the download of Qwen3.5 0.8B.", "Try again."),
                     pendingRemove = LibraryModel(deepKey, "Qwen3.5 4B", 3_400_000_000, 0, isDefault = false),
                 ),
             ),

@@ -37,7 +37,7 @@ class ModelsJourneys : Journey() {
     /** On the Models page: a suggestion by its name, its card's Get. The card closes and the page stays. */
     private fun getSuggested(name: String) = getFromModels(name)
 
-    /** A row's ✕; past 300 MB arrived it asks first, and the answer is to cancel. */
+    /** A row's ✕; past 300\u00A0MB arrived it asks first, and the answer is to cancel. */
     private fun cancelFromTheRow() {
         tapDescription("Cancel")
         compose.waitForIdle()

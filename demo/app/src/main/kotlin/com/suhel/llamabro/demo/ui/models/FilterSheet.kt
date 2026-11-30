@@ -187,13 +187,13 @@ internal fun ColumnScope.FilterSheetContent(
             )
         }
         Stack(DemoSpacing.block) {
-            SectionLabel("Sort", inset = false, quiet = true)
+            SectionLabel("Sort", inset = false)
             ChoiceChips(SearchOrder.entries.map { it.words }, filters.sort.ordinal, { index ->
                 onFilters { it.copy(sort = SearchOrder.entries[index]) }
             })
         }
         Stack(DemoSpacing.block) {
-            SectionLabel("Size", inset = false, quiet = true)
+            SectionLabel("Size", inset = false)
             ChoiceChips(sizeChoices, sizeIndex(filters.size), { index ->
                 when (index) {
                     0 -> onFilters { it.copy(size = SizeFilter.FitsPhone) }

@@ -10,13 +10,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** A row's ring and ✕ (docs/design/models-page.md §3): they act on the repo's download; the ✕ asks past 300 MB. */
+/** A row's ring and ✕ (docs/design/models-page.md §3): they act on the repo's download; the ✕ asks past 300\u00A0MB. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RowDownloadsTest {
     private val library = FakeModelLibrary()
     private val deep = Catalog.suggested[2].key
     private val suggestion = ModelEntry.of(Catalog.suggested[2])
-    private val problems = mutableListOf<String>()
+    private val problems = mutableListOf<Problem>()
 
     private fun kotlinx.coroutines.test.TestScope.downloads() =
         RowDownloads(library, backgroundScope, { library.queue.value }) { problems += it }
@@ -58,7 +58,7 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(ModelEntry.downloading(deep, null))
             assertEquals(emptyList<Any>(), library.cancelled)
-            assertEquals("0.3 of 3.4 GB has arrived. Cancelling deletes it.", downloads.question.value?.text)
+            assertEquals("0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it.", downloads.question.value?.text)
             downloads.keep()
             assertNull(downloads.question.value)
             downloads.cancel(ModelEntry.downloading(deep, null))
@@ -67,7 +67,7 @@ class RowDownloadsTest {
             assertNull(downloads.question.value)
         }
 
-    /** Past 300 MB the ✕ asks whether or not a total is known; with none it says what arrived. */
+    /** Past 300\u00A0MB the ✕ asks whether or not a total is known; with none it says what arrived. */
     @Test fun theCrossAsksPastThreeHundredMegabytesWithNoTotalKnown() =
         runTest {
             val foo = HfModel.parse("someone/Foo-7B-GGUF:Q4_K_M")
@@ -76,7 +76,7 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(ModelEntry.downloading(foo, null))
             assertEquals(emptyList<Any>(), library.cancelled)
-            assertEquals("420 MB has arrived. Cancelling deletes it.", downloads.question.value?.text)
+            assertEquals("420\u00A0MB has arrived. Cancelling deletes it.", downloads.question.value?.text)
         }
 
     @Test fun aCancelThatCantStopTheWorkSaysSo() =
@@ -85,6 +85,6 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(deep)
             runCurrent()
-            assertEquals(listOf("Couldn't cancel the download of Qwen3.5 4B. Try again."), problems)
+            assertEquals(listOf(Problem("Couldn't cancel the download of Qwen3.5 4B.", "Try again.")), problems)
         }
 }

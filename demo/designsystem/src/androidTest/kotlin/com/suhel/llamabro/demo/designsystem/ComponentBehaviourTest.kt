@@ -548,8 +548,8 @@ class ComponentBehaviourTest {
         val b1 = rule.onNodeWithTag("b1").getBoundsInRoot()
         val b2 = rule.onNodeWithTag("b2").getBoundsInRoot()
         assertEquals("the parts of a section are a block apart", DemoSpacing.block, b2.top - b1.bottom)
-        val labelTop = rule.onNodeWithText("TWO").getBoundsInRoot().top
-        val labelBottom = rule.onNodeWithText("TWO").getBoundsInRoot().bottom
+        val labelTop = rule.onNodeWithText("Two").getBoundsInRoot().top
+        val labelBottom = rule.onNodeWithText("Two").getBoundsInRoot().bottom
         assertNear("the label sits an inline gap above its content", DemoSpacing.inline, b1.top - labelBottom)
         assertNear("the section above ends a section gap above the label", DemoSpacing.section, labelTop - a1.bottom)
         assertTrue(

@@ -306,7 +306,7 @@ class ModelsTest {
         // search mode at once: browse's groups narrowed under the same labels (D119), the local matches before
         // Hugging Face answers
         waitFor("On this phone")
-        compose.onAllNodesWithText("YOUR MODELS").assertCountEquals(0)
+        compose.onAllNodesWithText("Your models").assertCountEquals(0)
         compose.onNode(hasTestTag("model_row") and hasText("Qwen3.5 0.8B", substring = true)).assertIsDisplayed()
         compose.waitUntil(15_000) { discovery.searches.contains("qwen") }
         answer.complete(Unit)
@@ -423,7 +423,7 @@ class ModelsTest {
         val sizes =
             compose
                 .onAllNodes(
-                    hasText(" GB", substring = true) and hasAnyAncestor(hasTestTag("quant_row")),
+                    hasText("\u00A0GB", substring = true) and hasAnyAncestor(hasTestTag("quant_row")),
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes()
                 .map { it.boundsInRoot.left }
@@ -601,7 +601,7 @@ class ModelsTest {
         onPhone("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M", "unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
         val used = sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M") + sizeOf("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
         showModels()
-        // On this phone's note: "6.1 GB · 120 GB free"
+        // On this phone's note: "6.1\u00A0GB · 120\u00A0GB free"
         waitFor("${Format.storageGb(used)} · ", substring = true)
         compose.onNodeWithText(" free", substring = true).assertIsDisplayed()
         shots.capture("storage")
@@ -721,7 +721,7 @@ class ModelsTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
         scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
         compose.onNode(hasContentDescription("Cancel") and hasAnyAncestor(hasTestTag("sheet_download"))).performClick()
-        // past 300 MB the card asks first
+        // past 300\u00A0MB the card asks first
         if (compose.onAllNodesWithText("Cancel download").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithText("Cancel download").performClick()
         }
@@ -765,7 +765,7 @@ class ModelsTest {
         val frees = "This frees ${Format.sizeInGb(sizeOf(swift.toString()))}"
         compose.onNodeWithText(frees, substring = true).assertIsDisplayed()
         assertTrue("nothing is deleted until confirmed", hub.onPhone(swift))
-        compose.onNodeWithText("Keep").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         assertTrue(hub.onPhone(swift))
         compose.onNodeWithTag("library_model").performTouchInput { swipeLeft() }
         waitFor("Remove Qwen3.5 0.8B?")

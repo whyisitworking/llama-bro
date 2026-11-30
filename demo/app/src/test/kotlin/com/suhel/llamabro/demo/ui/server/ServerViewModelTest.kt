@@ -128,7 +128,7 @@ class ServerViewModelTest {
     @Test fun offShowsDownloadedModels() {
         val off = viewModel().page() as ServerPage.Off
         assertEquals(listOf("Qwen3.5 4B", "Gemma 3 4B"), off.models.map { it.name })
-        assertEquals(listOf("Q4_K_M · 2.7 GB", "Q4_K_M · 3.3 GB"), off.models.map { it.detail })
+        assertEquals(listOf("Q4_K_M · 2.7\u00A0GB", "Q4_K_M · 3.3\u00A0GB"), off.models.map { it.detail })
         // the model for new chats is chosen until the person picks another
         assertEquals(gemma, off.chosen)
         assertEquals(1, off.slots)

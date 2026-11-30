@@ -190,7 +190,7 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
     @Test fun aModelOnThePhoneHasTheFitItsSuggestionHad() =
         runTest {
             val gemma = Catalog.suggested[1]
-            // a GPU phone on which Gemma 3 4B's total (3.3 GB) is slow but its model file (2.5 GB) runs well
+            // a GPU phone on which Gemma 3 4B's total (3.3\u00A0GB) is slow but its model file (2.5\u00A0GB) runs well
             val gpu = DeviceFacts(budgetBytes = 16L shl 30, chip = DeviceKind.Gpu)
             val suggestion = viewModel(facts = gpu).fit(ModelEntry.of(gemma), backgroundScope).arrives { it != null }
             val library = LibraryModel(gemma.key, gemma.realName, gemma.modelBytes, null, false, gemma.mmprojBytes)
@@ -492,7 +492,7 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
             vm.askRemove(model)
             vm.confirmRemove()
-            assertEquals("Couldn't remove ${model.name}. Try again.", vm.problem.arrives { it != null })
+            assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), vm.problem.arrives { it != null })
             assertTrue("nothing was deleted", testHub.onPhone(swift))
         }
 

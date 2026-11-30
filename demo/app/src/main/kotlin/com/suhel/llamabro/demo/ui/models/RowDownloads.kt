@@ -23,7 +23,7 @@ class RowDownloads(
     private val models: ModelLibrary,
     private val scope: CoroutineScope,
     private val downloading: () -> List<HfModel>,
-    private val onProblem: (String) -> Unit,
+    private val onProblem: (Problem) -> Unit,
 ) {
     // user input: the ✕ question asked, answered by Keep or Cancel download
     private val questionInput = MutableStateFlow<CancelQuestion?>(null)
@@ -65,7 +65,11 @@ class RowDownloads(
     fun cancel(key: HfModel) {
         val cancelled = models.cancel(key)
         scope.launch {
-            if (!cancelled.await()) onProblem("Couldn't cancel the download of ${Names.of(key)}. Try again.")
+            if (!cancelled.await()) {
+                onProblem(
+                    Problem("Couldn't cancel the download of ${Names.of(key)}.", "Try again."),
+                )
+            }
         }
     }
 

@@ -41,7 +41,7 @@ class ModelsPagePartsTest {
     @Test
     fun aSectionsNoteSitsAtTheEndOfItsLine() {
         show { SectionLabel("On this phone", note = "6.1 GB · 120 GB free") }
-        val label = rule.onNodeWithText("ON THIS PHONE").getBoundsInRoot()
+        val label = rule.onNodeWithText("On this phone").getBoundsInRoot()
         val note = rule.onNodeWithText("6.1 GB · 120 GB free").getBoundsInRoot()
         assertTrue("one line", note.top < label.bottom)
         assertTrue("at the end", note.left >= label.right)
@@ -50,7 +50,7 @@ class ModelsPagePartsTest {
     @Test
     fun atTwiceTheFontASectionsNoteMovesUnderItsLabel() {
         show(fontScale = 2f) { SectionLabel("On this phone", note = "6.1 GB · 120 GB free") }
-        val label = rule.onNodeWithText("ON THIS PHONE").getBoundsInRoot()
+        val label = rule.onNodeWithText("On this phone").getBoundsInRoot()
         assertTrue(rule.onNodeWithText("6.1 GB · 120 GB free").getBoundsInRoot().top >= label.bottom)
     }
 

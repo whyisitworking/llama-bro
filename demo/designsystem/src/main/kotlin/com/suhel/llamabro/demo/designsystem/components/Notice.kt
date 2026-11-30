@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -25,13 +26,14 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
  * An error, an empty list or a search with no results (models-page design §5, "Notices"): one plain bodyMedium line
- * where the content would be, in the muted ink, and its [action] ("Try again", "OK") as a bordered quiet button of the
- * standard height at the line's end, never underlined text: one layout for
- * every notice, so an action never lands after the text's last word on one screen and at the line's end on another.
- * [inset] starts the line at the inner inset, like [SectionLabel] and a list's rows' text; false puts it on the gutter,
- * where a sheet's own lines start. A [failure] notice says its first word in the danger ink ("Couldn't …"). Never
- * the hero serif and never centred in empty space. At large font the action moves under the line,
- * so the words keep the width.
+ * where the content would be, in the muted ink, and its [action] ("Try again", "OK") as a text action of the standard
+ * height at the line's end, as [LimitLine]'s is (C2), its words ending on the text edge ([DemoSpacing.textEdge]): one
+ * layout for every notice, so an action never lands after the text's last word on one screen and at the line's end on
+ * another. [inset] starts the line at the inner inset, like [SectionLabel] and a list's rows' text; false puts it on
+ * the gutter, where a sheet's own lines start. A notice for something lost starts with a [lead], a complete short
+ * sentence in the danger ink ("Couldn't add Scan 0412.pdf."), then a space and the [text] in the muted one; a condition
+ * that may pass (Hugging Face being unreachable) has no lead. Never the hero serif and never centred in empty space. At
+ * large font the action moves under the line, so the words keep the width.
  */
 @Composable
 fun Notice(
@@ -39,15 +41,17 @@ fun Notice(
     modifier: Modifier = Modifier,
     action: TextAction? = null,
     inset: Boolean = true,
-    failure: Boolean = false,
+    lead: String? = null,
 ) {
     val colors = LocalDemoColors.current
     val line = @Composable { textModifier: Modifier ->
         Text(
             buildAnnotatedString {
+                if (lead != null) {
+                    withStyle(SpanStyle(color = colors.danger)) { append(lead) }
+                    append(" ")
+                }
                 append(text)
-                val word = text.indexOf(' ').takeIf { it > 0 } ?: text.length
-                if (failure) addStyle(SpanStyle(color = colors.danger), 0, word)
             },
             textModifier,
             color = colors.muted,
@@ -66,7 +70,7 @@ fun Notice(
         isLargeText() -> {
             Column(edge, verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
                 line(Modifier)
-                QuietButton(action.label, action.onClick, style = QuietButtonStyle.Outlined)
+                QuietButton(action.label, action.onClick)
             }
         }
 
@@ -77,7 +81,7 @@ fun Notice(
                 horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
             ) {
                 line(Modifier.weight(1f))
-                QuietButton(action.label, action.onClick, style = QuietButtonStyle.Outlined)
+                QuietButton(action.label, action.onClick, Modifier.padding(end = DemoSpacing.item))
             }
         }
     }

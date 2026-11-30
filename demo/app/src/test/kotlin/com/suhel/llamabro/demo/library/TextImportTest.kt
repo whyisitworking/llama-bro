@@ -93,7 +93,7 @@ class TextImportTest {
 
     @Test fun aFileTooLargeIsRefused() {
         val big = file("dump.txt", "text/plain", ByteArray(TextImport.MAX_BYTES + 1) { 'a'.code.toByte() })
-        assertEquals("dump.txt is larger than 8 MB.", refusal(big))
+        assertEquals("dump.txt is larger than 8\u00A0MB.", refusal(big))
     }
 
     /** A file provider over [entries]: uri to its display name, type and bytes. */

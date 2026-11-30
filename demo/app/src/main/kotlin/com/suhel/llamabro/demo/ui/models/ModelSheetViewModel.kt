@@ -210,7 +210,7 @@ class ModelSheetViewModel(
     private val choosingInput = MutableStateFlow(startTier != null)
 
     // an action's outcome: a cancel that failed, closed by the person
-    private val problemInput = MutableStateFlow<String?>(null)
+    private val problemInput = MutableStateFlow<Problem?>(null)
 
     // user input: the Cancel question asked about one download, answered by Keep or Cancel download
     private val askingInput = MutableStateFlow<CancelQuestion?>(null)
@@ -286,7 +286,7 @@ class ModelSheetViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** A cancel that couldn't stop the download's work: nothing was deleted, and this line says so. */
-    val problem: StateFlow<String?> = problemInput.asStateFlow()
+    val problem: StateFlow<Problem?> = problemInput.asStateFlow()
 
     /** The repo a tapped link names while its card is looked up, for the notice "Opening <repo>…"; else null. */
     val opening: StateFlow<String?> = openingInput.asStateFlow()
@@ -456,7 +456,10 @@ class ModelSheetViewModel(
     private fun cancelNow(key: HfModel) {
         val cancelled = models.cancel(key)
         viewModelScope.launch {
-            if (!cancelled.await()) problemInput.value = "Couldn't cancel the download of ${row.name}. Try again."
+            if (!cancelled.await()) {
+                problemInput.value =
+                    Problem("Couldn't cancel the download of ${row.name}.", "Try again.")
+            }
         }
     }
 

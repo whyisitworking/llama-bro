@@ -173,7 +173,6 @@ fun ChatHistoryList(
                         bottom = DemoSpacing.inline,
                     ),
                     inset = false,
-                    quiet = true,
                 )
             }
             items(group.entries, key = { it.key }, contentType = { "chat" }) { entry ->

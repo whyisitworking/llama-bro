@@ -97,7 +97,7 @@ internal fun RemoveDialogPreview() {
             {},
             {},
             Modifier.gutterPadding(),
-            "Cancel",
+            cancellable = true,
             danger = true,
         )
     }

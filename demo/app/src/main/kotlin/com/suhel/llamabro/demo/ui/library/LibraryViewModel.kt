@@ -251,9 +251,9 @@ class LibraryViewModel(
         }
 
         fun passages(what: String, done: Int, of: Int) =
-            WorkLine("$what: $done of $of passages", if (of > 0) done.toFloat() / of else null)
+            WorkLine("$what: $done of $of\u00A0passages", if (of > 0) done.toFloat() / of else null)
 
-        fun count(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
+        fun count(n: Int, noun: String) = if (n == 1) "1\u00A0$noun" else "$n\u00A0${noun}s"
 
         fun failure(what: String, e: Exception) =
             "$what: ${e.message?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName}."

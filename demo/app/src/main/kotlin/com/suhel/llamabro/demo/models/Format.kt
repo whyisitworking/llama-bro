@@ -36,13 +36,13 @@ object Format {
             else -> tenths(count / (MILLION / 10)) + "M"
         }
 
-    /** "2.7 GB". */
-    fun sizeInGb(bytes: Long): String = String.format(Locale.ROOT, "%.1f GB", bytes / BYTES_PER_GB)
+    /** "2.7 GB", its space one that doesn't break: a size stays on one line with its unit. */
+    fun sizeInGb(bytes: Long): String = String.format(Locale.ROOT, "%.1f\u00A0GB", bytes / BYTES_PER_GB)
 
     /** "6.1 GB", and from 10 GB up without the decimal: "120 GB" (the storage line of the library). */
     fun storageGb(bytes: Long): String =
         if (bytes >= WHOLE_GB_FROM_BYTES) {
-            String.format(Locale.ROOT, "%.0f GB", bytes / BYTES_PER_GB)
+            String.format(Locale.ROOT, "%.0f\u00A0GB", bytes / BYTES_PER_GB)
         } else {
             sizeInGb(bytes)
         }
@@ -50,7 +50,7 @@ object Format {
     /** "about 3 min", or "under a minute", for a button. */
     fun downloadTime(bytes: Long): String {
         val seconds = bytes / ASSUMED_BYTES_PER_SECOND
-        return if (seconds < SECONDS_PER_MINUTE) "under a minute" else "about ${minutes(seconds)} min"
+        return if (seconds < SECONDS_PER_MINUTE) "under a minute" else "about ${minutes(seconds)}\u00A0min"
     }
 
     /**
@@ -60,21 +60,27 @@ object Format {
      */
     fun arrived(bytesDone: Long, bytesTotal: Long): String =
         if (bytesTotal < BYTES_PER_GB) {
-            "${(bytesDone / BYTES_PER_MB).toLong()} of ${(bytesTotal / BYTES_PER_MB).toLong()} MB"
+            "${(bytesDone / BYTES_PER_MB).toLong()} of ${(bytesTotal / BYTES_PER_MB).toLong()}\u00A0MB"
         } else {
-            String.format(Locale.ROOT, "%.1f of %.1f GB", bytesDone / BYTES_PER_GB, bytesTotal / BYTES_PER_GB)
+            String.format(Locale.ROOT, "%.1f of %.1f\u00A0GB", bytesDone / BYTES_PER_GB, bytesTotal / BYTES_PER_GB)
         }
 
     /** "under a minute left" or "3 min left": the end of a progress line or of the download notification. */
     fun timeLeftText(etaSeconds: Long): String =
-        if (etaSeconds < SECONDS_PER_MINUTE) "under a minute left" else "${minutes(etaSeconds.toDouble())} min left"
+        if (etaSeconds <
+            SECONDS_PER_MINUTE
+        ) {
+            "under a minute left"
+        } else {
+            "${minutes(etaSeconds.toDouble())}\u00A0min left"
+        }
 
     /** "about 40 s" or "about 3 min": the time left on a row. */
     fun timeLeft(etaSeconds: Long): String =
         if (etaSeconds < SECONDS_PER_MINUTE) {
-            "about ${etaSeconds.coerceAtLeast(1)} s"
+            "about ${etaSeconds.coerceAtLeast(1)}\u00A0s"
         } else {
-            "about ${minutes(etaSeconds.toDouble())} min"
+            "about ${minutes(etaSeconds.toDouble())}\u00A0min"
         }
 
     /** "Used today", "Yesterday", "3 days ago", "2 weeks ago", "5 months ago"; "Not used yet" when never. */
@@ -96,7 +102,7 @@ object Format {
 
     /** "3.4 GB", or "310 MB" under a gigabyte. */
     fun size(bytes: Long): String =
-        if (bytes >= BYTES_PER_GB) sizeInGb(bytes) else "${(bytes / BYTES_PER_MB).toLong()} MB"
+        if (bytes >= BYTES_PER_GB) sizeInGb(bytes) else "${(bytes / BYTES_PER_MB).toLong()}\u00A0MB"
 
     /** [tenthsOfUnit] is a count of tenths: 12 gives "1.2", 10 gives "1". */
     private fun tenths(tenthsOfUnit: Long): String =

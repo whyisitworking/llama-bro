@@ -13,7 +13,7 @@ import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
 /**
- * A labelled section: the upper-case [label] (with an optional [action] at its end), [DemoSpacing.inline] above its
+ * A labelled section: the [label] (with an optional [action] at its end), [DemoSpacing.inline] above its
  * content, and the content's parts [gap] apart. The label belongs to what follows it, so it sits closer to its own
  * content than to the section above: put sections in a [Stack] or a [Screen] with [DemoSpacing.section] between them.
  * The label starts where the text inside the cards and rows starts ([SectionLabel]); on a sheet it is
