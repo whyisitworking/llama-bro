@@ -54,7 +54,7 @@ fun FloatingFrame(
     overlay: @Composable BoxScope.(PaddingValues) -> Unit = {},
     /** Whether the bottom bar rides above the keyboard (a message bar) or stays put under it (the drawer's places). */
     bottomOverKeyboard: Boolean = true,
-    /** How long the top bar's blur takes to ease out; null for the glass's own share of the bar (a plain top bar). */
+    /** The most the top bar's blur takes to ease out; null for the glass's own share of the bar (a plain top bar). */
     topEase: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {

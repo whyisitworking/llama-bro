@@ -71,7 +71,7 @@ internal fun FloatingLayer(
     ground: Color,
     backdrop: Backdrop?,
     overKeyboard: Boolean = true,
-    /** How long the blur and the veil take to ease out, whatever the layer's height; null for the glass's share of it. */
+    /** The most the blur and the veil take to ease out, whatever the layer's height; null for the glass's share. */
     ease: Dp? = null,
     content: @Composable () -> Unit,
 ) {
@@ -208,9 +208,9 @@ private fun BoxScope.EvenBlur(edge: Edge, backdrop: Backdrop, at: () -> Offset, 
     )
 }
 
-/** This glass on a layer [height] tall that eases out over [ease] when it has one, else over the glass's own share. */
+/** This glass on a layer [height] tall: easing out over [ease] when it has one, unless the glass holds for longer. */
 internal fun BarGlass.easedOver(height: Float, ease: Float?): BarGlass =
-    if (ease == null || height <= ease) this else copy(hold = 1f - ease / height)
+    if (ease == null || height <= ease) this else copy(hold = maxOf(hold, 1f - ease / height))
 
 /**
  * How strong a floating layer's blur and veil are at [fraction] of the way from the screen's edge to the layer's inner
