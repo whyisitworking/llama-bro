@@ -67,8 +67,9 @@ class ServerLog(private val clock: () -> Long) {
         when (event) {
             is ServerEvent.RequestStarted -> {
                 started[event.id] = clock() to event
-                _busy.value = started.size
+                // before the count rises: a request under way has always been asked
                 _log.update { it.copy(asked = true) }
+                _busy.value = started.size
             }
 
             is ServerEvent.RequestEnded -> {

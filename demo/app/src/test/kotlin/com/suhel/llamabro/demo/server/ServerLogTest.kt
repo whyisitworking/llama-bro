@@ -1,10 +1,15 @@
 package com.suhel.llamabro.demo.server
 
 import com.suhel.llamabro.server.ServerEvent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Server mode's log: the requests under way, for the Server page's "N of M busy" (docs/design/server.md §3). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ServerLogTest {
     private val log = ServerLog { 0L }
 
@@ -49,6 +54,16 @@ class ServerLogTest {
         assertEquals(200, log.log.value.lines.size)
         assertEquals(20.0, log.log.value.tokensPerSecond)
     }
+
+    @Test fun aRequestUnderWayHasAlwaysBeenAsked() =
+        runTest(UnconfinedTestDispatcher()) {
+            val seen = mutableListOf<Pair<Int, Boolean>>()
+            // unconfined: it reads the log at the moment the count changes
+            val reader = launch { log.busy.collect { seen += it to log.log.value.asked } }
+            start(1)
+            reader.cancel()
+            assertEquals(listOf(0 to false, 1 to true), seen)
+        }
 
     @Test fun aStoppedServerHasNothingBusy() {
         start(1)
