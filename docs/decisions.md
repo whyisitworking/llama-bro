@@ -3826,6 +3826,8 @@ Decision:
   the filters sheet has no Done.
 - **Compact height:** it is 560 dp, or the full height where that is less, so the sheet never reaches under the status
   bar.
+- **Tall sheets:** a plain sheet's content scrolls when it is taller than the window, so its last action can always
+  be reached. The sheet does this, and its parts never scroll themselves.
 - **The embedder:** one repo test (`isLibraryEmbedder`) keeps it out of Models and the drawer's count, in any quant.
   Other embedding models stay. While none of the counted models is on the phone, the count says "N downloading" for
   those arriving. A paused, stopped or waiting download isn't arriving, and one that has landed is on the phone.

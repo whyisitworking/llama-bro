@@ -27,7 +27,6 @@ import com.suhel.llamabro.demo.designsystem.components.SwitchRow
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.Inline
-import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -157,7 +156,7 @@ internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (
         draft = next
         (next.check as? RangeCheck.Valid)?.let { valid -> onFilters { it.copy(size = valid.range) } }
     }
-    ScrollStack(DemoSpacing.item, Modifier.weight(1f, fill = false)) {
+    Stack(DemoSpacing.item) {
         SheetHeader("Search filters") {
             QuietButton(
                 "Reset",

@@ -40,6 +40,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
 import com.suhel.llamabro.demo.designsystem.layout.gutterContainer
 import com.suhel.llamabro.demo.designsystem.layout.gutterEdge
 import com.suhel.llamabro.demo.designsystem.layout.vertical
@@ -47,9 +48,10 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.LocalEdgeBleed
 import kotlin.math.roundToInt
 
 /**
- * A sheet's body without a scroll of its own: the content, then [pinned] after it. [foot] puts [pinned] in the
- * expandable sheet's [SheetFoot] instead ([SheetFrame] standing in for a model's card); otherwise it follows the
- * content a [DemoSpacing.item] apart, as a plain sheet's last part.
+ * A plain sheet's body: the content, then [pinned] after it. With [scrolls] the content scrolls when it is taller
+ * than the room over [pinned], so its last action can always be reached; off in [SheetFrame], which is as tall as its
+ * content. [foot] puts [pinned] in the expandable sheet's [SheetFoot] instead ([SheetFrame] standing in for a model's
+ * card); otherwise it follows the content a [DemoSpacing.item] apart, as the sheet's last part.
  */
 @Composable
 internal fun SheetBody(
@@ -57,6 +59,7 @@ internal fun SheetBody(
     modifier: Modifier = Modifier,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     foot: Boolean = false,
+    scrolls: Boolean = false,
 ) {
     val inFoot = foot && pinned != null
     CompositionLocalProvider(LocalOnSheet provides true) {
@@ -74,7 +77,11 @@ internal fun SheetBody(
                 SheetFoot(checkNotNull(pinned), Modifier.padding(top = DemoSpacing.item))
             } else {
                 Column(onGutter, Arrangement.spacedBy(DemoSpacing.item)) {
-                    content()
+                    if (scrolls) {
+                        ScrollStack(DemoSpacing.item, Modifier.weight(1f, fill = false), content)
+                    } else {
+                        content()
+                    }
                     pinned?.invoke(this)
                 }
             }

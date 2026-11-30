@@ -4,7 +4,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.suhel.llamabro.demo.models.Catalog
 import kotlinx.serialization.json.Json
@@ -67,7 +69,8 @@ class SamplingJourneys : Journey() {
         compose.onNodeWithTag("model_title").performClick()
         see("1 value changed for this chat")
         tap("Inference")
-        tap("Use the model's values")
+        see("Use the model's values")
+        compose.onNodeWithText("Use the model's values").performScrollTo().performClick()
         gone("Changed for this chat")
     }
 

@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
  * and a part never pads itself to reach it. Plain cards inside sit on the canvas colour. An action that closes the
  * sheet goes through [state]'s [DemoSheetState.hideThenDismiss], so the sheet slides down first. The scrim's shade
  * follows the sheet's own position, so it is still there while the sheet slides away, not gone before the sheet is.
+ * Content taller than the window scrolls: a part never scrolls itself.
  *
  * Over the window's page ([LocalWindowBackdrop]) the sheet is glass (D176) in the glass's sheet style, from Android
  * 13 on a [GlassTier.Full] phone; elsewhere it is the plain surface: a fill instead of a lens would show the page
@@ -169,7 +170,7 @@ fun DemoSheet(
                 if (stops != null) {
                     ExpandableBody(content, pinned, stops)
                 } else {
-                    SheetBody(content, Modifier.onSizeChanged { contentHeight = it.height }, pinned)
+                    SheetBody(content, Modifier.onSizeChanged { contentHeight = it.height }, pinned, scrolls = true)
                 }
             }
         }

@@ -91,7 +91,7 @@ fun Centered(
     )
 }
 
-/** A column that scrolls, its parts a [gap] apart: a sheet's list of models. */
+/** A column that scrolls, its parts a [gap] apart: a plain sheet's content. */
 @Composable
 fun ScrollStack(gap: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(gap), content = content)

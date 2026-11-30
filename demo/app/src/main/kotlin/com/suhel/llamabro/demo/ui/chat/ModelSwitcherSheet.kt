@@ -16,7 +16,7 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
+import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
 import com.suhel.llamabro.demo.models.DeviceFacts
@@ -101,7 +101,7 @@ fun ColumnScope.ModelSwitcherContent(
                 }
             }
         }
-        ScrollStack(DemoSpacing.block, Modifier.testTag("switcher")) {
+        Stack(DemoSpacing.block, Modifier.testTag("switcher")) {
             for (model in library) {
                 SwitcherRow(
                     model,
