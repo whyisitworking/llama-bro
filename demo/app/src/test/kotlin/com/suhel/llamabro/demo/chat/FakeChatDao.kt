@@ -38,7 +38,13 @@ class FakeChatDao : ChatDao() {
         chats.update { list -> list.map { if (it.id == chat.id) chat else it } }
     }
 
-    override suspend fun chat(id: Long): ChatEntity? = chats.value.firstOrNull { it.id == id }
+    /** Awaited before a chat is read: a test holds the lookup of a chat's model. */
+    var beforeChat: suspend () -> Unit = {}
+
+    override suspend fun chat(id: Long): ChatEntity? {
+        beforeChat()
+        return chats.value.firstOrNull { it.id == id }
+    }
 
     override fun sampling(id: Long): Flow<String?> = chats.map { list -> list.firstOrNull { it.id == id }?.sampling }
 

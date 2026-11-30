@@ -109,6 +109,8 @@ data class StreamingReply(
     val thinking: Boolean,
 )
 
+private fun StoredMessage.isUserBefore(position: Int) = this.position < position && kind == MessageKind.User
+
 /** The chat voice mode talks in (D100): its id, its model and the model's name. */
 data class VoiceChat(val chatId: Long, val key: HfModel, val name: String)
 
@@ -207,6 +209,13 @@ class ChatEngine(
      * left without a message leaves no chat behind; it is ignored for a chat that exists.
      */
     fun open(chatId: Long, startModel: HfModel? = null): ChatHandle = ChatHandle(chatId, startModel).also { open += it }
+
+    /**
+     * The handle that answers a message [sender] stored in [chatId]: itself, or, once its screen is left, the chat's
+     * new one if it is open again, which may have looked for held messages before this one was stored.
+     */
+    private fun answererOf(chatId: Long, sender: ChatHandle): ChatHandle? =
+        if (sender in open) sender else open.firstOrNull { it.chatId.value == chatId }
 
     /**
      * Stops every reply under way, keeping what arrived, as Stop would: the reply notification's Stop, and Android's
@@ -410,8 +419,7 @@ class ChatEngine(
          * says so).
          */
         private suspend fun chatFor(pictures: Boolean, voice: Boolean): Long? {
-            val key =
-                choice.value.key ?: initialModelKey()?.also { choice.value = ModelChoice.Chosen(it) } ?: return null
+            val key = modelKey() ?: return null
             if (refuses(key, pictures, voice)) return null
             val id = ensureChat() ?: return null
             // creating the chat suspends: a switch may have run meanwhile, and its model is the one that answers
@@ -471,7 +479,7 @@ class ChatEngine(
                     chats.returnDraftImages(moved)
                     throw e
                 }
-                pump()
+                answererOf(id, this@ChatHandle)?.pump()
             }
         }
 
@@ -617,8 +625,6 @@ class ChatEngine(
                 }
             }
         }
-
-        private fun StoredMessage.isUserBefore(position: Int) = this.position < position && kind == MessageKind.User
 
         private fun invalidate() {
             conversation = null
@@ -907,6 +913,10 @@ class ChatEngine(
 
         // ---- helpers -------------------------------------------------------------------------------------
 
+        /** The chat's model, looked up again when none was chosen: one may have been got meanwhile. */
+        private suspend fun modelKey(): HfModel? =
+            choice.value.key ?: initialModelKey()?.also { choice.value = ModelChoice.Chosen(it) }
+
         private suspend fun initialModelKey(): HfModel? {
             val id = _chatId.value
             if (id == 0L && startModel != null) return startModel
@@ -945,9 +955,7 @@ class ChatEngine(
         private suspend fun ensureChat(): Long? =
             creating.withLock {
                 _chatId.value.takeIf { it != 0L }?.let { return@withLock it }
-                val key =
-                    choice.value.key ?: initialModelKey()?.also { choice.value = ModelChoice.Chosen(it) }
-                        ?: return@withLock null
+                val key = modelKey() ?: return@withLock null
                 chats.createChat(key.toString(), useLibrary = libraryUse.pending.value).also { _chatId.value = it }
             }
 
@@ -983,6 +991,8 @@ class ChatEngine(
             hs.launch {
                 val found = initialModelKey()
                 choice.update { it.lookedUp(found) }
+                // the library may have come first, and its pump found no model to answer with
+                pump()
             }
             // a model that arrives (a download finishes) answers what was held
             hs.launch { library.collect { if (it != null) pump() } }

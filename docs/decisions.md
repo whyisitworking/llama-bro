@@ -3684,4 +3684,5 @@ files, and is answered when its chat is open again: leaving still stops the repl
 refused or fails goes with the draft, and its files are deleted. The microphone stops as soon as the chat is left; the
 recording waits for the send, which decides whether a message owns it. A turn is over only when its reply is saved, also
 in a chat that was left, so a send waiting for it isn't refused as if a reply were coming.
-Consequences: A send can outlive its screen, for as long as saving its message takes.
+Consequences: An opened chat looks for held messages once its own model is known, and a message stored after its
+chat was left is answered by the chat's new screen, if there is one.

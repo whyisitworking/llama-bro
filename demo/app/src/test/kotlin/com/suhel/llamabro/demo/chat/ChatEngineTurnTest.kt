@@ -473,6 +473,68 @@ class ChatEngineTurnTest {
             assertEquals(MessageState.Held, stored.last().state)
         }
 
+    /** A chat with one answered message, and its id. */
+    private suspend fun answeredChat(): ChatEngine.ChatHandle {
+        reply("First.")
+        val chat = newChat()
+        assertTrue(chat.send("first", emptyList()))
+        eventually("answered") { rows(chat).count { it.state == MessageState.Done } == 2 }
+        eventually("no turn under way") { !engine.replying.value }
+        return chat
+    }
+
+    private suspend fun eventuallyAnswersSecond(reopened: ChatEngine.ChatHandle) =
+        eventually("the held message is answered") {
+            rows(reopened).lastOrNull()?.let { it.text == "Second." && it.state == MessageState.Done } == true
+        }
+
+    @Test fun aReopenedChatWhoseModelIsLookedUpSlowlyAnswersItsHeldMessage() =
+        runBlocking {
+            val chat = answeredChat()
+            chat.close()
+            assertTrue(chat.send("second", emptyList()))
+            reply("Second.")
+            val lookup = CompletableDeferred<Unit>()
+            dao.beforeChat = { lookup.await() }
+            val reopened = engine.open(chat.chatId.value)
+            eventually("its rows are read") { rows(reopened).size == 3 }
+            // the library has had time to arrive, before the model is known
+            letAWrongActionLand()
+            lookup.complete(Unit)
+            eventuallyAnswersSecond(reopened)
+        }
+
+    @Test fun aMessageStoredAfterItsChatIsReopenedIsAnsweredThere() =
+        runBlocking {
+            val chat = answeredChat()
+            val inserting = CompletableDeferred<Unit>()
+            val insert = CompletableDeferred<Unit>()
+            dao.beforeInsertMessage = {
+                inserting.complete(Unit)
+                insert.await()
+            }
+            val sent = async { chat.send("second", emptyList()) }
+            val reopened =
+                try {
+                    eventually("the message is being stored") { inserting.isCompleted }
+                    chat.close()
+                    reply("Second.")
+                    engine.open(chat.chatId.value).also {
+                        eventually("its rows are read") { rows(it).size == 2 && it.current.value == swift }
+                        // its first look, with nothing held yet
+                        letAWrongActionLand()
+                    }
+                } finally {
+                    // the reply's row is inserted too
+                    dao.beforeInsertMessage = {}
+                    insert.complete(Unit)
+                }
+            assertTrue(sent.await())
+            eventuallyAnswersSecond(reopened)
+            letAWrongActionLand()
+            assertEquals("answered once", 2, fake.chatRequests.size)
+        }
+
     @Test fun aChatDeletedFromTheDrawerTakesNoMoreMessages() =
         runBlocking {
             // the drawer deletes the chat on screen: its handle must not write to the deleted id, whose rows the
