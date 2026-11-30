@@ -410,8 +410,8 @@ internal enum class LineAction {
 
 /**
  * The page's list in order, a pure function of [page]: in browse the downloads, the models on the phone with what they
- * take, and the suggestions; in search the recent searches before typing, the same three groups narrowed to the query
- * under the same labels, and Hugging Face's part. A model listed twice by overlapping data
+ * take, and the suggestions; in search the recent searches before typing, the downloads and the models on the phone
+ * narrowed to the query under the same labels, the catalog's other matches, and Hugging Face's part. A model listed twice by overlapping data
  * keeps its first place, so the list never has one key twice (A8).
  */
 internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
@@ -422,7 +422,8 @@ internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
         if (search.query.isBlank() && search.recent.isNotEmpty()) items += ModelsItem.Recent(search.recent)
         items.group(DOWNLOADING, null, search.downloading)
         items.group(ON_THIS_PHONE, browse?.storage?.let(::storageNote), search.onPhone)
-        items.group(SUGGESTED, null, search.suggested)
+        // every catalog model whose name matches, also one too big for this phone
+        items.group(FROM_CATALOG, null, search.suggested)
         items.hubPart(search.hub, page.filters)
     } else if (browse != null) {
         if (browse.downloading.isEmpty() && browse.onPhone.isEmpty() && !page.intro) {
@@ -432,7 +433,8 @@ internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
         items.group(ON_THIS_PHONE, browse.storage?.let(::storageNote), browse.onPhone)
         val short = browse.shortOnMemory
         if (browse.suggested.isEmpty() && short != null) {
-            items += ModelsItem.Label(SUGGESTED)
+            // the model named here doesn't run well on this phone, so it isn't suggested for it
+            items += ModelsItem.Label(FROM_CATALOG)
             items += ModelsItem.Line("short", shortOnMemoryLine(short))
             // the model it names, as a row to open, under the line
             items += ModelsItem.Row(short)
@@ -608,7 +610,10 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
 
 internal const val DOWNLOADING = "Downloading"
 internal const val ON_THIS_PHONE = "On this phone"
+
+/** Only over models that run great or well here; any other group of the catalog's is [FROM_CATALOG]. */
 internal const val SUGGESTED = "Suggested for this phone"
+internal const val FROM_CATALOG = "From the catalog"
 internal const val ALL_SUGGESTED_TAKEN =
     "Every suggestion that runs well here is on this phone or downloading. Search for more."
 internal const val FROM_HUB = "From Hugging Face"

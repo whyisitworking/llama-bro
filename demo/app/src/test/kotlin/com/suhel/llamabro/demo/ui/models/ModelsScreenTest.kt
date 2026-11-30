@@ -186,8 +186,9 @@ class ModelsScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("gemma").assertIsDisplayed()
         rule.onNodeWithText("phi coder").assertIsDisplayed()
-        // one label per group in both modes, never renamed on focus
-        rule.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        // search lists every catalog model, whatever its fit, so its group isn't "for this phone"
+        rule.onNodeWithText("From the catalog").assertIsDisplayed()
+        rule.onNodeWithText("Suggested for this phone").assertDoesNotExist()
         rule.onNodeWithText("Suggestions").assertDoesNotExist()
         rule.onNodeWithText("Your models").assertDoesNotExist()
         row("Qwen3.5 0.8B").assertExists()

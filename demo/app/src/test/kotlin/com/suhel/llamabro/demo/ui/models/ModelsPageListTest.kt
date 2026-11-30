@@ -122,10 +122,10 @@ class ModelsPageListTest {
         assertEquals(at + 2, items.size)
     }
 
-    // one label per group in both modes
+    // "Suggested for this phone" is only over models that run well here
 
     @Test
-    fun searchNarrowsBrowsesGroupsUnderTheSameLabels() {
+    fun searchNamesTheCatalogsMatchesAsSuchWhateverTheirFit() {
         val search = SearchView("", listOf("gemma"), emptyList(), listOf(onPhone), listOf(deep), HubAnswer.Idle)
         val labels = { searching: Boolean ->
             modelsItems(ModelsPage(browse, search, searching, false))
@@ -133,7 +133,14 @@ class ModelsPageListTest {
                 .map { it.text }
         }
         assertEquals(listOf(ON_THIS_PHONE, SUGGESTED), labels(false))
-        assertEquals(listOf(ON_THIS_PHONE, SUGGESTED), labels(true))
+        assertEquals(listOf(ON_THIS_PHONE, FROM_CATALOG), labels(true))
+    }
+
+    @Test
+    fun theSmallestModelOfAPhoneShortOnMemoryIsNotSuggested() {
+        val short = Browse(false, emptyList(), emptyList(), null, emptyList(), shortOnMemory = onPhone)
+        val items = modelsItems(ModelsPage(short, noSearch, searching = false, fetching = false))
+        assertEquals(listOf(FROM_CATALOG), items.filterIsInstance<ModelsItem.Label>().map { it.text })
     }
 
     // the same rows stay one item as the mode changes; nothing is drawn twice

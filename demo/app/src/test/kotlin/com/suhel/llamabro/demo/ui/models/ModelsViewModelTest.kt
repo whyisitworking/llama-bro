@@ -208,6 +208,24 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             assertFalse("leaving the empty field is browse again", vm.searching.value)
         }
 
+    /** The label says "for this phone", so every row under it runs great or well here, whatever the phone. */
+    @Test fun everyRowUnderSuggestedForThisPhoneRunsWellHere() =
+        runTest {
+            for (facts in listOf(phone, tiny, DeviceFacts(4L shl 30, DeviceKind.Cpu))) {
+                val vm = viewModel(facts = facts)
+                val page = ModelsPage(vm.ready(), vm.search.value, searching = false, fetching = false)
+                vm.setFocused(true)
+                runCurrent()
+                val matches = vm.search.arrives { it.suggested.isNotEmpty() }
+                for (items in listOf(modelsItems(page), modelsItems(page.copy(search = matches, searching = true)))) {
+                    val under = items.dropWhile { it != ModelsItem.Label(SUGGESTED) }.drop(1)
+                    for (row in under.takeWhile { it !is ModelsItem.Label }.filterIsInstance<ModelsItem.Row>()) {
+                        assertTrue("${row.entry.name} on $facts", label(row.entry, facts) in GOOD)
+                    }
+                }
+            }
+        }
+
     /** Focusing the empty field lists browse's suggestions where browse had them, the rest only after them. */
     @Test fun focusingTheEmptyFieldKeepsBrowsesSuggestionsInTheirOrder() =
         runTest {
