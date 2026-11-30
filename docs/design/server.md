@@ -3,7 +3,6 @@
 Status: built, phone run pending (2026-11-26); covers the SDK module, the demo's Server page and docked view, and §6
 (typable key, throttling, browser pairing).
 
-Plan: [docs/superpowers/plans/2026-11-26-llamabro-server.md](../superpowers/plans/2026-11-26-llamabro-server.md).
 Decisions are recorded in [decisions.md](../decisions.md) as they are taken: the module's are D163-D165 and D173-D174
 with F189, the demo's D166.
 

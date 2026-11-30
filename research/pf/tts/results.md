@@ -1,11 +1,10 @@
 # PF T4: text to speech, Qwen3-TTS 1.7B (F74)
 
-`ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF`: Q4_K_M model (1.04 GB) + mmproj Q8_0 (446 MB, the codec), download
-approved by the maintainer 2026-11-06 (`gguf.sha256`). Upstream `llama-server` (`/data/local/tmp/lb-spike/P`), `-m … -mm …`,
-the SDK's load settings, `POST /tts` with `lang: en`, `seed: 42`, `response_format: wav` and a reference voice
-(`speaker.wav`, 7.3 s, macOS `say -v Samantha`, sent as `speaker_ref_b64`). Inputs: two sentences, and a five-sentence
-paragraph. One load per chip, one round. Script `tts.sh`; raw `tts-cpu.out`, `tts-npu-gpu.out`,
-`tts-npu-cpucodec.out`; WAVs in `wav/`; logs in `logs/`.
+`ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF`: Q4_K_M model (1.04 GB) + mmproj Q8_0 (446 MB, the codec); checksums in
+`gguf.sha256`. Upstream `llama-server` (`/data/local/tmp/lb-spike/P`), `-m … -mm …`, the SDK's load settings, `POST
+/tts` with `lang: en`, `seed: 42`, `response_format: wav` and a reference voice (`speaker.wav`, 7.3 s, macOS `say -v
+Samantha`, sent as `speaker_ref_b64`). Inputs: two sentences, and a five-sentence paragraph. One load per chip, one
+round. Script `tts.sh`; raw `tts-cpu.out`, `tts-npu-gpu.out`, `tts-npu-cpucodec.out`; WAVs in `wav/`; logs in `logs/`.
 
 ## Results
 
