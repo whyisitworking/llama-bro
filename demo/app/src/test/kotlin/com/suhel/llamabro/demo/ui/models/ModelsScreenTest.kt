@@ -410,9 +410,16 @@ class ModelsScreenTest {
     }
 
     @Test
+    fun settingsIsOfferedOnlyWithNothingUnderThePage() {
+        show(onBack = {})
+        rule.onNodeWithTag(MODELS_SETTINGS).assertDoesNotExist()
+    }
+
+    @Test
     fun noBackWithNothingUnderThePage() {
         show(onBack = null)
         rule.onNode(hasContentDescriptionBack()).assertDoesNotExist()
+        rule.onNodeWithTag(MODELS_SETTINGS).assertIsDisplayed()
     }
 
     @Test

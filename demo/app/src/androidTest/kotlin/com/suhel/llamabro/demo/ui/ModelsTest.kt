@@ -144,7 +144,14 @@ class ModelsTest {
         theme: ThemeMode = ThemeMode.Light,
     ) {
         show(counter, theme) {
-            ModelsRoute(app.container, query, onBack = {}, onChatWith = { chattedWith += it }, onOpenChat = {})
+            ModelsRoute(
+                app.container,
+                query,
+                onBack = {},
+                onChatWith = { chattedWith += it },
+                onOpenChat = {},
+                onSettings = {},
+            )
         }
     }
 
@@ -383,13 +390,13 @@ class ModelsTest {
 
     // ---- the model's sheet ----
 
-    @Test fun basicTitlesEachSizeAndNamesItsQuant() {
+    @Test fun basicTitlesEachSizeAndNamesNoQuant() {
         openPhi()
         for (word in listOf("Smaller", "Recommended", "Best quality")) compose.onNodeWithText(word).assertIsDisplayed()
-        // labels name the quant under the tier's title (models-page design §1)
+        // the size is under the tier's title; quants are Advanced's (models-page design §1)
         compose
             .onNode(
-                hasText("Q4_K_M ·", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
+                hasText("\u00A0GB", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
                 useUnmergedTree = true,
             ).assertIsDisplayed()
         // the header names the model; the repo is the page's source at its end, shown only with a page (D123)
@@ -397,9 +404,9 @@ class ModelsTest {
         shots.capture("basic")
     }
 
-    @Test fun getNamesTheQuantInBothModes() {
+    @Test fun getNamesTheQuantOnlyInAdvanced() {
         openPhi()
-        waitFor("Get Q4_K_M · ", substring = true)
+        waitFor("Get · ", substring = true)
         compose.onNodeWithText("Advanced").performClick()
         waitFor("Get Q4_K_M · ", substring = true)
     }
@@ -647,7 +654,7 @@ class ModelsTest {
         showModels()
         waitFor("Qwen3.5 0.8B")
         compose.onNodeWithTag("library_model").performClick()
-        waitFor("On this phone · Q4_K_M", substring = true)
+        waitFor("On this phone · ", substring = true)
         compose.onAllNodesWithTag("get_button").assertCountEquals(0)
         compose.onNodeWithTag("another_size").assertIsDisplayed()
         compose.onNodeWithTag("chat_with").performClick()

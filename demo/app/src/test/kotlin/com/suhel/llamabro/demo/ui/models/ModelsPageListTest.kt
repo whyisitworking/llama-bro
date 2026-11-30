@@ -7,12 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -23,6 +25,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DeviceKind
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
@@ -180,17 +184,22 @@ class ModelsPageListTest {
         rule.onNodeWithText(MODELS_INTRO).assertExists()
     }
 
-    // Back appearing never moves the title
+    // with no Back the title is on the gutter; Back, when search adds it, pushes it along
 
     @Test
-    fun focusingTheFieldOnAFreshInstallFadesBackInWithoutMovingTheTitle() {
+    fun theTitleIsOnTheGutterWithoutBackAndAfterItWithOne() {
         page = page.copy(browse = browse.copy(intro = true), intro = true)
         show(onBack = null)
-        val before = rule.onNodeWithText("Models").getBoundsInRoot().left
+        val left = { rule.onNodeWithText("Models").getBoundsInRoot().left }
+        assertEquals("the page's fields and rows start there too", DemoSpacing.gutter, left())
+        rule.onNodeWithTag(MODELS_SETTINGS).assertIsDisplayed()
         page = page.copy(searching = true)
         rule.waitForIdle()
         rule.onNode(hasContentDescription("Back")).assertExists()
-        assertEquals(before, rule.onNodeWithText("Models").getBoundsInRoot().left)
+        assertEquals(DemoSpacing.gutter + DemoSize.target + DemoSpacing.compact, left())
+        page = page.copy(searching = false)
+        rule.waitForIdle()
+        assertEquals(DemoSpacing.gutter, left())
     }
 
     // the field's words

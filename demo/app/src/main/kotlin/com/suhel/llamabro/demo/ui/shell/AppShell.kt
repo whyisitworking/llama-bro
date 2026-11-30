@@ -415,6 +415,7 @@ private fun Graph(
                 onChatWith = chatWith,
                 // the first Get on a fresh install opens its chat in the page's place, as first run's did
                 onOpenChat = { id -> nav.navigate(Routes.chat(id)) { popUpTo(Routes.MODELS) { inclusive = true } } },
+                onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 initialIntro = seenFirstRun?.not(),
             )
         }

@@ -3,9 +3,10 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -48,7 +50,6 @@ import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.effects.listItemMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.GapAbove
 import com.suhel.llamabro.demo.designsystem.layout.LazyStack
@@ -72,6 +73,7 @@ internal const val SEARCH_FAILED = "Couldn't search Hugging Face just now."
 internal const val OFFLINE_LINE = "You're offline, so Hugging Face can't be searched."
 internal const val MORE_FAILED = "Couldn't load more."
 internal const val NOTHING_FITS = "No model is small enough for this phone."
+internal const val MODELS_SETTINGS = "models_settings"
 internal const val MODELS_FILTERS = "models_filters"
 
 /** What a screen reader hears on the filter action while its dot shows: some filter isn't at its default. */
@@ -80,8 +82,9 @@ internal const val FILTERS_CHANGED = "Changed"
 /**
  * The Models page: the stateful end. It owns the view model and the open row's card; each row asks the view model for
  * its own fit, size and state, so a late estimate or a progress tick recomposes that row alone. [onBack] is null when
- * nothing is under the page (a fresh install starts here); [onChatWith] opens a new chat on a model on the phone (the
- * card's "Start a chat"); [onOpenChat] opens the chat the first Get on a fresh install made.
+ * nothing is under the page (a fresh install starts here), and then [onSettings] is the way to Settings;
+ * [onChatWith] opens a new chat on a model on the phone (the card's "Start a chat"); [onOpenChat] opens the chat the
+ * first Get on a fresh install made.
  */
 @Composable
 fun ModelsRoute(
@@ -90,12 +93,13 @@ fun ModelsRoute(
     onBack: (() -> Unit)?,
     onChatWith: (HfModel) -> Unit,
     onOpenChat: (Long) -> Unit,
+    onSettings: () -> Unit,
     /** Whether the intro shows, from the settings the shell has read; null when not known. */
     initialIntro: Boolean? = null,
 ) {
     val viewModel =
         viewModel(key = "models") { screens.modelsViewModel(initialQuery, initialIntro, createSavedStateHandle()) }
-    ModelsHost(viewModel, onBack, onOpenChat) { row ->
+    ModelsHost(viewModel, onBack, onOpenChat, onSettings) { row ->
         ModelCardStack(
             screens,
             row,
@@ -113,6 +117,7 @@ internal fun ModelsHost(
     viewModel: ModelsViewModel,
     onBack: (() -> Unit)?,
     onOpenChat: (Long) -> Unit = {},
+    onSettings: () -> Unit = {},
     card: @Composable (ModelEntry) -> Unit = {},
 ) {
     val browse by viewModel.browse.collectAsStateWithLifecycle()
@@ -173,6 +178,7 @@ internal fun ModelsHost(
         ),
         actions,
         onBack,
+        onSettings = onSettings,
         hubRows = hubRows,
     ) { entry, fromHub, modifier -> PageRow(viewModel, entry, fromHub, modifier) }
     opened?.let { card(it) }
@@ -263,6 +269,8 @@ fun ModelsScreen(
     actions: ModelsActions,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Opens Settings, offered in the top bar while there is no Back to anywhere that has it. */
+    onSettings: () -> Unit = {},
     /** Hugging Face's rows, a page at a time; the search's answer says how many and what to say beside them. */
     hubRows: LazyPagingItems<ModelEntry> = rememberHubRows(emptyList()),
     row: RowSlot,
@@ -279,10 +287,20 @@ fun ModelsScreen(
     ListHomeScreen(
         topBar = {
             TopBar(
-                title = { TopBarTitle("Models") },
-                // the Back slot is held whether or not there is a Back, so focusing the field on a fresh install fades
-                // the arrow in without moving the title
-                start = { BackSlot(back) },
+                // Back goes before the title and not in the bar's start, whose room is kept with nothing in it: with no
+                // Back the title is on the gutter, and Back coming or going (search, on a fresh install) eases it along
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BackSlot(back)
+                        TopBarTitle("Models")
+                    }
+                },
+                end =
+                    if (onBack == null) {
+                        { IconAction(DemoIcons.Settings, "Settings", onSettings, Modifier.testTag(MODELS_SETTINGS)) }
+                    } else {
+                        null
+                    },
             )
         },
         // the field floats with the bar and the list scrolls on under both (D148)
@@ -335,12 +353,12 @@ fun ModelsScreen(
     if (explaining) WhatsAModelDialog(onDismiss = { explaining = false })
 }
 
-/** The top bar's Back, in a slot held whether or not there is one; the arrow fades in and out in place. */
+/** Back with its gap to the title, or no room at all; the arrow fades and its room eases in and out. */
 @Composable
 private fun BackSlot(back: (() -> Unit)?) {
     val go by rememberUpdatedState(back)
-    FadeThrough(back != null, Modifier.size(DemoSize.target)) { shown ->
-        if (shown) BackAction({ go?.invoke() })
+    FadeThrough(back != null, sizeEases = true) { shown ->
+        if (shown) BackAction({ go?.invoke() }, Modifier.padding(end = DemoSpacing.compact))
     }
 }
 
@@ -400,8 +418,8 @@ internal enum class LineAction {
 /**
  * The page's list in order, a pure function of [page]: in browse the downloads, the models on the phone with what they
  * take, and the suggestions; in search the recent searches before typing, the downloads and the models on the phone
- * narrowed to the query under the same labels, the catalog's other matches, and Hugging Face's part. A model listed twice by overlapping data
- * keeps its first place, so the list never has one key twice (A8).
+ * narrowed to the query under the same labels, the catalog's other matches, and Hugging Face's part. A model listed
+ * twice by overlapping data keeps its first place, so the list never has one key twice (A8).
  */
 internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
     val items = mutableListOf<ModelsItem>()
