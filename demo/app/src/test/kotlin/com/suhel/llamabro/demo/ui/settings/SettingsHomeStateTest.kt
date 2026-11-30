@@ -82,6 +82,11 @@ class SettingsHomeStateTest {
         assertEquals("Qwen3.5 4B\u00A0· Not on this phone", home(gone).defaultModel)
     }
 
+    @Test fun aDamagedPinnedModelSaysWhatThePageIsAbout() {
+        // a new chat has no model then, so neither a name nor "Last used" would be true
+        assertEquals(SettingsHomeState().defaultModel, home(AppSettings(defaultModel = "not a model")).defaultModel)
+    }
+
     @Test fun aChipThisPhoneLacksSaysSoOnceItsChipsAreRead() {
         val npu = AppSettings(chip = ChipChoice.Npu)
         assertEquals("NPU", home(npu, chips = null).processor)

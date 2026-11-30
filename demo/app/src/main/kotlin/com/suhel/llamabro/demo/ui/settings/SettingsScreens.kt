@@ -37,7 +37,9 @@ import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutKind
 import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutPreviewCard
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.ui.mode
+import com.suhel.llamabro.hub.HfModel
 
 /**
  * A settings screen: a floating top bar with Back over its body, whose parts are a section apart on the gutter, and an
@@ -177,40 +179,61 @@ fun InstructionsContent(
 
 @Composable
 fun DefaultModelScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val library by viewModel.library.collectAsStateWithLifecycle()
-    DefaultModelContent(state.defaultModel, library, viewModel::pinDefault, onBack)
+    val state by viewModel.defaultModel.collectAsStateWithLifecycle()
+    DefaultModelContent(state, viewModel::pinDefault, onBack)
 }
 
-/** "Last used", then every model on the phone; the pinned one is ticked. [defaultModel] null means last used. */
+/** What Settings › Default model shows: the model [pinned], null for the one used last, and the chat models here. */
+data class DefaultModelState(val pinned: String?, val onPhone: List<LibraryModel>) {
+    /** The pinned model when it isn't on the phone: a new chat still starts on it. */
+    val missing: HfModel? =
+        pinned
+            ?.let { runCatching { HfModel.parse(it) }.getOrNull() }
+            ?.takeIf { key -> onPhone.none { it.key == key } }
+}
+
+/**
+ * "Last used", then every chat model on the phone; the pinned one is ticked. One that has gone stays the chosen row,
+ * off and marked so, and another can be picked, as for a chip (D223). [state] is null until it is read.
+ */
 @Composable
-fun DefaultModelContent(
-    defaultModel: String?,
-    library: List<LibraryModel>,
-    onPin: (String?) -> Unit,
-    onBack: () -> Unit,
-) {
+fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onBack: () -> Unit) {
     SettingsPage("Default model", onBack) {
+        if (state == null) return@SettingsPage
         Section("Automatic") {
             GroupedList(Modifier.selectableGroup()) {
                 row {
                     ChoiceRow(
                         LAST_USED,
-                        selected = defaultModel == null,
+                        selected = state.pinned == null,
                         onClick = { onPin(null) },
                         subtitle = "New chats start with the model you used last",
                     )
                 }
             }
         }
-        if (library.isNotEmpty()) {
+        // it is in neither section, so its card has no label over it
+        state.missing?.let { missing ->
+            GroupedList(Modifier.selectableGroup()) {
+                row {
+                    ChoiceRow(
+                        Names.of(missing),
+                        selected = true,
+                        onClick = {},
+                        subtitle = NOT_ON_PHONE,
+                        enabled = false,
+                    )
+                }
+            }
+        }
+        if (state.onPhone.isNotEmpty()) {
             Section("On this phone") {
                 GroupedList(Modifier.selectableGroup()) {
-                    for (model in library) {
+                    for (model in state.onPhone) {
                         row {
                             ChoiceRow(
                                 model.name,
-                                selected = defaultModel == model.key.toString(),
+                                selected = state.pinned == model.key.toString(),
                                 onClick = { onPin(model.key.toString()) },
                                 // the one size, the file and its image reader (models-page design §7)
                                 subtitle = Format.size(model.totalBytes),

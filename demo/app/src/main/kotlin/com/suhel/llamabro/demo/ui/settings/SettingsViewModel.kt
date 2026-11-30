@@ -60,7 +60,7 @@ class SettingsViewModel(
             AppSettings(),
         )
 
-    /** The chat models on the phone, for the default model's choice ([forChat]: never the Library's embedder). */
+    /** The chat models on the phone ([forChat]: never the Library's embedder). */
     val library: StateFlow<List<LibraryModel>> =
         models.library.map { it.forChat() }.stateIn(
             viewModelScope,
@@ -199,6 +199,12 @@ class SettingsViewModel(
     /** Whether a token is saved: asked of the store at the start and after every write. */
     val hasToken: StateFlow<Boolean> =
         tokenSaved.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+
+    /** Settings › Default model; null until the settings and the library are read. */
+    val defaultModel: StateFlow<DefaultModelState?> =
+        combine(settings.settings.map { it.defaultModel }, models.library) { pinned, library ->
+            DefaultModelState(pinned, library.forChat())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     /** The Settings page: what each row says is chosen, or what its page is about until that is read. */
     val home: StateFlow<SettingsHomeState> =

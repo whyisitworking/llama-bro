@@ -1,17 +1,21 @@
 package com.suhel.llamabro.demo.ui.settings
 
 import android.app.Application
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -26,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import org.commonmark.parser.Parser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,13 +79,36 @@ class SettingsPagesTest {
 
     @Test fun bothCardsOfTheDefaultModelHaveALabel() {
         rule.setContent {
-            DemoTheme(ThemeMode.Light) { DefaultModelContent(null, DefaultModelPreviewModels, {}, {}) }
+            DemoTheme(ThemeMode.Light) {
+                DefaultModelContent(DefaultModelState(null, DefaultModelPreviewModels), {}, {})
+            }
         }
         val labels = listOf("Automatic", "On this phone").map { rule.onNodeWithText(it).fetchSemanticsNode() }
         assertTrue(labels[0].boundsInRoot.top < inACard("Last used").fetchSemanticsNode().boundsInRoot.top)
         assertTrue(labels[0].boundsInRoot.top < labels[1].boundsInRoot.top)
         // under a gigabyte, a size is in megabytes
         rule.onNodeWithText("739\u00A0MB", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun aDefaultModelThatIsGoneIsTheChosenRowAndOffAndAnotherCanBePicked() {
+        val picked = mutableListOf<String?>()
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) {
+                DefaultModelContent(
+                    DefaultModelState("unsloth/Qwen3.5-4B-GGUF:Q4_K_M", DefaultModelPreviewModels),
+                    { picked += it },
+                    {},
+                )
+            }
+        }
+        rule
+            .onNodeWithText("Qwen3.5 4B")
+            .assertIsSelected()
+            .assertIsNotEnabled()
+            .assert(hasText("Not on this phone"))
+        rule.onNodeWithText("Last used").assertIsNotSelected()
+        rule.onNodeWithText("Qwen3.5 0.8B").assertIsNotSelected().performClick()
+        assertEquals(listOf<String?>(DefaultModelPreviewModels[0].key.toString()), picked)
     }
 
     @Test fun aTokenCanBeFetchedOnlyByATapAndRemoved() {
@@ -173,6 +201,16 @@ class SettingsPagesTest {
         assertEquals(Licence.entries.toList(), opened)
     }
 
+    @Test fun theLicencesNameIsTheSheetsHeading() {
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) { Column { LicenceContent(Licence.CommonMark, "Its text.") } }
+        }
+        rule
+            .onNodeWithText("commonmark-java")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText("BSD 2-Clause licence").assertExists()
+    }
+
     @Test fun aLicenceReadsWordForWord() {
         val resources = ApplicationProvider.getApplicationContext<Application>().resources
 
@@ -182,16 +220,26 @@ class SettingsPagesTest {
                 Licence.LlamaCpp to "The ggml authors",
                 Licence.Figtree to "The Figtree Project Authors",
                 Licence.SourceSerif to "Source",
-                Licence.Jetpack to "Apache License",
+                Licence.Jetpack to "How to apply the Apache License to your work",
+                Licence.CommonMark to "Atlassian Pty Ltd",
             )
+
+        fun textOf(licence: Licence) = resources.openRawResource(licence.text).bufferedReader().use { it.readText() }
         for (licence in Licence.entries) {
-            val file = resources.openRawResource(licence.text).bufferedReader().use { it.readText() }
             val shown = licenceText(resources, licence)
-            assertEquals(licence.name, file.words(), shown.words())
+            assertEquals(licence.name, textOf(licence).words(), shown.words())
             assertTrue(licence.name, says.getValue(licence) in shown)
         }
         // the app's copy is the licence of the llama.cpp it is built with
         val upstream = File("../../sdk/native/third_party/llama.cpp/LICENSE").readText()
         assertEquals(upstream.words(), licenceText(resources, Licence.LlamaCpp).words())
+        // the Apache licence is whole, as in the repository
+        assertEquals(File("../../LICENSE").readText(), textOf(Licence.Jetpack))
+        // commonmark-java's is the one in its own jar
+        val jars =
+            Parser::class.java.classLoader!!
+                .getResources("META-INF/LICENSE.txt")
+                .toList()
+        assertTrue(jars.any { it.readText() == textOf(Licence.CommonMark) })
     }
 }

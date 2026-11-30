@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.settings
 import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.RawRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +21,10 @@ import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.Section
-import com.suhel.llamabro.demo.designsystem.layout.Stack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.suhel.llamabro.demo.designsystem.R as DesignR
@@ -50,6 +50,7 @@ enum class Licence(
     LlamaCpp("llama.cpp", "MIT licence", R.raw.llama_cpp_mit),
     Figtree("Figtree", "SIL Open Font Licence 1.1", DesignR.raw.figtree_ofl),
     SourceSerif("Source Serif 4", "SIL Open Font Licence 1.1", DesignR.raw.source_serif_4_ofl),
+    CommonMark("commonmark-java", "BSD 2-Clause licence", R.raw.commonmark_java_bsd),
     Jetpack("Jetpack Compose, Room, WorkManager", "Apache licence 2.0", R.raw.apache_2_0),
 }
 
@@ -86,8 +87,9 @@ private const val FULL_LINE = 60
 @Composable
 internal fun ColumnScope.LicenceContent(licence: Licence, text: String) {
     val colors = LocalDemoColors.current
-    Stack(DemoSpacing.inline, Modifier.testTag("licence_sheet")) {
-        Text(licence.of, color = colors.ink, style = DemoType.title)
+    // the header's row is taller than its title, which is gap enough over the line under it
+    Column(Modifier.testTag("licence_sheet")) {
+        SheetHeader(licence.of)
         Text(licence.kind, color = colors.muted, style = DemoType.bodyMedium)
     }
     Text(text, Modifier.testTag("licence_text"), color = colors.ink, style = DemoType.bodyMedium)

@@ -46,7 +46,7 @@ private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     ChoiceList(
         ChipChoice.entries.map { choice ->
             val here = choice.kind == null || choice.kind in state.chips
-            Choice(choice, choice.title, if (here) choice.subtitle else MISSING, enabled = here)
+            Choice(choice, choice.title, if (here) choice.subtitle else NOT_ON_PHONE, enabled = here)
         },
         selected = state.chip,
         onSelect = onChip,
@@ -55,8 +55,6 @@ private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     state.runsOn?.let { SectionNote(it, Modifier.testTag("runs_on_line")) }
     SectionNote(RELOAD_NOTE)
 }
-
-private const val MISSING = "Not on this phone"
 
 /** Said under the choice while the chip chosen is one this phone lacks, unless a model loaded for it says more. */
 internal fun missingChipLine(chosen: DeviceKind): String =

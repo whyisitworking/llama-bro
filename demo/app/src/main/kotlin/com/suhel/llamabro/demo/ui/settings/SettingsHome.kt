@@ -53,20 +53,24 @@ data class SettingsHomeState(
             return SettingsHomeState(
                 appearance = Format.dotted(settings.layout.title, settings.theme.mode().name),
                 instructions = if (instructed) "Set" else "Not set",
-                defaultModel = settings.defaultModel?.let { pinned(it, onPhone) } ?: LAST_USED,
+                defaultModel = settings.defaultModel?.let { pinned(it, onPhone) ?: about.defaultModel } ?: LAST_USED,
                 token = token,
-                processor = Format.dotted(settings.chip.title, "Not on this phone".takeIf { missing }),
+                processor = Format.dotted(settings.chip.title, NOT_ON_PHONE.takeIf { missing }),
                 memory = settings.keepLoaded.summary,
             )
         }
 
-        private fun pinned(key: String, onPhone: List<LibraryModel>?): String {
-            val model = HfModel.parse(key)
+        /** Null for a [key] that names no model: a new chat has none then. */
+        private fun pinned(key: String, onPhone: List<LibraryModel>?): String? {
+            val model = runCatching { HfModel.parse(key) }.getOrNull() ?: return null
             val missing = onPhone != null && onPhone.none { it.key == model }
-            return Format.dotted(Names.of(model), "Not on this phone".takeIf { missing })
+            return Format.dotted(Names.of(model), NOT_ON_PHONE.takeIf { missing })
         }
     }
 }
+
+/** What a model or a chip that is chosen but isn't here says. */
+internal const val NOT_ON_PHONE = "Not on this phone"
 
 private val KeepLoaded.summary: String
     get() =

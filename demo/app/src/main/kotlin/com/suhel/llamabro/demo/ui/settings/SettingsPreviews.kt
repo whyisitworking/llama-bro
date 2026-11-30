@@ -102,16 +102,27 @@ internal val DefaultModelPreviewModels =
         ),
     )
 
-internal class DefaultModelStates : PreviewParameterProvider<String?> {
-    override val values = sequenceOf(null, DefaultModelPreviewModels[1].key.toString())
+internal data class DefaultModelPreview(val name: String, val pinned: String?) {
+    val state get() = DefaultModelState(pinned, DefaultModelPreviewModels)
+
+    override fun toString() = name
+}
+
+internal class DefaultModelStates : PreviewParameterProvider<DefaultModelPreview> {
+    override val values =
+        sequenceOf(
+            DefaultModelPreview("Last used", null),
+            DefaultModelPreview("Pinned", DefaultModelPreviewModels[1].key.toString()),
+            DefaultModelPreview("Pinned but gone", "unsloth/Qwen3.5-4B-GGUF:Q4_K_M"),
+        )
 }
 
 @DemoScreenPreviews
 @Composable
 internal fun DefaultModelContentPreview(
-    @PreviewParameter(DefaultModelStates::class) pinned: String?,
+    @PreviewParameter(DefaultModelStates::class) p: DefaultModelPreview,
 ) {
-    PreviewFrame { DefaultModelContent(pinned, DefaultModelPreviewModels, onPin = {}, onBack = {}) }
+    PreviewFrame { DefaultModelContent(p.state, onPin = {}, onBack = {}) }
 }
 
 internal data class TokenPreview(val name: String, val hasToken: Boolean, val text: String) {
