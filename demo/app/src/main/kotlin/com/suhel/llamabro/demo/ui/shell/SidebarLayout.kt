@@ -34,7 +34,7 @@ import java.time.ZoneId
 
 /**
  * The Sidebar layout's drawer, stateful: it reads the groups, the search and the model count from [viewModel] and owns
- * the long-press sheets. Long-press a chat for Rename and Delete; [onDelete] deletes it.
+ * the long-press sheet. Long-press a chat for Rename and Delete; [onDelete] deletes it.
  */
 @Composable
 fun SidebarDrawer(
@@ -72,7 +72,7 @@ fun SidebarDrawer(
         onLongPress = { pressed = it },
         serving = serving,
     )
-    ChatActionsSheets(pressed, { pressed = null }, viewModel::rename, onDelete)
+    pressed?.let { ChatActionsSheet(it.id, it.title, { pressed = null }, viewModel::rename, onDelete) }
 }
 
 /**

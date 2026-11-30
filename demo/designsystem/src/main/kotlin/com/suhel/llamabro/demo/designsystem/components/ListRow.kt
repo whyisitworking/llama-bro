@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
@@ -33,8 +34,11 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
-/** A [ListRow]'s title: [Standard], [Code] (a URL, a key), or [Secondary] (bodyMedium, under a card's state line). */
-enum class ListRowTitle { Standard, Code, Secondary }
+/**
+ * A [ListRow]'s title: [Standard], [Code] (a URL, a key), [Secondary] (bodyMedium, under a card's state line), or
+ * [Danger] (standard, in the danger ink with its leading icon, for a row that starts a deletion).
+ */
+enum class ListRowTitle { Standard, Code, Secondary, Danger }
 
 /**
  * A list row (Material's list item): an optional [leading] icon, the [title] over an optional [subtitle], then at the
@@ -42,7 +46,8 @@ enum class ListRowTitle { Standard, Code, Secondary }
  * lines 72 dp. 16 dp sits between its parts and 16 dp inside its own edges, so a row belongs in something that has no
  * padding of its own: a [GroupedList], a card, the drawer. The title is the same weight on every row; emphasis is for
  * a card's title, not a row's. [titleKind] steps it aside where the surface's one title-sized line is something else
- * (a model card's sizes, under its state line; a URL or a key). A row that picks one of several is a [ChoiceRow].
+ * (a model card's sizes, under its state line; a URL or a key), or the row starts a deletion. A row that
+ * picks one of several is a [ChoiceRow].
  *
  * The title never loses its words to what follows it. [trailing] and [end] are text and status marks (a time, a chip,
  * a fit): below large font they sit at the end and a long title wraps beside them; at large font ([isLargeText]) they
@@ -65,6 +70,7 @@ fun ListRow(
     wrapSubtitle: Boolean = false,
 ) {
     val colors = LocalDemoColors.current
+    val ink = if (titleKind == ListRowTitle.Danger) colors.danger else colors.ink
     var lines by remember { mutableIntStateOf(1) }
     // past two lines of text the glyph and the chevron stay by the first line instead of centring on all of them
     val tall = isTall(lines)
@@ -81,7 +87,7 @@ fun ListRow(
             Icon(
                 leading,
                 contentDescription = null,
-                tint = colors.ink,
+                tint = ink,
                 modifier = Modifier.size(DemoSize.icon),
             )
         }
@@ -92,9 +98,10 @@ fun ListRow(
             onLines = { lines = it },
             tall = tall,
             wrapSubtitle = wrapSubtitle,
+            titleColor = ink,
             titleStyle =
                 when (titleKind) {
-                    ListRowTitle.Standard -> DemoType.title
+                    ListRowTitle.Standard, ListRowTitle.Danger -> DemoType.title
                     ListRowTitle.Code -> DemoType.code
                     ListRowTitle.Secondary -> DemoType.bodyMedium
                 },
@@ -135,6 +142,7 @@ internal fun RowText(
     tall: Boolean = false,
     /** The subtitle wraps to what it needs, for a state's sentence that must not be cut. */
     wrapSubtitle: Boolean = false,
+    titleColor: Color = LocalDemoColors.current.ink,
 ) {
     val colors = LocalDemoColors.current
     val large = isLargeText()
@@ -149,7 +157,7 @@ internal fun RowText(
         title = {
             Text(
                 title,
-                color = colors.ink,
+                color = titleColor,
                 style = titleStyle,
                 maxLines = TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
