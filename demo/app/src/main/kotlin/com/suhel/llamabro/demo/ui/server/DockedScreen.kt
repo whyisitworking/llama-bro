@@ -2,8 +2,8 @@ package com.suhel.llamabro.demo.ui.server
 
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,9 +12,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +28,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.ui.Screens
 
 /** The window's brightness while docked: low enough for a bedside table, still readable across a desk. */
@@ -72,10 +75,12 @@ private fun DockedWindow() {
     }
 }
 
-/** The docked view, stateless: three numbers to read from across a room, the last request and the address. */
+/**
+ * The docked view, stateless: the speed to read from across a room, then the requests and the heat, the last request
+ * and the address. The speed leads because it is the figure a person checks; the others are states.
+ */
 @Composable
 fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalDemoColors.current
     Screen(
         topBar = {
             TopBar("Docked", onBack)
@@ -88,40 +93,43 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
         val density = LocalDensity.current
         val wide =
             with(density) { dockedLayoutFor(size.width.toDp(), size.height.toDp()) } == DockedLayout.Wide
-        val numbers =
-            listOfNotNull(
-                Triple(docked.speed, "tokens per second", "docked_speed"),
-                Triple(docked.busy, "requests at once", "docked_busy"),
-                docked.temperature?.let { Triple(it, "temperature", "docked_temperature") },
-            )
         // the body scrolls where even the wide layout doesn't fit (a very small window)
-        Stack(DemoSpacing.block, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
+        Stack(DemoSpacing.section, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
             if (wide) {
                 Inline(
-                    DemoSpacing.block,
+                    DemoSpacing.item,
                     Modifier.fillMaxWidth().testTag("docked_wide"),
-                    verticalAlignment = Alignment.Top,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    for ((value, label, tag) in numbers) {
-                        Box(Modifier.weight(1f), Alignment.TopCenter) { Glance(value, label, tag) }
-                    }
+                    Speed(docked, Modifier.weight(1f))
+                    States(docked, Modifier.weight(1f))
                 }
             } else {
-                Stack(DemoSpacing.block, Modifier.testTag("docked_tall"), Alignment.CenterHorizontally) {
-                    for ((value, label, tag) in numbers) Glance(value, label, tag)
+                Stack(DemoSpacing.section, Modifier.fillMaxWidth().testTag("docked_tall")) {
+                    Speed(docked, Modifier.fillMaxWidth())
+                    States(docked, Modifier.fillMaxWidth())
                 }
             }
-            Stack(DemoSpacing.inline, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    docked.last ?: "No requests yet",
-                    color = colors.muted,
-                    style = DemoType.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.testTag("docked_last"),
-                )
-                docked.url?.let { Text(it, color = colors.muted, style = DemoType.code) }
-            }
+            Foot(docked)
         }
+    }
+}
+
+/** The newest request, once there is one, and where the server answers. */
+@Composable
+private fun Foot(docked: Docked.Showing) {
+    val colors = LocalDemoColors.current
+    Stack(DemoSpacing.inline, horizontalAlignment = Alignment.CenterHorizontally) {
+        docked.last?.let { last ->
+            Text(
+                last,
+                color = colors.muted,
+                style = DemoType.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("docked_last"),
+            )
+        }
+        docked.url?.let { Text(it, color = colors.muted, style = DemoType.code, textAlign = TextAlign.Center) }
     }
 }
 
@@ -138,12 +146,59 @@ internal fun dockedLayoutFor(width: Dp, height: Dp): DockedLayout =
         DockedLayout.Tall
     }
 
-/** One number as large as the scale goes, with what it counts under it. */
+/** The last request's speed, or that there is none to show yet, in words. */
 @Composable
-private fun Glance(value: String, label: String, tag: String) {
-    val colors = LocalDemoColors.current
-    Stack(DemoSpacing.none, Modifier.testTag(tag), Alignment.CenterHorizontally) {
-        Text(value, color = colors.ink, style = DemoType.glance)
-        Text(label, color = colors.muted, style = DemoType.bodyMedium)
+private fun Speed(docked: Docked.Showing, modifier: Modifier) {
+    Figure("Tokens per second", modifier.testTag("docked_speed")) { color ->
+        val speed = docked.speed
+        if (speed == null) {
+            Value(ServerFormat.noSpeed(asked = docked.last != null), color)
+        } else {
+            // a figure never breaks or loses a digit: one too wide for its place (a large font) is drawn smaller
+            Text(
+                speed,
+                color = color,
+                style = DemoType.glance,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                autoSize =
+                    TextAutoSize.StepBased(
+                        minFontSize = DemoType.screenTitle.fontSize,
+                        maxFontSize = DemoType.glance.fontSize,
+                    ),
+            )
+        }
     }
+}
+
+/** The requests being answered and the phone's heat, when it says; stacked where large text needs the width. */
+@Composable
+private fun States(docked: Docked.Showing, modifier: Modifier) {
+    val states = listOfNotNull("Requests" to docked.busy, docked.heat?.let { "Heat" to it })
+    val figures: @Composable (Modifier) -> Unit = { each ->
+        for ((label, value) in states) {
+            Figure(label, each.testTag("docked_${label.lowercase()}")) { color -> Value(value, color) }
+        }
+    }
+    if (isLargeText()) {
+        Stack(DemoSpacing.item, modifier) { figures(Modifier.fillMaxWidth()) }
+    } else {
+        Inline(DemoSpacing.item, modifier) { figures(Modifier.weight(1f)) }
+    }
+}
+
+/** What a value counts ([label]) over the [value], read as one by a screen reader. */
+@Composable
+private fun Figure(label: String, modifier: Modifier, value: @Composable (Color) -> Unit) {
+    val colors = LocalDemoColors.current
+    Stack(DemoSpacing.inline, modifier.semantics(mergeDescendants = true) {}, Alignment.CenterHorizontally) {
+        Text(label, color = colors.muted, style = DemoType.bodyMedium, textAlign = TextAlign.Center)
+        value(colors.ink)
+    }
+}
+
+@Composable
+private fun Value(text: String, color: Color) {
+    Text(text, color = color, style = DemoType.screenTitle, textAlign = TextAlign.Center)
 }

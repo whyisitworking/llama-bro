@@ -61,9 +61,9 @@ internal fun LayoutSamples() {
         )
         BottomTabs(SampleTabs, selected = 0, onSelect = {})
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LayoutPreviewCard(LayoutKind.Sidebar, "Sidebar", "Like ChatGPT", selected = false, onClick = {
+            LayoutPreviewCard(LayoutKind.Sidebar, "Sidebar", "A sidebar of chats", selected = false, onClick = {
             }, modifier = Modifier.weight(1f))
-            LayoutPreviewCard(LayoutKind.ChatList, "Chat list", "Like messages", selected = true, onClick = {
+            LayoutPreviewCard(LayoutKind.ChatList, "Chat list", "A list of chats", selected = true, onClick = {
             }, modifier = Modifier.weight(1f))
         }
     }

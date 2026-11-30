@@ -71,6 +71,12 @@
     <string name="ds_resume">Resume</string>
     <string name="ds_try_again">Try again</string>
     <string name="ds_cancel">Cancel</string>
+    <!-- A slider's value, typed instead: the action a screen reader offers on the value, the field and its button. -->
+    <string name="ds_value_of">%1$s, %2$s</string>
+    <string name="ds_type_value">Type a value</string>
+    <string name="ds_set_value">Set</string>
+    <string name="ds_reset_value">Reset</string>
+    <string name="ds_reset_value_of">Reset %1$s</string>
     <!-- A document row's icon buttons, named for their document: what a screen reader says. -->
     <string name="ds_open_document">Open</string>
     <string name="ds_remove_document">Remove %1$s</string>

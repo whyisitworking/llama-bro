@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.chat.KnobSource
-import com.suhel.llamabro.demo.chat.KnobValue
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.chat.kTokens
 import com.suhel.llamabro.demo.data.ContextChoice
@@ -18,17 +17,14 @@ import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
-import com.suhel.llamabro.demo.designsystem.components.GroupScope
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
-import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.hub.HfModel
-import kotlin.math.roundToInt
 
 /** A model in Settings › Inference: its name and how many of its values differ from its card's. */
 data class SamplingModelRow(val key: HfModel, val name: String, val changed: Int)
@@ -195,14 +191,14 @@ fun InferenceModelScreen(viewModel: SettingsViewModel, key: HfModel, onBack: () 
 }
 
 /**
- * One model's values: a slider for each, saying whether it is the model's default or changed. When the card
- * recommends other values with thinking on, a switch shows either set; a change applies to both.
+ * One model's values: a row for each ([knobRows]), with Reset on those changed here, then whose values the rest are.
+ * When the card recommends other values with thinking on, a switch says which set is shown; a change applies to both.
  */
 @Composable
 fun InferenceModelContent(
     name: String,
     layers: SamplingLayers,
-    onChange: (Knob, Float) -> Unit,
+    onChange: (Knob, Float?) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -211,46 +207,18 @@ fun InferenceModelContent(
     val twoModes = card != null && card.thinking != card.answering
     SettingsPage(name, onBack, Modifier.testTag("inference_model")) {
         if (twoModes) {
-            Section("Recommended values for") {
+            Section("Showing the values for") {
                 SegmentedButton(listOf("Thinking", "Not thinking"), if (thinks) 0 else 1, { thinks = it == 0 })
             }
         }
+        val values = layers.resolve(thinks)
         Section("Values") {
-            GroupedList { samplingSliders(layers.resolve(thinks), ::modelNote, onChange) }
+            GroupedList { knobRows(values, KnobSource.Model, ::modelNote, onChange) }
+            unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it) }
         }
-        if (!layers.model.isEmpty) QuietButton("Reset to the model's defaults", onReset)
+        if (!layers.model.isEmpty) QuietButton("Reset to the model's defaults", onReset, maxLines = 2)
     }
 }
-
-/** Sliders for every knob, each with its value's [note]: the rows of a [GroupedList]. */
-fun GroupScope.samplingSliders(
-    values: Map<Knob, KnobValue>,
-    note: (KnobSource) -> String,
-    onChange: (Knob, Float) -> Unit,
-) {
-    for ((knob, v) in values) {
-        row(key = knob) {
-            SliderRow(
-                knob.label,
-                v.value,
-                knob::format,
-                knob.min..knob.max,
-                steps = ((knob.max - knob.min) / knob.step).roundToInt() - 1,
-                onValueChange = { onChange(knob, knob.snap(it)) },
-                Modifier.testTag("knob_${knob.key}"),
-                note = note(v.source),
-            )
-        }
-    }
-}
-
-/** On a model's page: a value is the card's, llama.cpp's, or changed for the model. */
-fun modelNote(source: KnobSource): String =
-    when (source) {
-        KnobSource.Chat, KnobSource.Model -> "Changed"
-        KnobSource.Card -> "Model default"
-        KnobSource.Server -> "llama.cpp default"
-    }
 
 private fun changedLine(changed: Int): String =
     when (changed) {

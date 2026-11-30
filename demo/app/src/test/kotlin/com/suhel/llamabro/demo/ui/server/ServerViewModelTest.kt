@@ -7,6 +7,8 @@ import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
 import com.suhel.llamabro.demo.ui.keepAlive
+import com.suhel.llamabro.demo.ui.models.ModelEntry
+import com.suhel.llamabro.demo.ui.models.text
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.PairingRequest
@@ -55,7 +57,7 @@ class ServerViewModelTest {
     private val server = FakeServer()
     private val addresses = MutableStateFlow(listOf("192.168.1.20"))
     private val charging = MutableStateFlow(true)
-    private val thermal = MutableStateFlow<Thermal?>(Thermal(status = 1, headroom = 0.62f))
+    private val thermal = MutableStateFlow<Thermal?>(Thermal(status = 1))
 
     private class FakeServer : ServerControl {
         override val state = MutableStateFlow<ServingState>(ServingState.Off)
@@ -105,6 +107,9 @@ class ServerViewModelTest {
     }
 
     private val grouped = "K7QM-4RTX-9HCD-2WNB"
+
+    // as many dots as the key has characters, in its groups
+    private val hidden = "••••-••••-••••-••••"
 
     private val noon = LocalDateTime.of(2026, 11, 26, 12, 4, 51).toInstant(ZoneOffset.UTC).toEpochMilli()
 
@@ -183,7 +188,7 @@ class ServerViewModelTest {
         val page = vm.page() as ServerPage.Serving
         assertEquals("Qwen3.5 4B", page.name)
         assertEquals(listOf("http://10.0.0.7:8080", "http://192.168.1.20:8080"), page.urls)
-        assertEquals(ServerFormat.MASK, page.key.shown)
+        assertEquals(hidden, page.key.shown)
         assertEquals(grouped, page.key.copy)
         assertEquals(2, page.slots)
         assertEquals(0, page.busy)
@@ -196,7 +201,7 @@ class ServerViewModelTest {
             ),
             page.log,
         )
-        assertEquals("Lightly throttled · 62% of the way to heavy throttling", page.heat)
+        assertEquals("Light", page.heat)
         assertTrue(page.charging)
         assertEquals(ConnectTool.entries, page.snippets.map { it.tool })
     }
@@ -224,13 +229,33 @@ class ServerViewModelTest {
         assertFalse((vm.page() as ServerPage.Serving).charging)
     }
 
-    @Test fun heatWithoutHeadroomIsTheStatusAlone() {
+    @Test fun theHeatIsTheSameWordOnThePageAndTheDockedView() {
         val vm = viewModel()
         serving()
-        thermal.value = Thermal(status = 0, headroom = null)
-        assertEquals("Not throttled", (vm.page() as ServerPage.Serving).heat)
+        val docked = vm.docked.keepAlive(background)
+        val words = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
+        words.forEachIndexed { status, word ->
+            thermal.value = Thermal(status)
+            assertEquals(word, (vm.page() as ServerPage.Serving).heat)
+            assertEquals(word, (docked.value as Docked.Showing).heat)
+        }
         thermal.value = null
         assertNull((vm.page() as ServerPage.Serving).heat)
+        assertNull((docked.value as Docked.Showing).heat)
+    }
+
+    /** A model with an image reader: the Server says the size Models says for it, the file and its reader together. */
+    @Test fun aModelsSizeIsTheOneModelsShows() {
+        val gemmaWithReader = LibraryModel(gemma, "Gemma 3 4B", 2_490_000_000, null, true, readerBytes = 850_000_000)
+        library.value = listOf(gemmaWithReader)
+        val shown = ModelEntry.of(gemmaWithReader).size!!.text()
+        assertEquals("3.3\u00A0GB", shown)
+        assertEquals("Q4_K_M · $shown", (viewModel().page() as ServerPage.Off).models.single().detail)
+    }
+
+    @Test fun aModelUnderAGigabyteIsSizedInMegabytes() {
+        library.value = listOf(LibraryModel(qwen, "Small", 532_000_000, null, true, readerBytes = 207_000_000))
+        assertEquals("Q4_K_M · 739\u00A0MB", (viewModel().page() as ServerPage.Off).models.single().detail)
     }
 
     @Test fun keyIsMaskedUntilRevealed() {
@@ -238,7 +263,7 @@ class ServerViewModelTest {
         serving()
         val masked = vm.page() as ServerPage.Serving
         assertFalse(masked.key.revealed)
-        assertEquals(ServerFormat.MASK, masked.key.shown)
+        assertEquals(hidden, masked.key.shown)
         masked.snippets.forEach { snippet ->
             assertFalse(snippet.shown, grouped in snippet.shown)
             // copying a snippet copies the key itself
@@ -252,7 +277,7 @@ class ServerViewModelTest {
         revealed.snippets.forEach { assertTrue(it.shown, grouped in it.shown) }
 
         vm.reveal(false)
-        assertEquals(ServerFormat.MASK, (vm.page() as ServerPage.Serving).key.shown)
+        assertEquals(hidden, (vm.page() as ServerPage.Serving).key.shown)
     }
 
     @Test fun renewAndStopGoToServerMode() {
@@ -322,7 +347,7 @@ class ServerViewModelTest {
         assertTrue(shown.snippets.none { "K7QM4RTX9HCD2WNB" in it.copy })
     }
 
-    @Test fun dockedShowsTokensPerSecondTemperatureSlotsAndLastRequest() {
+    @Test fun dockedShowsTokensPerSecondHeatSlotsAndLastRequest() {
         val vm = viewModel()
         serving()
         server.busy.value = 1
@@ -334,20 +359,20 @@ class ServerViewModelTest {
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertEquals("16.5", docked.speed)
         assertEquals("1 of 2", docked.busy)
-        assertEquals("Light", docked.temperature)
+        assertEquals("Light", docked.heat)
         assertEquals("POST /v1/messages · 200 · 12:04:51", docked.last)
         assertEquals("http://192.168.1.20:8080", docked.url)
     }
 
-    @Test fun dockedBeforeAnyRequestHasDashesAndNoLastRequest() {
+    @Test fun dockedBeforeAnyRequestHasNoSpeedAndNoLastRequest() {
         val vm = viewModel()
         serving()
         thermal.value = null
         addresses.value = emptyList()
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
-        assertEquals("—", docked.speed)
+        assertNull(docked.speed)
         assertEquals("0 of 2", docked.busy)
-        assertNull(docked.temperature)
+        assertNull(docked.heat)
         assertNull(docked.last)
         assertNull(docked.url)
     }

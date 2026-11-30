@@ -3,13 +3,20 @@ package com.suhel.llamabro.demo.ui.server
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
@@ -58,5 +65,64 @@ class ServerScreenTest {
             rule.onNodeWithTag("server_qr_hidden").assertDoesNotExist()
             rule.onAllNodesWithText("QR", substring = true).assertCountEquals(0)
         }
+    }
+
+    private fun showServing(page: ServerPage.Serving, actions: ServerActions = ServerActions()) =
+        rule.setContent { DemoTheme(ThemeMode.Light) { ServerContent(page, actions, 0, {}) } }
+
+    private val serving: ServerPage.Serving
+        get() = ServerStates().values.first { it.page is ServerPage.Serving }.page as ServerPage.Serving
+
+    @Test fun theNewKeyIsATextActionUnderTheKey() {
+        var asked = 0
+        showServing(serving, ServerActions(onNewKey = { asked++ }))
+        rule.onNodeWithText("A new key disconnects the computers using this one.").assertExists()
+        rule.onNode(hasText("New key") and hasRole(Role.Button)).performScrollTo().performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test fun theHeatIsItsWord() {
+        showServing(serving.copy(heat = "Normal"))
+        val row = rule.onNode(hasText("Heat") and hasAnyAncestor(hasTestTag("server_now")), useUnmergedTree = true)
+        row.assertExists()
+        rule.onNodeWithText("Normal", useUnmergedTree = true).assertExists()
+        rule.onAllNodesWithText("throttl", substring = true, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun onlyAServerNobodyAskedSaysNoRequests() {
+        // a request was turned away: there have been requests, but none has a speed
+        showServing(serving.copy(speed = null))
+        rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(0)
+        rule.onNodeWithText("No speed yet", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun whatThePageSaysIsInACard() {
+        var shown: ServerPage by mutableStateOf(ServerPage.Starting("Qwen3.5 4B", 0.4f))
+        rule.setContent { DemoTheme(ThemeMode.Light) { ServerContent(shown, ServerActions(), 0, {}) } }
+
+        fun inACard(text: String) =
+            rule
+                .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CARD_SURFACE)), useUnmergedTree = true)
+                .assertExists()
+        inACard("Loading Qwen3.5 4B")
+        rule
+            .onNode(
+                hasTestTag(WAKE_HAIRLINE) and hasAnyAncestor(hasTestTag(CARD_SURFACE)),
+                useUnmergedTree = true,
+            ).assertExists()
+        shown = ServerPage.Off(emptyList(), null, 1)
+        rule.waitForIdle()
+        inACard("No models on this phone yet")
+        shown = serving.copy(speed = null, log = emptyList())
+        rule.waitForIdle()
+        rule.onNode(hasText("No requests yet") and hasAnyAncestor(hasTestTag("server_log")), true).assertExists()
+    }
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+    private companion object {
+        // the design system's tags
+        const val CARD_SURFACE = "ds_card_surface"
+        const val WAKE_HAIRLINE = "ds_wake_hairline"
     }
 }

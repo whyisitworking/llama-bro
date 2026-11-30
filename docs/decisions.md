@@ -171,9 +171,9 @@ its amendments to know what holds now.
 | [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D221](#d221) |
 | [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
-| [D60](#d60-each-model-starts-from-its-cards-sampling-a-chat-can-change-it-again-and-a-reply-has-a-length-limit-with-continue) Each model starts from its card's sampling, a chat can change it again, and a reply has a length… | 2026-11-14 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) |
+| [D60](#d60-each-model-starts-from-its-cards-sampling-a-chat-can-change-it-again-and-a-reply-has-a-length-limit-with-continue) Each model starts from its card's sampling, a chat can change it again, and a reply has a length… | 2026-11-14 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length), [D223](#d223) |
 | [D69](#d69-the-demo-goes-neutral-near-black-on-amoled-with-the-new-icons-warmth-only-in-the-orb) The demo goes neutral, near-black on AMOLED, with the new icon's warmth only in the orb | 2026-11-15 | [D73](#d73-indigo-smaller-send-and-think-circles), [D117](#d117-the-demos-shared-components-take-the-models-pages-visual-system-colour-roles-notices-large-text-one-button-height), [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline), [D161](#d161-the-logo-replaces-the-orb) |
-| [D72](#d72-the-demo-offers-a-choice-of-chip-in-settings--memory) The demo offers a choice of chip in Settings › Memory | 2026-11-15 | |
+| [D72](#d72-the-demo-offers-a-choice-of-chip-in-settings--memory) The demo offers a choice of chip in Settings › Memory | 2026-11-15 | [D223](#d223) |
 | [D73](#d73-indigo-smaller-send-and-think-circles) Indigo, smaller send and Think circles | 2026-11-15 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) |
 | [D74](#d74-the-demo-parses-markdown-with-commonmark-java-and-its-gfm-extensions) The demo parses markdown with commonmark-java and its GFM extensions | 2026-11-15 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) |
 | [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message), [D192](#d192) |
@@ -209,7 +209,7 @@ its amendments to know what holds now.
 | [D149](#d149-the-demos-debug-build-installs-beside-the-release-with-its-own-name-and-icon) The demo's debug build installs beside the release, with its own name and icon | 2026-11-24 | |
 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model), [D180](#d180), [D181](#d181) |
 | [D151](#d151-a-debug-build-tunes-the-glass-on-the-phone) A debug build tunes the glass on the phone | 2026-11-25 | D152 |
-| [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | |
+| [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | [D223](#d223) |
 | [D153](#d153-the-glass-scales-to-the-phone-lighter-where-the-phone-doesnt-vouch-for-itself) The glass scales to the phone: lighter where the phone doesn't vouch for itself | 2026-11-25 | D154, [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) |
 | [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | |
 | [D155](#d155-a-chat-knows-what-its-model-can-do-before-it-loads-the-hub-reads-the-installed-headers-each-load-corrects-it) A chat knows what its model can do before it loads: the hub reads the installed headers; each load corrects it | 2026-11-25 | |
@@ -229,7 +229,7 @@ its amendments to know what holds now.
 | [D181](#d181) A reply is set on GitHub's heading scale, with inline code on a rounded tint | 2026-11-27 | |
 | [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
 | [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | |
-| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217) |
+| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217), [D223](#d223) |
 | [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216) |
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
@@ -239,12 +239,13 @@ its amendments to know what holds now.
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
 | [D192](#d192) A tap on the message bar's mic dictates; a hold records a voice message that is sent on release | 2026-11-30 | |
 | [D193](#d193) Dictation ends at a pause | 2026-11-30 | |
-| [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | |
+| [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | [D223](#d223) |
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
+| [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | |
 
 **Repository and process**
 
@@ -3796,3 +3797,44 @@ recording waits for the send, which decides whether a message owns it. A turn is
 in a chat that was left, so a send waiting for it isn't refused as if a reply were coming.
 Consequences: An opened chat looks for held messages once its own model is known, and a message stored after its
 chat was left is answered by the chat's new screen, if there is one.
+
+<a id="d223"></a>
+### D223. Settings and the Server say what is chosen and true, and a value can be typed
+
+Status: Decided (2026-11-30). Amends D60, D72, D152, D184 and D216. Builds on D217.
+
+Context: Settings rows said what their pages were about, never what was chosen. NPU and GPU could be picked on a phone
+without them. The sampling sliders had no explanation, and no exact value could be set. Glass was a developer's tool,
+and its sample looked like the message bar. The Server and Models gave one model different sizes. The docked view gave
+three unlike figures the same weight. The window and the splash weren't the canvas colour.
+Decision:
+
+- **Settings rows:** a row whose page holds one choice, or two, says what is chosen. The view model derives every row as
+  one value, `SettingsHomeState`, and each part waits only for what it needs. Until that is read, the row says what its
+  page is about, which is always true. The token and the instructions say only whether there are any. A pinned model or
+  a chosen chip the phone doesn't have says so.
+- **Processor:** a chip the phone lacks is off and says "Not on this phone". If it was chosen before, it stays marked, a
+  line says what runs instead, and another can be picked. Nothing says a model will move to a chip until the phone's
+  chips are read.
+- **Sampling:** each value has one line on what it does, from llama.cpp's own documentation and code, and Reset once it
+  is changed there. It can be typed as well as dragged, within the same limits: two decimals at most, whole for Top K.
+  Text outside them sets nothing and says why. Stored values are no longer moved to a slider stop (`Knob.exact`), so a
+  typed 0.93 stays 0.93. This also covers the values the hub recommends (D79). One line under the values says whose the
+  unchanged ones are, in place of a note under each.
+- **Glass:** the tuner stays for everyone. It starts with the press and with each kind's blur, tint and coloured edges;
+  the rest is under "Advanced". Names are plain, shares are percentages and lengths have no unit. No value, default,
+  range or saved setting changes. "Copy values" is composed in debug builds only. The sample says it is one, and has
+  none of the message bar's buttons.
+- **Server:** it gives a model's total size (`LibraryModel.totalBytes`), as Models does. The hidden key shows a dot for
+  each character and keeps its dashes. Heat is Android's status in one word, the same on the page and in the docked
+  view; the forecast (`getThermalHeadroom`) is no longer read. In the docked view the speed leads in `glance`, and the
+  others are labels over values in `screenTitle`. "No requests yet" shows only when there have been none. After
+  requests that wrote nothing, it says "No speed yet".
+- **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
+  are a switch. The token page can open Hugging Face's token page, and the licences open texts kept in the app.
+  `QuietButtonStyle.Danger` is underlined text in the danger ink, for an action that removes something.
+- **Window and splash:** both use the canvas token. A test compares the XML with the token, because the window is drawn
+  before Compose.
+
+Consequences: A typed value can fall between two slider stops: its text is exact, and the thumb sits at the nearest
+stop. The licence texts are copies; a test compares llama.cpp's with the one in the submodule.

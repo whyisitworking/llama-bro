@@ -2,14 +2,25 @@ package com.suhel.llamabro.demo.ui.server
 
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,4 +94,78 @@ class DockedScreenTest {
         rule.waitForIdle()
         assertEquals(1, left)
     }
+
+    @Test fun eachFigureIsUnderItsLabel() {
+        show(showing)
+        for ((label, value) in listOf("Tokens per second" to "16.5", "Requests" to "1 of 2", "Heat" to "Light")) {
+            assertTrue(label, top(value) > top(label))
+        }
+        rule.onNodeWithText("tokens per second").assertDoesNotExist()
+        // the speed leads, alone at the largest size
+        assertEquals(DemoType.glance.fontSize, layoutOf("16.5").layoutInput.style.fontSize)
+        assertEquals(DemoType.screenTitle.fontSize, layoutOf("1 of 2").layoutInput.style.fontSize)
+        assertEquals(DemoType.screenTitle.fontSize, layoutOf("Light").layoutInput.style.fontSize)
+    }
+
+    @Test fun beforeAnyRequestItSaysSoOnce() {
+        show(showing.copy(speed = null, last = null))
+        rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(1)
+        rule.onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun aRequestThatWroteNothingIsNotNoRequests() {
+        show(showing.copy(speed = null, last = "/v1/models · 401 · 12:04:51"))
+        rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(0)
+        rule.onNodeWithText("No speed yet", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("/v1/models · 401 · 12:04:51").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h780dp-port")
+    fun uprightAtTwiceTheFontNothingIsCut() = assertNothingIsCut()
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w780dp-h360dp-land")
+    fun sidewaysAtTwiceTheFontNothingIsCut() = assertNothingIsCut()
+
+    private fun assertNothingIsCut() {
+        val fast = showing.copy(speed = "1024.5", busy = "4 of 4", heat = "Emergency")
+        show(fast, fontScale = 2f)
+        val shown = listOf("Tokens per second", "1024.5", "Requests", "4 of 4", "Heat", "Emergency", fast.last!!)
+        for (text in shown + fast.url!!) {
+            val layout = layoutOf(text)
+            assertFalse("\"$text\" is cut", layout.isCut())
+            rule.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        }
+        assertEquals(1, layoutOf("1024.5").lineCount)
+    }
+
+    private fun show(docked: Docked.Showing, fontScale: Float = 1f) =
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                DemoTheme(ThemeMode.Light) { DockedContent(docked, onBack = {}) }
+            }
+        }
+
+    private fun node(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+
+    private fun top(text: String) = node(text).boundsInRoot.top
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        node(text)
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(results)
+        return results.single()
+    }
+
+    /** Whether any of the text is missing: cut short with an ellipsis, or drawn outside its box. */
+    private fun TextLayoutResult.isCut(): Boolean =
+        (0 until lineCount).any { line ->
+            isLineEllipsized(line) ||
+                getLineRight(line) - getLineLeft(line) > size.width + 1 ||
+                getLineBottom(line) > size.height + 1
+        }
 }

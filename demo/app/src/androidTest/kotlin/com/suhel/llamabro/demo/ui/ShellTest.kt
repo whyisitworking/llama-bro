@@ -153,7 +153,8 @@ class ShellTest {
         for ((row, title) in listOf(
             "Appearance" to "Layout",
             "Custom instructions" to "About me",
-            "Default model" to "Last used",
+            // a row can say its page's choice, so each page is known by what only it says
+            "Default model" to "New chats start with the model you used last",
             "Hugging Face token" to "Paste your token",
             "Inference" to "Models on this phone",
             "Processor" to "Runs on",

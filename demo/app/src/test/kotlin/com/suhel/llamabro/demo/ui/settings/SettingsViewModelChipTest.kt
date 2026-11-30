@@ -160,6 +160,49 @@ class SettingsViewModelChipTest {
             eventually("nothing loaded") { line.value == null }
         }
 
+    @Test fun aChipThePhoneLacksNeverPromisesAMove() =
+        runBlocking {
+            val cpuOnly = DeviceFacts(8L shl 30, DeviceKind.Cpu, setOf(DeviceKind.Cpu))
+            val line = viewModel { cpuOnly }.runsOn.keepAlive(collectors)
+            host.use(swift, LoadConfig(ChipChoice.Automatic.policy))
+            settings.setChip(ChipChoice.Npu)
+            eventually("what runs instead") { line.value == missingChipLine(DeviceKind.Npu) }
+
+            // loaded for that choice, the line says where it landed
+            host.use(swift, LoadConfig(ChipChoice.Npu.policy))
+            eventually("where it landed") { line.value == "Running on the CPU: this phone has no NPU." }
+        }
+
+    @Test fun nothingPromisesAMoveUntilTheChipsAreRead() =
+        runBlocking {
+            settings.setChip(ChipChoice.Npu)
+            host.use(swift, LoadConfig(ChipChoice.Automatic.policy))
+            val read = CompletableDeferred<DeviceFacts>()
+            val vm = viewModel { read.await() }
+            val line = vm.runsOn.keepAlive(collectors)
+            val home = vm.home.keepAlive(collectors)
+            eventually("the choice") { home.value.processor == "NPU" }
+            assertNull(line.value)
+            read.complete(DeviceFacts(8L shl 30, DeviceKind.Cpu, setOf(DeviceKind.Cpu)))
+            eventually("the missing chip") { line.value == missingChipLine(DeviceKind.Npu) }
+            eventually("the row") { home.value.processor == "NPU\u00A0· Not on this phone" }
+        }
+
+    @Test fun theSettingsPageFollowsWhatIsSaved() =
+        runBlocking {
+            val vm = viewModel { DeviceFacts.Fallback }
+            assertEquals(SettingsHomeState(), vm.home.value)
+            val home = vm.home.keepAlive(collectors)
+            eventually(
+                "the defaults",
+            ) { home.value.defaultModel == "Last used" && home.value.token == "No token saved" }
+            vm.pinDefault(swift.toString())
+            vm.saveInstructions("private", "")
+            eventually("what is chosen") {
+                home.value.defaultModel == "Qwen3.5 0.8B" && home.value.instructions == "Set"
+            }
+        }
+
     @Test fun choosingAChipAndBackDuringAReplyKeepsTheModel() =
         runBlocking {
             settings.setLastModel(swift.toString())

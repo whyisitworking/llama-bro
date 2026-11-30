@@ -23,8 +23,8 @@ fun ProcessorScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
 /**
  * What Settings › Processor shows: the chip chosen and the kinds this phone has ([chips]), and the line under it
- * ([runsOn], D72): where the model runs when that isn't the chip chosen, or when a model loaded for an earlier choice
- * moves.
+ * ([runsOn], D72): that the chip chosen isn't on this phone, where the model runs when that isn't the chip chosen, or
+ * when a model loaded for an earlier choice moves.
  */
 data class ProcessorState(val chip: ChipChoice, val chips: Set<DeviceKind>, val runsOn: String?)
 
@@ -37,18 +37,16 @@ fun ProcessorContent(state: ProcessorState, onChip: (ChipChoice) -> Unit, onBack
 }
 
 /**
- * The chip choice (D72): Automatic or a chip, a chip this phone lacks marked so (it still falls back, never fails),
- * then where the model runs when that isn't the chip chosen (or when it moves), and that a change reloads the model.
+ * The chip choice (D72): Automatic or a chip, a chip this phone lacks off and marked so. One chosen before
+ * stays marked as chosen, and another can be picked. Then the line that says what runs ([ProcessorState.runsOn]), and
+ * that a change reloads the model.
  */
 @Composable
 private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     ChoiceList(
         ChipChoice.entries.map { choice ->
-            Choice(
-                choice,
-                choice.title,
-                choice.kind?.takeIf { it !in state.chips }?.let { MISSING } ?: choice.subtitle,
-            )
+            val here = choice.kind == null || choice.kind in state.chips
+            Choice(choice, choice.title, if (here) choice.subtitle else MISSING, enabled = here)
         },
         selected = state.chip,
         onSelect = onChip,
@@ -58,9 +56,13 @@ private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     SectionNote(RELOAD_NOTE)
 }
 
-private const val MISSING = "Not on this phone, so the fastest chip it has runs the model"
+private const val MISSING = "Not on this phone"
 
-private val ChipChoice.title: String get() = kind?.label ?: "Automatic"
+/** Said under the choice while the chip chosen is one this phone lacks, unless a model loaded for it says more. */
+internal fun missingChipLine(chosen: DeviceKind): String =
+    "This phone has no ${chosen.label}, so a model runs on the fastest chip that can run it."
+
+internal val ChipChoice.title: String get() = kind?.label ?: "Automatic"
 
 private val ChipChoice.subtitle: String
     get() =

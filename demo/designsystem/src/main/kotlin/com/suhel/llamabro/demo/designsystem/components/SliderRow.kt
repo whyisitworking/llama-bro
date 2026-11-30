@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,23 +11,32 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.vertical
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import kotlinx.coroutines.delay
 
 /**
@@ -35,12 +45,30 @@ import kotlinx.coroutines.delay
  */
 private const val APPLY_MILLIS = 3_000L
 
+/** What typed text means to a [SliderRow]: a number it can be set to, or why it can't be. */
+@Immutable
+sealed interface TypedValue {
+    data class Number(val value: Float) : TypedValue
+
+    data class Refused(val reason: String) : TypedValue
+}
+
+/**
+ * Typing a [SliderRow]'s value instead of dragging to it. [range] is what the empty field says ("0 to 2"), [read] what
+ * text in it means, and [onValue] takes the number as typed, which need not be one of the slider's stops. Text that is
+ * [TypedValue.Refused] changes nothing: the reason shows under the field, and only a number can be set.
+ */
+@Immutable
+class ValueEntry(val range: String, val read: (String) -> TypedValue, val onValue: (Float) -> Unit)
+
 /**
  * A value set with a slider (Material's slider in a list row), for a group of settings such as sampling: the [title]
- * and the value as [valueText] on one line, a [note] under them (where the value comes from), then the slider over the
- * row's width. [steps] are the stops between the ends, as Material's slider counts them; the ticks are not drawn, as
- * there can be a hundred. The row keeps the value under the finger while it moves and calls [onValueChange] once, when
- * the finger lifts or a key moves it, so a setting is written once per change, not once per frame.
+ * and the value as [valueText] on one line, under them what it does ([detail]) and where the value comes from ([note]),
+ * with Reset beside the note when there is an [onReset], then the slider over the row's width. With an [entry] the
+ * value is a text action that opens a field to type it in. [steps] are the stops between the ends, as Material's slider
+ * counts them; the ticks are not drawn, as there can be a hundred. The row keeps the value under the finger while it
+ * moves and calls [onValueChange] once, when the finger lifts or a key moves it, so a setting is written once per
+ * change, not once per frame.
  */
 @Composable
 fun SliderRow(
@@ -51,7 +79,10 @@ fun SliderRow(
     steps: Int,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    detail: String? = null,
     note: String? = null,
+    onReset: (() -> Unit)? = null,
+    entry: ValueEntry? = null,
 ) {
     val colors = LocalDemoColors.current
     // under the finger, then held after it lifts, so the value the caller is applying doesn't flicker back to the old
@@ -66,6 +97,8 @@ fun SliderRow(
             released = null
         }
     }
+    // the text being typed, null while the value isn't being typed
+    var typed by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = moving ?: released ?: value
     Column(
         modifier
@@ -86,37 +119,166 @@ fun SliderRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(valueText(shown), color = colors.ink, style = DemoType.title, maxLines = 1)
+            if (entry == null) {
+                Text(valueText(shown), color = colors.ink, style = DemoType.title, maxLines = 1)
+            } else {
+                // it stays a button while its field is open, so nothing in the row moves: a tap then closes the field
+                ValueAction(title, valueText(shown)) { typed = if (typed == null) "" else null }
+            }
         }
-        if (note != null) Text(note, color = colors.muted, style = DemoType.bodyMedium, maxLines = 1)
-        Slider(
-            value = shown,
-            onValueChange = { moving = it },
-            onValueChangeFinished = {
+        if (detail != null) Text(detail, color = colors.muted, style = DemoType.bodyMedium)
+        val text = typed
+        if (entry != null && text != null) {
+            ValueField(
+                title,
+                entry,
+                text,
+                onText = { typed = it },
+                onSet = {
+                    entry.onValue(it)
+                    released = it
+                    typed = null
+                },
+                onCancel = { typed = null },
+            )
+        }
+        if (note != null) SourceNote(title, note, onReset)
+        ValueSlider(
+            title,
+            shown,
+            valueText,
+            range,
+            steps,
+            onMove = { moving = it },
+            onRelease = {
                 moving?.let {
                     onValueChange(it)
                     released = it
                 }
                 moving = null
             },
-            valueRange = range,
-            steps = steps,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = DemoSize.target)
-                    .semantics {
-                        contentDescription = title
-                        stateDescription = valueText(shown)
-                    },
-            colors =
-                SliderDefaults.colors(
-                    thumbColor = colors.accent,
-                    activeTrackColor = colors.accent,
-                    inactiveTrackColor = colors.hairline,
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                ),
+        )
+    }
+}
+
+@Composable
+private fun ValueSlider(
+    title: String,
+    value: Float,
+    valueText: (Float) -> String,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onMove: (Float) -> Unit,
+    onRelease: () -> Unit,
+) {
+    val colors = LocalDemoColors.current
+    Slider(
+        value = value,
+        onValueChange = onMove,
+        onValueChangeFinished = onRelease,
+        valueRange = range,
+        steps = steps,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = DemoSize.target)
+                .semantics {
+                    contentDescription = title
+                    stateDescription = valueText(value)
+                },
+        colors =
+            SliderDefaults.colors(
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
+                inactiveTrackColor = colors.hairline,
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
+            ),
+    )
+}
+
+/** The value as a text action that opens its field: named with its [title], as several rows show the same number. */
+@Composable
+private fun ValueAction(title: String, value: String, onClick: () -> Unit) {
+    val name = stringResource(R.string.ds_value_of, title, value)
+    val action = stringResource(R.string.ds_type_value)
+    QuietButton(
+        value,
+        onClick,
+        Modifier.semantics {
+            contentDescription = name
+            onClick(action, null)
+        },
+    )
+}
+
+/** Where the value comes from, with Reset at its end when this place set it; the words wrap before Reset gives way. */
+@Composable
+private fun SourceNote(title: String, note: String, onReset: (() -> Unit)?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
+    ) {
+        Text(note, Modifier.weight(1f), color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)
+        if (onReset != null) {
+            val name = stringResource(R.string.ds_reset_value_of, title)
+            QuietButton(
+                stringResource(R.string.ds_reset_value),
+                onReset,
+                Modifier.semantics { contentDescription = name },
+            )
+        }
+    }
+}
+
+/**
+ * The value's field, focused as it opens, with Cancel and Set; the keyboard's Done is Set. While [text] isn't a number
+ * the value can have, the reason shows under the field and neither sets anything. At large font the buttons move under
+ * the field, so it keeps its width.
+ */
+@Composable
+private fun ColumnScope.ValueField(
+    title: String,
+    entry: ValueEntry,
+    text: String,
+    onText: (String) -> Unit,
+    onSet: (Float) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val read = text.takeIf { it.isNotBlank() }?.let(entry.read)
+    val set = (read as? TypedValue.Number)?.let { number -> { onSet(number.value) } }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val field: @Composable (Modifier) -> Unit = {
+        NumberField(
+            text,
+            onText,
+            label = entry.range,
+            unit = null,
+            modifier = it.focusRequester(focus),
+            description = stringResource(R.string.ds_value_of, title, entry.range),
+            onDone = { set?.invoke() },
+        )
+    }
+    val buttons: @Composable () -> Unit = {
+        QuietButton(stringResource(R.string.ds_cancel), onCancel)
+        QuietButton(stringResource(R.string.ds_set_value), { set?.invoke() }, enabled = set != null)
+    }
+    if (isLargeText()) {
+        field(Modifier.fillMaxWidth())
+        Row(Modifier.align(Alignment.End)) { buttons() }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            field(Modifier.weight(1f))
+            buttons()
+        }
+    }
+    if (read is TypedValue.Refused) {
+        Text(
+            read.reason,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = LocalDemoColors.current.danger,
+            style = DemoType.bodyMedium,
         )
     }
 }

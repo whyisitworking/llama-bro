@@ -47,7 +47,7 @@ private fun serving(
     charging: Boolean = true,
     rows: List<LogRow> = log,
 ): ServerPage.Serving {
-    val shown = if (revealed) KEY else ServerFormat.MASK
+    val shown = if (revealed) KEY else ServerFormat.masked(KEY)
     val first = urls.firstOrNull()
     val snippets =
         first
@@ -68,7 +68,7 @@ private fun serving(
         slots = 2,
         busy = if (rows.isEmpty()) 0 else 1,
         speed = if (rows.isEmpty()) null else "16.5 tok/s",
-        heat = ServerFormat.heat(Thermal(1, 0.62f)),
+        heat = ServerFormat.heat(Thermal(1)),
         charging = charging,
         log = rows,
         snippets = snippets,
@@ -147,7 +147,7 @@ internal fun DockedPreview() {
 @Composable
 internal fun DockedNoRequestsPreview() {
     PreviewFrame {
-        DockedContent(Docked.Showing("—", "0 of 2", null, null, "http://192.168.1.20:8080"), onBack = {})
+        DockedContent(Docked.Showing(null, "0 of 2", "Normal", null, "http://192.168.1.20:8080"), onBack = {})
     }
 }
 

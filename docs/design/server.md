@@ -209,8 +209,8 @@ Failed    no Wi-Fi · port in use · the model didn't load   [Try again]
   two or more. Stopping unloads the model right away, unless a chat turn is generating from it: that turn finishes
   first, and the idle release (leaving the app, Keep loaded) frees the model later. A failed start unloads too; a key
   renewal's restart does not.
-- **Temperature:** `PowerManager.currentThermalStatus` and `getThermalHeadroom`, shown, not acted on (the throttle is
-  a separate piece of work).
+- **Heat:** `PowerManager.currentThermalStatus`, shown as one word, not acted on (the throttle is a separate piece of
+  work).
 - **One model in v1.** `/v1/models` lists the served model, and every request is answered by it whatever its
   `model` names, as upstream's single-model llama-server answers (D164, amended): Claude Code sends its own model's
   name. The module's own `ModelUnavailable` 404 stays for an app whose `ServedModels` refuses an id.

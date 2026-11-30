@@ -39,14 +39,17 @@ enum class Knob(
                 .ifEmpty { "0" }
         }
 
+    /** [value] on the slider's nearest stop. */
+    fun snap(value: Float): Float = exact(min + ((value - min) / step).roundToInt() * step)
+
     /**
-     * [value] on this knob's step and range, so a slider and the stored value always agree. Rounded to two decimals
-     * after the step, so 0.9 is sent as 0.9 and not as the 0.90000004 that float steps add up to.
+     * [value] as it is stored and sent: within the range, in hundredths (Top K: whole), and not necessarily on one of
+     * the slider's stops, so a typed 0.93 stays 0.93. Rounding also sends 0.9 and not the 0.90000004 that float steps
+     * add up to.
      */
-    fun snap(value: Float): Float {
-        val steps = ((value - min) / step).roundToInt()
-        val onStep = (min + steps * step).coerceIn(min, max)
-        return (onStep * HUNDREDTHS).roundToInt() / HUNDREDTHS
+    fun exact(value: Float): Float {
+        val inRange = value.coerceIn(min, max)
+        return if (this == TopK) inRange.roundToInt().toFloat() else (inRange * HUNDREDTHS).roundToInt() / HUNDREDTHS
     }
 }
 
@@ -55,7 +58,7 @@ data class Knobs(val values: Map<Knob, Float> = emptyMap()) {
     operator fun get(knob: Knob): Float? = values[knob]
 
     fun with(knob: Knob, value: Float?): Knobs =
-        Knobs(if (value == null) values - knob else values + (knob to knob.snap(value)))
+        Knobs(if (value == null) values - knob else values + (knob to knob.exact(value)))
 
     val isEmpty: Boolean get() = values.isEmpty()
 
@@ -76,7 +79,7 @@ data class Knobs(val values: Map<Knob, Float> = emptyMap()) {
                     .mapNotNull { part ->
                         val (key, value) = part.split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
                         val knob = Knob.entries.firstOrNull { it.key == key } ?: return@mapNotNull null
-                        value.toFloatOrNull()?.let { knob to knob.snap(it) }
+                        value.toFloatOrNull()?.let { knob to knob.exact(it) }
                     }.toMap(),
             )
     }
