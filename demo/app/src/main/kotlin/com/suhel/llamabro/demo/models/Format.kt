@@ -108,7 +108,7 @@ object Format {
     fun dotted(vararg parts: String?): String =
         parts.mapNotNull { it?.takeIf(String::isNotBlank) }.joinToString("\u00A0· ")
 
-    /** A model's size wherever one shows: "3.4 GB", or "310 MB" under a gigabyte, so a small one never reads "0.0 GB". */
+    /** A model's size wherever one shows: "3.4 GB", or "310 MB" under a gigabyte, so none reads "0.0 GB". */
     fun size(bytes: Long): String =
         if (bytes >= BYTES_PER_GB) sizeInGb(bytes) else "${(bytes / BYTES_PER_MB).toLong()}\u00A0MB"
 

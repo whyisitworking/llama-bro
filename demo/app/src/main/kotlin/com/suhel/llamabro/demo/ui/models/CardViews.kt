@@ -271,7 +271,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         val target = target(inputs, choice) ?: return CardFoot.Get("Get", enabled = false)
         val quant = target.quant.takeIf { choice?.mode == SheetMode.Advanced }
         return CardFoot.Get(
-            listOfNotNull(if (quant == null) "Get" else "Get $quant", Format.size(target.bytes)).joinToString(" · "),
+            "${if (quant == null) "Get" else "Get $quant"} · ${Format.size(target.bytes)}",
             enabled = true,
             time = Format.downloadTime(target.bytes),
         )

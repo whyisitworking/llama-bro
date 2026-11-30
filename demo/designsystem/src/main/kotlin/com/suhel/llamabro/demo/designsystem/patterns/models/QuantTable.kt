@@ -120,7 +120,8 @@ fun QuantRow(
 /**
  * As the [QuantRow] with words, with a [symbol] (such as a [FitSymbol]) in the fit's column instead. The quant is plain
  * label text, not a pill (a pill is a state's). The quant, the size and the symbol are centred on one line, with or
- * without a note under it. A [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a choice.
+ * without a note under it. A [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a
+ * choice.
  */
 @Composable
 fun QuantRow(

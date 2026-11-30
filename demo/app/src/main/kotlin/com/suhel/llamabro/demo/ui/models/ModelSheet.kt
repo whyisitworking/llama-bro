@@ -90,8 +90,8 @@ import kotlinx.coroutines.launch
  * that closes the card slides it down first (models audit S9): Get asks about notifications, starts the download and
  * closes; "Start a chat" opens a new chat on the model and closes; a null [onChatWith] (a card opened from a chat, on
  * the model it runs) offers none. Back, and a link on the page to another model, slide it down too before the next
- * card rises (D156); any other link, and "Open on Hugging Face" beside the name, open the browser. [onExactFit] hears the
- * Recommended file's measured fit once.
+ * card rises (D156); any other link, and "Open on Hugging Face" beside the name, open the browser. [onExactFit] hears
+ * the Recommended file's measured fit once.
  */
 @Composable
 internal fun ModelSheetRoute(
@@ -629,7 +629,8 @@ private fun AlreadyHere(line: String, onDone: () -> Unit) {
 }
 
 /**
- * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), the fit symbol and a radio mark. A size the upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
+ * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), the fit symbol and a radio mark. A size the
+ * upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
  */
 @Composable
 private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, modifier: Modifier = Modifier) {
