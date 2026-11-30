@@ -9,21 +9,39 @@ import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
 import com.suhel.llamabro.demo.ui.mode
 import com.suhel.llamabro.demo.ui.settings.SavedGlass
+import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
+
+/** What the drawer's Models row says beside its name. */
+sealed interface ModelCount {
+    val note: String
+
+    data class OnPhone(val models: Int) : ModelCount {
+        override val note get() = "$models on this phone"
+    }
+
+    /** Nothing on the phone yet, and [models] arriving now; a paused, stopped or waiting download isn't. */
+    data class Downloading(val models: Int) : ModelCount {
+        override val note get() = "$models downloading"
+    }
+}
 
 /** What both layouts read: the layout setting, the chats (searchable), how many models are on the phone. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -94,11 +112,31 @@ class ShellViewModel(
             .map { ChatListFormat.group(it, clock(), zone) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
 
-    /** How many models the Models page lists as on the phone; null until the library is read, so the drawer never says "0" first. */
-    val modelCount: StateFlow<Int?> =
-        models.library
-            .map<_, Int?> { it.withoutEmbedder().size }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+    /** Where each download the Models page lists stands. */
+    private val downloads: Flow<List<Pair<HfModel, DownloadStatus>>> =
+        models.downloading
+            .map { keys -> keys.filterNot { isLibraryEmbedder(it.repo) } }
+            .distinctUntilChanged()
+            .flatMapLatest { keys ->
+                if (keys.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    combine(keys.map(models::state)) { states -> keys.zip(states) }
+                }
+            }
+
+    /**
+     * How many models are on the phone, as the Models page lists them, or while there are none how many are arriving;
+     * null until both are read, so the drawer never says "0" first.
+     */
+    val modelCount: StateFlow<ModelCount?> =
+        combine(models.library.map { it.withoutEmbedder() }, downloads) { library, downloads ->
+            // one that has landed is on the phone a moment before the library lists it
+            val landed = downloads.filter { (_, status) -> status == DownloadStatus.Complete }.map { it.first }
+            val onPhone = (library.map { it.key } + landed).distinct().size
+            val arriving = downloads.count { (_, status) -> status is DownloadStatus.Downloading }
+            if (onPhone == 0 && arriving > 0) ModelCount.Downloading(arriving) else ModelCount.OnPhone(onPhone)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     val serving: StateFlow<Boolean> =
         serving.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)

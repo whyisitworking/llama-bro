@@ -84,7 +84,7 @@ fun SidebarDrawer(
 fun DrawerContent(
     groups: List<ChatGroup>,
     searchText: String,
-    modelCount: Int?,
+    modelCount: ModelCount?,
     currentChatId: Long?,
     now: Long,
     zone: ZoneId,
@@ -125,7 +125,7 @@ fun DrawerContent(
             DrawerFoot(Modifier.semantics { traversalIndex = -1f }) {
                 // before the library is read the count is unknown: "Models" alone, not a "0" that a frame later
                 // corrects
-                NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.let { "$it on this phone" })
+                NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.note)
                 NavRow(DemoIcons.Library, "Library", onLibrary)
                 NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Serving" else null)
                 NavRow(DemoIcons.Settings, "Settings", onSettings)
