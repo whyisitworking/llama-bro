@@ -51,6 +51,14 @@ class SampleSnapshotsTest {
 
     @Test fun downloadPanel() = capture("DownloadPanel") { DownloadPanelSamples() }
 
+    @Test fun quantTable() = capture("QuantTable") { QuantTableSamples() }
+
+    @Test fun quantTableLargeFont() =
+        capture("QuantTable-LargeFont") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) { QuantTableSamples() }
+        }
+
     @Test fun actions() = capture("Actions") { ActionsSamples() }
 
     @Test fun input() = capture("Input") { InputSamples() }

@@ -371,6 +371,35 @@ class ModelsPageComponentsTest {
         assertEquals("only the quant's row is a card", 1, cards)
     }
 
+    /** Every row is one height, and its three columns are centred on one line whether or not a note hangs under it. */
+    @Test
+    fun aQuantItsSizeAndItsFitLineUpWithAndWithoutANote() {
+        val rows = listOf("Q2_K" to null, "Q4_K_M" to "Recommended")
+        show {
+            Column(Modifier.width(360.dp)) {
+                for ((quant, note) in rows) {
+                    QuantRow(quant, "size $quant", false, Modifier.testTag("row $quant"), note = note, notes = true) {
+                        Text("fit $quant", style = DemoType.label)
+                    }
+                }
+            }
+        }
+
+        fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot()
+        val heights =
+            rows.map { (quant, note) ->
+                val middle = bounds(quant).let { (it.top + it.bottom).value / 2 }
+                for (other in listOf("size $quant", "fit $quant")) {
+                    assertEquals(other, middle, bounds(other).let { (it.top + it.bottom).value / 2 }, 1f)
+                }
+                val row = rule.onNodeWithTag("row $quant").getBoundsInRoot()
+                val block = (bounds(quant).top + (note?.let { bounds(it).bottom } ?: bounds(quant).bottom)).value / 2
+                assertEquals("$quant is centred in its row", (row.top + row.bottom).value / 2, block, 1f)
+                row.bottom - row.top
+            }
+        assertEquals(heights[0].value, heights[1].value, 0.5f)
+    }
+
     private fun density(): Float =
         rule
             .onRoot()
