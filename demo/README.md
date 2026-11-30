@@ -54,9 +54,10 @@ demo/scripts/check.sh                                  # unit tests, lint, desig
 DEMO_DEVICE=<serial> demo/scripts/check.sh --device    # plus instrumented tests, journeys, monkey, coverage, requirement map
 ```
 
-A device step that outlasts its time limit (about three times its usual time: 15 minutes for `device`, 12 for `journey` and
-`monkey`) fails with "timed out after N min" and leaves a thread dump, logcat and the top activity in
-`demo/build/check/<step>-timeout`. `DEMO_STEP_TIMEOUT_MIN` changes every limit, `DEMO_STEP_TIMEOUT_MIN_<STEP>` one (0: none).
+A step that outlasts its time limit fails with "timed out after N min": 30 minutes for a host step, and about three times a
+device step's usual time (15 minutes for `device`, 12 for `journey` and `monkey`). A device step also leaves a thread
+dump, logcat and the top activity in `demo/build/check/<step>-timeout`. Gradle stops any demo test task after 10
+minutes, with its test process, also when it is run directly. `DEMO_STEP_TIMEOUT_MIN` changes every limit, `DEMO_STEP_TIMEOUT_MIN_<STEP>` one (0: none).
 Its test, `demo/scripts/tests/step-timeout-test.sh`, runs in the `scripts` step.
 
 Journeys run the whole app over a fake engine and a fake Hub, so they need no model and run on an emulator. Anything that

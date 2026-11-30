@@ -96,7 +96,7 @@ class SettingsViewModelChipTest {
         gate.complete(Unit)
         shutDown(main, viewModels)
         collectors.cancel()
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
             testHub.close()
         }

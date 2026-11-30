@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.TestHub
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.ServerEvent
 import com.suhel.llamabro.testing.FakeLlamaBro
@@ -94,11 +95,15 @@ class ServerModeTest {
     }
 
     @After fun stop() {
-        runBlocking {
-            server.stop()
-            host.release()
+        tearDown(
+            "server.stop() and host.release()",
+            wait = {
+                server.stop()
+                host.release()
+            },
+        ) {
+            scope.cancel()
         }
-        scope.cancel()
     }
 
     private suspend fun serving(): ServingState.Serving =

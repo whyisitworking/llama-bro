@@ -68,11 +68,7 @@ class LibraryRepositoryTest {
         })
 
     @After fun stop() {
-        tearDown(
-            "host.release()",
-            { "loaded=${host.loaded.value}" },
-            wait = { host.release() },
-        ) {
+        tearDown("host.release()", wait = { host.release() }) {
             scope.cancel()
         }
     }

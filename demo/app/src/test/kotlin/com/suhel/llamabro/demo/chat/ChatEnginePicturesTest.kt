@@ -59,7 +59,7 @@ class ChatEnginePicturesTest {
     private val engine by lazy { ChatEngine(chats, host, models, settings, System::currentTimeMillis, scope) }
 
     @After fun stop() {
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
             testHub.close()
         }

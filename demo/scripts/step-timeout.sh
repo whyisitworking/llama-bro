@@ -1,19 +1,23 @@
 # shellcheck shell=bash
-# Sourced by check.sh: a time limit for the steps that run on a device, so a stuck one fails with evidence instead of
-# holding the gate for hours (a leaked model lease once blocked a journey's teardown for 3.5 hours). Portable: macOS
-# has no GNU timeout and bash 3.2, so the limit is a background watchdog with sleep and kill.
+# Sourced by check.sh: a time limit for every step, so a stuck one fails instead of holding the gate for hours (a leaked
+# model lease once blocked a journey's teardown for 3.5 hours). A device step also leaves evidence, and the device is
+# cleaned up; a host step never touches a device, which another session may be using. Portable: macOS has no GNU
+# timeout and bash 3.2, so the limit is a background watchdog with sleep and kill.
 #
 # The limit of a step is, first found: DEMO_STEP_TIMEOUT_SEC (seconds, for tests of this file), DEMO_STEP_TIMEOUT_MIN_<STEP>
-# (minutes, STEP upper case: DEMO_STEP_TIMEOUT_MIN_JOURNEY), DEMO_STEP_TIMEOUT_MIN (minutes, every limited step), or the
-# default below, about three times the step's usual time. 0 turns a limit off. Steps not listed have no limit.
+# (minutes, STEP upper case: DEMO_STEP_TIMEOUT_MIN_JOURNEY), DEMO_STEP_TIMEOUT_MIN (minutes, every step), or the default
+# below: about three times a device step's usual time, and for a host step enough for a first build in a new checkout
+# and for Gradle's own limit on each module's tests (build.gradle.kts) to end a hung test first. 0 turns a limit off.
 
-# step_limit_seconds NAME: the limit in seconds, empty when the step has none
+# is_device_step NAME: whether the step uses the device, and check.sh holds its lock meanwhile
+is_device_step() {
+    case "$1" in device|journey|monkey|coverage|perf|real) return 0 ;; *) return 1 ;; esac
+}
+
+# step_limit_seconds NAME: the limit in seconds, empty when it is turned off
 step_limit_seconds() {
     local name="$1" upper var min
-    if [ -n "${DEMO_STEP_TIMEOUT_SEC:-}" ]; then
-        case "$name" in device|journey|monkey|coverage|perf|real) echo "$DEMO_STEP_TIMEOUT_SEC" ;; esac
-        return
-    fi
+    if [ -n "${DEMO_STEP_TIMEOUT_SEC:-}" ]; then echo "$DEMO_STEP_TIMEOUT_SEC"; return; fi
     case "$name" in
         device) min=15 ;;
         journey) min=12 ;;
@@ -21,7 +25,7 @@ step_limit_seconds() {
         coverage) min=15 ;;
         perf) min=180 ;;
         real) min=135 ;;
-        *) return ;;
+        *) min=30 ;;
     esac
     upper="$(echo "$name" | tr '[:lower:]' '[:upper:]')"
     var="DEMO_STEP_TIMEOUT_MIN_$upper"
@@ -44,13 +48,21 @@ descendants() {
     done
 }
 
+# any_alive PID...: whether one of them still runs
+any_alive() {
+    local p
+    for p in "$@"; do kill -0 "$p" 2> /dev/null && return 0; done
+    return 1
+}
+
 # kill_tree PID: PID and everything below it, TERM first and KILL for what is still there two seconds later
 kill_tree() {
     local all p
     all="$(descendants "$1") $1"
     # shellcheck disable=SC2086
     kill -TERM $all 2> /dev/null
-    sleep 2
+    # shellcheck disable=SC2086
+    for _ in $(seq 1 20); do any_alive $all || return 0; sleep 0.1; done
     for p in $all; do kill -0 "$p" 2> /dev/null && kill -KILL "$p" 2> /dev/null; done
     return 0
 }
@@ -138,17 +150,22 @@ timeout_cleanup() {
     return 0
 }
 
-# watchdog PID SECONDS FLAG SERIAL EVIDENCE_DIR HUBLOG PACKAGE...: after SECONDS, collect evidence, kill PID's tree and clean up
-# the device. FLAG.fired exists from the moment the limit is hit, FLAG once everything is done.
+# watchdog PID SECONDS FLAG SERIAL EVIDENCE_DIR HUBLOG PACKAGE...: after SECONDS, kill PID's tree; with a SERIAL (a device
+# step), collect evidence first and clean up the device after. FLAG.fired exists from the moment the limit is hit, FLAG
+# once everything is done.
 watchdog() {
     local pid="$1" seconds="$2" flag="$3" serial="$4" dir="$5" hublog="$6"; shift 6
     sleep "$seconds"
     : > "$flag.fired"
-    mkdir -p "$dir"
-    {
-        timeout_evidence "$serial" "$dir" "$@"
+    if [ -n "$serial" ]; then
+        mkdir -p "$dir"
+        {
+            timeout_evidence "$serial" "$dir" "$@"
+            kill_tree "$pid"
+            timeout_cleanup "$serial" "$hublog" "$@"
+        } > "$dir/watchdog.log" 2>&1
+    else
         kill_tree "$pid"
-        timeout_cleanup "$serial" "$hublog" "$@"
-    } > "$dir/watchdog.log" 2>&1
+    fi
     : > "$flag"
 }

@@ -82,7 +82,7 @@ class ChatEngineChipTest {
     @Before fun installModel() = testHub.install(swift)
 
     @After fun stop() {
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
             testHub.close()
         }

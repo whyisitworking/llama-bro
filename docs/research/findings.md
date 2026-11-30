@@ -2637,10 +2637,29 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   `anthropic-version`, `Content-Type`), as it did before D215.
 - **Feeds:** D215.
 
+## Monkey's crashes and freezes (F204)
+
+<a id="f204"></a>
+### F204. Monkey stops when any app crashes, and its output doesn't report a freeze of the app under test
+
+- **Finding:** (1) `monkey -p` stops at a crash of any app, so a crash of the emulator's launcher failed the monkey
+  step. (2) `--ignore-crashes` keeps it going. A crash of the demo still ends the instrumentation and fails the test,
+  but monkey then outlives the run. (3) The test passed with the demo's main thread blocked for two minutes, with or
+  without `--ignore-crashes`: Android logged the ANR, and the output the test reads did not report it. The test could
+  never see `// CRASH` either, which monkey did not write to that output.
+- **Evidence:** `Demo_API35`, 2026-11-30, one seed with a fault 10 s in. `am crash` of the launcher stopped the old
+  command at event 1,484 ("monkey stopped early"); a launcher crash did not stop the new one. `am crash` and a SIGSEGV
+  of the demo failed the test under the new one ("Process crashed"), and monkey was still running 45 s later. With the
+  main thread timed, a 20 s block fails the test ("the main thread took 20.02 s to answer").
+- **Means:** `MonkeyTest` ignores other apps' crashes and times the main thread, failing at 5 s. `check.sh` stops
+  monkey when it lets the device go. Before this, F110's "a failure now means a crash or an ANR" was wrong: another
+  app's crash could fail the step, and a freeze could pass.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F204 | Monkey stops when any app crashes, and its output doesn't report a freeze of the app under test | `MonkeyTest`, F110 |
 | F203 | `Access-Control-Allow-Headers: *` never allows `Authorization` | D215 |
 | F202 | The JNI log listener is touched only by Kotlin's one runtime, one call at a time | lb_jni.cpp |
 | F201 | At b12653 no route the SDK serves answers `not_found_error`, `permission_error` or `authentication_error` | D205 |

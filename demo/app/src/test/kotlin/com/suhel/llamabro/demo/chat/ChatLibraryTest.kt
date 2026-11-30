@@ -138,7 +138,7 @@ class ChatLibraryTest {
     private fun repository() = ChatRepository(dao, images, System::currentTimeMillis)
 
     @After fun stop() {
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
             testHub.close()
         }

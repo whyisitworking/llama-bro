@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.server.ServingState
-import kotlinx.coroutines.runBlocking
+import com.suhel.llamabro.demo.tearDown
 import org.junit.After
 import org.junit.Test
 
@@ -22,7 +22,7 @@ class ServerJourneys : Journey() {
     private val swift = Catalog.picks[0].key
 
     /** A journey that failed halfway leaves nothing listening. */
-    @After fun stopServing() = runBlocking { app.container.server.stop() }
+    @After fun stopServing() = tearDown("server.stop()", wait = { app.container.server.stop() })
 
     @Test fun startServingSeeTheAddressAndStop() {
         onPhone(swift)

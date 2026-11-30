@@ -47,7 +47,7 @@ class ModelHostTest {
     private val host = ModelHost(FakeLlamaBro().llamaBro, { onSource(it) }, scope)
 
     @After fun stop() {
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
         }
     }

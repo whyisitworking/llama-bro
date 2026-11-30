@@ -1,78 +1,49 @@
 package com.suhel.llamabro.demo
 
-import com.suhel.llamabro.ModelSource
-import com.suhel.llamabro.demo.chat.ModelHost
-import com.suhel.llamabro.demo.data.settings.LoadConfig
-import com.suhel.llamabro.hub.HfModel
-import com.suhel.llamabro.testing.FakeLlamaBro
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * A teardown that waits for a hold a test left fails quickly and says what was held, and runs the rest of the cleanup
- * after the timeout. JUnit reports a failing teardown beside the test's own failure, never instead of it, so the test's
- * error is not hidden.
- */
 class TeardownTest {
-    private val key = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val host = ModelHost(FakeLlamaBro().llamaBro, { ModelSource.file("/fake/${it.repo}.gguf") }, scope)
-
-    @Test fun aHoldLeftByATestFailsTheTeardownQuicklySayingWhatIsHeld() {
-        runBlocking { host.hold(key, LoadConfig()) } // a lease nobody releases
-        val cleaned = AtomicBoolean(false)
-        val started = System.nanoTime()
-
+    @Test fun aWaitPastItsLimitFailsEvenWhenItCannotBeCancelledAndStillCleansUp() {
+        var cleaned = false
         val failure =
             assertThrows(AssertionError::class.java) {
-                tearDown(
-                    "host.release()",
-                    { "host.state=${host.state.value}" },
-                    timeoutMillis = SHORT,
-                    wait = { host.release() },
-                ) {
-                    cleaned.set(true)
-                    scope.cancel()
-                    throw IllegalStateException("cleanup failed too")
+                // the wait ends by itself, so without the limit this fails rather than hangs
+                tearDown("the model", timeoutMillis = 100, wait = { withContext(NonCancellable) { delay(30_000) } }) {
+                    cleaned = true
                 }
             }
-        val seconds = (System.nanoTime() - started) / NANOS_PER_SECOND
 
-        assertTrue(failure.message.orEmpty(), failure.message.orEmpty().contains("host.release() was still waiting"))
-        assertTrue(failure.message.orEmpty().contains("host.state=Idle"))
-        assertTrue("it failed in $seconds s, not after the full limit", seconds < QUICKLY)
-        assertTrue("the rest of the cleanup ran after the timeout", cleaned.get())
-        assertEquals("a cleanup failure rides on it", "cleanup failed too", failure.suppressed.single().message)
+        assertTrue(failure.message, failure.message.orEmpty().startsWith("the model was still waiting after 100 ms"))
+        assertTrue(
+            "it says where",
+            failure.cause
+                ?.stackTrace
+                .orEmpty()
+                .any { it.methodName == "joinBlocking" },
+        )
+        assertTrue("it cleaned up", cleaned)
     }
 
-    @Test fun aWaitThatEndsInTimeThrowsNothingAndStillCleansUp() {
-        val cleaned = AtomicBoolean(false)
-        tearDown("host.release()", wait = { host.release() }) { cleaned.set(true) }
-        assertTrue(cleaned.get())
-        scope.cancel()
+    @Test fun aWaitThatEndsInTimeCleansUpAfterwards() {
+        var waited = false
+        var cleaned = false
+        tearDown("the model", wait = { waited = true }) { cleaned = waited }
+        assertTrue("it cleaned up once the wait had ended", cleaned)
     }
 
-    @Test fun aWaitThatFailsThrowsItsOwnErrorAfterCleaningUp() {
-        val cleaned = AtomicBoolean(false)
+    @Test fun aWaitsFailureIsThrownWithTheCleanupsFailureSuppressed() {
         val failure =
             assertThrows(IllegalStateException::class.java) {
-                tearDown("host.release()", wait = { error("the wait itself failed") }) { cleaned.set(true) }
+                tearDown("the model", wait = { error("the wait failed") }) { error("the cleanup failed") }
             }
-        assertEquals("the wait itself failed", failure.message)
-        assertTrue(cleaned.get())
-    }
 
-    private companion object {
-        const val SHORT = 300L
-        const val QUICKLY = 5L
-        const val NANOS_PER_SECOND = 1_000_000_000L
+        assertEquals("the wait failed", failure.message)
+        assertEquals("the cleanup failed", failure.suppressed.single().message)
     }
 }

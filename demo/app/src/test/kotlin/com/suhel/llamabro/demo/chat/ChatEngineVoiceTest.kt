@@ -81,8 +81,7 @@ class ChatEngineVoiceTest {
     }
 
     @After fun stop() {
-        // a lease a test left held fails the test, saying so, instead of making this wait for good
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
             testHub.close()
         }

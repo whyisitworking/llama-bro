@@ -21,9 +21,11 @@ import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -82,7 +84,7 @@ class ChatEngineTurnTest {
     }
 
     @After fun stop() {
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             scope.cancel()
             testHub.close()
         }
@@ -419,6 +421,118 @@ class ChatEngineTurnTest {
                 rows(chat).map { it.text } == listOf("changed", "Edited.", "second", "Second.") &&
                     rows(chat).all { it.state == MessageState.Done }
             }
+        }
+
+    @Test fun aSendWaitingForAReplyIsTakenWhenItsChatClosesOnceTheReplyIsSaved() =
+        runBlocking {
+            val replying = CompletableDeferred<Unit>()
+            streamer = { convo, text, media, options ->
+                if (text == "changed") {
+                    flow {
+                        replying.complete(Unit)
+                        awaitCancellation()
+                    }
+                } else {
+                    sdkStream(convo, text, media, options)
+                }
+            }
+            reply("First.")
+            val chat = newChat()
+            assertTrue(chat.send("first", emptyList()))
+            eventually("answered") { rows(chat).count { it.state == MessageState.Done } == 2 }
+            val cut = holdTheCut()
+            chat.edit(0, "changed")
+            eventually("the edit cuts") { cut.reached }
+            val sent = async(start = CoroutineStart.UNDISPATCHED) { chat.send("second", emptyList()) }
+            // runs on the handle's one thread after the send, which by then waits for the edit
+            chat.voiceChat()
+            cut.release()
+            eventually("the edit is being answered") { replying.isCompleted }
+            letAWrongActionLand()
+            assertFalse("the send waits for the edit's reply", sent.isCompleted)
+
+            // the chat closes, and its stopped reply takes a while to save: until then its turn isn't over
+            val saving = CompletableDeferred<Unit>()
+            val save = CompletableDeferred<Unit>()
+            dao.beforeUpdateMessage = {
+                if (it.state == "stopped") {
+                    saving.complete(Unit)
+                    save.await()
+                }
+            }
+            try {
+                chat.close()
+                eventually("the stopped reply is being saved") { saving.isCompleted }
+                letAWrongActionLand()
+            } finally {
+                save.complete(Unit)
+            }
+            assertTrue("the message is taken", sent.await())
+            val stored = chats.messages(chat.chatId.value).first()
+            assertEquals(listOf("changed", "", "second"), stored.map { it.text })
+            assertEquals(MessageState.Held, stored.last().state)
+        }
+
+    /** A chat with one answered message, and its id. */
+    private suspend fun answeredChat(): ChatEngine.ChatHandle {
+        reply("First.")
+        val chat = newChat()
+        assertTrue(chat.send("first", emptyList()))
+        eventually("answered") { rows(chat).count { it.state == MessageState.Done } == 2 }
+        eventually("no turn under way") { !engine.replying.value }
+        return chat
+    }
+
+    private suspend fun eventuallyAnswersSecond(reopened: ChatEngine.ChatHandle) =
+        eventually("the held message is answered") {
+            rows(reopened).lastOrNull()?.let { it.text == "Second." && it.state == MessageState.Done } == true
+        }
+
+    @Test fun aReopenedChatWhoseModelIsLookedUpSlowlyAnswersItsHeldMessage() =
+        runBlocking {
+            val chat = answeredChat()
+            chat.close()
+            assertTrue(chat.send("second", emptyList()))
+            reply("Second.")
+            val lookup = CompletableDeferred<Unit>()
+            dao.beforeChat = { lookup.await() }
+            val reopened = engine.open(chat.chatId.value)
+            eventually("its rows are read") { rows(reopened).size == 3 }
+            // the library has had time to arrive, before the model is known
+            letAWrongActionLand()
+            lookup.complete(Unit)
+            eventuallyAnswersSecond(reopened)
+        }
+
+    @Test fun aMessageStoredAfterItsChatIsReopenedIsAnsweredThere() =
+        runBlocking {
+            val chat = answeredChat()
+            val inserting = CompletableDeferred<Unit>()
+            val insert = CompletableDeferred<Unit>()
+            dao.beforeInsertMessage = {
+                inserting.complete(Unit)
+                insert.await()
+            }
+            val sent = async { chat.send("second", emptyList()) }
+            val reopened =
+                try {
+                    eventually("the message is being stored") { inserting.isCompleted }
+                    chat.close()
+                    reply("Second.")
+                    engine.open(chat.chatId.value).also {
+                        eventually("its rows are read") { rows(it).size == 2 && it.current.value == swift }
+                        // its first look, with nothing held yet
+                        letAWrongActionLand()
+                    }
+                } finally {
+                    // the reply's row is inserted too
+                    dao.beforeInsertMessage = {}
+                    insert.complete(Unit)
+                }
+            assertTrue(sent.await())
+            eventuallyAnswersSecond(reopened)
+            letAWrongActionLand()
+            assertEquals("answered once", 2, fake.chatRequests.size)
         }
 
     @Test fun aChatDeletedFromTheDrawerTakesNoMoreMessages() =

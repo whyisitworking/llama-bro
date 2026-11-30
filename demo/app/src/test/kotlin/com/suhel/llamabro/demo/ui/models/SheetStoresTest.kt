@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.suhel.llamabro.demo.ui.clear
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -50,10 +51,7 @@ class SheetStoresTest {
         val stores = SheetStores()
         val a = stores.probe("sheet:a")
         val b = stores.probe("sheet:b")
-        SheetStores::class.java
-            .getDeclaredMethod("onCleared")
-            .apply { isAccessible = true }
-            .invoke(stores)
+        stores.clear()
         assertTrue(a.cleared && b.cleared)
     }
 }

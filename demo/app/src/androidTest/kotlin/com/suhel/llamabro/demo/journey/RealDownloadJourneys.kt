@@ -5,9 +5,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.work.WorkManager
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.demo.ui.models.MODELS_INTRO
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,13 +26,12 @@ class RealDownloadJourneys : Journey(seenFirstRun = false, asksForNotifications 
         FakeHubServer.slow(mibPerSecond = SLOW_MIB_PER_SECOND)
     }
 
-    @After fun cleanUp() =
-        runBlocking<Unit>(Dispatchers.IO) {
-            robot.collapseNotificationShade() // an open shade keeps the focus, and the next test reads no clipboard
-            WorkManager.getInstance(app.app).cancelAllWork()
-            FakeHubServer.reset()
-            app.container.hub.delete(swift)
-        }
+    @After fun cleanUp() {
+        robot.collapseNotificationShade() // an open shade keeps the focus, and the next test reads no clipboard
+        WorkManager.getInstance(app.app).cancelAllWork()
+        FakeHubServer.reset()
+        tearDown("hub.delete()", wait = { app.container.hub.delete(swift) })
+    }
 
     private fun getSwift() {
         see(MODELS_INTRO) // a fresh install starts on Models

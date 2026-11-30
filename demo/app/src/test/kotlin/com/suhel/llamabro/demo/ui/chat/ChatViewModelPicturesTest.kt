@@ -5,10 +5,12 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.ui.clear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,8 +47,10 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             eventually("the send is under way") { creating.isCompleted }
         }
 
+        fun letGo() = create.complete(Unit)
+
         suspend fun release(): List<File> {
-            create.complete(Unit)
+            letGo()
             // read from the database: a cleared view model's handle observes it no more
             val user =
                 suspend {
@@ -57,15 +61,22 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
         }
     }
 
+    private val sends = mutableListOf<HeldSend>()
+
+    /** Before the fixture's teardown, which waits for the send: a failed test doesn't leave it held. */
+    @After fun letGo() = sends.forEach { it.letGo() }
+
     private suspend fun heldSend(picture: String): HeldSend =
-        HeldSend(viewModel(Catalog.suggested.first { it.sees }.key), picture).also { it.start() }
+        HeldSend(viewModel(Catalog.suggested.first { it.sees }.key), picture).also {
+            sends += it
+            it.start()
+        }
 
     @Test fun backDuringASendKeepsTheStoredRowsPicture() =
         runBlocking {
             val send = heldSend("p.jpg")
             // Back: the view model is cleared while its send goes on
-            val onCleared = ChatViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }
-            onCleared.invoke(send.vm)
+            send.vm.clear()
             assertEquals(listOf(images.file("p.jpg")), send.release())
             assertTrue("the row's picture is there", images.file("p.jpg").exists())
         }
@@ -240,8 +251,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
                 )
             vm.attachWith { "draft.jpg" }
             eventually("attached") { vm.composer.value.attachments == listOf("draft.jpg") }
-            val onCleared = ChatViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }
-            onCleared.invoke(vm)
+            vm.clear()
             eventually("deleted") { deleted == listOf("draft.jpg") }
         }
 }

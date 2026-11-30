@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.models.WorkDownloadScheduler
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.LlamaBroHub
 import java.io.File
 
@@ -65,7 +66,6 @@ class TestDemoApp : DemoApp() {
         synchronized(this) {
             val closing = current
             current = null
-            // bounded: a lease a test left held makes the container's close wait for good (see [tearDown])
             tearDown("AppContainer.close()", wait = { closing?.close() }) { deleteFiles(config) }
         }
 

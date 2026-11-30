@@ -82,7 +82,6 @@ class ModelLeaseTest {
         scope.cancel()
         tearDown(
             "host.release()",
-            { "host.state=${host.state.value}" },
             wait = {
                 scope.coroutineContext[Job]?.join()
                 host.release()

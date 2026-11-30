@@ -118,11 +118,13 @@ abstract class ChatViewModelFixture {
     @Before fun setUpMain() = Dispatchers.setMain(main)
 
     @After fun stop() {
-        shutDown(main, viewModels)
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
-            scope.cancel()
-            testHub.close()
-        }
+        // use: the host's teardown runs however the view models' ends, and its failure is added to theirs
+        AutoCloseable {
+            tearDown(host) {
+                scope.cancel()
+                testHub.close()
+            }
+        }.use { shutDown(main, viewModels) }
     }
 
     protected suspend fun viewModel(

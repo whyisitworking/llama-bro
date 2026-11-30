@@ -57,7 +57,7 @@ class ChatHandleStartTest {
     private val engine by lazy { ChatEngine(chats, host, models, settings, System::currentTimeMillis, eager) }
 
     @After fun stop() {
-        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+        tearDown(host) {
             eager.cancel()
             scope.cancel()
             testHub.close()
