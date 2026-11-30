@@ -34,7 +34,6 @@ class TypeScaleTest {
             "label" to DemoType.label,
             "labelSmall" to DemoType.labelSmall,
             "code" to DemoType.code,
-            "cardTitle" to DemoType.cardTitle,
             "tableHeader" to DemoType.tableHeader,
             "quietLabel" to DemoType.quietLabel,
             "pageBody" to DemoType.pageBody,
@@ -66,7 +65,6 @@ class TypeScaleTest {
             "label" to Spec(14f, 20f, FontWeight.Medium, 0.1f),
             "labelSmall" to Spec(12f, 16f, FontWeight.Medium, 0.5f),
             // the Models page's quiet roles (D123), on the weight ladder (D180)
-            "cardTitle" to Spec(24f, 32f, FontWeight.SemiBold, 0f),
             "quietLabel" to Spec(13f, 20f, FontWeight.Medium, 0f),
             "pageBody" to Spec(13f, 24f, FontWeight.Normal, 0.2f),
             // the sidebar's quiet roles (D126)
@@ -106,7 +104,7 @@ class TypeScaleTest {
         val sans = DemoType.body.fontFamily
         val serif = allRoles.filter { it.value.fontFamily != sans && it.value.fontFamily != FontFamily.Monospace }
         assertEquals(
-            setOf("displayHero", "sheetTitle", "cardTitle", "sidebarTitle", "replyBody") +
+            setOf("displayHero", "sheetTitle", "sidebarTitle", "replyBody") +
                 setOf("replyH1", "replyH2", "replyH3", "replyH4", "replyH5", "replyH6"),
             serif.keys,
         )

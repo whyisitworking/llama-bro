@@ -222,7 +222,7 @@ class ModelCardSheetTest {
     fun theCardsLinesAreQuietUnderItsName() {
         // D123: the name in the serif, then everything in the quiet body size, Regular
         showCard(base.copy(page = PageView.None))
-        assertEquals(DemoType.cardTitle.fontSize, fontSize(base.header.name))
+        assertEquals(DemoType.sheetTitle.fontSize, fontSize(base.header.name))
         assertEquals(DemoType.bodyMedium.fontSize, fontSize("Not on this phone"))
         assertEquals(DemoType.bodyMedium.fontSize, fontSize("Recommended"))
         assertEquals(FontWeight.Normal, fontWeight("Not on this phone"))

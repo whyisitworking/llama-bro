@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -44,6 +43,7 @@ import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RadioMark
 import com.suhel.llamabro.demo.designsystem.components.RowCard
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SheetReveal
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
@@ -85,7 +85,7 @@ import kotlinx.coroutines.launch
  * that closes the card slides it down first (models audit S9): Get asks about notifications, starts the download and
  * closes; "Start a chat" opens a new chat on the model and closes; a null [onChatWith] (a card opened from a chat, on
  * the model it runs) offers none. Back, and a link on the page to another model, slide it down too before the next
- * card rises (D156); any other link, and the top row's "Open on Hugging Face", open the browser. [onExactFit] hears the
+ * card rises (D156); any other link, and "Open on Hugging Face" beside the name, open the browser. [onExactFit] hears the
  * Recommended file's measured fit once.
  */
 @Composable
@@ -447,16 +447,25 @@ private fun FootLine(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * The card's top row (D156), then the name in the serif, Regular, and one quiet line under it (D123): the maker, what
- * the model can do as icons with no words (a screen reader hears them), and the fit symbol in its colour. The line is
- * held from the first frame, so a maker or a fit arriving moves nothing. The repo is the page's source, at its end.
+ * The name with the model's page on Hugging Face at the end of its row, and one quiet line under it (D123): the maker,
+ * what the model can do as icons with no words (a screen reader hears them), and the fit symbol in its colour. The line
+ * is held from the first frame, so a maker or a fit arriving moves nothing. The repo is the page's source, at its end.
+ * A card a link opened over another has Back above the name (D156).
  */
 @Composable
 private fun HeaderPart(header: CardHeader, actions: CardActions) {
-    val colors = LocalDemoColors.current
-    Stack(DemoSpacing.inline, Modifier.fillMaxWidth().testTag("card_header")) {
-        CardTopRow(actions)
-        Text(header.name, color = colors.ink, style = DemoType.cardTitle)
+    // the name's row is as tall as its action, which is gap enough over the line under it
+    Column(Modifier.fillMaxWidth().testTag("card_header")) {
+        actions.onBack?.let { back -> BackAction(back, Modifier.testTag("card_back"), IconActionStyle.Small) }
+        SheetHeader(header.name) {
+            IconAction(
+                DemoIcons.OpenExternal,
+                "Open on Hugging Face",
+                actions.onOpenInBrowser,
+                Modifier.testTag("card_open_hub"),
+                IconActionStyle.Small,
+            )
+        }
         ModelFactsLine(
             header.maker,
             header.capabilities.map { it.icon() to it.words() },
@@ -478,27 +487,6 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
                     ?.label
                     ?.text()
                     .orEmpty(),
-        )
-    }
-}
-
-/**
- * Back, on a card a link opened over another, and at the end the card's model on Hugging Face, in every card: small
- * icons, so the row stays quieter than the name under it.
- */
-@Composable
-private fun CardTopRow(actions: CardActions) {
-    Row(Modifier.fillMaxWidth().testTag("card_top_row"), verticalAlignment = Alignment.CenterVertically) {
-        actions.onBack?.let { back ->
-            BackAction(back, Modifier.testTag("card_back"), IconActionStyle.Small)
-        }
-        Spacer(Modifier.weight(1f))
-        IconAction(
-            DemoIcons.OpenExternal,
-            "Open on Hugging Face",
-            actions.onOpenInBrowser,
-            Modifier.testTag("card_open_hub"),
-            IconActionStyle.Small,
         )
     }
 }

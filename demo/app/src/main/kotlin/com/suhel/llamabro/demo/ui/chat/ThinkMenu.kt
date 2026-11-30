@@ -6,7 +6,7 @@ import com.suhel.llamabro.demo.chat.Think
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 
 /** The four ways to think (demo design §4.4): a sheet of rows, the current one ticked. */
@@ -18,16 +18,15 @@ fun ThinkMenu(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDismiss: () -
 /** The sheet's contents, without the window: a row per level, then closes. */
 @Composable
 fun ColumnScope.ThinkMenuContent(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDone: () -> Unit) {
-    Section("Think before answering") {
-        ChoiceList(
-            ThinkLevel.entries.map { Choice(it, it.title(), it.hint()) },
-            selected = current,
-            onSelect = {
-                onPick(it)
-                onDone()
-            },
-        )
-    }
+    SheetHeader("Think before answering")
+    ChoiceList(
+        ThinkLevel.entries.map { Choice(it, it.title(), it.hint()) },
+        selected = current,
+        onSelect = {
+            onPick(it)
+            onDone()
+        },
+    )
 }
 
 private fun ThinkLevel.title() =

@@ -282,7 +282,7 @@ internal class FilterStates : PreviewParameterProvider<Pair<String, SearchFilter
 private fun FilterSheetInFrame(filters: SearchFilters) {
     PreviewFrame {
         Column(Modifier.gutterPadding()) {
-            SheetFrame { FilterSheetContent(filters, onFilters = {}, onDone = {}) }
+            SheetFrame { FilterSheetContent(filters, onFilters = {}) }
         }
     }
 }

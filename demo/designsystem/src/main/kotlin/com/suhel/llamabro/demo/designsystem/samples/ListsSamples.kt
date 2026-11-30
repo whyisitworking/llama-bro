@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.StatusPill
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -88,6 +89,7 @@ internal fun ListsSamples() {
 internal fun ListsSheetSamples() {
     SampleFrame {
         SheetFrame {
+            SheetHeader("Models")
             Section("On this phone") {
                 // the chat's model says "Current", the one new chats use "Default"; the info action opens its card
                 ModelRow(

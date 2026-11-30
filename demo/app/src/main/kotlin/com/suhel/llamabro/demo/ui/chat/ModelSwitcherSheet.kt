@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
 import com.suhel.llamabro.demo.designsystem.layout.Section
@@ -87,6 +88,7 @@ fun ColumnScope.ModelSwitcherContent(
     sampling: SheetSampling? = null,
 ) {
     var pressed by remember { mutableStateOf<HfModel?>(null) }
+    SheetHeader("Models")
     Section("On this phone") {
         pressed?.let { key ->
             // a long-press offers what it does, in words, before it does it

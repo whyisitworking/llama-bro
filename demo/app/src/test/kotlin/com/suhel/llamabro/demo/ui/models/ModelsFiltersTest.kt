@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.models
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -212,6 +213,24 @@ class ModelsFiltersTest {
         }
     }
 
+    /** Reset puts the range's own fields back too, not only the filters they set. */
+    @Test
+    fun resetPutsTheRangesFieldsBack() {
+        show()
+        filterAction().performClick()
+        rule.waitForIdle()
+        choice("Custom").performClick()
+        rule.waitForIdle()
+        field("To").performTextReplacement("8")
+        rule.waitForIdle()
+        rule.onNode(hasText("Reset") and hasAnyAncestor(hasTestTag(FILTER_SHEET))).performClick()
+        rule.waitForIdle()
+        choice("Custom").performClick()
+        rule.waitForIdle()
+        assertEquals(SizeFilter.Range(1_000_000_000, 4_000_000_000), page.filters.size)
+        rule.onNodeWithText("Done").assertDoesNotExist()
+    }
+
     /** A choice made in the sheet is saved, and a page opened later (a new view model) shows it, dot and all. */
     @Test
     fun theFiltersPersistAcrossAViewModel() {
@@ -225,7 +244,7 @@ class ModelsFiltersTest {
             rule.waitForIdle()
             choice("Trending").performClick()
             rule.waitUntil(5_000) { saved.value.sort == SearchOrder.Trending }
-            rule.onNodeWithText("Done").performClick()
+            rule.onNodeWithContentDescription("Drag handle").performClick()
             rule.waitForIdle()
             first.viewModelScope.cancel()
             vm = viewModel(FakeHubSearch(), saved)
