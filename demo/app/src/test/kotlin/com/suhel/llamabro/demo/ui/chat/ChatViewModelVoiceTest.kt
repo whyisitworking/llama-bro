@@ -147,7 +147,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
             eventually("the take is let go") { voice.take.value == null }
             eventually("the hint is gone") { !vm.composerState.value.micHint }
-            assertNull(vm.problem.value)
+            assertNull(vm.problem.shown.value)
         }
 
     @Test fun aReleasedHoldWithNoSpeechSendsNothingAndSaysSoUntilTheMicIsUsedAgain() =
@@ -158,7 +158,10 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             val voice = vm.voice!!
             voice.start()
             voice.release()
-            eventually("the line") { vm.problem.value == "Nothing was heard, so nothing was sent." }
+            eventually("the line") {
+                vm.problem.shown.value
+                    ?.line == "Nothing was heard, so nothing was sent."
+            }
             assertNull(voice.take.value)
             assertTrue(vm.rows.value.isEmpty())
             assertTrue(
@@ -171,7 +174,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             )
             eventually("the mic is back") { vm.composerState.value.showsMic }
             assertTrue(voice.start())
-            assertNull("the line is about the last hold", vm.problem.value)
+            assertNull("the line is about the last hold", vm.problem.shown.value)
             assertTrue(
                 "a hold by accident teaches nothing",
                 settings.settings

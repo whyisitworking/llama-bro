@@ -100,6 +100,10 @@ class ChatChrome(
     val onChatResolved: (Long) -> Unit = {},
     /** The model a new chat starts on, chosen on a model's card ("Chat with"); null for the usual one. */
     val startModel: HfModel? = null,
+    /** Renames a chat, as its list does. */
+    val onRename: (Long, String) -> Unit = { _, _ -> },
+    /** Deletes the chat on screen, and shows a new one in its place. */
+    val onDelete: (Long) -> Unit = {},
 )
 
 private val settingsRoutes =
@@ -207,11 +211,16 @@ private fun Shell(
             }
         }
         // the chat on screen, deleted, gives way to a new one: its screen would otherwise go on writing to a chat
-        // that is gone
-        val deleteChat = { id: Long ->
+        // that is gone. In Chat list the new one is over the list alone: the tabs can lead to a chat more than once,
+        // and Back must not reach the deleted one
+        val deleteOpenChat = { id: Long ->
             shell.delete(id)
-            if (id == currentChat) openChat(Routes.NEW_CHAT_ID)
+            if (current == AppLayout.ChatList) {
+                nav.navigate(Routes.CHATS) { popUpTo(nav.graph.id) { inclusive = true } }
+            }
+            openChat(Routes.NEW_CHAT_ID)
         }
+        val deleteChat = { id: Long -> if (id == currentChat) deleteOpenChat(id) else shell.delete(id) }
         when (current) {
             AppLayout.Sidebar -> {
                 // Back closes an open drawer before it leaves the screen
@@ -264,6 +273,7 @@ private fun Shell(
                         chatScreen,
                         openChat,
                         deleteChat,
+                        deleteOpenChat,
                         { entryId, id -> resolved = entryId to id },
                         { drawerOpen = true },
                     )
@@ -298,6 +308,7 @@ private fun Shell(
                                 chatScreen,
                                 openChat,
                                 deleteChat,
+                                deleteOpenChat,
                                 { _, _ -> },
                             ) {}
                         }
@@ -330,6 +341,7 @@ private fun Graph(
     chatScreen: @Composable (Long, ChatChrome) -> Unit,
     openChat: (Long) -> Unit,
     deleteChat: (Long) -> Unit,
+    deleteOpenChat: (Long) -> Unit,
     onChatResolved: (entryId: String, chatId: Long) -> Unit,
     openDrawer: () -> Unit,
 ) {
@@ -392,6 +404,8 @@ private fun Graph(
                     onProcessor = { nav.navigate(Routes.PROCESSOR) { launchSingleTop = true } },
                     onChatResolved = { onChatResolved(entry.id, it) },
                     startModel = startModel,
+                    onRename = shell::rename,
+                    onDelete = deleteOpenChat,
                 ),
             )
         }

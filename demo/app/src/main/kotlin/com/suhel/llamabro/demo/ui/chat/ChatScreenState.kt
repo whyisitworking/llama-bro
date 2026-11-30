@@ -9,15 +9,15 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 
 /**
- * The top bar: the model's name, the chat's own title (the chat list layout), whether the model is waking, and how far
- * its load has come (0 to 1; null while the SDK hasn't said, and the hairline sweeps).
+ * The top bar: the model's name, the chat's own title (empty until the chat is stored), whether the model is
+ * waking, and how far its load has come (0 to 1; null while the SDK hasn't said, and the hairline sweeps).
  */
 @Immutable
 data class ChatBar(val header: ChatHeader, val title: String, val waking: Boolean, val wakeProgress: Float? = null)
 
 /** Under the messages: whether the chat can be continued, a plain problem line, and the limit line with its button. */
 @Immutable
-data class ChatBottom(val readOnly: Boolean, val problem: String?, val limit: Limit?)
+data class ChatBottom(val readOnly: Boolean, val problem: ChatProblem?, val limit: Limit?)
 
 /**
  * Everything the chat screen draws apart from the reply being written and the message bar ([ChatLive]): one derived
@@ -46,6 +46,8 @@ class ChatScreenActions(
     val onMenu: () -> Unit = {},
     val onBack: () -> Unit = {},
     val onNewChat: () -> Unit = {},
+    /** What can be done to the chat: Rename and Delete. */
+    val onChatActions: () -> Unit = {},
     val onSwitcher: () -> Unit = {},
     val onThink: () -> Unit = {},
     val onStarter: (String) -> Unit = {},
@@ -57,6 +59,7 @@ class ChatScreenActions(
     val onCancelEdit: () -> Unit = {},
     val onLimitAction: (LimitAction) -> Unit = {},
     val onDismissLimit: () -> Unit = {},
+    val onDismissProblem: () -> Unit = {},
     /** The message bar's voice controls (D76): record (after the microphone permission), discard, send. */
     val voice: ComposerVoiceActions = ComposerVoiceActions.None,
     val message: MessageActions = MessageActions({}, {}, {}, {}, {}, { _, _ -> }),

@@ -45,6 +45,7 @@ import com.suhel.llamabro.demo.ui.copyToClipboard
 import com.suhel.llamabro.demo.ui.models.ModelCardStack
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.rememberSheetViewModelOwner
+import com.suhel.llamabro.demo.ui.shell.ChatActionsSheet
 import com.suhel.llamabro.demo.ui.shell.ChatChrome
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.flowOf
@@ -52,7 +53,7 @@ import kotlinx.coroutines.flow.flowOf
 /** Sidebar writes replies on the page; Chat list puts them in bubbles (demo design §4.2). */
 fun AppLayout.messageStyle(): MessageStyle = if (this == AppLayout.Sidebar) MessageStyle.Open else MessageStyle.Bubbles
 
-private enum class Sheet { Switcher, Think, Smaller, Sampling, Attach }
+private enum class Sheet { ChatActions, Switcher, Think, Smaller, Sampling, Attach }
 
 private data class MenuTarget(val position: Int, val isReply: Boolean)
 
@@ -124,7 +125,7 @@ fun ChatScreen(
                 try {
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 } catch (_: ActivityNotFoundException) {
-                    vm.photoPickerMissing() // a phone with no picker at all: say so, don't crash
+                    vm.problem.photoPickerMissing() // a phone with no picker at all: say so, don't crash
                 }
             }
         }
@@ -168,6 +169,7 @@ fun ChatScreen(
                 onMenu = chrome.onMenu,
                 onBack = chrome.onBack,
                 onNewChat = chrome.onNewChat,
+                onChatActions = { sheet = Sheet.ChatActions },
                 onSwitcher = { sheet = Sheet.Switcher },
                 onThink = { sheet = Sheet.Think },
                 onStarter = vm::sendStarter,
@@ -179,6 +181,7 @@ fun ChatScreen(
                 onRemovePhoto = vm::removeAttachment,
                 onCancelEdit = vm::cancelEdit,
                 onDismissLimit = { vm.notes.close(vm.limit.value) },
+                onDismissProblem = vm.problem::dismiss,
                 onLimitAction = { action ->
                     limitAction(action, vm, chrome, context, openSwitcher = { sheet = Sheet.Switcher }) {
                         sheet = Sheet.Smaller
@@ -232,6 +235,10 @@ private fun ChatSheets(
     // the switcher's state serves the sheet and the card it opens, so it lives while either is shown
     val switcher = if (sheet == Sheet.Switcher || card != null) rememberSwitcher(screens, vm) else null
     when (sheet) {
+        Sheet.ChatActions -> {
+            ChatActionsHost(vm, chrome, onDismiss = { onSheet(null) })
+        }
+
         Sheet.Switcher -> {
             SwitcherHost(
                 checkNotNull(switcher),
@@ -268,6 +275,21 @@ private fun ChatSheets(
         }
     }
     card?.let { key -> CardHost(screens, checkNotNull(switcher), HfModel.parse(key), onDismiss = { onCard(null) }) }
+}
+
+/**
+ * Rename and Delete for the chat on screen, the same sheet a long press on it in a chat list opens. It closes if the
+ * chat goes meanwhile: an unstored chat has no title and nothing to act on.
+ */
+@Composable
+private fun ChatActionsHost(vm: ChatViewModel, chrome: ChatChrome, onDismiss: () -> Unit) {
+    val chatId by vm.handle.chatId.collectAsStateWithLifecycle()
+    val title by vm.title.collectAsStateWithLifecycle()
+    if (title.isEmpty()) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    ChatActionsSheet(chatId, title, onDismiss, chrome.onRename, chrome.onDelete)
 }
 
 /** What a limit line's button does. */

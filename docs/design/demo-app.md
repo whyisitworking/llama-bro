@@ -96,9 +96,9 @@ on a top bar is its own raised circle, the model switcher a raised pill, over th
   - **Head**: the app's name, "Llama Bro", in the serif (`sidebarTitle`, 22 sp Regular) on a 24 dp inset, with New chat (Material's `add_comment`, in the ink) as a 48 dp icon at its end.
   - **Search**: "Search chats", 16 dp from the sides and 12 dp under the name. It filters the history by title and message text and says "No chats match." when nothing does.
   - **Chats grouped by date** (Today, This week, Earlier). A group's label is quiet (13 sp, soft, sentence case), 24 dp under the group above (8 dp under the search for the first) and close on its rows.
-  - **A chat** is one line, at least 48 dp tall: the title (15 sp Regular, `rowLine`, ellipsized) and the chat's time at the end (12 sp, soft: the time today, the weekday this week, else the date). The row is 12 dp inside and 12 dp from the drawer's edges, so the labels and the titles start on one 24 dp line. The open chat lies on the soft accent fill with 12 dp corners, no outline and no tick. Long press opens Rename and Delete.
+  - **A chat** is one line, at least 48 dp tall: the title (15 sp Regular, `rowLine`, ellipsized) and the chat's time at the end (12 sp, soft: the time today, the weekday this week, else the date). The row is 12 dp inside and 12 dp from the drawer's edges, so the labels and the titles start on one 24 dp line. The open chat lies on the soft accent fill with 12 dp corners, no outline and no tick. Long press opens the chat's actions: Rename, and Delete, which asks in its own row.
   - **No chats at all**: the head, the search and the foot stay, and "No chats yet. Start one." stands where the list would be.
-  - **Foot**, under a hairline: four labelled 48 dp rows, Models (its icon, "Models", and soft at the end "N on this phone", or "N downloading" while none is on the phone and some are arriving; the Library's embedder is never counted, D222), Library (Material's `library_books`), Server (its `Serve` icon and "Serving" soft at the end while the phone serves or loads a model) and Settings.
+  - **Foot**, under a hairline: four labelled 48 dp rows, Models (its icon, "Models", and soft at the end "N on this phone", or "N downloading" while none is on the phone and some are arriving; the Library's embedder is never counted, D222), Library (Material's `library_books`), Server (its `Serve` icon and "Serving" soft at the end while the phone serves or loads a model) and Settings. At a large font a row's note is under its name, which is never cut, and the row grows.
   - **Screen reader**: each place is one button, "Models, 2 on this phone" (or "Models" before the library is read), "Library", "Server" and "Settings". The drawer is one traversal group with the head and the foot first, so they are reached before the chats.
 - A new chat opens with the default model: the last model used, unless one was pinned with "Use for new chats". An empty chat shows the small logo (D161), "What's on your mind?" and starter chips.
 - Tapping the model's name in the top bar opens the model switcher: the models on the phone as the Models page's rows
@@ -106,13 +106,18 @@ on a top bar is its own raised circle, the model switcher a raised pill, over th
   its symbol, an info action beside the symbol that opens the model's card, and **Get more models** at the end. A tap
   switches the chat's model; a long press sets "Use for new chats". A new chat with no model chosen is titled "Choose a
   model". Switching mid-chat keeps the conversation and adds a quiet "Switched to <Name>" divider.
+- A stored chat's top bar ends with ⋮, "Chat options" to a screen reader, after New chat (D224). It opens the same
+  Rename and Delete as a long press on the chat in either layout's list. Delete's row, a bin and the word in the danger
+  ink, turns into "Delete <title>?" over "Its messages go, with any photos and recordings in them.", with Cancel and a
+  filled danger Delete. There is no undo. Deleting the open chat shows a new chat in its place, and Back doesn't reach
+  the deleted one (in Chat list it goes to the list). A chat that isn't stored has no menu.
 - Sent messages are in a soft neutral bubble on the right; the model writes on the page, full width, with its small actions under the reply.
 
 **Chat list.**
 
 - Home is the list of chats, newest first, under a sans "Chats" title and a search box. A row shows an avatar with the model's initial, the title, the time or day, and the last message prefixed by its sender.
 - New chat is a floating button. Bottom tabs hold Chats, Models, Library, Server and Settings; Library and Server are tabs of their own, so their pages have no back arrow there.
-- A conversation screen has a back arrow, the avatar, the title and the model's name under it (tap to switch). Both sides are in bubbles, the model's on a raised surface; the time sits in each bubble's corner, with the speed on the model's, and quiet day labels separate days. Back from a chat reached after a layout switch goes to the list.
+- A conversation screen has a back arrow, the avatar, the title and the model's name under it (tap to switch), then ⋮ as in Sidebar once the chat is stored. Both sides are in bubbles, the model's on a raised surface; the time sits in each bubble's corner, with the speed on the model's, and quiet day labels separate days. Back from a chat reached after a layout switch goes to the list.
 
 **Library** (docs/design/rag.md; `library`, `ui.library`, D219). The person's documents, indexed on the phone for search and used by a chat that has "Use my library" on. The drawer's Library row and the Library tab open it. The page is one grammar: a section label, then a card of rows, each with a 24 dp slot (a glyph, or a progress ring while something is under way), its title over a muted line, and at most one control at the end; dividers start on the text and labels on the glyph (§8.9). Top to bottom, in a fixed order: the search field, Documents (the passage count its note) or "How it works" while there are none, Search index (the embedder's card), one note, and in the bar the page's one primary, always the next step, with a muted reason above it when it is off. The page scrolls clear of the bar. It reads the library once; nothing shows before.
 
@@ -559,7 +564,7 @@ Starting, going on without the finger, stopping and discarding are polite live r
 
 Attached pictures sit inside the bar, above the text, never above the bar where they would read as already sent: 64 dp thumbnails with a 12 dp corner, 16 dp from the bar's top and sides (concentric with its 28 dp corner) and 8 dp apart, scrolling sideways when many; the text then starts 8 dp under them. A thumbnail is a soft fill while its picture decodes. Its ✕ is an 18 dp glyph on a 24 dp dark scrim circle (white glyph, the same in both themes, so it reads on any photo), 4 dp in from the top end; its 48 dp target reaches past the picture's corner. The bar grows and shrinks with the standard motion (250 ms).
 
-A one-line bar is about 95 dp tall, and 100 dp while recording. Decided (2026-11-12, D50): Think is a lightbulb icon inside the bar, not a chip outside it. The download's ring and percentage sit beside the model's name in the top bar, not by the new-chat button; the time left is in the ring's description and the notification.
+A one-line bar is about 95 dp tall, and 100 dp while recording. Decided (2026-11-12, D50): Think is a lightbulb icon inside the bar, not a chip outside it. The download's ring (20 dp) and percentage sit inside the title's pill, beside the model's name, or under it when the two don't fit on one line, so the name is never cut to make room (D224). The pill's corners stop growing at 28 dp, so a taller title keeps its words and the ring clear of them. The ring and percentage are a stop of their own for a screen reader; the time left is in the ring's description and the notification.
 
 ### 8.9 Rows, groups and settings
 
@@ -641,6 +646,7 @@ The line is a `Notice`: its action is a text action (underlined, a button tall),
 | The model runs on another chip than the one chosen | "<Name> is running on the CPU: the GPU couldn't load it." (or "this phone has no NPU", "the NPU isn't available here") | A note, like the memory note: a ✕ closes it, the next message clears it, and it shows on every load that falls back (D72). **Settings** opens Settings › Processor. Automatic never shows it. When the memory note also applies, the memory note wins the line |
 | Not enough memory to load | "<Name> needs more memory than this phone has free right now." | The load failed all the same: **Smaller size**, as above, with the question held, or **Try again** |
 | Context full | "This chat is longer than <Name> can hold." | Start a new chat |
+| No photo picker on the phone | "This phone has no photo picker." | None; a small ✕ closes it |
 | A reply fails | "That didn't work." under the reply | Try again (regenerates it) |
 | Image sent to a model that cannot see | "<Name> can't see images. <Other model> can." | Switch to the other model, or Get one that can |
 | Download paused or failed, retryable | "The download paused. It'll pick up where it left off." | Retry |

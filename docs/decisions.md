@@ -169,6 +169,7 @@ its amendments to know what holds now.
 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps) Where Material is silent, follow the leading chat apps | 2026-11-12 | |
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
 | [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D221](#d221) |
+| [D224](#d224) Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring | 2026-11-30 | |
 | [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
 | [D60](#d60-each-model-starts-from-its-cards-sampling-a-chat-can-change-it-again-and-a-reply-has-a-length-limit-with-continue) Each model starts from its card's sampling, a chat can change it again, and a reply has a length… | 2026-11-14 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length), [D223](#d223) |
@@ -190,14 +191,14 @@ its amendments to know what holds now.
 | [D118](#d118-the-model-card-is-one-view-drawn-from-local-data-shown-once-every-local-read-has-answered-its-foot-one-button-tall) The model card is one view drawn from local data, shown once every local read has answered, its foot one button tall | 2026-11-20 | [D119](#d119-text-fades-through-the-models-page-is-one-list-the-expandable-sheet-has-one-owner-of-its-height) |
 | [D119](#d119-text-fades-through-the-models-page-is-one-list-the-expandable-sheet-has-one-owner-of-its-height) Text fades through; the Models page is one list; the expandable sheet has one owner of its height | 2026-11-20 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D160](#d160-screens-move-along-one-axis-as-they-fade-through), [D186](#d186) |
 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page) Lists move in one order, exit then place then enter; one function per fact on the Models page | 2026-11-20 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
-| [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion) One file has one fit; a download records its model bytes; a sheet's growth is one motion | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) |
+| [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion) One file has one fit; a download records its model bytes; a sheet's growth is one motion | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle), [D222](#d222) |
 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) The cards' original look is back: no edges, the original surfaces and selection | 2026-11-21 | |
-| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217) |
+| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217), [D222](#d222) |
 | [D124](#d124-the-models-page-follows-the-size-choice-with-no-push-off-the-fold) The model's page follows the size choice with no push off the fold | 2026-11-21 | |
 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) Geist type, one monochrome accent and one selection outline | 2026-11-21 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree), [D180](#d180), [D183](#d183) |
 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) The sidebar is a quiet list: a name, a search, timed rows and labelled places | 2026-11-21 | [D180](#d180) |
 | [D127](#d127-hugging-face-search-is-paged-with-paging-3-over-room-in-the-hubs-order-shaped-by-the-hubs-own-criteria) Hugging Face search is paged with Paging 3 over Room, in the Hub's order, shaped by the Hub's own criteria | 2026-11-21 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) |
-| [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) The search's filters are a plain sheet whose choices apply at once; a dot and one named line say when they aren't the defaults | 2026-11-21 | |
+| [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) The search's filters are a plain sheet whose choices apply at once; a dot and one named line say when they aren't the defaults | 2026-11-21 | [D222](#d222) |
 | [D129](#d129-the-demos-state-is-derived-a-mutable-holder-is-only-a-source) The demo's state is derived; a mutable holder is only a source | 2026-11-21 | |
 | [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | |
 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies) A softer neutral palette: cool-grey light, dimmed dark replies | 2026-11-21 | |
@@ -213,26 +214,26 @@ its amendments to know what holds now.
 | [D153](#d153-the-glass-scales-to-the-phone-lighter-where-the-phone-doesnt-vouch-for-itself) The glass scales to the phone: lighter where the phone doesn't vouch for itself | 2026-11-25 | D154, [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) |
 | [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | |
 | [D155](#d155-a-chat-knows-what-its-model-can-do-before-it-loads-the-hub-reads-the-installed-headers-each-load-corrects-it) A chat knows what its model can do before it loads: the hub reads the installed headers; each load corrects it | 2026-11-25 | |
-| [D156](#d156-a-link-on-a-models-page-to-another-gguf-model-opens-its-card-in-the-same-sheet-every-card-opens-on-hugging-face-from-its-top-row) A link on a model's page to another GGUF model opens its card in the same sheet; every card opens on Hugging Face from its top row | 2026-11-25 | |
+| [D156](#d156-a-link-on-a-models-page-to-another-gguf-model-opens-its-card-in-the-same-sheet-every-card-opens-on-hugging-face-from-its-top-row) A link on a model's page to another GGUF model opens its card in the same sheet; every card opens on Hugging Face from its top row | 2026-11-25 | [D222](#d222) |
 | [D157](#d157-settings-groups-options-by-what-they-change-inference-what-the-model-reads-and-writes-processor-where-it-runs-memory-how-long-it-stays) Settings groups options by what they change: Inference (what the model reads and writes), Processor (where it runs), Memory (how long it stays) | 2026-11-25 | |
 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger) Pressed glass swells and lights up under the finger | 2026-11-25 | |
 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model) The Sidebar chat's title is small: its name over its model | 2026-11-25 | [D187](#d187) |
 | [D160](#d160-screens-move-along-one-axis-as-they-fade-through) Screens move along one axis as they fade through | 2026-11-25 | |
 | [D161](#d161-the-logo-replaces-the-orb) The logo replaces the orb | 2026-11-26 | [D191](#d191) |
 | [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) A bar's copy of the page is as much smaller as its blur can hide | 2026-11-26 | |
-| [D175](#d175-a-bars-blur-lingers-as-a-light-blur-before-the-page-turns-sharp) A bar's blur lingers as a light blur before the page turns sharp | 2026-11-26 | |
+| [D175](#d175-a-bars-blur-lingers-as-a-light-blur-before-the-page-turns-sharp) A bar's blur lingers as a light blur before the page turns sharp | 2026-11-26 | [D222](#d222) |
 | [D176](#d176-the-bottom-sheets-are-glass-over-the-whole-window) The bottom sheets are glass over the whole window | 2026-11-26 | |
 | [D177](#d177) The inside of chips and panels is a domed, vivid lens | 2026-11-27 | |
 | [D178](#d178) The design system's samples are compared with committed screenshots | 2026-11-27 | |
 | [D179](#d179) One spacing scale, one radius scale, shadows and opacities have a home | 2026-11-27 | |
-| [D180](#d180) The weight ladder: Regular, Medium and SemiBold, each with its own font entry | 2026-11-27 | |
+| [D180](#d180) The weight ladder: Regular, Medium and SemiBold, each with its own font entry | 2026-11-27 | [D222](#d222) |
 | [D181](#d181) A reply is set on GitHub's heading scale, with inline code on a rounded tint | 2026-11-27 | |
 | [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
 | [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | |
 | [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217), [D223](#d223) |
-| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216) |
-| [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | |
-| [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | |
+| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216), [D224](#d224) |
+| [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | [D222](#d222) |
+| [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | [D224](#d224) |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
@@ -244,7 +245,9 @@ its amendments to know what holds now.
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
+| [D219](#d219) The Library page: one grammar, the truth of each state, and the queue in the repository | 2026-11-30 | |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
+| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | |
 | [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | |
 
 **Repository and process**
@@ -3883,3 +3886,36 @@ Decision:
 
 Consequences: A typed value can fall between two slider stops: its text is exact, and the thumb sits at the nearest
 stop. The licence texts are copies; a test compares llama.cpp's with the one in the submodule.
+
+<a id="d224"></a>
+### D224. Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring
+
+Status: Decided (2026-11-30). Amends D185 and D187.
+
+Context: A chat's Delete was instant, with no undo, and it takes the chat's pictures and recordings with it. Rename and
+Delete were only a long press away, so an open chat showed neither. The download's ring stood loose between the title's
+pill and New chat. The line about a missing photo picker stayed until something else cleared it. At a large font the
+drawer's note cut "Models" to "M…".
+Decision:
+
+- **Delete:** its row in the chat's actions turns into a `ConfirmInPlace`: "Delete <title>?", "Its messages go, with any
+  photos and recordings in them.", Cancel and the filled danger Delete. "Any" keeps the line true for every chat. The
+  row is a bin and the word in the danger ink (`ListRowTitle.Danger`). The sheet is at one step at a time. A rotation
+  keeps a question asked from the open chat's menu, and closing the sheet forgets it; only the question's answer deletes.
+- **Menu:** the top bar of a stored chat ends with ⋮, "Chat options", in both layouts. It opens the sheet that a long
+  press on the chat in a list opens. A stored chat's title is never empty, so the title decides whether there is a menu,
+  whenever it is that a chat gets stored.
+- **The open chat, deleted:** a new chat takes its place, as when it is deleted from the drawer, through the same
+  `ChatEngine.delete`. In Chat list the new chat is over the list alone, because the tabs can lead to the same chat
+  twice and Back must not reach either.
+- **Title:** `TopBarTitle` has a `trailing` slot beside the model's name, inside the pill, and the ring (20 dp) and its
+  percentage are in it. When the two don't fit beside the name they go on a line of their own under it, so the name is
+  never cut to make room. The pill's corners stop at 28 dp, or a tall title's would cut into its words and the ring.
+  At a large font the model's name may take two lines in Chat list too, as in Sidebar. The ring and percentage stay a stop of their own for a screen reader.
+- **Problem line:** "This phone has no photo picker." has a ✕. The problems above the bar are `ProblemLine`'s, and each
+  says whether it can be closed.
+- **`NavRow`:** at a large font the note goes under the title and the row grows. The spoken text is the same.
+
+Consequences: Each long press on a chat has a visible twin, and nothing is deleted by one tap. On a 360 dp phone the
+menu takes 56 dp from the title of a stored chat in Sidebar, and 48 dp in Chat list. `ChatTopBarTest` checks that every
+catalog model's name is whole in both layouts, at the usual font and at twice it, with and without the ring.

@@ -40,7 +40,7 @@ val ChatListTabs =
 
 /**
  * The Chat list layout's home, stateful: the chats and the search text come from [viewModel], and the long-press
- * sheets are its own; [onDelete] deletes a chat. Typing in the search recomposes only the list.
+ * sheet is its own; [onDelete] deletes a chat. Typing in the search recomposes only the list.
  */
 @Composable
 fun ChatListHome(
@@ -66,7 +66,7 @@ fun ChatListHome(
         onNewChat,
         onLongPress = { pressed = it },
     )
-    ChatActionsSheets(pressed, { pressed = null }, viewModel::rename, onDelete)
+    pressed?.let { ChatActionsSheet(it.id, it.title, { pressed = null }, viewModel::rename, onDelete) }
 }
 
 /**

@@ -4,12 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalGlassChips
-import com.suhel.llamabro.demo.designsystem.effects.glass.chipGlass
 import com.suhel.llamabro.demo.designsystem.effects.glass.glass
 import com.suhel.llamabro.demo.designsystem.effects.glass.glassClickable
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
@@ -53,10 +52,15 @@ fun TopBarTitle(
     lines: Int = 1,
     /**
      * [TopBarTitleSize.Compact] (D159): the title in [DemoType.label] and the subtitle, dimmer, in
-     * [DemoType.bodySmall], each on one line, the subtitle on two at a large font, so a model's name under a chat's is
-     * still read whole.
+     * [DemoType.bodySmall]. In either size the subtitle is on one line, and on two at a large font, so a model's name
+     * under a chat's is still read whole.
      */
     size: TopBarTitleSize = TopBarTitleSize.Page,
+    /**
+     * What goes with the line the ⌄ is on, the model's name (its download's ring): beside the name while both fit, else
+     * on a line of its own under it, so the name is never cut to make room.
+     */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val compact = size == TopBarTitleSize.Compact
     val colors = LocalDemoColors.current
@@ -71,8 +75,15 @@ fun TopBarTitle(
     Column(
         modifier
             .then(if (onClick != null) Modifier.fillMaxWidth() else Modifier)
-            .chipGlass(backdrop, LocalGlass.current.chip, presses)
-            .clip(if (pill) CircleShape else DemoShapes.card)
+            .then(
+                if (backdrop != null) {
+                    Modifier.glass(backdrop, LocalGlass.current.chip, DemoShapes.radiusExtraLarge, presses)
+                } else {
+                    Modifier
+                },
+            )
+            // a pill while its words are short; its corners stop growing with it, or they would cut into taller ones
+            .clip(if (pill) DemoShapes.composer else DemoShapes.card)
             .then(if (pill && !chip) Modifier.background(colors.accentSoft) else Modifier)
             .then(if (onClick != null) Modifier.glassClickable(presses, glass = chip, onClick = onClick) else Modifier)
             .heightIn(min = DemoSize.target)
@@ -80,14 +91,21 @@ fun TopBarTitle(
             .then(if (pill) Modifier.padding(horizontal = DemoSpacing.item) else Modifier),
         verticalArrangement = Arrangement.Center,
     ) {
-        TopBarTitleLine(title, chevron, chevronOnTitle = chevron && subtitle == null, lines, compact)
-        if (subtitle != null) TopBarSubtitle(subtitle, chevron, compact)
+        TopBarTitleLine(
+            title,
+            chevron,
+            chevronOnTitle = chevron && subtitle == null,
+            lines,
+            compact,
+            trailing.takeIf { subtitle == null },
+        )
+        if (subtitle != null) TopBarSubtitle(subtitle, chevron, compact, trailing)
     }
 }
 
 /**
  * A [TopBarTitle]'s first line: the [title], filling the line when it is [tappable], with the ⌄ after it when
- * [chevronOnTitle] (no subtitle to carry it); [lines] and [compact] as there.
+ * [chevronOnTitle] (no subtitle to carry it); [lines], [compact] and [trailing] as there.
  */
 @Composable
 private fun TopBarTitleLine(
@@ -96,19 +114,21 @@ private fun TopBarTitleLine(
     chevronOnTitle: Boolean,
     lines: Int,
     compact: Boolean,
+    trailing: (@Composable () -> Unit)?,
 ) {
     val colors = LocalDemoColors.current
     Row(if (tappable) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
         // a model's name wraps rather than lose its end (always where [lines] allows, at large font anywhere): the
         // name is never what gets cut first
-        Text(
-            title,
-            Modifier.weight(1f, fill = tappable),
-            color = colors.ink,
-            style = if (compact) DemoType.label else DemoType.screenTitle,
-            maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
-            overflow = TextOverflow.Ellipsis,
-        )
+        WithTrailing(Modifier.weight(1f, fill = tappable), trailing) {
+            Text(
+                title,
+                color = colors.ink,
+                style = if (compact) DemoType.label else DemoType.screenTitle,
+                maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (chevronOnTitle) {
             Icon(
                 DemoIcons.ChevronDown,
@@ -120,19 +140,20 @@ private fun TopBarTitleLine(
     }
 }
 
-/** A [TopBarTitle]'s second line, dimmer, with the chevron after it when it has one; [compact] as there (D159). */
+/** A [TopBarTitle]'s dimmer second line, then its [chevron] if it has one; [compact] and [trailing] as there. */
 @Composable
-private fun TopBarSubtitle(subtitle: String, chevron: Boolean, compact: Boolean) {
+private fun TopBarSubtitle(subtitle: String, chevron: Boolean, compact: Boolean, trailing: (@Composable () -> Unit)?) {
     val colors = LocalDemoColors.current
     Row(if (chevron) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            subtitle,
-            Modifier.weight(1f, fill = chevron),
-            color = colors.muted,
-            style = if (compact) DemoType.bodySmall else DemoType.bodyMedium,
-            maxLines = if (compact && isLargeText()) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        WithTrailing(Modifier.weight(1f, fill = chevron), trailing) {
+            Text(
+                subtitle,
+                color = colors.muted,
+                style = if (compact) DemoType.bodySmall else DemoType.bodyMedium,
+                maxLines = if (isLargeText()) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (chevron) {
             Icon(
                 DemoIcons.ChevronDown,
@@ -141,5 +162,18 @@ private fun TopBarSubtitle(subtitle: String, chevron: Boolean, compact: Boolean)
                 modifier = Modifier.size(DemoSize.iconSmall),
             )
         }
+    }
+}
+
+/** A line's [words], then [trailing] beside them, or under them when the two don't fit on one line. */
+@Composable
+private fun WithTrailing(modifier: Modifier, trailing: (@Composable () -> Unit)?, words: @Composable () -> Unit) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        words()
+        trailing?.invoke()
     }
 }

@@ -128,13 +128,31 @@ internal fun ChatListContentPreview(
     }
 }
 
+internal data class ChatActionsState(val name: String, val title: String, val asking: Boolean) {
+    override fun toString() = name
+}
+
+internal class ChatActionsStates : PreviewParameterProvider<ChatActionsState> {
+    override val values =
+        sequenceOf(
+            ChatActionsState("Actions", "Portfolio bio", asking = false),
+            ChatActionsState("AskingToDelete", "Portfolio bio", asking = true),
+            // the longest title a first message gives; a renamed chat's can be longer, and wraps
+            ChatActionsState("AskingLongTitle", "How do I repot a fern that has outgrown…", asking = true),
+        )
+}
+
 @DemoPreviews
 @Composable
-internal fun ChatActionsPreview() {
+internal fun ChatActionsPreview(
+    @PreviewParameter(ChatActionsStates::class) p: ChatActionsState,
+) {
     PreviewFrame {
-        Column(
-            Modifier.gutterPadding(),
-        ) { SheetFrame { ActionsContent(onRename = {}, onDelete = {}) } }
+        Column(Modifier.gutterPadding()) {
+            SheetFrame {
+                ActionsContent(p.title, p.asking, onRename = {}, onAskDelete = {}, onDelete = {})
+            }
+        }
     }
 }
 
