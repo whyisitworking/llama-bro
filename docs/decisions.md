@@ -3939,9 +3939,10 @@ Decision:
   `ChatEngine.delete`. In Chat list it is over the list when nothing else is left.
 - **Back:** the tabs switch between their pages and never stack them. A tab's page opens over the chat list alone, so
   Back from it is the list, and the list is only ever the first page of the history: no chat lies under it, and a chat
-  deleted from the list is in no history. Deleting the open chat puts a new one in its place, and what is under it
-  stays as it was. Each chat's entry records the chat it shows, so one opened as a new chat is found too. When the open
-  chat has nothing under it, as one opened in Sidebar has, Chat list puts the list there.
+  deleted from the list is in no history. Leaving a chat for a tab closes it, as Back does. Deleting the open chat
+  puts a new one in its place, and what is under it stays as it was. Each chat's entry records the chat it shows, so
+  one opened as a new chat is found too. When the open chat has nothing under it, as one opened in Sidebar has, Chat
+  list puts the list there.
 - **Title:** `TopBarTitle` has a `trailing` slot beside the model's name, inside the pill, and the ring (20 dp) and its
   percentage are in it. When the two don't fit beside the name they go on a line of their own under it, so the name is
   never cut to make room. The percentage is always one line. The pill's corners stop at 28 dp, or a tall title's would

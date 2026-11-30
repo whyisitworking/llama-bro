@@ -346,6 +346,17 @@ class OpenChatDeleteTest {
         assertEquals("nothing is under the list", false, hasBack())
     }
 
+    @Test fun aTabLeavesTheListWhereItWas() {
+        start(AppLayout.ChatList, others = 30)
+        find("Chat 15")
+        val top = rule.onNodeWithText("Chat 15").getBoundsInRoot().top
+        tab("Models")
+        seeModels()
+        back()
+        see("Chat 15")
+        assertEquals("the list hasn't moved", top, rule.onNodeWithText("Chat 15").getBoundsInRoot().top)
+    }
+
     @Test fun theTabsLeaveAPageUnderSidebarForTheList() {
         val id = start(AppLayout.Sidebar)
         see("chat 0")

@@ -49,6 +49,8 @@ internal fun NavController.replaceOpenChat(layout: AppLayout) {
 
 /** Goes back to the list, or makes it the only page when it isn't in the history. */
 internal fun NavController.openList() {
+    // the list already on screen stays as it is: popping to it pops nothing, which reads as if it weren't there
+    if (currentDestination?.route == Routes.CHATS) return
     if (!popBackStack(Routes.CHATS, inclusive = false)) {
         navigate(Routes.CHATS) { popUpTo(graph.id) { inclusive = true } }
     }
