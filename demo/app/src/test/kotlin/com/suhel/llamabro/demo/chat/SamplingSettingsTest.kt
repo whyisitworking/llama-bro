@@ -67,6 +67,15 @@ class SamplingSettingsTest {
         assertEquals("0", Knob.MinP.format(0f))
     }
 
+    @Test fun aStoredValueStaysExactWithinItsRange() {
+        assertEquals(0.93f, Knobs.None.with(Knob.Temperature, 0.93f)[Knob.Temperature])
+        assertEquals(0.93f, Knobs.decode("temperature=0.93")[Knob.Temperature])
+        assertEquals(2f, Knobs.decode("temperature=9")[Knob.Temperature])
+        assertEquals(37f, Knobs.decode("top_k=36.6")[Knob.TopK])
+        // the 0.90000004 float steps add up to
+        assertEquals(0.9f, Knob.TopP.exact(0.90000004f))
+    }
+
     @Test fun storedValuesSurviveAndBadOnesAreSkipped() {
         val knobs = Knobs.of(Knob.Temperature to 0.7f, Knob.TopK to 20f)
         assertEquals(knobs, Knobs.decode(knobs.encode()))

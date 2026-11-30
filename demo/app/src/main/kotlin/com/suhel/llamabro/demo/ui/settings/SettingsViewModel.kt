@@ -106,7 +106,8 @@ class SettingsViewModel(
     /** [key]'s card and its own values. */
     fun samplingOf(key: HfModel): Flow<SamplingLayers> = sampling.model(key)
 
-    fun setSampling(key: HfModel, knob: Knob, value: Float) =
+    /** Sets [key]'s own value of [knob]; null gives it back its default. */
+    fun setSampling(key: HfModel, knob: Knob, value: Float?) =
         viewModelScope.launch { sampling.setModel(key, knob, value) }.let { }
 
     fun resetSampling(key: HfModel) = viewModelScope.launch { sampling.resetModel(key) }.let { }
