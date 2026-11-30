@@ -5,16 +5,21 @@ import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.data.settings.LoadConfig
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -29,6 +34,10 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 class ModelHostTest {
+    private companion object {
+        const val TIMEOUT = 10_000L
+    }
+
     private val a = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
     private val b = HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
 
@@ -38,8 +47,9 @@ class ModelHostTest {
     private val host = ModelHost(FakeLlamaBro().llamaBro, { onSource(it) }, scope)
 
     @After fun stop() {
-        runBlocking { host.release() }
-        scope.cancel()
+        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+            scope.cancel()
+        }
     }
 
     private suspend fun isClosed(model: Model): Boolean =
@@ -48,6 +58,56 @@ class ModelHostTest {
             false
         } catch (_: LlamaBroException.ModelClosed) {
             true
+        }
+
+    @Test fun closesStaysZeroWhileALeaseHoldsTheModelAndCountsOnceItIsClosed() =
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                val lease = host.hold(a, LoadConfig())
+                val releasing = scope.launch(start = CoroutineStart.UNDISPATCHED) { host.release() }
+                // the state says Idle at once, and the model is still open under its lease: nothing is counted
+                try {
+                    assertEquals(HostState.Idle, host.state.value)
+                    assertEquals(0, host.closes.value)
+                    assertTrue(releasing.isActive)
+                    assertFalse(isClosed(lease.model))
+                } finally {
+                    lease.release()
+                }
+                releasing.join()
+                assertEquals(1, host.closes.value)
+                assertTrue("the model is closed when the count says so", isClosed(lease.model))
+            }
+        }
+
+    @Test fun aCancelledWaitStillSeesTheCloseCounted() =
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                val lease = host.hold(a, LoadConfig())
+                val releasing = scope.launch(start = CoroutineStart.UNDISPATCHED) { host.release() }
+                releasing.cancelAndJoin()
+                try {
+                    assertEquals(0, host.closes.value)
+                } finally {
+                    lease.release()
+                }
+
+                // nobody waits for the close any more; the host closes the model itself, and counts it
+                host.closes.first { it == 1 }
+                assertTrue(isClosed(lease.model))
+            }
+        }
+
+    @Test fun aLoadThatFailsChangesWhatTheFitIsAskedAbout() =
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                onSource = { throw IOException("no file") }
+                assertThrows(IOException::class.java) { runBlocking { host.use(a, LoadConfig()) } }
+                host.state.first { it is HostState.Failed }
+                // a failed load takes the host from Idle to Failed with nothing loaded: the key says it changed
+                assertNotEquals(HostState.Idle.fitKey(), host.state.value.fitKey())
+                assertEquals(null to a, host.state.value.fitKey())
+            }
         }
 
     @Test fun secondUseOfSameKeySharesOneLoad() =

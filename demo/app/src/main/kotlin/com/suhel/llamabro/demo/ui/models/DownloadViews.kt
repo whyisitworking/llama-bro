@@ -39,7 +39,7 @@ object DownloadViews {
                     DownloadStage.Downloading,
                     quant,
                     fraction(status.bytesDone, total),
-                    parts.joinToString(" · "),
+                    Format.dotted(*parts.toTypedArray()),
                 )
             }
 
@@ -69,7 +69,7 @@ object DownloadViews {
                     DownloadStage.Stopped,
                     quant,
                     fraction(status.bytesDone, total),
-                    kept?.let { "${reason.removeSuffix(".")} · $it" } ?: reason,
+                    kept?.let { Format.dotted(reason.removeSuffix("."), it) } ?: reason,
                 )
             }
 

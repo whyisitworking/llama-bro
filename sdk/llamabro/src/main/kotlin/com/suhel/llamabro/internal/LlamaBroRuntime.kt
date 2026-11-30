@@ -61,6 +61,10 @@ internal class LlamaBroRuntime(
     processId: Int = 0,
     /** Whether a process runs: an app sees `/proc/<pid>` of its own processes, which are all that use the folder. */
     processAlive: (Int) -> Boolean = { File("/proc/$it").exists() },
+    /** The clock of a close and of the memory's settling ([System.nanoTime]); a test passes a virtual one. */
+    private val nanoTime: () -> Long = System::nanoTime,
+    /** How the settling waits between two reads of the memory ([delay]); a test passes a virtual one. */
+    private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     private val initLock = Mutex()
 
@@ -92,7 +96,7 @@ internal class LlamaBroRuntime(
     /** Native shutdowns still running ([Model.close] returns before they finish). */
     private val closing = mutableSetOf<Deferred<Unit>>()
 
-    /** When the last native close returned ([System.nanoTime]); 0 before any. */
+    /** When the last native close returned ([nanoTime]); 0 before any. */
     @Volatile private var lastClosedAt = 0L
 
     /** Runs native init once; a failure is thrown again on the next call. */
@@ -206,7 +210,7 @@ internal class LlamaBroRuntime(
             try {
                 block()
             } finally {
-                lastClosedAt = System.nanoTime()
+                lastClosedAt = nanoTime()
                 synchronized(closing) { closing -= done }
                 done.complete(Unit)
             }
@@ -254,7 +258,8 @@ internal class LlamaBroRuntime(
 
     /**
      * Projects the first device a load would attempt, without opening model weights. A remote source lends header
-     * stubs for the estimate and removes them after it, also when it throws (D75); nothing else is downloaded.
+     * stubs for the estimate and removes them after it, also when it throws (D75); nothing else is downloaded. Like a
+     * load, it waits for a model being closed, and within a few seconds of a close for the memory to come back.
      */
     suspend fun estimateFit(source: ModelSource, config: ModelConfig): FitEstimate {
         config.requireRunnable(source)
@@ -266,6 +271,8 @@ internal class LlamaBroRuntime(
         }
         ensureInit()
         synchronized(closing) { closing.toList() }.awaitAll()
+        // the memory a load would see: just after a close the NPU's buffers are not back yet (F124)
+        awaitMemorySettled()
         return withContext(dispatchers.io) {
             fitEstimator.estimate(source, config, nativeBackends() + discoveryFailures)
         }
@@ -290,11 +297,11 @@ internal class LlamaBroRuntime(
      */
     private suspend fun awaitMemorySettled() {
         val closedAt = lastClosedAt
-        if (closedAt == 0L || System.nanoTime() - closedAt > SETTLE_WINDOW_NANOS) return
+        if (closedAt == 0L || nanoTime() - closedAt > SETTLE_WINDOW_NANOS) return
         var last = withContext(dispatchers.io) { memorySnapshot() }?.available ?: return
-        val until = System.nanoTime() + SETTLE_MAX_MILLIS * NANOS_PER_MILLI
-        while (System.nanoTime() < until) {
-            delay(SETTLE_STEP_MILLIS)
+        val until = nanoTime() + SETTLE_MAX_MILLIS * NANOS_PER_MILLI
+        while (nanoTime() < until) {
+            pause(SETTLE_STEP_MILLIS)
             val now = withContext(dispatchers.io) { memorySnapshot() }?.available ?: return
             if (now - last < SETTLE_STILL_BYTES) return
             last = now

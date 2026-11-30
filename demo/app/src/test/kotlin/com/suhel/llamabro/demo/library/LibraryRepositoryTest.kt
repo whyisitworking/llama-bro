@@ -5,15 +5,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DevicePolicy
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
 import com.suhel.llamabro.rag.Document
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.EmbeddingFormat
-import com.suhel.llamabro.rag.IndexMismatch
-import com.suhel.llamabro.rag.IngestProgress.Chunked
-import com.suhel.llamabro.rag.IngestProgress.Embedded
-import com.suhel.llamabro.rag.IngestProgress.Saved
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -21,8 +18,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -36,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
 
 /** The demo's library: documents imported, embedded and listed, removed, and rebuilt for a new embedder. */
 @RunWith(AndroidJUnit4::class)
@@ -52,19 +52,52 @@ class LibraryRepositoryTest {
             source = { ModelSource.file("/fake/${it.repo}.gguf") },
             policy = { DevicePolicy.Auto },
             estimate = { _, _, _ -> EmbedderEstimate(fits, needBytes = 90_000_000, budgetBytes = 40_000_000) },
-            beside = { ChatBeside("Gemma 3 4B", reserveBytes = 0) },
+            beside = { ChatBeside("Gemma 3 4B", reserveBytes = 0, loaded = true) },
             scope = scope,
         )
 
     // one passage per paragraph
     private val chunker = Chunker(maxTokens = 8, overlap = 0f)
     private val files = mutableMapOf<String, Document>()
+
+    @Volatile private var whenChunking: () -> Unit = {}
     private val repository =
-        LibraryRepository(fs, dir, host, bge, read = { files.getValue(it.toString()) }, chunker = { chunker })
+        LibraryRepository(fs, dir, host, bge, scope, read = ::read, chunker = {
+            whenChunking()
+            chunker
+        })
 
     @After fun stop() {
-        runBlocking { host.release() }
-        scope.cancel()
+        tearDown(
+            "host.release()",
+            { "loaded=${host.loaded.value}" },
+            wait = { host.release() },
+        ) {
+            scope.cancel()
+        }
+    }
+
+    /** How many files were read: each import reads its own, once it is the work under way. */
+    private val reads = MutableStateFlow(0)
+
+    /** While set, a file's read waits for it. */
+    @Volatile private var holding: CompletableDeferred<Unit>? = null
+
+    private suspend fun read(uri: Uri): Document {
+        reads.update { it + 1 }
+        holding?.await()
+        return files.getValue(uri.toString())
+    }
+
+    private suspend fun LibraryRepository.idle(): LibraryActivity =
+        withTimeout(PROMPTLY) { activity.first { it.work == null && it.waiting.isEmpty() } }
+
+    /** Imports [uri] to its end: what the library is doing then. */
+    private suspend fun LibraryRepository.add(uri: Uri): LibraryActivity {
+        val before = reads.value
+        import(uri, uri.lastPathSegment.orEmpty())
+        withTimeout(PROMPTLY) { reads.first { it > before } }
+        return idle()
     }
 
     private fun unit(i: Int, dims: Int = 4) = FloatArray(dims) { if (it == i % dims) 1f else 0f }
@@ -76,15 +109,34 @@ class LibraryRepositoryTest {
         return uri
     }
 
-    @Test fun importShowsProgressThenListsTheDocument() =
+    @Test fun anImportedFileIsListed() =
         runBlocking {
             assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
             val notes = file("notes.md", "Para 00 text.", "Para 01 text.")
             fake.embeddings(unit(0)) // the library's probe
             fake.embeddings(unit(1), unit(2))
-
-            assertEquals(listOf(Chunked(2), Embedded(2, 2), Saved), repository.import(notes).toList())
+            assertEquals(LibraryActivity(), repository.add(notes))
             assertEquals(listOf(DocumentInfo("notes", "notes", "notes.md", 2)), repository.documents.first())
+        }
+
+    @Test fun aStoppedImportCommitsNothingAndTheNextRuns() =
+        runBlocking {
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(1))
+            repository.add(file("a.md", "Para 00 text."))
+
+            val stopped = file("b.md", "Para 01 text.")
+            holding = CompletableDeferred()
+            val before = reads.value
+            repository.import(stopped, "b.md")
+            reads.first { it > before }
+            repository.cancelImport(stopped.toString())
+            assertEquals("a stop is not a failure", LibraryActivity(), repository.idle())
+            holding = null
+
+            fake.embeddings(unit(1))
+            repository.add(file("c.md", "Para 03 text."))
+            assertEquals(listOf("a", "c"), repository.documents.first().map { it.id })
         }
 
     @Test fun importingTheSameFileAgainReplacesIt() =
@@ -92,10 +144,10 @@ class LibraryRepositoryTest {
             val notes = file("notes.md", "Para 00 text.")
             fake.embeddings(unit(0))
             fake.embeddings(unit(1))
-            repository.import(notes).toList()
+            repository.add(notes)
             file("notes.md", "Para 00 text.", "Para 01 text.")
             fake.embeddings(unit(1), unit(2))
-            repository.import(notes).toList()
+            repository.add(notes)
 
             assertEquals(listOf(DocumentInfo("notes", "notes", "notes.md", 2)), repository.documents.first())
         }
@@ -109,14 +161,21 @@ class LibraryRepositoryTest {
                     dir,
                     host,
                     bge,
-                    read = { files.getValue(it.toString()) },
+                    scope,
+                    read = ::read,
                     chunker = { chunker },
                     texts = texts,
                 )
             fake.embeddings(unit(0))
             fake.embeddings(unit(1), unit(2))
-            keeping.import(file("a.md", "Para 00 text.", "Para 01 text.")).toList()
+            keeping.add(file("a.md", "Para 00 text.", "Para 01 text."))
             assertEquals("Para 00 text.\n\nPara 01 text.", keeping.documentText("a"))
+            assertEquals("only the start is read", "Para 0", keeping.documentText("a", limit = 6))
+            assertEquals(
+                "a limit past the end is the whole",
+                "Para 00 text.\n\nPara 01 text.",
+                keeping.documentText("a", 99),
+            )
             assertNull("never imported", keeping.documentText("b"))
 
             keeping.remove("a")
@@ -124,13 +183,28 @@ class LibraryRepositoryTest {
             assertEquals("nothing is left behind", emptyList<okio.Path>(), fs.list(texts))
         }
 
+    @Test fun eachFileThatFindsNoRoomIsAFailureAndAsksTheFitAgain() =
+        runBlocking {
+            fits = false
+            val names = listOf("a.md", "b.md", "c.md")
+            names.forEach { repository.import(file(it, "Para 00 text."), it) }
+            reads.first { it == names.size }
+            assertEquals(
+                names.map { ImportFailure("content://files/$it", it, ImportFailure.Reason.NoMemory) },
+                repository.idle().failures,
+            )
+            assertEquals(names.size, host.refusals.value)
+            assertEquals(0, fake.openModels)
+            assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
+        }
+
     @Test fun removeDropsIt() =
         runBlocking {
             fake.embeddings(unit(0))
             fake.embeddings(unit(1))
-            repository.import(file("a.md", "Para 00 text.")).toList()
+            repository.add(file("a.md", "Para 00 text."))
             fake.embeddings(unit(2))
-            repository.import(file("b.md", "Para 01 text.")).toList()
+            repository.add(file("b.md", "Para 01 text."))
 
             repository.remove("a")
             assertEquals(listOf("b"), repository.documents.first().map { it.id })
@@ -142,57 +216,43 @@ class LibraryRepositoryTest {
         runBlocking {
             fake.embeddings(unit(0))
             fake.embeddings(unit(1))
-            repository.import(file("a.md", "Para 00 text.")).toList()
+            repository.add(file("a.md", "Para 00 text."))
 
-            // an import held between its passages' cutting and their embedding
-            val held = CompletableDeferred<Unit>()
-            val resume = CompletableDeferred<Unit>()
-            val importing =
-                scope.launch {
-                    repository.import(file("b.md", "Para 01 text.", "Para 02 text.")).collect {
-                        if (it is Chunked) {
-                            held.complete(Unit)
-                            resume.await()
-                        }
-                    }
-                }
-            try {
-                held.await()
-                fake.embeddings(unit(1)) // the query
-                val hits = withTimeout(PROMPTLY) { repository.search("para") }
-                assertEquals("the library as of the last commit", listOf("Para 00 text."), hits.map { it.text })
-            } finally {
-                fake.embeddings(unit(2), unit(3))
-                resume.complete(Unit)
-            }
-            importing.join()
+            val before = reads.value
+            holding = CompletableDeferred()
+            repository.import(file("b.md", "Para 01 text."), "b.md")
+            reads.first { it > before }
+            fake.embeddings(unit(1)) // the query
+            val hits = withTimeout(PROMPTLY) { repository.search("para") }
+            assertEquals("the library as of the last commit", listOf("Para 00 text."), hits.map { it.text })
+
+            fake.embeddings(unit(2))
+            holding?.complete(Unit)
+            repository.idle()
             assertEquals(listOf("a", "b"), repository.documents.first().map { it.id })
         }
 
-    @Test fun secondRebuildRefusedWhileOneRuns() =
+    @Test fun theLibraryIsBusyWhileItIsRebuilt() =
         runBlocking {
             fake.embeddings(unit(0))
             fake.embeddings(unit(1))
-            repository.import(file("a.md", "Para 00 text.")).toList()
+            repository.add(file("a.md", "Para 00 text."))
 
-            val held = CompletableDeferred<Unit>()
-            val resume = CompletableDeferred<Unit>()
-            val rebuilding =
-                scope.launch {
-                    repository.rebuild().collect {
-                        if (it is Chunked) {
-                            held.complete(Unit)
-                            resume.await()
-                        }
-                    }
-                }
-            try {
+            // the rebuild is held while it makes its chunker
+            val held = CountDownLatch(1)
+            val started = CompletableDeferred<Unit>()
+            whenChunking = {
+                started.complete(Unit)
                 held.await()
-                assertEquals(LibraryWork(LibraryWork.Kind.Rebuild, Chunked(1)), repository.work.value)
+            }
+            val rebuilding = scope.launch { repository.rebuild() }
+            try {
+                withTimeout(PROMPTLY) { started.await() }
+                assertEquals(LibraryWork.Rebuild(), repository.activity.value.work)
                 for ((what, call) in listOf<Pair<String, suspend () -> Unit>>(
-                    "a second rebuild" to { repository.rebuild().toList() },
-                    "an import" to { repository.import(file("b.md", "Para 01 text.")).toList() },
+                    "a second rebuild" to { repository.rebuild() },
                     "a search" to { repository.search("para") },
+                    "a removal" to { repository.remove("a") },
                 )) {
                     try {
                         withTimeout(PROMPTLY) { call() }
@@ -204,10 +264,10 @@ class LibraryRepositoryTest {
             } finally {
                 fake.embeddings(unit(0)) // the rebuilt library's probe
                 fake.embeddings(unit(1))
-                resume.complete(Unit)
+                held.countDown()
             }
             rebuilding.join()
-            assertNull("the work is over", repository.work.value)
+            assertEquals(LibraryActivity(), repository.activity.value)
             assertEquals(listOf("a"), repository.documents.first().map { it.id })
         }
 
@@ -224,11 +284,11 @@ class LibraryRepositoryTest {
                     idleMillis = 50,
                 )
             val idling =
-                LibraryRepository(fs, dir, quick, bge, read = { files.getValue(it.toString()) }, chunker = { chunker })
+                LibraryRepository(fs, dir, quick, bge, scope, read = ::read, chunker = { chunker })
             try {
                 fake.embeddings(unit(0))
                 fake.embeddings(unit(1))
-                idling.import(file("a.md", "Para 00 text.")).toList()
+                idling.add(file("a.md", "Para 00 text."))
                 val first = idling.leased { it }
                 assertTrue(idling.holdsIndex)
 
@@ -264,12 +324,8 @@ class LibraryRepositoryTest {
             assertNull(repository.mismatch.value)
 
             fake.embeddings(unit(0)) // the probe sees 4 dimensions
-            try {
-                repository.import(file("b.md", "Para 02 text.")).toList()
-                fail("a file went into a library another embedder built")
-            } catch (_: IndexMismatch) {
-                // the page offers to rebuild
-            }
+            val refused = repository.add(file("b.md", "Para 02 text.")).failures.single()
+            assertEquals(ImportFailure.Reason.NeedsRebuild, refused.reason)
             val mismatch = repository.mismatch.value ?: error("no mismatch")
             assertEquals("BGE Small", mismatch.wanted)
             // nothing was deleted: the document is still listed
@@ -277,26 +333,13 @@ class LibraryRepositoryTest {
 
             fake.embeddings(unit(0)) // the rebuilt library's probe
             fake.embeddings(unit(1), unit(2))
-            assertEquals(listOf(Chunked(2), Embedded(2, 2), Saved), repository.rebuild().toList())
+            repository.rebuild()
             assertNull(repository.mismatch.value)
             assertEquals(listOf(DocumentInfo("a", "Handbook", "a.md", 2)), repository.documents.first())
             fake.embeddings(unit(0)) // the rebuilt library opens on the next import
             fake.embeddings(unit(3))
-            repository.import(file("b.md", "Para 02 text.")).toList()
+            repository.add(file("b.md", "Para 02 text."))
             assertEquals(listOf("a", "b"), repository.documents.first().map { it.id })
-        }
-
-    @Test fun doesNotFitSaysSo() =
-        runBlocking {
-            fits = false
-            try {
-                repository.import(file("a.md", "Para 00 text.")).toList()
-                fail("an embedder that doesn't fit loaded")
-            } catch (e: EmbedderDoesNotFit) {
-                assertEquals(EmbedderFit.DoesNotFit("Gemma 3 4B", 90_000_000, 40_000_000), e.fit)
-            }
-            assertEquals(0, fake.openModels)
-            assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
         }
 
     private companion object {

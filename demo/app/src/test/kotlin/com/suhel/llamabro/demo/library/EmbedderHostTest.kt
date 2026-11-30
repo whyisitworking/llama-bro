@@ -9,14 +9,18 @@ import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.embed
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -32,7 +36,7 @@ class EmbedderHostTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var policy: DevicePolicy = DevicePolicy.Auto
     private var estimate = EmbedderEstimate(fits = true, needBytes = 80_000_000, budgetBytes = 2_000_000_000)
-    private var beside: ChatBeside? = ChatBeside("Gemma 3 4B", reserveBytes = 0)
+    private var beside: ChatBeside? = ChatBeside("Gemma 3 4B", reserveBytes = 0, loaded = true)
     private val reserved = mutableListOf<Long>()
     private val sources = mutableListOf<HfModel>()
 
@@ -68,6 +72,65 @@ class EmbedderHostTest {
             assertEquals(listOf(bge), sources)
             assertEquals(bge, host.loaded.value)
             chat.close()
+            host.release()
+        }
+
+    @Test fun theEmbedderIsNotRemovedWhileAUseHoldsIt() =
+        runBlocking {
+            val host = host()
+            fake.embeddings(floatArrayOf(1f, 0f))
+            var removed = false
+            val holding = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val use =
+                scope.launch {
+                    host.use(bge) {
+                        holding.complete(Unit)
+                        release.await()
+                    }
+                }
+            holding.await()
+            assertEquals(true, host.inUse.value)
+            // refused, not waited for, and nothing is run or let go
+            assertNull(host.removing { removed = true })
+            assertEquals(false, removed)
+            assertEquals(bge, host.loaded.value)
+            release.complete(Unit)
+            use.join()
+            host.release()
+        }
+
+    @Test fun aLeaseTakenWhileTheFileIsBeingRemovedWaitsForItsDeletion() =
+        runBlocking {
+            val host = host()
+            fake.embeddings(floatArrayOf(1f, 0f))
+            host.use(bge) { it.embed("warm") }
+            val deleting = CompletableDeferred<Unit>()
+            val deleted = CompletableDeferred<Unit>()
+            val order = java.util.concurrent.CopyOnWriteArrayList<String>()
+            val removal =
+                scope.async {
+                    host.removing {
+                        // the embedder was let go before the file is touched, and nothing can lease it now
+                        order += "removing, loaded=${host.loaded.value}"
+                        deleting.complete(Unit)
+                        deleted.await()
+                        order += "deleted"
+                        true
+                    }
+                }
+            deleting.await()
+            val lease =
+                scope.launch {
+                    host.use(bge) { order += "leased" }
+                }
+            // the lease is asked for in the gap, and is not given while the file is being deleted
+            kotlinx.coroutines.delay(100)
+            assertEquals(listOf("removing, loaded=null"), order.toList())
+            deleted.complete(Unit)
+            assertEquals(true, removal.await())
+            lease.join()
+            assertEquals(listOf("removing, loaded=null", "deleted", "leased"), order.toList())
             host.release()
         }
 
@@ -109,7 +172,7 @@ class EmbedderHostTest {
     @Test fun doesNotFitSaysSoAndLoadsNothing() =
         runBlocking {
             estimate = EmbedderEstimate(fits = false, needBytes = 600_000_000, budgetBytes = 250_000_000)
-            beside = ChatBeside("Gemma 3 4B", reserveBytes = 3_341_145_472)
+            beside = ChatBeside("Gemma 3 4B", reserveBytes = 3_341_145_472, loaded = false)
             val host = host()
 
             val fit = host.fit(bge)

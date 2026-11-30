@@ -2,8 +2,15 @@ package com.suhel.llamabro
 
 import com.suhel.llamabro.internal.LlamaBroRuntime
 import com.suhel.llamabro.internal.MemoryBudget
+import com.suhel.llamabro.internal.RuntimeDispatchers
 import com.suhel.llamabro.spi.Engine
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -13,6 +20,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
 
 class FitEstimateTest {
     @Test fun estimateFitUsesFirstLoadableDeviceAndSameBudget() =
@@ -62,6 +71,116 @@ class FitEstimateTest {
             assertEquals("5632", config.getValue("memory_budget_mib").jsonPrimitive.content)
             assertEquals("/draft.gguf", config.getValue("draft_path").jsonPrimitive.content)
             assertTrue(fake.loadConfigs.isEmpty())
+        }
+
+    private val gib = 1024L * 1024 * 1024
+
+    /**
+     * A runtime on virtual time: its clock, its pauses and its IO dispatcher are the test's scheduler, so a wait of
+     * seconds takes none. [available] is what the n-th read of Android's memory says (n from 0, counted from [reset]).
+     */
+    private class Rig(scheduler: TestCoroutineScheduler, available: (Int) -> Long) {
+        val reads = AtomicInteger()
+        var sent: String? = null
+        private val fake = FakeEngine()
+        private val engine =
+            object : Engine by fake {
+                override fun fitEstimate(configJson: String): String {
+                    sent = configJson
+                    return """{"fits":true,"n_ctx":8192,"n_ctx_min":4096,"used_min_mib":100,"used_max_mib":200,
+                    "budget_mib":1}"""
+                }
+            }
+        val llama =
+            LlamaBro(
+                LlamaBroRuntime(
+                    engine,
+                    tempDir(),
+                    null,
+                    LlamaBroConfig.Default,
+                    RuntimeDispatchers(io = UnconfinedTestDispatcher(scheduler)),
+                    memorySnapshot = { MemoryBudget.Snapshot(available(reads.getAndIncrement()), 1024L * 1024 * 1024) },
+                    // not 0 at the start: 0 means "nothing has closed yet"
+                    nanoTime = { START + scheduler.currentTime * NANOS_PER_MILLI },
+                ),
+            )
+
+        suspend fun close() = llama.loadModel(ModelSource.file("/m.gguf")).closeAndJoin()
+
+        /** The budget (MiB) an estimate sent to the engine. */
+        suspend fun estimate(): Long {
+            reads.set(0)
+            llama.estimateFit(ModelSource.file("/m.gguf"))
+            val config = Json.parseToJsonElement(requireNotNull(sent)).jsonObject
+            return config
+                .getValue("memory_budget_mib")
+                .jsonPrimitive.content
+                .toLong()
+        }
+
+        companion object {
+            const val START = 1_000_000_000L
+            const val NANOS_PER_MILLI = 1_000_000L
+        }
+    }
+
+    // memory that comes back late, as an NPU's does about a second after a native close (F124): 2, 3, then 4 GiB
+    private val risingThenSettled = { n: Int -> longArrayOf(2 * gib, 3 * gib, 4 * gib)[minOf(n, 2)] }
+
+    @Test fun anEstimateRightAfterACloseWaitsForTheMemoryToComeBack() =
+        runTest(timeout = 10.seconds) {
+            val settled = Rig(testScheduler) { 4 * gib }.estimate()
+            val rig = Rig(testScheduler, risingThenSettled)
+            rig.close()
+            val before = testScheduler.currentTime
+            // the budget an estimate reads is the settled one, the same a load would read, not the first low reading
+            assertEquals(settled, rig.estimate())
+            val waited = testScheduler.currentTime - before
+            assertTrue("it waited $waited ms of virtual time for the memory", waited in 200..2_000)
+        }
+
+    @Test fun anEstimateOutsideTheWindowAfterACloseDoesNotWait() =
+        runTest(timeout = 10.seconds) {
+            val rig = Rig(testScheduler, risingThenSettled)
+            rig.close()
+            delay(3_001)
+            val before = testScheduler.currentTime
+            val budget = rig.estimate()
+            assertEquals("no time passed", before, testScheduler.currentTime)
+            assertEquals("and the first reading is the one used", Rig(testScheduler) { 2 * gib }.estimate(), budget)
+        }
+
+    @Test fun anEstimateWhenNothingHasClosedDoesNotWait() =
+        runTest(timeout = 10.seconds) {
+            val rig = Rig(testScheduler, risingThenSettled)
+            val before = testScheduler.currentTime
+            rig.estimate()
+            assertEquals(before, testScheduler.currentTime)
+        }
+
+    @Test fun theWaitIsLimitedToTwoSecondsWhenTheMemoryKeepsRising() =
+        runTest(timeout = 10.seconds) {
+            val rig = Rig(testScheduler) { n -> (n + 2) * gib }
+            rig.close()
+            val before = testScheduler.currentTime
+            rig.estimate()
+            val waited = testScheduler.currentTime - before
+            assertTrue("it waited $waited ms, no more than the limit and its last step", waited in 2_000..2_100)
+        }
+
+    @Test fun aCancelledEstimateStopsWaitingAndReadsNoMore() =
+        runTest(timeout = 10.seconds) {
+            val rig = Rig(testScheduler) { n -> (n + 2) * gib }
+            rig.close()
+            rig.reads.set(0)
+            val estimating = launch { rig.llama.estimateFit(ModelSource.file("/m.gguf")) }
+            testScheduler.runCurrent()
+            delay(250)
+            val readsWhenCancelled = rig.reads.get()
+            estimating.cancelAndJoin()
+            delay(5_000)
+            assertTrue("it was waiting, reading as it went", readsWhenCancelled >= 2)
+            assertEquals("and read no more once cancelled", readsWhenCancelled, rig.reads.get())
         }
 
     @Test fun fakeEngineEstimateHasNullFits() =

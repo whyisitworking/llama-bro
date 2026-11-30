@@ -7,47 +7,67 @@ import com.suhel.llamabro.rag.Document
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** A picked file the library can't take; the message says why, in the page's words. */
-class ImportRefused(reason: String) : Exception(reason)
+/**
+ * A picked file the library can't take, and [reason] why. The page says each reason in a sentence of its own, so no
+ * exception's text reaches the screen.
+ */
+class ImportRefused(val reason: Reason) : Exception(reason.name) {
+    enum class Reason { Unsupported, TooLarge, NoText, Unreadable }
+}
 
 /**
  * Reads a file the system picker gave as a library [Document] (docs/design/rag.md): text and Markdown, by the type its
- * provider gives or, when that says nothing useful (`application/octet-stream`), by its name. PDF is refused for now:
- * Android's text extraction wasn't checked on the phone (the PDF spike was skipped). The title is the file's name
- * without its extension, the source its name, and the id a hash of its URI, so importing the same file again replaces
- * it in the library.
+ * provider gives or, when that says nothing useful (`application/octet-stream`), by its name. PDF waits for its reader
+ * (D194), so it is refused with the other types the library can't read. The title is the file's name without its
+ * extension, the source its name, and the id a hash of its URI, so importing the same file again replaces it in the
+ * library.
  */
 class TextImport(private val resolver: ContentResolver) {
-    /** @throws ImportRefused for a type it doesn't read, a file over [MAX_BYTES], or one with no text. */
+    /**
+     * @throws ImportRefused for a type it doesn't read, a file over [MAX_BYTES], one with no text, or one it can't
+     * open.
+     */
     suspend fun read(uri: Uri): Document =
         withContext(Dispatchers.IO) {
-            val name = displayName(uri) ?: uri.lastPathSegment ?: "The file"
+            val name = nameOf(uri)
             refuseUnlessText(name, resolver.getType(uri))
             val bytes =
-                resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
-                    ?: throw ImportRefused("$name couldn't be opened.")
-            if (bytes.size >
-                MAX_BYTES
-            ) {
-                throw ImportRefused("$name is larger than ${MAX_BYTES / BYTES_PER_MIB}\u00A0MB.")
-            }
+                try {
+                    resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    // access to a picked file can be revoked
+                    null
+                } ?: throw ImportRefused(ImportRefused.Reason.Unreadable)
+            if (bytes.size > MAX_BYTES) throw ImportRefused(ImportRefused.Reason.TooLarge)
             val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
-            if (text.isBlank()) throw ImportRefused("$name has no text.")
+            if (text.isBlank()) throw ImportRefused(ImportRefused.Reason.NoText)
             Document(id = idOf(uri), title = name.substringBeforeLast('.').ifBlank { name }, text = text, source = name)
         }
 
-    private fun displayName(uri: Uri): String? =
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+    /** The file's own name, as its provider gives it; its URI's last part, or "The file", when it gives none. */
+    suspend fun nameOf(uri: Uri): String =
+        withContext(Dispatchers.IO) {
+            val displayed =
+                try {
+                    resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+                    }
+                } catch (_: SecurityException) {
+                    null
+                }
+            displayed ?: uri.lastPathSegment ?: "The file"
         }
 
     companion object {
         /** Larger than a book; a file over it is refused rather than read into memory whole. */
         const val MAX_BYTES = 8 * 1024 * 1024
-        private const val BYTES_PER_MIB = 1024 * 1024
+        const val BYTES_PER_MIB = 1024 * 1024
 
         // written as an escape: the character itself is invisible, and was once lost in an edit
         private const val BYTE_ORDER_MARK = "\uFEFF"
@@ -62,10 +82,6 @@ class TextImport(private val resolver: ContentResolver) {
         internal fun refuseUnlessText(name: String, type: String?) {
             val extension = name.substringAfterLast('.', "").lowercase()
             when {
-                type == "application/pdf" || extension == "pdf" -> {
-                    throw ImportRefused("$name is a PDF: only text and Markdown files can be added for now.")
-                }
-
                 type != null && type.startsWith("text/") -> {
                     Unit
                 }
@@ -75,7 +91,7 @@ class TextImport(private val resolver: ContentResolver) {
                 }
 
                 else -> {
-                    throw ImportRefused("$name isn't a text or Markdown file.")
+                    throw ImportRefused(ImportRefused.Reason.Unsupported)
                 }
             }
         }

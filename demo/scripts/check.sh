@@ -336,7 +336,7 @@ step_real() {
         --fresh "$root/demo/app/build/outputs/apk/debug/app-debug.apk"
 }
 
-run unit     gradle :demo:designsystem:verifyRoborazziDebug :demo:app:testDebugUnitTest
+run unit     gradle :demo:designsystem:verifyRoborazziDebug :demo:app:verifyRoborazziDebug
 run lint     gradle :demo:app:lintDebug :demo:designsystem:lintDebug
 run assemble gradle :demo:app:assembleDebug :demo:app:assembleRelease :demo:designsystem:assembleDebugAndroidTest :demo:app:assembleDebugAndroidTest
 run ds       step_ds

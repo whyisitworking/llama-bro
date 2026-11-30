@@ -28,6 +28,7 @@ class TextImportTest {
 
     @Before fun provide() {
         Files.entries.clear()
+        Files.unreadable.clear()
         Robolectric.setupContentProvider(Files::class.java, AUTHORITY)
     }
 
@@ -39,13 +40,13 @@ class TextImportTest {
 
     private fun read(uri: Uri) = runBlocking { import.read(uri) }
 
-    private fun refusal(uri: Uri): String =
+    private fun refusal(uri: Uri): ImportRefused.Reason =
         try {
             read(uri)
             fail("$uri was read")
-            ""
+            error("unreachable")
         } catch (e: ImportRefused) {
-            e.message.orEmpty()
+            e.reason
         }
 
     @Test fun markdownAndTextImport() {
@@ -86,14 +87,27 @@ class TextImportTest {
         val photo = file("cat.jpg", "image/jpeg", byteArrayOf(1, 2, 3))
         val empty = file("blank.txt", "text/plain", " \n ".toByteArray())
 
-        assertEquals("Lease.pdf is a PDF: only text and Markdown files can be added for now.", refusal(pdf))
-        assertEquals("cat.jpg isn't a text or Markdown file.", refusal(photo))
-        assertEquals("blank.txt has no text.", refusal(empty))
+        // PDF is not read yet, so it is a type the import doesn't take
+        assertEquals(ImportRefused.Reason.Unsupported, refusal(pdf))
+        assertEquals(ImportRefused.Reason.Unsupported, refusal(photo))
+        assertEquals(ImportRefused.Reason.NoText, refusal(empty))
     }
 
     @Test fun aFileTooLargeIsRefused() {
         val big = file("dump.txt", "text/plain", ByteArray(TextImport.MAX_BYTES + 1) { 'a'.code.toByte() })
-        assertEquals("dump.txt is larger than 8\u00A0MB.", refusal(big))
+        assertEquals(ImportRefused.Reason.TooLarge, refusal(big))
+    }
+
+    @Test fun theNameIsTheProvidersAndFallsBackToTheUrisLastPart() {
+        val notes = file("Trip notes.md", "text/markdown", "Hi.".toByteArray())
+        assertEquals("Trip notes.md", runBlocking { import.nameOf(notes) })
+        assertEquals("elsewhere", runBlocking { import.nameOf(Uri.parse("content://nobody/dir/elsewhere")) })
+    }
+
+    @Test fun aFileThatCannotBeOpenedIsRefusedAsUnreadable() {
+        val gone = file("gone.txt", "text/plain", "x".toByteArray())
+        Files.unreadable += gone.toString()
+        assertEquals(ImportRefused.Reason.Unreadable, refusal(gone))
     }
 
     /** A file provider over [entries]: uri to its display name, type and bytes. */
@@ -116,6 +130,7 @@ class TextImportTest {
         }
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (uri.toString() in unreadable) throw java.io.FileNotFoundException("gone")
             val file =
                 File
                     .createTempFile(
@@ -134,6 +149,9 @@ class TextImportTest {
 
         companion object {
             val entries = mutableMapOf<String, Triple<String, String?, ByteArray>>()
+
+            /** Files whose provider can't open them: a permission revoked, a file gone. */
+            val unreadable = mutableSetOf<String>()
         }
     }
 

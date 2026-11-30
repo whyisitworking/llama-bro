@@ -6,6 +6,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **`estimateFit` waits for the memory to come back after a close**, as `loadModel` does (F124): within a few seconds of
+  a model's close it waits, at most two seconds, until available memory stops rising, so an estimate reads the memory a
+  load would, not the NPU's buffers still on their way back. It takes no time when nothing has closed lately.
 - **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
   bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
   that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,

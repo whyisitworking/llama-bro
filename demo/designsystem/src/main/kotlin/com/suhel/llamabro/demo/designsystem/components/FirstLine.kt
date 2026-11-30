@@ -1,8 +1,8 @@
 package com.suhel.llamabro.demo.designsystem.components
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 
 /** Up to this many lines of text, a row's glyph and control centre on them (D218). */
@@ -15,7 +15,32 @@ internal fun isTall(lines: Int): Boolean = lines > CENTRED_LINES
 internal fun rowAlignment(tall: Boolean): Alignment.Vertical = if (tall) Alignment.Top else Alignment.CenterVertically
 
 /**
- * What a [tall] row's words and glyph start below its top, so the first line's centre is where a 48 dp control's
- * centre is when the control sits flush at the top: a line of text is 24 dp tall, a control a target.
+ * Where a [tall] row's first line is centred, from the top of its words: half a line of text (24 dp), 12 dp. The glyph,
+ * which is a line tall, sits on it with no help; a control, which is taller, is lifted onto it ([onFirstLine]).
  */
-internal fun Modifier.firstLineInset(tall: Boolean): Modifier = if (tall) padding(top = DemoSpacing.compact) else this
+internal val FirstLineCentre = DemoSpacing.compact
+
+/**
+ * A [tall] row has [DemoSpacing.compact] above and below its words, equal on both sides, so that a 48 dp control
+ * lifted onto the first line still starts inside the row; otherwise the row's usual [DemoSpacing.block].
+ */
+internal fun rowPadding(tall: Boolean) = if (tall) DemoSpacing.compact else DemoSpacing.block
+
+/**
+ * Puts the centre of a control on the first line of a [tall] row's words, whatever its height (a 48 dp target, a 32 dp
+ * switch): the control hangs from the top of the words by the difference.
+ */
+internal fun Modifier.onFirstLine(tall: Boolean): Modifier =
+    if (!tall) {
+        this
+    } else {
+        layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) {
+                placeable.placeRelative(
+                    0,
+                    FirstLineCentre.roundToPx() - placeable.height / 2,
+                )
+            }
+        }
+    }

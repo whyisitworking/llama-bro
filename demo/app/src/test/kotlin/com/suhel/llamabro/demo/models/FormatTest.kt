@@ -56,4 +56,13 @@ class FormatTest {
         assertEquals("35 of 740\u00A0MB", Format.arrived(35_000_000, 740_000_000))
         assertEquals("310 of 740\u00A0MB", Format.arrived(310_000_000, 740_000_000))
     }
+
+    @Test fun dottedJoinsWithTheMiddotBoundToBothNeighboursAndSkipsWhatIsEmpty() {
+        assertEquals(
+            "Markdown\u00A0· 6\u00A0passages",
+            Format.dotted("Markdown", null, "", "6\u00A0passages"),
+        )
+        assertEquals("only", Format.dotted("only", null))
+        assertEquals("", Format.dotted(null, " "))
+    }
 }

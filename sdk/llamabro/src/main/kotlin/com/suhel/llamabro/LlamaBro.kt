@@ -92,6 +92,10 @@ public class LlamaBro internal constructor(private val runtime: LlamaBroRuntime)
      * [RemoteModelSource] lends its headers through [RemoteModelSource.withHeaders] and downloads no weights
      * ([D75](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d75)).
      *
+     * Like [loadModel], it waits for a model that is closing, and, within a few seconds of a close, for the memory to
+     * come back (up to two seconds, on a phone whose NPU gives it back late), so that it reads the memory a load
+     * would. It takes no time when nothing has closed lately.
+     *
      * @throws IllegalArgumentException if a setting in [configure] is outside its range (see [ModelConfig]).
      * @throws Exception whatever a [RemoteModelSource]'s [RemoteModelSource.withHeaders] throws, unchanged: for the
      *   hub's `hub.model(…)` a `HubException` (`Network` when it is offline with nothing installed, `Unauthorized`,

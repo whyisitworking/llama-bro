@@ -21,6 +21,7 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -79,11 +80,16 @@ class ModelLeaseTest {
     @After fun stop() {
         // turns first: a lease a test left held would keep the release waiting
         scope.cancel()
-        runBlocking {
-            scope.coroutineContext[Job]?.join()
-            host.release()
+        tearDown(
+            "host.release()",
+            { "host.state=${host.state.value}" },
+            wait = {
+                scope.coroutineContext[Job]?.join()
+                host.release()
+            },
+        ) {
+            testHub.close()
         }
-        testHub.close()
     }
 
     private suspend fun isClosed(model: Model): Boolean =

@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.library
 
 import android.net.Uri
 import android.util.Log
+import androidx.core.net.toUri
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
@@ -16,10 +17,10 @@ import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.rag.LibraryContents
 import com.suhel.llamabro.rag.TokenCounter
 import com.suhel.llamabro.rag.search
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,11 +49,6 @@ data class Mismatch(val built: String, val wanted: String)
  */
 class LibraryBusy(what: String) : IllegalStateException(what)
 
-/** An import or a rebuild under way: what it is, and its latest [progress] (null before the first). */
-data class LibraryWork(val kind: Kind, val progress: IngestProgress?) {
-    enum class Kind { Import, Rebuild }
-}
-
 /**
  * The person's library (docs/design/rag.md): documents imported from files, cut and embedded by [embedder] through
  * [embedders], and kept in [dir] (under `noBackupFilesDir`: the vectors are rebuilt from the documents, so a backup
@@ -65,12 +61,15 @@ data class LibraryWork(val kind: Kind, val progress: IngestProgress?) {
  *
  * Each imported document's text is also kept in [texts] (beside the library's folder, which a rebuild replaces), so a
  * chat's source can show the passage in its surroundings ([documentText]); it goes when the document is removed.
+ *
+ * Imports run in [scope], the app's, one at a time ([LibraryWorker]).
  */
 class LibraryRepository(
     private val fs: FileSystem,
     private val dir: Path,
     private val embedders: EmbedderHost,
     private val embedder: HfModel,
+    scope: CoroutineScope,
     private val read: suspend (Uri) -> Document,
     private val chunker: (Model) -> Chunker = { Chunker(counter = TokenCounter.Model(it)) },
     private val texts: Path? = null,
@@ -104,10 +103,10 @@ class LibraryRepository(
     /** The library open on a loaded embedder; opened again when the host has loaded the embedder again. */
     private var open: Pair<Model, Library>? = null
 
-    private val _work = MutableStateFlow<LibraryWork?>(null)
+    private val worker = LibraryWorker(scope) { addition(it.id.toUri()) }
 
-    /** The import or rebuild under way, app-wide: a page that comes back shows it. */
-    val work: StateFlow<LibraryWork?> = _work.asStateFlow()
+    /** The imports and the rebuild: what runs, what waits and what failed. App-wide, so any page can act on it. */
+    val activity: StateFlow<LibraryActivity> = worker.activity
 
     /** Whether a library, with its whole index, is in memory: for the tests. */
     internal val holdsIndex: Boolean get() = open != null
@@ -129,17 +128,24 @@ class LibraryRepository(
     }
 
     /**
-     * Reads [uri] ([read]: a [TextImport]) and adds it, replacing the document from the same file: the library's
-     * progress, ending with [IngestProgress.Saved] once it is listed.
-     * @throws ImportRefused for a file it can't take; [EmbedderDoesNotFit] and [IndexMismatch] before anything is
-     * embedded; [LibraryBusy] while another import or a rebuild runs.
+     * Adds the file at [uri] to the queue, unless it is in it already; [name] is the file's own. [activity] says how
+     * it goes, and lists it as a failure when it can't be added. A document from the same file is replaced.
      */
-    fun import(uri: Uri): Flow<IngestProgress> =
-        working(LibraryWork.Kind.Import) {
+    fun import(uri: Uri, name: String) = worker.import(QueuedFile(uri.toString(), name))
+
+    /** Takes the file with [id] (its URI) out of the queue, or stops its import: nothing of it is then committed. */
+    fun cancelImport(id: String) = worker.cancel(id)
+
+    /** Takes a failure off the list. */
+    fun dismissFailure(id: String) = worker.dismiss(id)
+
+    private fun addition(uri: Uri): Flow<IngestProgress> =
+        flow {
             val document = read(uri)
             writing { library ->
                 emitAll(library.add(document))
-                keepText(document)
+                // the document is in: its text is kept whatever happens to this coroutine now
+                withContext(NonCancellable) { keepText(document) }
             }
         }
 
@@ -151,16 +157,28 @@ class LibraryRepository(
     }
 
     /**
-     * The whole text of document [id] as it was imported; null when it isn't in the library (removed, or never
-     * imported), or was imported before texts were kept.
+     * The text of document [id] as it was imported, the whole of it or its first [limit] characters (of a text that
+     * may be megabytes, only that much is read); null when it isn't in the library (removed, or never imported), or was
+     * imported before texts were kept.
      */
-    suspend fun documentText(id: String): String? {
+    suspend fun documentText(id: String, limit: Int? = null): String? {
         val folder = texts ?: return null
         if (documents.first().none { it.id == id }) return null
         return withContext(Dispatchers.IO) {
             val file = folder / textName(id)
             try {
-                if (fs.exists(file)) fs.read(file) { readUtf8() } else null
+                if (!fs.exists(file)) {
+                    null
+                } else if (limit == null) {
+                    fs.read(file) { readUtf8() }
+                } else {
+                    // a character is at most four bytes, so this many bytes hold the characters asked for
+                    fs.read(file) {
+                        val bytes = limit * MAX_BYTES_PER_CHAR
+                        request(bytes)
+                        readUtf8(minOf(buffer.size, bytes)).take(limit)
+                    }
+                }
             } catch (e: IOException) {
                 Log.w("LibraryRepository", "a document's text can't be read: ${e.javaClass.simpleName}")
                 null
@@ -184,6 +202,10 @@ class LibraryRepository(
         }
     }
 
+    private companion object {
+        const val MAX_BYTES_PER_CHAR = 4L
+    }
+
     // a document id is a content URI: its hash names the file
     private fun textName(id: String) = id.encodeUtf8().sha256().hex() + ".txt"
 
@@ -202,10 +224,13 @@ class LibraryRepository(
     /**
      * Embeds the library again with the embedder on the phone, from the passages it stored (`Library.rebuild`):
      * nothing is deleted, and until it ends the folder holds the old library. It claims the folder while it runs:
-     * searches and removals fail at once with [LibraryBusy] rather than wait.
+     * searches and removals fail at once with [LibraryBusy] rather than wait. [activity] says how it goes.
+     * @throws LibraryBusy while an import or another rebuild runs.
      */
-    fun rebuild(): Flow<IngestProgress> =
-        working(LibraryWork.Kind.Rebuild) {
+    suspend fun rebuild() = worker.rebuild(rebuilt())
+
+    private fun rebuilt(): Flow<IngestProgress> =
+        flow {
             embedders.use(embedder) { model ->
                 lock.withLock {
                     rebuilding = true
@@ -220,28 +245,6 @@ class LibraryRepository(
                     withContext(NonCancellable) { lock.withLock { rebuilding = false } }
                     changes.update { it + 1 }
                 }
-            }
-        }
-
-    /**
-     * [steps] as the one import or rebuild under way, its progress kept in [work] while it runs; a second one is
-     * refused with [LibraryBusy], whatever page asks.
-     */
-    private fun working(
-        kind: LibraryWork.Kind,
-        steps: suspend FlowCollector<IngestProgress>.() -> Unit,
-    ): Flow<IngestProgress> =
-        flow {
-            if (!_work.compareAndSet(null, LibraryWork(kind, null))) {
-                throw LibraryBusy("an import or a rebuild is under way")
-            }
-            try {
-                flow(steps).collect { step ->
-                    _work.value = LibraryWork(kind, step)
-                    emit(step)
-                }
-            } finally {
-                _work.value = null
             }
         }
 

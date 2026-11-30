@@ -10,7 +10,8 @@ import com.suhel.llamabro.demo.data.Source
  */
 @Immutable
 data class PassageView(
-    val number: Int,
+    /** The reply's citation, "[1]"; null for a passage a search found, which no reply cites. */
+    val number: Int?,
     val title: String,
     val path: String?,
     val before: String,

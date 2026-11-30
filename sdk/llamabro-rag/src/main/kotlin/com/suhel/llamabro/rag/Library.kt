@@ -63,8 +63,11 @@ public class Library internal constructor(
     /**
      * Cuts [document] into passages, embeds them in batches and commits them, replacing any document with its id: the
      * new passages and the old ones' removal are one write, so after a crash the library holds one version or the
-     * other. A cold flow: nothing happens until it is collected. Cancelling it before [IngestProgress.Saved] commits
-     * nothing of the document. A passage longer than the embedder's batch is cut again and retried.
+     * other. A cold flow: nothing happens until it is collected. Cancelling it before the commit starts commits nothing
+     * of the document. A commit that has started runs to its end whatever the caller does (every write does), so a
+     * cancel that arrives after the last [IngestProgress.Embedded] can leave the document in the library without
+     * [IngestProgress.Saved] having been emitted: an app that must not store a document it was told to stop ends its
+     * collection before that last step. A passage longer than the embedder's batch is cut again and retried.
      * @throws IOException (from the flow) if the commit fails; the library holds what it held before.
      */
     public fun add(document: Document): Flow<IngestProgress> =

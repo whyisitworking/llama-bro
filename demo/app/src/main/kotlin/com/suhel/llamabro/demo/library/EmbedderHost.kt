@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,17 +29,26 @@ data class EmbedderEstimate(val fits: Boolean?, val needBytes: Long, val budgetB
 
 /**
  * The chat model the embedder loads beside: its [name], and the memory to keep free for it, [reserveBytes]. That is 0
- * while it is in memory (the free memory the estimate reads already leaves it out) and its files' size while it is
- * not, so the embedder doesn't take the room the next chat needs.
+ * while it is in memory ([loaded]: the free memory the estimate reads already leaves it out) and its files' size while
+ * it is not (the default model), so the embedder doesn't take the room the next chat needs.
  */
-data class ChatBeside(val name: String, val reserveBytes: Long)
+data class ChatBeside(val name: String, val reserveBytes: Long, val loaded: Boolean)
 
 /** Whether the embedder fits beside the chat model. */
 sealed interface EmbedderFit {
     data object Fits : EmbedderFit
 
-    /** It needs [needBytes]; [budgetBytes] are free (null: unknown) beside [beside] (null: no chat model). */
-    data class DoesNotFit(val beside: String?, val needBytes: Long, val budgetBytes: Long?) : EmbedderFit
+    /**
+     * It needs [needBytes]; [budgetBytes] are free (null: unknown) beside [beside] (null: no chat model), which is in
+     * memory when [besideLoaded] and otherwise the default model, whose room is kept free for it. The three causes
+     * have three remedies: unload it, choose another default, or none.
+     */
+    data class DoesNotFit(
+        val beside: String?,
+        val needBytes: Long,
+        val budgetBytes: Long?,
+        val besideLoaded: Boolean = false,
+    ) : EmbedderFit
 }
 
 /** The embedder wasn't loaded: [fit] says what it needs and what is free. */
@@ -75,6 +85,19 @@ class EmbedderHost(
 
     /** The embedder in memory, or null. */
     val loaded: StateFlow<HfModel?> = _loaded.asStateFlow()
+
+    private val _inUse = MutableStateFlow(false)
+
+    /**
+     * Whether a use holds the embedder now (an import, a rebuild, a search or a chat's turn): its file is then not
+     * to be deleted. A loaded embedder nobody holds is let go by [release].
+     */
+    val inUse: StateFlow<Boolean> = _inUse.asStateFlow()
+
+    private val _refusals = MutableStateFlow(0)
+
+    /** How many loads were refused for room: [fit] may have changed since it was last asked. */
+    val refusals: StateFlow<Int> = _refusals.asStateFlow()
 
     private val closing = mutableListOf<suspend (Model) -> Unit>()
 
@@ -114,6 +137,22 @@ class EmbedderHost(
         }
     }
 
+    /**
+     * Runs [block], the deletion of the embedder's file, with the embedder let go and no use able to hold it until
+     * [block] ends: one operation under the host's lock, so a use that asks in the gap between letting it go and
+     * deleting the file waits for the deletion, and then finds no file. Null, running nothing and letting nothing
+     * go, when a use holds the embedder now (an import, a rebuild, a search, a chat's turn).
+     */
+    suspend fun <T> removing(block: suspend () -> T): T? =
+        lock.withLock {
+            val current = held
+            if (current != null && current.holders > 0) return null
+            idle?.cancel()
+            idle = null
+            current?.let { close(it) }
+            block()
+        }
+
     // under the lock
     private suspend fun take(key: HfModel): Held {
         idle?.cancel()
@@ -133,12 +172,14 @@ class EmbedderHost(
                 }
             }
         lease.holders++
+        _inUse.value = true
         return lease
     }
 
     // under the lock
     private fun end(lease: Held) {
         lease.holders--
+        _inUse.value = (held?.holders ?: 0) > 0
         if (lease.holders == 0 && held === lease) {
             idle =
                 scope.launch {
@@ -150,7 +191,10 @@ class EmbedderHost(
 
     private suspend fun load(key: HfModel, wanted: DevicePolicy): Held {
         val fit = fitUnder(key, wanted)
-        if (fit is EmbedderFit.DoesNotFit) throw EmbedderDoesNotFit(fit)
+        if (fit is EmbedderFit.DoesNotFit) {
+            _refusals.update { it + 1 }
+            throw EmbedderDoesNotFit(fit)
+        }
         val model =
             llamaBro.loadModel(source(key)) {
                 task = ModelTask.Embedding()
@@ -184,7 +228,7 @@ class EmbedderHost(
                 return EmbedderFit.Fits
             }
         return if (estimate.fits == false) {
-            EmbedderFit.DoesNotFit(chat?.name, estimate.needBytes, estimate.budgetBytes)
+            EmbedderFit.DoesNotFit(chat?.name, estimate.needBytes, estimate.budgetBytes, chat?.loaded == true)
         } else {
             EmbedderFit.Fits
         }

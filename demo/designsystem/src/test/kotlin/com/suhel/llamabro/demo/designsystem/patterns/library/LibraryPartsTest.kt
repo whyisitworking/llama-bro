@@ -129,8 +129,8 @@ class LibraryPartsTest {
         val names =
             listOf(
                 "Remove Fern",
-                "Cancel import of Meeting",
-                "Cancel import of Travel",
+                "Stop adding Meeting",
+                "Stop adding Travel",
                 "Clear the failed import of Scan",
             )
         for (name in names) rule.onNodeWithContentDescription(name).assertHasClickAction()
@@ -152,8 +152,8 @@ class LibraryPartsTest {
         val titles = listOf("Fern", "Meeting", "Travel", "Scan")
         show { Column { states().forEachIndexed { i, (_, state) -> DocumentRow(titles[i], state) } } }
         rule.onNodeWithContentDescription("Remove Fern").performClick()
-        rule.onNodeWithContentDescription("Cancel import of Meeting").performClick()
-        rule.onNodeWithContentDescription("Cancel import of Travel").performClick()
+        rule.onNodeWithContentDescription("Stop adding Meeting").performClick()
+        rule.onNodeWithContentDescription("Stop adding Travel").performClick()
         rule.onNodeWithContentDescription("Clear the failed import of Scan").performClick()
         assertEquals(1, asked)
         assertEquals(2, stopped)
@@ -172,6 +172,82 @@ class LibraryPartsTest {
                 .orEmpty()
                 .map { it.text },
         )
+    }
+
+    @Test
+    fun aRowThatCannotBeRemovedOrStoppedHasNoButton() {
+        show {
+            Column {
+                DocumentRow("Fern", DocumentState.Ready("Markdown · 6 passages", removal = null))
+                DocumentRow("Index", DocumentState.Adding("Rebuilding · 4 of 9 passages", 0.4f, onCancel = null))
+            }
+        }
+        rule.onNodeWithContentDescription("Remove Fern").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Stop adding Index").assertDoesNotExist()
+        rule.onNodeWithText("Fern").assertExists()
+        rule.onNodeWithText("Index").assertExists()
+    }
+
+    @Test
+    fun aReadyRowOpensFromItsWordsAndTheDeleteGlyphStaysItsOwnButton() {
+        var opened = 0
+        show { DocumentRow("Fern", DocumentState.Ready("Markdown · 6 passages", removal), onOpen = { opened++ }) }
+        rule.onNodeWithText("Fern").performClick()
+        assertEquals(1, opened)
+        assertEquals(0, asked)
+        rule.onNodeWithContentDescription("Remove Fern").performClick()
+        assertEquals(1, opened)
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun aTallRowHasEqualSpaceAboveAndBelowItsWords() {
+        val long = "Quarterly review of the northern region's supply chain, with the appendix on freight costs"
+        show { DocumentRow(long, DocumentState.Ready("Markdown · 6 passages", removal), Modifier.testTag("row")) }
+        val row = rule.onNodeWithTag("row").getBoundsInRoot()
+        val title = rule.onNodeWithText(long, useUnmergedTree = true).getBoundsInRoot()
+        val detail = rule.onNodeWithText("Markdown · 6 passages", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(title.top.value - row.top.value, row.bottom.value - detail.bottom.value, 0.5f)
+    }
+
+    @Test
+    fun aStalledRowFreezesItsRingAndEndsItsActionOnTheTextEdge() {
+        var resumed = 0
+        show {
+            DocumentRow(
+                "BGE Small",
+                DocumentState.Stalled("Paused · 12 of 36 MB", 0.33f, TextAction("Resume") { resumed++ }),
+                Modifier.testTag("row"),
+            )
+        }
+        val info =
+            rule
+                .onNodeWithText("BGE Small")
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsProperties.ProgressBarRangeInfo)
+        assertEquals(0.33f, info?.current)
+        rule.onNodeWithContentDescription("Stop adding BGE Small").assertDoesNotExist()
+        rule.onNodeWithText("Resume").performClick()
+        assertEquals(1, resumed)
+        val row = rule.onNodeWithTag("row").getBoundsInRoot()
+        val words = rule.onNodeWithText("Resume", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(DemoSpacing.textEdge.value, row.right.value - words.right.value, 0.5f)
+    }
+
+    @Test
+    fun aShortLinkEndsItsLabelOnTheTextEdgeNotInsideItsTarget() {
+        show {
+            ListRow(
+                "Scan",
+                subtitle = "Failed",
+                end = { RowAction(TextAction("OK") {}) },
+                modifier = Modifier.testTag("row"),
+            )
+        }
+        val row = rule.onNodeWithTag("row").getBoundsInRoot()
+        val words = rule.onNodeWithText("OK", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(DemoSpacing.textEdge.value, row.right.value - words.right.value, 0.5f)
     }
 
     @Test

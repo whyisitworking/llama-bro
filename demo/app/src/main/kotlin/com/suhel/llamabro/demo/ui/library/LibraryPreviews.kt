@@ -1,81 +1,259 @@
 package com.suhel.llamabro.demo.ui.library
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.suhel.llamabro.demo.designsystem.components.DialogCard
-import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
-import com.suhel.llamabro.demo.ui.preview.DemoPreviews
+import com.suhel.llamabro.demo.data.Source
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 
-// The Library page in each state a person can find it in (docs/design/rag.md, the demo), and its question.
+// The Library page in each state a person can find it in (docs/design/demo-app.md §4), as the view model words them.
+// The screenshot tests draw the same list, so every state has a golden.
 
 private const val EMBEDDER = "BGE Small"
+private val ON_PHONE = Format.dotted("On this phone", "36\u00A0MB")
 
-private val ready = EmbedderLine.Ready(EMBEDDER)
+private val ready = EmbedderCard.Ready(EMBEDDER, ON_PHONE, removable = true)
 
-private val documents =
+private val ready3 =
     listOf(
-        DocumentRow("a", "Tenancy agreement", "48 passages · Tenancy agreement.md"),
-        DocumentRow("b", "Trip notes", "6 passages · Trip notes.md"),
-        DocumentRow("c", "Recipes I keep losing", "1 passage · Recipes I keep losing.txt"),
+        LibraryItem.Document("a", "Fern care guide", Format.dotted("Markdown", "6\u00A0passages"), removable = true),
+        LibraryItem.Document("b", "Lease agreement", Format.dotted("Text", "48\u00A0passages"), removable = true),
+        LibraryItem.Document("c", "Tax notes 2026", Format.dotted("Text", "88\u00A0passages"), removable = true),
     )
 
-internal data class LibraryPreview(val name: String, val page: LibraryPage) {
+private val sampleSource = Source(1, "a", "Fern care guide", 0, 10, emptyList(), "")
+
+private val hits =
+    listOf(
+        SearchHit(
+            "a:1",
+            Format.dotted("Fern care guide", "Watering"),
+            "Water the fern when the top inch of soil is dry, about once a week.",
+            sampleSource,
+        ),
+        SearchHit(
+            "a:2",
+            Format.dotted("Fern care guide", "Light"),
+            "Bright, indirect light. Keep it out of the afternoon sun.",
+            sampleSource,
+        ),
+        SearchHit(
+            "b:1",
+            Format.dotted("Lease agreement", "Garden"),
+            "The tenant waters the garden beds weekly from May to September.",
+            sampleSource,
+        ),
+    )
+
+private fun add(label: String, blockedBy: String? = null) = LibraryBar(LibraryBar.Kind.Add, label, blockedBy)
+
+private val addBar = add("Add a document")
+
+private fun page(
+    embedder: EmbedderCard = ready,
+    items: List<LibraryItem> = ready3,
+    bar: LibraryBar = addBar,
+    notice: PageNotice? = null,
+    // the field is drawn once there is something to search and the embedder is ready
+    search: SearchOutcome? = SearchOutcome.Idle.takeIf { embedder is EmbedderCard.Ready && items.isNotEmpty() },
+) = LibraryPage(embedder, items, "142\u00A0passages", bar, notice, search)
+
+private fun waitingForEmbedder(embedder: EmbedderCard) =
+    page(embedder, emptyList(), add("Add a document", "You can add documents once $EMBEDDER is here."))
+
+private val withoutDelete = ready3.map { it.copy(removable = false) }
+
+private fun doesNotFit(detail: String, remedy: Remedy?) =
+    page(
+        EmbedderCard.DoesNotFit(EMBEDDER, detail, remedy),
+        emptyList(),
+        add("Add a document", "Adding needs room in memory for $EMBEDDER."),
+    )
+
+internal data class LibraryPreview(
+    val name: String,
+    val page: LibraryPage,
+    val asking: Asking = Asking(),
+    val query: String = "",
+) {
     override fun toString() = name
 }
 
-internal class LibraryStates : PreviewParameterProvider<LibraryPreview> {
-    override val values =
-        sequenceOf(
-            LibraryPreview("Empty", LibraryPage(ready, emptyList())),
-            LibraryPreview(
-                "Importing",
-                LibraryPage(ready, documents.take(2), work = WorkLine("Adding a document: 16 of 40 passages", 0.4f)),
+internal val libraryStates =
+    listOf(
+        LibraryPreview(
+            "NoEmbedder",
+            page(
+                EmbedderCard.Missing(EMBEDDER, Format.dotted("Needed to index and search", "36\u00A0MB")),
+                emptyList(),
+                LibraryBar(LibraryBar.Kind.Get, "Get ${Format.dotted(EMBEDDER, "36\u00A0MB")}"),
             ),
-            LibraryPreview("Listed", LibraryPage(ready, documents)),
-            LibraryPreview(
-                "Mismatch",
-                LibraryPage(
-                    ready,
-                    documents,
-                    mismatch =
-                        MismatchLine(
-                            "This library was indexed by bge-small-en-v1.5-f16, so BGE Small can't search it. " +
-                                "Rebuilding indexes its 3 documents again; nothing is deleted.",
-                            "Rebuild with BGE Small",
+        ),
+        LibraryPreview(
+            "GettingEmbedder",
+            waitingForEmbedder(
+                EmbedderCard.Getting(
+                    EMBEDDER,
+                    Format.dotted("Downloading", "12 of 36\u00A0MB", "1\u00A0min left"),
+                    0.33f,
+                ),
+            ),
+        ),
+        LibraryPreview(
+            "EmbedderPaused",
+            waitingForEmbedder(
+                EmbedderCard.Stalled(EMBEDDER, Format.dotted("Paused", "12 of 36\u00A0MB"), 0.33f, "Resume"),
+            ),
+        ),
+        LibraryPreview(
+            "EmbedderStopped",
+            waitingForEmbedder(
+                EmbedderCard.Stalled(
+                    EMBEDDER,
+                    Format.dotted("The connection dropped", "12 of 36\u00A0MB kept"),
+                    0.33f,
+                    "Try again",
+                ),
+            ),
+        ),
+        LibraryPreview(
+            "CheckingFit",
+            page(EmbedderCard.Checking(EMBEDDER, "Checking it fits in memory."), emptyList()),
+        ),
+        LibraryPreview("ReadyEmpty", page(items = emptyList())),
+        LibraryPreview("Documents", page()),
+        LibraryPreview(
+            "Importing",
+            page(
+                items =
+                    ready3 +
+                        listOf(
+                            LibraryItem.Adding(
+                                "content://files/inventory",
+                                "Flat inventory",
+                                Format.dotted("Indexing", "16 of 40\u00A0passages"),
+                                0.4f,
+                            ),
+                            LibraryItem.Adding(
+                                "content://files/boiler",
+                                "Boiler manual",
+                                "Waiting",
+                                0f,
+                                waiting = true,
+                            ),
                         ),
+                embedder = ready.copy(removable = false),
+            ),
+        ),
+        LibraryPreview(
+            "FailedImport",
+            page(
+                items =
+                    ready3 +
+                        listOf(
+                            LibraryItem.Failed("x", "Scan 0412.pdf", "Couldn't add.", "Only text and Markdown."),
+                            LibraryItem.Failed("y", "Dump.txt", "Couldn't add.", "It's larger than 8\u00A0MB."),
+                        ),
+            ),
+        ),
+        LibraryPreview(
+            "DoesNotFitLoaded",
+            doesNotFit(
+                "Needs 44\u00A0MB of memory, and 30\u00A0MB is free beside Qwen3.5 0.8B.",
+                Remedy(
+                    Remedy.Kind.Unload,
+                    "Qwen3.5 0.8B is in memory",
+                    "The next chat loads it again.",
+                    action = "Unload",
                 ),
             ),
-            LibraryPreview(
-                "Rebuilding",
-                LibraryPage(ready, documents, work = WorkLine("Rebuilding the library: 32 of 55 passages", 0.58f)),
+        ),
+        LibraryPreview(
+            "DoesNotFitDefault",
+            doesNotFit(
+                "Needs 44\u00A0MB of memory. With room kept for Qwen3.5 0.8B, 1\u00A0MB is left.",
+                Remedy(
+                    Remedy.Kind.ChangeDefault,
+                    "Change the default model",
+                    "Room is kept for it, so a chat can load.",
+                ),
             ),
-            LibraryPreview(
-                "Doesn't fit",
-                LibraryPage(
-                    EmbedderLine.DoesNotFit(
-                        "BGE Small doesn't fit beside Qwen3.5 9B: it needs 120 MB, and 80 MB is free.",
+        ),
+        LibraryPreview("DoesNotFitAlone", doesNotFit("Needs 44\u00A0MB of memory, and 1\u00A0MB is free.", null)),
+        LibraryPreview(
+            "AnotherEmbedderBuiltIt",
+            page(
+                EmbedderCard.Mismatch(
+                    EMBEDDER,
+                    "Built by another embedder. Rebuild to search.",
+                    "Rebuilding indexes your 3\u00A0documents again with $EMBEDDER. Nothing is deleted.",
+                ),
+                withoutDelete,
+                LibraryBar(LibraryBar.Kind.Rebuild, "Rebuild the index"),
+            ),
+        ),
+        LibraryPreview(
+            "Rebuilding",
+            page(
+                EmbedderCard.Rebuilding(EMBEDDER, Format.dotted("Rebuilding", "48 of 142\u00A0passages"), 0.34f),
+                withoutDelete,
+                add("Add a document", "You can add documents once the rebuild is done."),
+            ),
+        ),
+        LibraryPreview("RemovingADocument", page(), Asking(document = "b")),
+        LibraryPreview("RemovingTheEmbedder", page(items = emptyList()), Asking(embedder = true)),
+        LibraryPreview("Searching", page(search = SearchOutcome.Searching), query = "how often to water"),
+        LibraryPreview(
+            "SearchResults",
+            page(search = SearchOutcome.Found("3\u00A0passages", hits)),
+            query = "how often to water",
+        ),
+        LibraryPreview(
+            "SearchNothingFound",
+            page(search = SearchOutcome.NothingFound("Nothing in your documents matches that.")),
+            query = "zebra",
+        ),
+        LibraryPreview(
+            "SearchFailed",
+            page(
+                search =
+                    SearchOutcome.Failed(
+                        PageNotice("Couldn't search your documents.", "Your documents are unchanged."),
+                        retryable = true,
                     ),
-                    documents,
+            ),
+            query = "water",
+        ),
+        LibraryPreview(
+            "SearchNeedsRoom",
+            page(
+                EmbedderCard.DoesNotFit(
+                    EMBEDDER,
+                    "Needs 44\u00A0MB of memory, and 1\u00A0MB is free.",
+                    remedy = null,
                 ),
+                search =
+                    SearchOutcome.Failed(
+                        PageNotice(
+                            "Couldn't search your documents.",
+                            "Needs 44\u00A0MB of memory, and 1\u00A0MB is free.",
+                        ),
+                        retryable = false,
+                    ),
+                bar = add("Add a document", "Adding needs room in memory for $EMBEDDER."),
             ),
-            LibraryPreview("No embedder yet", LibraryPage(EmbedderLine.Missing(EMBEDDER, "36 MB"), emptyList())),
-            LibraryPreview(
-                "Getting the embedder",
-                LibraryPage(EmbedderLine.Downloading(EMBEDDER, 0.35f), emptyList()),
-            ),
-            LibraryPreview(
-                "A file refused",
-                LibraryPage(
-                    ready,
-                    documents.take(1),
-                    notice = "Lease.pdf is a PDF: only text and Markdown files can be added for now.",
-                ),
-            ),
-        )
+            query = "water",
+        ),
+        LibraryPreview(
+            "Notice",
+            page(notice = PageNotice("Couldn't remove Lease agreement.", "It is still in the library.")),
+        ),
+    )
+
+internal class LibraryStates : PreviewParameterProvider<LibraryPreview> {
+    override val values = libraryStates.asSequence()
 }
 
 @DemoScreenPreviews
@@ -83,22 +261,5 @@ internal class LibraryStates : PreviewParameterProvider<LibraryPreview> {
 internal fun LibraryContentPreview(
     @PreviewParameter(LibraryStates::class) p: LibraryPreview,
 ) {
-    PreviewFrame { LibraryContent(p.page, LibraryActions(onBack = {})) }
-}
-
-@DemoPreviews
-@Composable
-internal fun RemoveDialogPreview() {
-    PreviewFrame {
-        DialogCard(
-            removeTitle("Trip notes"),
-            REMOVE_TEXT,
-            "Remove",
-            {},
-            {},
-            Modifier.gutterPadding(),
-            cancellable = true,
-            danger = true,
-        )
-    }
+    PreviewFrame { LibraryContent(p.page, LibraryActions(onBack = {}), asking = p.asking, query = p.query) }
 }

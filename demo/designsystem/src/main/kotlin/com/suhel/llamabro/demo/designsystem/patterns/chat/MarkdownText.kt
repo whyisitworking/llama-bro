@@ -88,8 +88,10 @@ fun MarkdownText(
     modifier: Modifier = Modifier,
     page: Boolean = false,
     onLink: ((String) -> Unit)? = null,
+    /** The running text's ink where the style's own isn't wanted: a [page]'s highlighted passage reads in the ink. */
+    ink: Color? = null,
 ) {
-    CompositionLocalProvider(LocalPage provides page, LocalOnLink provides onLink) {
+    CompositionLocalProvider(LocalPage provides page, LocalOnLink provides onLink, LocalInk provides ink) {
         Column(modifier) { MarkdownBlockList(blocks.blocks, onCopyCode, muted = false, depth = 0) }
     }
 }
@@ -103,6 +105,9 @@ private const val H6 = 6
 
 /** True inside a model's page ([MarkdownText]'s `page`), however deep in lists and quotes. */
 private val LocalPage = staticCompositionLocalOf { false }
+
+/** [MarkdownText]'s `ink`: the running text's colour when the caller sets one. */
+private val LocalInk = staticCompositionLocalOf<Color?> { null }
 
 /** [MarkdownText]'s `onLink`: who a tapped link goes to; null leaves it to the platform, which opens it. */
 private val LocalOnLink = staticCompositionLocalOf<((String) -> Unit)?> { null }
@@ -433,7 +438,7 @@ private fun MarkdownCell(
 /** The running text's ink: a reply's body the reply ink, a page's or a quote's muted. */
 @Composable
 private fun textInk(colors: DemoColors, muted: Boolean): Color =
-    if (muted || LocalPage.current) colors.muted else colors.reply
+    LocalInk.current ?: if (muted || LocalPage.current) colors.muted else colors.reply
 
 /** Bold in a reply's body stays the ink, a step over the reply ink around it; elsewhere it keeps its text's colour. */
 private fun strongOf(colors: DemoColors, ink: Color): Color = if (ink == colors.reply) colors.ink else Color.Unspecified

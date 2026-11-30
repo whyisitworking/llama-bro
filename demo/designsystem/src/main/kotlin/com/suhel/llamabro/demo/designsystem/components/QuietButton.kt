@@ -3,11 +3,11 @@ package com.suhel.llamabro.demo.designsystem.components
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +51,8 @@ fun QuietButton(
     val ink = if (style == QuietButtonStyle.Danger) colors.danger else colors.accent
     Box(
         modifier
-            .minimumInteractiveComponentSize()
+            // the 48 dp target is the box itself, so that a short label can end at the box's end
+            .defaultMinSize(minWidth = DemoSize.target, minHeight = DemoSize.target)
             .alpha(if (enabled) 1f else DemoAlpha.DISABLED)
             .clip(shape)
             .then(
@@ -67,7 +68,8 @@ fun QuietButton(
             ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = DemoSize.button)
             .padding(horizontal = if (outlined) DemoSpacing.item else DemoSpacing.block, vertical = DemoSpacing.block),
-        contentAlignment = Alignment.Center,
+        // a link that is shorter than its 48 dp target ends its label at the target's end, where a row's text edge is
+        contentAlignment = if (outlined) Alignment.Center else Alignment.CenterEnd,
     ) {
         Text(
             text,

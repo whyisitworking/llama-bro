@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.patterns.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +33,12 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.TextAction
-import com.suhel.llamabro.demo.designsystem.components.firstLineInset
 import com.suhel.llamabro.demo.designsystem.components.isTall
+import com.suhel.llamabro.demo.designsystem.components.onFirstLine
 import com.suhel.llamabro.demo.designsystem.components.rowAlignment
+import com.suhel.llamabro.demo.designsystem.components.rowPadding
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -47,9 +50,10 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 sealed interface DocumentState {
     /**
      * In the library: the [detail] line ("Markdown · 6 passages") and a delete glyph that starts [removal]; [asking]
-     * swaps the row for the question in place.
+     * swaps the row for the question in place. A null [removal] draws no glyph: the library can't take a write now
+     * (it is being rebuilt, or its embedder isn't on hand), so the row offers nothing that wouldn't work.
      */
-    data class Ready(val detail: String, val removal: DocumentRemoval, val asking: Boolean = false) : DocumentState
+    data class Ready(val detail: String, val removal: DocumentRemoval?, val asking: Boolean = false) : DocumentState
 
     /** Not added: the document's glyph in soft ink, the [lead] in the danger ink and the [reason] after it, and a ✕. */
     data class Failed(
@@ -60,12 +64,21 @@ sealed interface DocumentState {
         val dismissLabel: String? = null,
     ) : DocumentState
 
+    /**
+     * A download that is not moving ([detail]: "Paused · 12 of 36 MB"): the ring frozen in the muted ink at [progress],
+     * as the Models panel draws it, and the [action] ("Resume", "Try again") at the end, a text action on the text
+     * edge.
+     */
+    data class Stalled(val detail: String, val progress: Float, val action: TextAction) : DocumentState
+
     /** Work under way on a row, in a ring where the glyph is, with a ✕ that stops it. */
     sealed interface Underway : DocumentState {
         val detail: String
-        val onCancel: () -> Unit
 
-        /** What a screen reader calls the ✕; null is "Cancel import of <title>". */
+        /** What the ✕ does; null when the work can't be stopped, and the row has no ✕. */
+        val onCancel: (() -> Unit)?
+
+        /** What a screen reader calls the ✕; null is "Stop adding <title>". */
         val cancelLabel: String?
     }
 
@@ -73,14 +86,14 @@ sealed interface DocumentState {
     data class Adding(
         override val detail: String,
         val progress: Float,
-        override val onCancel: () -> Unit,
+        override val onCancel: (() -> Unit)?,
         override val cancelLabel: String? = null,
     ) : Underway
 
     /** Queued behind another: an empty ring that announces no progress, the [detail] ("Waiting"), a ✕. */
     data class Waiting(
         override val detail: String,
-        override val onCancel: () -> Unit,
+        override val onCancel: (() -> Unit)?,
         override val cancelLabel: String? = null,
     ) : Underway
 }
@@ -102,31 +115,33 @@ data class DocumentRemoval(
  * A document in the Library (D218), in a [com.suhel.llamabro.demo.designsystem.components.GroupedList] whose dividers
  * start on the text ([com.suhel.llamabro.demo.designsystem.components.DividerInset.Text]): a 24 dp slot with the
  * document's glyph (a ring while it is being added), the [title] over one muted line, and one icon button at the end,
- * which is named for its document for a screen reader ("Remove Fern care guide", "Cancel import of Fern care guide").
+ * which is named for its document for a screen reader ("Remove Fern care guide", "Stop adding Fern care guide").
  * The glyph and the words are one node for a screen reader; the button is its own. A long [title] wraps to three lines
  * and at large font the words wrap beside the button, which keeps its 48 dp. Removal asks in place, on the text's line,
  * with no dialog (D185). The Library's rule for removing is here: a document is removed with a delete glyph, the one
- * embedder model with a text action.
+ * embedder model with a text action. A ready document with an [onOpen] is a button on its words ("Open"): it reads the
+ * document, and the delete glyph beside it stays its own button.
  */
 @Composable
-fun DocumentRow(title: String, state: DocumentState, modifier: Modifier = Modifier) {
-    if (state is DocumentState.Ready) {
+fun DocumentRow(title: String, state: DocumentState, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
+    val removal = (state as? DocumentState.Ready)?.removal
+    if (state is DocumentState.Ready && removal != null) {
         ConfirmInPlace(
             asking = state.asking,
-            question = state.removal.question,
-            confirm = state.removal.confirm,
-            onCancel = state.removal.cancel,
+            question = removal.question,
+            confirm = removal.confirm,
+            onCancel = removal.cancel,
             modifier = modifier,
-            detail = state.removal.detail,
+            detail = removal.detail,
             questionInset = DemoSpacing.textStart,
-        ) { DocumentLine(title, state) }
+        ) { DocumentLine(title, state, onOpen) }
     } else {
-        Box(modifier) { DocumentLine(title, state) }
+        Box(modifier) { DocumentLine(title, state, onOpen) }
     }
 }
 
 @Composable
-private fun DocumentLine(title: String, state: DocumentState) {
+private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Unit)?) {
     val colors = LocalDemoColors.current
     val large = isLargeText()
     var titleLines by remember { mutableIntStateOf(1) }
@@ -134,15 +149,18 @@ private fun DocumentLine(title: String, state: DocumentState) {
     // past two lines of text the glyph and the button stay by the first line instead of centring on all of them
     val tall = isTall(titleLines + detailLines)
     val top = rowAlignment(tall)
+    // a text action ends on the text edge, 16 dp (the row's inset) and its button's own 8 dp from the card; an icon
+    // button's drawing is brought there by [TrailingIconEnd]
+    val stalled = state as? DocumentState.Stalled
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = DemoSize.rowTwoLine)
             .padding(
                 start = DemoSpacing.item,
-                end = TrailingIconEnd,
-                top = DemoSpacing.block,
-                bottom = DemoSpacing.block,
+                end = if (stalled != null) DemoSpacing.item else TrailingIconEnd,
+                top = rowPadding(tall),
+                bottom = rowPadding(tall),
             ),
         verticalAlignment = top,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
@@ -150,8 +168,13 @@ private fun DocumentLine(title: String, state: DocumentState) {
         Row(
             Modifier
                 .weight(1f)
-                .firstLineInset(tall)
-                .semantics(mergeDescendants = true) {},
+                .then(
+                    if (onOpen != null && state is DocumentState.Ready) {
+                        Modifier.clickable(onClickLabel = stringResource(R.string.ds_open_document), onClick = onOpen)
+                    } else {
+                        Modifier
+                    },
+                ).semantics(mergeDescendants = true) {},
             verticalAlignment = top,
             horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
         ) {
@@ -169,13 +192,27 @@ private fun DocumentLine(title: String, state: DocumentState) {
                     detail(state),
                     color = colors.muted,
                     style = DemoType.bodyMedium,
-                    maxLines = if (large) DETAIL_LINES_LARGE else DETAIL_LINES,
+                    // a stopped download says why and how much is kept: a sentence that must not be cut
+                    maxLines =
+                        if (stalled != null) {
+                            Int.MAX_VALUE
+                        } else if (large) {
+                            DETAIL_LINES_LARGE
+                        } else {
+                            DETAIL_LINES
+                        },
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = { detailLines = it.lineCount },
                 )
+                // at large font a text action moves under the words, which keep the width
+                if (stalled != null && large) RowAction(stalled.action)
             }
         }
-        Trailing(title, state)
+        if (stalled != null) {
+            if (!large) Box(Modifier.onFirstLine(tall)) { RowAction(stalled.action) }
+        } else {
+            Trailing(title, state, tall)
+        }
     }
 }
 
@@ -191,6 +228,8 @@ private fun Leading(state: DocumentState) {
 
         // empty, and not 0%: the words say it is waiting
         is DocumentState.Waiting -> DownloadRing(0f, Modifier.clearAndSetSemantics {}, size = DemoSize.rowRing)
+
+        is DocumentState.Stalled -> DownloadRing(state.progress, size = DemoSize.rowRing, frozen = true)
     }
 }
 
@@ -213,15 +252,20 @@ private fun detail(state: DocumentState): AnnotatedString {
         is DocumentState.Underway -> {
             AnnotatedString(state.detail)
         }
+
+        is DocumentState.Stalled -> {
+            AnnotatedString(state.detail)
+        }
     }
 }
 
 @Composable
-private fun Trailing(title: String, state: DocumentState) {
+private fun Trailing(title: String, state: DocumentState, tall: Boolean) {
     val (icon, label, onClick) =
         when (state) {
             is DocumentState.Ready -> {
-                Triple(DemoIcons.Delete, stringResource(R.string.ds_remove_document, title), state.removal.ask)
+                val removal = state.removal ?: return
+                Triple(DemoIcons.Delete, stringResource(R.string.ds_remove_document, title), removal.ask)
             }
 
             is DocumentState.Failed -> {
@@ -232,15 +276,17 @@ private fun Trailing(title: String, state: DocumentState) {
                 )
             }
 
+            // the action is drawn by the row, not here
+            is DocumentState.Stalled -> {
+                return
+            }
+
             is DocumentState.Underway -> {
-                Triple(
-                    DemoIcons.Close,
-                    state.cancelLabel ?: stringResource(R.string.ds_cancel_import, title),
-                    state.onCancel,
-                )
+                val cancel = state.onCancel ?: return
+                Triple(DemoIcons.Close, state.cancelLabel ?: stringResource(R.string.ds_cancel_import, title), cancel)
             }
         }
-    IconAction(icon, label, onClick, style = IconActionStyle.Muted)
+    IconAction(icon, label, onClick, Modifier.onFirstLine(tall), style = IconActionStyle.Muted)
 }
 
 /**

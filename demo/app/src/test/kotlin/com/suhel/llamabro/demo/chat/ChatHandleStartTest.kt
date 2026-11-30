@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineDispatcher
@@ -56,10 +57,11 @@ class ChatHandleStartTest {
     private val engine by lazy { ChatEngine(chats, host, models, settings, System::currentTimeMillis, eager) }
 
     @After fun stop() {
-        runBlocking { host.release() }
-        eager.cancel()
-        scope.cancel()
-        testHub.close()
+        tearDown("host.release()", { "host.state=${host.state.value}" }, wait = { host.release() }) {
+            eager.cancel()
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     @Test fun aChatOpenedWithAModelOnThePhoneStartsWithoutReadingAFieldBeforeItIsSet() =

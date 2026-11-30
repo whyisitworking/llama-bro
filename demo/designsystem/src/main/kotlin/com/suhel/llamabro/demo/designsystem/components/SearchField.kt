@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.glass
@@ -173,7 +174,15 @@ private fun FieldPill(
             decorationBox = { field ->
                 Box {
                     // the hint is the field's least important text: soft, so typed words read over it (D123)
-                    if (value.isEmpty()) Text(placeholder, color = colors.soft, style = DemoType.body, maxLines = 1)
+                    if (value.isEmpty()) {
+                        Text(
+                            placeholder,
+                            color = colors.soft,
+                            style = DemoType.body,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     field()
                 }
             },

@@ -37,6 +37,8 @@ import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.chat.Streamer
 import com.suhel.llamabro.demo.chat.VoiceChat
+import com.suhel.llamabro.demo.chat.fitKey
+import com.suhel.llamabro.demo.chat.loaded
 import com.suhel.llamabro.demo.chat.recommendedCard
 import com.suhel.llamabro.demo.chat.sdkStream
 import com.suhel.llamabro.demo.chat.senses
@@ -48,6 +50,7 @@ import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.library.ChatBeside
 import com.suhel.llamabro.demo.library.EmbedderEstimate
+import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.EmbedderHost
 import com.suhel.llamabro.demo.library.LibraryRepository
 import com.suhel.llamabro.demo.library.TextImport
@@ -76,9 +79,11 @@ import com.suhel.llamabro.demo.ui.chat.ChatViewModel
 import com.suhel.llamabro.demo.ui.chat.MessageStyle
 import com.suhel.llamabro.demo.ui.chat.SwitcherViewModel
 import com.suhel.llamabro.demo.ui.chat.messageStyle
+import com.suhel.llamabro.demo.ui.library.EmbedderControl
 import com.suhel.llamabro.demo.ui.library.EmbedderDownload
 import com.suhel.llamabro.demo.ui.library.LibraryControl
 import com.suhel.llamabro.demo.ui.library.LibraryViewModel
+import com.suhel.llamabro.demo.ui.models.DownloadViews
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.ModelSheetViewModel
 import com.suhel.llamabro.demo.ui.models.ModelsViewModel
@@ -100,6 +105,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -111,6 +117,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okio.FileSystem
@@ -286,16 +293,18 @@ class AppContainer(
     private suspend fun chatBeside(): ChatBeside? =
         when (val state = host.state.value) {
             is HostState.Ready -> {
-                ChatBeside(Names.of(state.key), reserveBytes = 0)
+                ChatBeside(Names.of(state.key), reserveBytes = 0, loaded = true)
             }
 
             else -> {
                 models.library
                     .first()
                     .firstOrNull { it.isDefault }
-                    ?.let { ChatBeside(it.name, it.totalBytes) }
+                    ?.let { ChatBeside(it.name, it.totalBytes, loaded = false) }
             }
         }
+
+    private val importer = TextImport(app.contentResolver)
 
     /** The person's documents, under `noBackupFilesDir`: the vectors can be rebuilt, so backups don't carry them. */
     val library: LibraryRepository =
@@ -304,7 +313,8 @@ class AppContainer(
             File(app.noBackupFilesDir, "library").toOkioPath(),
             embedders,
             Catalog.embedder.key,
-            read = TextImport(app.contentResolver)::read,
+            scope,
+            read = importer::read,
             texts = File(app.noBackupFilesDir, "library-texts").toOkioPath(),
         )
 
@@ -318,41 +328,94 @@ class AppContainer(
             override suspend fun documentText(documentId: String) = library.documentText(documentId)
         }
 
-    /** The library as the Library page drives it, with the embedder's download from the models' library. */
-    private val libraryControl =
-        object : LibraryControl {
+    /** The Library's embedder as the page drives it, with its download from the models' library. */
+    private val embedderControl =
+        object : EmbedderControl {
             private val key = Catalog.embedder.key
-            override val documents = library.documents
-            override val mismatch = library.mismatch
-            override val work = library.work
-            override val embedder =
-                combine(models.library.map { all -> all.any { it.key == key } }, models.state(key)) { onPhone, status ->
+            private val onPhone = models.library.map { all -> all.any { it.key == key } }.distinctUntilChanged()
+
+            // the Models panel's own words for every stage, so a paused or stopped download is never "Get"
+            override val download =
+                combine(onPhone, models.state(key), models.downloading.map { key in it }) { onPhone, status, queued ->
                     when {
                         onPhone || status is DownloadStatus.Complete -> {
                             EmbedderDownload.OnPhone
                         }
 
-                        status is DownloadStatus.Downloading -> {
-                            EmbedderDownload.Downloading(
-                                status.bytesDone.toFloat() / status.bytesTotal.coerceAtLeast(1),
-                            )
+                        status == DownloadStatus.Absent && !queued -> {
+                            EmbedderDownload.Absent
                         }
 
                         else -> {
-                            EmbedderDownload.Absent
+                            // a queued download that hasn't started is Absent with a place in the queue: Waiting
+                            val view = checkNotNull(DownloadViews.of(key, status, recordBytes = null)) { "no view" }
+                            EmbedderDownload.Arriving(view)
                         }
                     }
                 }.distinctUntilChanged()
 
-            override suspend fun fit() = embedders.fit(key)
+            // what decides the fit: the chat model in memory, the default model whose room is kept, whether the
+            // embedder is in memory, and the chip it loads under. It is also asked again when a load is refused for
+            // room, and when a chat model's close has returned, as its memory comes back (the estimate waits for it)
+            private val changes =
+                combine(
+                    host.state.map { it.fitKey() }.distinctUntilChanged(),
+                    models.library.map { all -> all.firstOrNull { it.isDefault }?.let { it.key to it.totalBytes } },
+                    embedders.loaded,
+                    settings.settings.map { it.chip }.distinctUntilChanged(),
+                ) { _, _, _, _ -> }
 
-            override fun getEmbedder() = models.get(key)
+            // the newest ask reads the memory as it is now, so its answer stands and an older ask is dropped
+            @OptIn(ExperimentalCoroutinesApi::class)
+            override val fit: Flow<EmbedderFit?> =
+                combine(onPhone, changes, host.closes, embedders.refusals) { onPhone, _, _, _ -> onPhone }
+                    .mapLatest { onPhone -> if (onPhone) embedders.fit(key) else null }
 
-            override fun import(uri: Uri) = library.import(uri)
+            override val chatModel =
+                host.state
+                    .map { state ->
+                        state.loaded()?.key?.let(Names::of)
+                    }.distinctUntilChanged()
+
+            override val replying get() = memory.replying
+
+            override val inUse = embedders.inUse
+
+            override fun get() = models.get(key)
+
+            override suspend fun stop() = models.cancel(key).await()
+
+            // refused while a use holds the embedder; otherwise it is let go and no use can hold it until the file is
+            // gone, which is one operation of the host's (a lease taken between the two would map the deleted file)
+            override suspend fun remove(): Boolean = embedders.removing { models.remove(key) } ?: false
+
+            override suspend fun unloadChatModel() {
+                memory.unload()
+            }
+        }
+
+    /** The library as the Library page drives it. */
+    private val libraryControl =
+        object : LibraryControl {
+            override val documents = library.documents
+            override val mismatch = library.mismatch
+            override val activity = library.activity
+
+            override suspend fun nameOf(uri: Uri) = importer.nameOf(uri)
+
+            override fun import(uri: Uri, name: String) = library.import(uri, name)
+
+            override fun cancelImport(id: String) = library.cancelImport(id)
+
+            override fun dismissFailure(id: String) = library.dismissFailure(id)
 
             override suspend fun remove(id: String) = library.remove(id)
 
-            override fun rebuild() = library.rebuild()
+            override suspend fun rebuild() = library.rebuild()
+
+            override suspend fun search(query: String) = library.search(query)
+
+            override suspend fun documentText(id: String, limit: Int?) = library.documentText(id, limit)
         }
 
     /** Runs every chat (one handle per open chat); the chat screens read it. */
@@ -488,7 +551,13 @@ class AppContainer(
         )
 
     override fun libraryViewModel() =
-        LibraryViewModel(libraryControl, Catalog.embedder.realName, Catalog.embedder.modelBytes, scope)
+        LibraryViewModel(
+            libraryControl,
+            embedderControl,
+            Catalog.embedder.realName,
+            Catalog.embedder.modelBytes,
+            scope,
+        )
 
     override fun switcherViewModel(handle: ChatEngine.ChatHandle) =
         SwitcherViewModel(

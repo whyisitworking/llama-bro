@@ -63,9 +63,10 @@ class TestDemoApp : DemoApp() {
     /** Closes the current container and deletes the files of its config. */
     fun release() =
         synchronized(this) {
-            current?.close()
+            val closing = current
             current = null
-            deleteFiles(config)
+            // bounded: a lease a test left held makes the container's close wait for good (see [tearDown])
+            tearDown("AppContainer.close()", wait = { closing?.close() }) { deleteFiles(config) }
         }
 
     private fun build(c: TestConfig): AppContainer =

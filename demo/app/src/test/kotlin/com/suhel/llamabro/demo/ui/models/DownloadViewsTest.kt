@@ -20,7 +20,7 @@ class DownloadViewsTest {
                 DownloadStage.Downloading,
                 "Q4_K_M",
                 900_000_000f / 3_400_000_000f,
-                "0.9 of 3.4\u00A0GB · 4\u00A0min left",
+                "0.9 of 3.4\u00A0GB\u00A0· 4\u00A0min left",
             ),
             view,
         )

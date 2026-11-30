@@ -3,259 +3,329 @@ package com.suhel.llamabro.demo.ui.library
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.library.EmbedderDoesNotFit
-import com.suhel.llamabro.demo.library.EmbedderFit
-import com.suhel.llamabro.demo.library.ImportRefused
 import com.suhel.llamabro.demo.library.LibraryBusy
-import com.suhel.llamabro.demo.library.LibraryWork
-import com.suhel.llamabro.demo.library.Mismatch
-import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.ui.chat.Markdown
+import com.suhel.llamabro.demo.ui.chat.PassageView
+import com.suhel.llamabro.demo.ui.chat.Passages
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.IndexMismatch
-import com.suhel.llamabro.rag.IngestProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** Where the embedder's file stands: not on the phone, arriving, or there. */
-sealed interface EmbedderDownload {
-    data object Absent : EmbedderDownload
-
-    /** [progress] is 0 to 1, null before the size is known. */
-    data class Downloading(val progress: Float?) : EmbedderDownload
-
-    data object OnPhone : EmbedderDownload
-}
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /**
- * The library as the Library page reads and drives it: the app's repository and the embedder's download, a fake in the
- * tests.
+ * The Library page's state, derived from the library, the embedder's download and fit, and the activity of the imports.
+ * Imports and rebuilds run on [background], the app's scope, so leaving the page never stops one halfway; what they are
+ * doing and what failed is the repository's ([LibraryControl.activity]), so a page opened meanwhile shows it and can
+ * stop it.
  */
-interface LibraryControl {
-    /** The documents; null before the folder is read. */
-    val documents: Flow<List<DocumentInfo>?>
-    val mismatch: Flow<Mismatch?>
-    val embedder: Flow<EmbedderDownload>
-
-    /** The import or rebuild under way, wherever it was started. */
-    val work: StateFlow<LibraryWork?>
-
-    /** Whether the embedder fits beside the chat model, asked once it is on the phone. */
-    suspend fun fit(): EmbedderFit
-
-    /** Starts the embedder's download. */
-    fun getEmbedder()
-
-    fun import(uri: Uri): Flow<IngestProgress>
-
-    suspend fun remove(id: String)
-
-    fun rebuild(): Flow<IngestProgress>
-}
-
-/** The Library page (docs/design/rag.md, the demo): the embedder's state, the work under way and the documents. */
-data class LibraryPage(
-    val embedder: EmbedderLine,
-    val documents: List<DocumentRow>,
-    val work: WorkLine? = null,
-    val mismatch: MismatchLine? = null,
-    /** Why the last import didn't happen; dismissed by the person. */
-    val notice: String? = null,
-) {
-    /** A file can be added: the embedder is ready, nothing else is under way, and the library can be searched. */
-    val canImport: Boolean get() = embedder is EmbedderLine.Ready && work == null && mismatch == null
-}
-
-/** The embedder, as the page's first lines say it. */
-sealed interface EmbedderLine {
-    /** Not on the phone: Get it, [size] to download. */
-    data class Missing(val name: String, val size: String) : EmbedderLine
-
-    data class Downloading(val name: String, val progress: Float?) : EmbedderLine
-
-    /** On the phone, its fit not read yet. */
-    data object Checking : EmbedderLine
-
-    /** It won't load beside the chat model: [text] says what it needs and what is free. */
-    data class DoesNotFit(val text: String) : EmbedderLine
-
-    data class Ready(val name: String) : EmbedderLine
-}
-
-/** An import or a rebuild under way: [text] and its [progress], 0 to 1 (null before the passages are counted). */
-data class WorkLine(val text: String, val progress: Float?)
-
-/** The library was built by another embedder: [text] says so, [action] rebuilds it. */
-data class MismatchLine(val text: String, val action: String)
-
-/** A document as its row shows it: the title, then its passages and the file it came from. */
-data class DocumentRow(val id: String, val title: String, val detail: String)
-
-/**
- * The Library page's state, derived from the library, the embedder's download and fit, and the work under way. Imports
- * and rebuilds run on [background], the app's scope, so leaving the page never stops one halfway, and their progress is
- * the library's, so a page opened meanwhile shows it and keeps Add and Rebuild off until it ends.
- */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModel(
     private val library: LibraryControl,
+    private val embedder: EmbedderControl,
     private val embedderName: String,
     private val embedderBytes: Long,
     private val background: CoroutineScope,
+    /** Where a document's text is parsed; a test passes its own dispatcher. */
+    private val parsing: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
-    private val notice = MutableStateFlow<String?>(null)
+    private val copy = LibraryCopy(embedderName, embedderBytes)
 
-    /** A load that found no room: it holds until the next import tries again. */
-    private val refused = MutableStateFlow<EmbedderFit.DoesNotFit?>(null)
+    private val notice = MutableStateFlow<PageNotice?>(null)
 
-    private val fit: Flow<EmbedderFit?> =
-        library.embedder
-            .map { it == EmbedderDownload.OnPhone }
-            .distinctUntilChanged()
-            .map { onPhone -> if (onPhone) library.fit() else null }
+    // the person's input: the document whose text is open, null when none is
+    private val opened = MutableStateFlow<String?>(null)
 
-    private val embedder: Flow<EmbedderLine> =
-        combine(library.embedder, fit.onStart { emit(null) }, refused) { download, fit, refused ->
-            when (download) {
-                EmbedderDownload.Absent -> EmbedderLine.Missing(embedderName, Format.size(embedderBytes))
-                is EmbedderDownload.Downloading -> EmbedderLine.Downloading(embedderName, download.progress)
-                EmbedderDownload.OnPhone -> line(refused ?: fit)
-            }
+    // the passage of a search result that is open, null when none is
+    private val openedHit = MutableStateFlow<Source?>(null)
+
+    private val _query = MutableStateFlow("")
+
+    /** The words in the search field. They are the field's own state, so typing never waits for a search. */
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    // bumped by Try again, so the same words are searched again
+    private val retries = MutableStateFlow(0)
+
+    private val conditions =
+        combine(
+            embedder.download,
+            embedder.fit.onStart { emit(null) },
+            embedder.chatModel,
+            embedder.replying,
+            embedder.inUse,
+            ::Conditions,
+        )
+
+    // everything about the library and the embedder that more than one part of the page is built from
+    private val snapshots: Flow<Snapshot?> =
+        combine(conditions, library.documents, library.mismatch, library.activity) { c, documents, mismatch, activity ->
+            documents?.let { Snapshot(copy.card(c, it.size, mismatch, activity.work), it, activity) }
         }
 
-    val page: StateFlow<LibraryPage?> =
+    private val results: Flow<SearchOutcome> =
         combine(
-            embedder,
-            library.documents,
-            library.mismatch,
-            library.work,
-            notice,
-        ) { embedder, documents, mismatch, work, notice ->
-            documents?.let {
-                LibraryPage(
-                    embedder,
-                    it.map(::row),
-                    work?.let(::workLine),
-                    // while work runs its line takes the mismatch's place, so Rebuild can't be pressed twice
-                    mismatch?.takeIf { work == null }?.let { m -> mismatchLine(m, it.size) },
-                    notice,
-                )
-            }
+            _query.debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE },
+            // searched again when what it searches changes, and not at all while the field is not drawn
+            snapshots.map { it?.searched }.distinctUntilChanged(),
+            retries,
+        ) { words, searched, _ -> words.trim() to searched }
+            .flatMapLatest { (words, searched) -> search(words, searched) }
+
+    val page: StateFlow<LibraryPage?> =
+        combine(snapshots, notice, results) { snapshot, notice, search ->
+            snapshot?.let { copy.page(it, notice, search) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
-    fun import(uri: Uri) {
-        if (library.work.value != null) return
-        refused.value = null
-        notice.value = null
-        run(IMPORTING, library.import(uri))
+    /**
+     * The document opened from its row, read from the text the library keeps: null when none is open, and once the
+     * open one leaves the library.
+     */
+    val document: StateFlow<DocumentView?> =
+        combine(opened, library.documents) { id, documents ->
+            documents?.firstOrNull { it.id == id }
+        }.distinctUntilChanged()
+            .mapLatest { info -> info?.let { view(it) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+
+    /**
+     * The passage a search result opened, at once and then with its document's text around it, if the document is
+     * still in the library; null while none is open.
+     */
+    val passage: StateFlow<PassageView?> =
+        openedHit
+            .flatMapLatest { source ->
+                if (source == null) {
+                    flowOf<PassageView?>(null)
+                } else {
+                    flow {
+                        // no reply cites it, so it has no [n]
+                        emit(Passages.view(source, null).copy(number = null))
+                        emit(Passages.view(source, library.documentText(source.documentId)).copy(number = null))
+                    }
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+
+    /**
+     * Adds the picked files, one after another: the library queues them in the order given, so each starts when the
+     * one before it has ended, and one that fails leaves the others to go on.
+     */
+    fun import(uris: List<Uri>) {
+        background.launch {
+            for (uri in uris) {
+                // a name that can't be read doesn't stop the files after it: the file has no better title than this
+                val name =
+                    try {
+                        library.nameOf(uri)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught") _: Exception,
+                    ) {
+                        uri.lastPathSegment ?: "The file"
+                    }
+                library.import(uri, name)
+            }
+        }
     }
 
+    /** Opens document [id]'s text; null closes it. */
+    fun open(id: String?) {
+        opened.value = id
+    }
+
+    fun search(words: String) {
+        _query.value = words
+    }
+
+    fun retrySearch() = retries.update { it + 1 }
+
+    /** Opens a found passage; null closes it. */
+    fun openHit(hit: SearchHit?) {
+        openedHit.value = hit?.source
+    }
+
+    /** Stops the import of the file with [id], or takes it out of the queue. */
+    fun cancelImport(id: String) = library.cancelImport(id)
+
+    fun dismissFailure(id: String) = library.dismissFailure(id)
+
     fun rebuild() {
-        if (library.work.value != null) return
         notice.value = null
-        run(REBUILDING, library.rebuild())
+        background.launch {
+            try {
+                library.rebuild()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: LibraryBusy) {
+                notice.value = PageNotice("Couldn't rebuild the index.", "Adding is still under way.")
+            } catch (_: EmbedderDoesNotFit) {
+                notice.value = PageNotice("Couldn't rebuild the index.", copy.noMemory())
+            } catch (
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                notice.value = PageNotice("Couldn't rebuild the index.", "Nothing was deleted.")
+            }
+        }
     }
 
     fun remove(id: String) {
         background.launch {
             try {
                 library.remove(id)
+                // so the same file, added again under the same id, doesn't open by itself
+                opened.compareAndSet(id, null)
             } catch (e: CancellationException) {
                 throw e
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                @Suppress("TooGenericExceptionCaught") _: Exception,
             ) {
-                notice.value = failure("Couldn't remove the document", e)
+                val title =
+                    library.documents
+                        .first()
+                        ?.firstOrNull { it.id == id }
+                        ?.title ?: "the document"
+                notice.value = PageNotice("Couldn't remove $title.", "It is still in the library.")
             }
         }
     }
 
-    fun getEmbedder() = library.getEmbedder()
+    fun getEmbedder() = embedder.get()
+
+    fun stopEmbedder() {
+        background.launch {
+            if (!embedder.stop()) {
+                notice.value = PageNotice("Couldn't stop getting $embedderName.", "The download is still going.")
+            }
+        }
+    }
+
+    fun removeEmbedder() {
+        background.launch {
+            if (!embedder.remove()) {
+                notice.value =
+                    PageNotice("Couldn't remove $embedderName.", "It is still on the phone.")
+            }
+        }
+    }
+
+    fun unloadChatModel() {
+        background.launch { embedder.unloadChatModel() }
+    }
 
     fun dismissNotice() {
         notice.value = null
     }
 
-    // the progress itself is the library's ([LibraryControl.work]); this only says how it ended
-    private fun run(what: String, progress: Flow<IngestProgress>) {
-        background.launch {
-            try {
-                progress.collect()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: LibraryBusy) {
-                // another page's import or rebuild got there first: its line shows
-            } catch (e: ImportRefused) {
-                notice.value = e.message
-            } catch (e: EmbedderDoesNotFit) {
-                refused.value = e.fit
-            } catch (_: IndexMismatch) {
-                // the mismatch line says so, and offers the rebuild
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                notice.value = failure(if (what == IMPORTING) "Couldn't add the document" else "Couldn't rebuild", e)
+    // parsed off the main thread: a text can be megabytes, so only its start is read and parsed
+    private suspend fun view(info: DocumentInfo): DocumentView {
+        val text =
+            library.documentText(info.id, SHOWN_CHARS + 1)
+                ?: return DocumentView(info.title, info.source, null, NOT_KEPT)
+        val shown = if (text.length > SHOWN_CHARS) cutForReading(text.take(SHOWN_CHARS)) else text
+        val blocks = withContext(parsing) { Markdown.parsePage(shown) }
+        val note = "Showing only the start of this document.".takeIf { shown.length < text.length }
+        return DocumentView(info.title, info.source, blocks, note)
+    }
+
+    // what a search shows: nothing while the field is not drawn, the cause while there is no room, else its hits
+    private fun search(words: String, searched: Searched?): Flow<SearchOutcome> =
+        when {
+            searched == null || words.isEmpty() -> {
+                flowOf(SearchOutcome.Idle)
+            }
+
+            searched.noRoom != null -> {
+                val notice = PageNotice("Couldn't search your documents.", searched.noRoom)
+                flowOf(SearchOutcome.Failed(notice, retryable = false))
+            }
+
+            else -> {
+                runSearch(words)
             }
         }
-    }
 
-    private fun line(fit: EmbedderFit?): EmbedderLine =
-        when (fit) {
-            null -> EmbedderLine.Checking
-            EmbedderFit.Fits -> EmbedderLine.Ready(embedderName)
-            is EmbedderFit.DoesNotFit -> EmbedderLine.DoesNotFit(doesNotFit(fit))
+    private fun runSearch(words: String): Flow<SearchOutcome> =
+        flow {
+            emit(SearchOutcome.Searching)
+            emit(
+                try {
+                    val hits = library.search(words)
+                    if (hits.isEmpty()) {
+                        SearchOutcome.NothingFound("Nothing in your documents matches that.")
+                    } else {
+                        SearchOutcome.Found(count(hits.size, "passage"), hits.map(::searchHit))
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: EmbedderDoesNotFit) {
+                    // the fit is asked again: when there is still no room its cause replaces this, and when there is
+                    // this stands, and trying again is the person's
+                    unavailable(copy.noMemory())
+                } catch (_: LibraryBusy) {
+                    unavailable("The library is being rebuilt.")
+                } catch (_: IndexMismatch) {
+                    unavailable("Another embedder built the index.")
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") _: Exception,
+                ) {
+                    unavailable("Your documents are unchanged.")
+                },
+            )
         }
 
-    private fun doesNotFit(fit: EmbedderFit.DoesNotFit): String {
-        val where = fit.beside?.let { "beside $it" } ?: "in the memory this phone has free"
-        val free = fit.budgetBytes?.let { ", and ${Format.size(it)} is free" }.orEmpty()
-        return "$embedderName doesn't fit $where: it needs ${Format.size(fit.needBytes)}$free."
-    }
-
-    private fun mismatchLine(mismatch: Mismatch, documents: Int): MismatchLine =
-        MismatchLine(
-            "This library was indexed by ${mismatch.built}, so ${mismatch.wanted} can't search it. Rebuilding " +
-                "indexes its ${count(documents, "document")} again; nothing is deleted.",
-            "Rebuild with ${mismatch.wanted}",
-        )
+    private fun unavailable(text: String) =
+        SearchOutcome.Failed(PageNotice("Couldn't search your documents.", text), retryable = true)
 
     private companion object {
         const val STOP_TIMEOUT = 5_000L
-        const val IMPORTING = "Adding a document"
-        const val REBUILDING = "Rebuilding the library"
+        const val SEARCH_DEBOUNCE = 300L
 
-        fun row(document: DocumentInfo) =
-            DocumentRow(
-                document.id,
-                document.title,
-                listOfNotNull(count(document.chunks, "passage"), document.source).joinToString(" · "),
-            )
+        // a text this long reads as a page; past it the sheet shows the start, and says so
+        const val SHOWN_CHARS = 20_000
+        const val NOT_KEPT = "Its text isn't kept. Add the file again to read it here."
+    }
+}
 
-        fun workLine(work: LibraryWork): WorkLine? {
-            val what = if (work.kind == LibraryWork.Kind.Import) IMPORTING else REBUILDING
-            return when (val step = work.progress) {
-                null -> WorkLine(what, null)
-                is IngestProgress.Chunked -> passages(what, 0, step.chunks)
-                is IngestProgress.Embedded -> passages(what, step.done, step.of)
-                IngestProgress.Saved -> null
-            }
-        }
+/** How much of a cut text a line's end or a space must keep to be the place to cut: otherwise the whole is kept. */
+private const val CUT_FROM = 0.8
 
-        fun passages(what: String, done: Int, of: Int) =
-            WorkLine("$what: $done of $of\u00A0passages", if (of > 0) done.toFloat() / of else null)
-
-        fun count(n: Int, noun: String) = if (n == 1) "1\u00A0$noun" else "$n\u00A0${noun}s"
-
-        fun failure(what: String, e: Exception) =
-            "$what: ${e.message?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName}."
+/**
+ * [head], a text cut to its cap, cut again so that no word is split: at the last line break when that keeps at least
+ * 80% of it, else at the last space when that does, else as it is (a text with no spaces to speak of, like Chinese,
+ * keeps its whole cap rather than lose most of it). Never ends with half of a surrogate pair.
+ */
+internal fun cutForReading(head: String): String {
+    val keep = head.length * CUT_FROM
+    val line = head.lastIndexOf('\n')
+    val space = head.indexOfLast { it.isWhitespace() }
+    return when {
+        line >= keep -> head.substring(0, line)
+        space >= keep -> head.substring(0, space)
+        head.isNotEmpty() && head.last().isHighSurrogate() -> head.dropLast(1)
+        else -> head
     }
 }

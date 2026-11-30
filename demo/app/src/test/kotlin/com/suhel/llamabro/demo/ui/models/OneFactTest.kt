@@ -56,7 +56,7 @@ class OneFactTest {
         assertEquals(DownloadStatus.Failed(failure, 310_000_000, 739_000_000), kept)
         val view = DownloadViews.of(HfModel.parse("${deep.key.repo}:Q4_K_M"), kept, recordBytes = null)!!
         assertEquals(DownloadStage.Stopped, view.stage)
-        assertEquals("The connection dropped · 310 of 739\u00A0MB kept", view.detail)
+        assertEquals("The connection dropped\u00A0· 310 of 739\u00A0MB kept", view.detail)
         assertEquals(310f / 739f, view.fraction, 0.001f)
     }
 
@@ -71,7 +71,7 @@ class OneFactTest {
 
     /** The remove dialog's title never breaks a name from its size. */
     @Test fun aTitleKeepsTheSizeWithTheName() {
-        assertEquals("Qwen3.5 4B", keepSizeWithName("Qwen3.5 4B"))
+        assertEquals("Qwen3.5\u00A04B", keepSizeWithName("Qwen3.5 4B"))
         assertEquals("Gemma", keepSizeWithName("Gemma"))
     }
 }

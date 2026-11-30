@@ -18,9 +18,13 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 apply(from = "../robolectric.gradle.kts")
+
+// the goldens of the app screens' screenshot tests, committed beside the tests (as the design system's, D178)
+roborazzi { outputDir.set(layout.projectDirectory.dir("src/test/snapshots")) }
 
 android {
     namespace = "com.suhel.llamabro.demo"
@@ -187,9 +191,9 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.robolectric)
-    // the debug PDF screen's sample screenshots (src/testDebug), drawn with the design system's own capture
-    testDebugImplementation(libs.roborazzi)
-    testDebugImplementation(libs.roborazzi.compose)
+    // the screens' goldens (src/test/snapshots) and the debug PDF screen's sample screenshots (src/testDebug)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.work.testing)
     // host Compose tests of the model card's layout, under Robolectric

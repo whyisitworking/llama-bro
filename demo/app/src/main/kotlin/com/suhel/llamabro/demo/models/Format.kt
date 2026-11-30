@@ -100,6 +100,14 @@ object Format {
 
     private fun minutes(seconds: Double): Int = ceil(seconds / SECONDS_PER_MINUTE).toInt()
 
+    /**
+     * The non-blank [parts] of a line joined by a middot ("Markdown · 6 passages"). The middot stays with the word
+     * before it, a no-break space before it and an ordinary one after, so a line may end with it but never starts with
+     * it. The parts keep their own no-break spaces, so a count or a size stays with its noun or unit.
+     */
+    fun dotted(vararg parts: String?): String =
+        parts.mapNotNull { it?.takeIf(String::isNotBlank) }.joinToString("\u00A0· ")
+
     /** "3.4 GB", or "310 MB" under a gigabyte. */
     fun size(bytes: Long): String =
         if (bytes >= BYTES_PER_GB) sizeInGb(bytes) else "${(bytes / BYTES_PER_MB).toLong()}\u00A0MB"

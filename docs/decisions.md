@@ -3650,7 +3650,7 @@ Decision: `GroupedList` takes a `DividerInset`, `Edge` (16 dp, as before) or `Te
 lead in the danger ink; and, as the sealed `Underway`, adding with a ring and waiting with an empty ring that announces
 no progress), with the removal of a ready one asked in place by `ConfirmInPlace`, whose question now starts on the
 text's line (`questionInset`) and at the row's own top. Its one control is a 48 dp icon button named for its document
-through string resources ("Remove Fern care guide", "Cancel import of Fern care guide", "Clear the failed import of
+through string resources ("Remove Fern care guide", "Stop adding Fern care guide", "Clear the failed import of
 Fern care guide"), or by the state's own label ("Stop getting BGE Small"); the glyph and the words are one node for a
 screen reader, the button another. Past two lines of text the glyph and the button stay by the first line. The ring is
 20 dp in the 24 dp slot. One way to remove per kind of row: a delete glyph on a document, a text action on the single
@@ -3670,3 +3670,40 @@ behind.
 Consequences: A document row is one component in every state, with the same layout in each. A bar button is never off
 without a reason. The glass pass's copy of the page is covered to its last pixel: a bar whose layer is an odd number of pixels tall used to leave
 the copy a half-clear last row, which the blur read past the edge as a pale cyan band (a defect, not a Robolectric artefact).
+
+<a id="d219"></a>
+### D219. The Library page: one grammar, the truth of each state, and the queue in the repository
+
+Status: Decided (2026-11-30). Builds on D216 to D218.
+
+Context: The page showed a `Notice` for every state, so a paused or stopped embedder download read as "Get", a failed
+import showed an exception's message, the "doesn't fit" line named the wrong cause, and an import could not be stopped
+or followed by another.
+Decision:
+
+- **Page:** a section label and a card of rows, in a fixed order: the search field, Documents or "How it works", Search
+  index, one note, and the bar's one primary, which is the next step. Each state is a `LibraryPage` value that holds
+  every word, so tests check the words and the screen chooses none. No exception's text reaches the screen.
+- **Download:** read as the Models panel reads it (`DownloadViews`). Arriving, waiting, paused and stopped each have
+  their row, and Get is offered only when nothing has started.
+- **Fit:** asked again when the chat model in memory, the default model, the embedder in memory or the chip changes,
+  when a chat model's close has returned (`ModelHost.closes`; the SDK's `estimateFit` then waits for the memory, F124),
+  and when a load is refused for room (`EmbedderHost.refusals`). A newer ask drops one still running. "Doesn't fit"
+  names its cause and the one fix that matches it: unload the chat model, or change the default model. A cause that
+  names a chat model is true only while that model is in memory; otherwise the card says it is checking.
+- **Imports and the rebuild:** `LibraryWorker` runs imports one at a time, in order, in the app's scope, and runs the
+  rebuild alone. Its state is one value, `LibraryActivity`, changed on one confined dispatcher, so every decision is
+  made on the state it changes. An import waits for each step to be recorded, and a step isn't recorded once the import
+  is stopped. A stop therefore comes before the last batch and nothing is committed, or after it and is refused. A
+  failed file keeps a row with a fixed sentence until it is dismissed or added again, and the next file runs.
+- **Search:** depends on its words, the documents and the cause when there is no room (`Searched`). It can run while the
+  fit is checked, because it checks the fit itself, so a check never restarts a search or hides the field.
+- **Removing the embedder:** one operation of the host's, refused while something uses the embedder. Nothing can take
+  it until the file is gone.
+- **Reading:** a document opens as the text the library kept, in Markdown, only as far as it is shown. The passage sheet
+  draws Markdown too. PDF is not accepted yet, so the page says "Text or Markdown".
+- **Screenshots:** Roborazzi keeps a lean set of the app's screens in `demo/app/src/test/snapshots`: each distinct state
+  in light and dark, and the busiest at twice the font size. `demo/scripts/check.sh` compares them and CI doesn't (D178).
+
+Consequences: A control appears only in a state where it works. Imports outlive the page that started them, and any
+page can show and stop them.

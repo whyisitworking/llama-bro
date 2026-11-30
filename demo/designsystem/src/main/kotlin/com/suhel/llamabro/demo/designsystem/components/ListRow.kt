@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,6 +62,7 @@ fun ListRow(
     titleKind: ListRowTitle = ListRowTitle.Standard,
     end: (@Composable () -> Unit)? = null,
     control: (@Composable () -> Unit)? = null,
+    wrapSubtitle: Boolean = false,
 ) {
     val colors = LocalDemoColors.current
     var lines by remember { mutableIntStateOf(1) }
@@ -71,7 +73,7 @@ fun ListRow(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = if (subtitle != null) DemoSize.rowTwoLine else DemoSize.field)
-            .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
+            .padding(horizontal = DemoSpacing.item, vertical = rowPadding(tall)),
         verticalAlignment = rowAlignment(tall),
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
@@ -80,14 +82,16 @@ fun ListRow(
                 leading,
                 contentDescription = null,
                 tint = colors.ink,
-                modifier = Modifier.firstLineInset(tall).size(DemoSize.icon),
+                modifier = Modifier.size(DemoSize.icon),
             )
         }
         RowText(
             title = title,
             subtitle = subtitle,
-            modifier = Modifier.weight(1f).firstLineInset(tall),
+            modifier = Modifier.weight(1f),
             onLines = { lines = it },
+            tall = tall,
+            wrapSubtitle = wrapSubtitle,
             titleStyle =
                 when (titleKind) {
                     ListRowTitle.Standard -> DemoType.title
@@ -96,13 +100,13 @@ fun ListRow(
                 },
             trailing = if (trailing != null || end != null) ({ RowTrailing(trailing, end) }) else null,
         )
-        if (control != null) control()
+        if (control != null) Box(Modifier.onFirstLine(tall)) { control() }
         if (chevron) {
             Icon(
                 DemoIcons.ChevronRight,
                 contentDescription = null,
                 tint = colors.muted,
-                modifier = Modifier.firstLineInset(tall).size(DemoSize.icon),
+                modifier = Modifier.size(DemoSize.icon),
             )
         }
     }
@@ -127,6 +131,10 @@ internal fun RowText(
     titleStyle: TextStyle,
     trailing: (@Composable () -> Unit)?,
     onLines: ((Int) -> Unit)? = null,
+    /** The row is [isTall]: a trailing part sits on the first line, not the middle. */
+    tall: Boolean = false,
+    /** The subtitle wraps to what it needs, for a state's sentence that must not be cut. */
+    wrapSubtitle: Boolean = false,
 ) {
     val colors = LocalDemoColors.current
     val large = isLargeText()
@@ -136,6 +144,7 @@ internal fun RowText(
     SideEffect { onLines?.invoke(total) }
     TitleFirst(
         stacked = large,
+        tall = tall,
         modifier = modifier,
         title = {
             Text(
@@ -154,7 +163,14 @@ internal fun RowText(
                     color = colors.muted,
                     style = DemoType.bodyMedium,
                     // at large font a settings line ("The model in memory, and when it's freed") needs a third
-                    maxLines = if (large) SUBTITLE_LINES_LARGE else SUBTITLE_LINES,
+                    maxLines =
+                        if (wrapSubtitle) {
+                            Int.MAX_VALUE
+                        } else if (large) {
+                            SUBTITLE_LINES_LARGE
+                        } else {
+                            SUBTITLE_LINES
+                        },
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = { subtitleLines = it.lineCount },
                 )
@@ -194,6 +210,7 @@ internal fun RowTrailing(trailing: String?, end: (@Composable () -> Unit)?) {
 @Composable
 private fun TitleFirst(
     stacked: Boolean,
+    tall: Boolean,
     modifier: Modifier,
     title: @Composable () -> Unit,
     subtitle: @Composable () -> Unit,
@@ -234,7 +251,9 @@ private fun TitleFirst(
             }
             for (part in trailingPlaced) {
                 if (beside) {
-                    part.placeRelative(width - part.width, (height - part.height) / 2)
+                    // on a tall row a part sits on the first line: its centre is half a line (12 dp) from the top
+                    val top = if (tall) FIRST_LINE_HALF.roundToPx() - part.height / 2 else (height - part.height) / 2
+                    part.placeRelative(width - part.width, top)
                 } else {
                     part.placeRelative(0, y)
                 }
@@ -242,6 +261,9 @@ private fun TitleFirst(
         }
     }
 }
+
+/** Half the height of a line of text: where a tall row's first line is centred. */
+private val FIRST_LINE_HALF = FirstLineCentre
 
 /** A row's title wraps rather than give way; past this many lines it ellipsises. */
 private const val TITLE_LINES = 3
