@@ -7,7 +7,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
+import com.suhel.llamabro.demo.designsystem.components.GroupedList
+import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.components.SwitchRow
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import java.util.Locale
 
@@ -57,8 +61,8 @@ fun VoiceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 /**
  * Settings › Voice (demo design §4.8, D100): the voice a model that talks speaks with (its first unless another is
  * chosen; a model without the chosen one speaks with its first), and whether voice mode captions what the person
- * says, which loads the model with a second slot; and what talking does (D191), as a note; then dictation's language,
- * which belongs to the message bar. One level of sections, each a label over its rows (D217).
+ * says, which loads the model with a second slot; then dictation's language, which belongs to the message bar. What
+ * talking does (D191) opens the page. One level of sections, each a label over a card (D217, D223).
  */
 @Composable
 fun VoiceContent(
@@ -69,38 +73,23 @@ fun VoiceContent(
     onDictationLanguage: (String?) -> Unit = {},
 ) {
     SettingsPage("Voice", onBack, Modifier.testTag("voice_settings")) {
-        Section("Its voice") {
-            if (state.voices.isEmpty()) {
-                SectionNote("Talk with a model that speaks once, and its voices show here.")
-            } else {
-                val chosen = state.voice?.takeIf { it in state.voices } ?: state.voices.first()
-                ChoiceList(
-                    state.voices.map { Choice(it, it.replaceFirstChar { first -> first.uppercase() }) },
-                    selected = chosen,
-                    onSelect = onVoice,
-                )
-                SectionNote("A model without this voice speaks with its own first one.")
-            }
-        }
-        Section("Talking") {
-            SectionNote(
-                "A pause of about a second sends what you said, and talking over a reply stops it. On the speaker " +
-                    "a loud reply can stop itself; headphones avoid that.",
-            )
-        }
+        PageIntro(
+            "In voice mode, a pause of about a second sends what you said, and talking over a reply stops it.",
+            detail = "On the speaker a loud reply can stop itself; headphones avoid that.",
+        )
+        Section("Its voice") { ItsVoice(state, onVoice) }
         Section("Captions") {
-            ChoiceList(
-                listOf(
-                    Choice(true, "Caption what you say", "Your words show as you talk and stay in the chat"),
-                    Choice(
-                        false,
-                        "Don't caption",
-                        "Uses less memory; your turns stay as voice messages; changing it reloads the model",
-                    ),
-                ),
-                selected = state.captionYou,
-                onSelect = onCaption,
-            )
+            GroupedList {
+                row {
+                    SwitchRow(
+                        "Caption what you say",
+                        checked = state.captionYou,
+                        onCheckedChange = onCaption,
+                        subtitle = "Your words show as you talk and stay in the chat",
+                    )
+                }
+            }
+            SectionNote("Off, it uses less memory, and your turns stay as voice messages. $RELOAD_NOTE")
         }
         Section("Dictation") {
             // one chosen before the phone's language changed stays, shown as chosen, until another is picked
@@ -120,4 +109,24 @@ fun VoiceContent(
             )
         }
     }
+}
+
+/** The voices to choose from; until a model that speaks has loaded there are none, and the row says how to get them. */
+@Composable
+private fun ItsVoice(state: VoiceSettingsState, onVoice: (String) -> Unit) {
+    if (state.voices.isEmpty()) {
+        GroupedList {
+            row {
+                ListRow("No voices yet", subtitle = "Talk with a model that speaks once, and its voices show here")
+            }
+        }
+        return
+    }
+    val chosen = state.voice?.takeIf { it in state.voices } ?: state.voices.first()
+    ChoiceList(
+        state.voices.map { Choice(it, it.replaceFirstChar { first -> first.uppercase() }) },
+        selected = chosen,
+        onSelect = onVoice,
+    )
+    SectionNote("A model without this voice speaks with its own first one.")
 }

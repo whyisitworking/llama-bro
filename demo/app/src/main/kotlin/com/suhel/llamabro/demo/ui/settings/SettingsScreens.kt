@@ -1,17 +1,17 @@
 package com.suhel.llamabro.demo.ui.settings
 
-import android.content.Context
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.AppLayout
@@ -61,110 +61,6 @@ fun SettingsPage(
     )
 }
 
-/** Settings home: the areas in groups, each row opening its page (demo design §4.5). */
-@Composable
-fun SettingsHome(onBack: () -> Unit, onOpen: (String) -> Unit, routes: SettingsRoutes) {
-    SettingsPage("Settings", onBack, Modifier.testTag("settings_home")) {
-        Section("General") {
-            GroupedList {
-                row {
-                    ListRow(
-                        "Appearance",
-                        subtitle = "Layout, theme and glass",
-                        chevron = true,
-                        onClick = { onOpen(routes.appearance) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Custom instructions",
-                        subtitle = "Tell every chat about you",
-                        chevron = true,
-                        onClick = { onOpen(routes.instructions) },
-                    )
-                }
-            }
-        }
-        Section("Models") {
-            GroupedList {
-                row {
-                    ListRow(
-                        "Default model",
-                        subtitle = "Which model new chats start with",
-                        chevron = true,
-                        onClick = { onOpen(routes.defaultModel) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Hugging Face token",
-                        subtitle = "For models that need one",
-                        chevron = true,
-                        onClick = { onOpen(routes.token) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Inference",
-                        subtitle = "Context, reply length and each model's values",
-                        chevron = true,
-                        onClick = { onOpen(routes.inference) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Processor",
-                        subtitle = "Where models run: NPU, GPU or CPU",
-                        chevron = true,
-                        onClick = { onOpen(routes.processor) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Memory",
-                        subtitle = "The model in memory, and when it's freed",
-                        chevron = true,
-                        onClick = { onOpen(routes.memory) },
-                    )
-                }
-                row {
-                    ListRow(
-                        "Voice",
-                        subtitle = "Voice mode and dictation",
-                        chevron = true,
-                        onClick = { onOpen(routes.voice) },
-                    )
-                }
-            }
-        }
-        Section("App") {
-            GroupedList {
-                row {
-                    ListRow(
-                        "About",
-                        subtitle = "Versions and licences",
-                        chevron = true,
-                        onClick = { onOpen(routes.about) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** The routes settings rows open (the shell owns the real ones). */
-data class SettingsRoutes(
-    val appearance: String,
-    val instructions: String,
-    val defaultModel: String,
-    val token: String,
-    val inference: String,
-    val processor: String,
-    val memory: String,
-    val voice: String,
-    val about: String,
-)
-
 @Composable
 fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onGlass: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -186,16 +82,16 @@ fun AppearanceContent(
             Inline(DemoSpacing.item, Modifier.fillMaxWidth()) {
                 LayoutPreviewCard(
                     LayoutKind.Sidebar,
-                    "Sidebar",
-                    "Like ChatGPT",
+                    AppLayout.Sidebar.title,
+                    "A sidebar of chats",
                     layout == AppLayout.Sidebar,
                     onClick = { onLayout(AppLayout.Sidebar) },
                     modifier = Modifier.weight(1f).testTag("layout_sidebar"),
                 )
                 LayoutPreviewCard(
                     LayoutKind.ChatList,
-                    "Chat list",
-                    "Like messages",
+                    AppLayout.ChatList.title,
+                    "A list of chats",
                     layout == AppLayout.ChatList,
                     onClick = { onLayout(AppLayout.ChatList) },
                     modifier = Modifier.weight(1f).testTag("layout_chat_list"),
@@ -211,21 +107,27 @@ fun AppearanceContent(
                 Modifier.fillMaxWidth().testTag("theme_switch"),
             )
         }
-        Section("Glass") {
-            GroupedList {
-                row {
-                    ListRow(
-                        "Glass",
-                        subtitle = "Blur, refraction and colour split",
-                        chevron = true,
-                        onClick = onGlass,
-                        modifier = Modifier.testTag("appearance_glass"),
-                    )
-                }
+        // the row says "Glass" itself, so it has no label over it
+        GroupedList {
+            row {
+                ListRow(
+                    "Glass",
+                    subtitle = "How buttons, bars and sheets look",
+                    chevron = true,
+                    onClick = onGlass,
+                    modifier = Modifier.testTag("appearance_glass"),
+                )
             }
         }
     }
 }
+
+internal val AppLayout.title: String
+    get() =
+        when (this) {
+            AppLayout.Sidebar -> "Sidebar"
+            AppLayout.ChatList -> "Chat list"
+        }
 
 @Composable
 fun InstructionsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -237,6 +139,7 @@ fun InstructionsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         style,
         { about = it },
         { style = it },
+        changed = about != state.instructionsAbout || style != state.instructionsStyle,
         onSave = {
             viewModel.saveInstructions(about, style)
             onBack()
@@ -245,13 +148,14 @@ fun InstructionsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     )
 }
 
-/** What every chat should know about the user, and how replies should sound. */
+/** What every chat should know about the user, and how replies should sound. Save is off until that has [changed]. */
 @Composable
 fun InstructionsContent(
     about: String,
     style: String,
     onAbout: (String) -> Unit,
     onStyle: (String) -> Unit,
+    changed: Boolean,
     onSave: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -267,7 +171,7 @@ fun InstructionsContent(
         Section("How to answer") {
             TextArea(style, onStyle, "How should replies sound?", Modifier.fillMaxWidth().testTag("instructions_style"))
         }
-        PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("instructions_save"))
+        PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("instructions_save"), enabled = changed)
     }
 }
 
@@ -287,14 +191,16 @@ fun DefaultModelContent(
     onBack: () -> Unit,
 ) {
     SettingsPage("Default model", onBack) {
-        GroupedList(Modifier.selectableGroup()) {
-            row {
-                ChoiceRow(
-                    "Last used",
-                    selected = defaultModel == null,
-                    onClick = { onPin(null) },
-                    subtitle = "New chats start with the model you used last",
-                )
+        Section("Automatic") {
+            GroupedList(Modifier.selectableGroup()) {
+                row {
+                    ChoiceRow(
+                        LAST_USED,
+                        selected = defaultModel == null,
+                        onClick = { onPin(null) },
+                        subtitle = "New chats start with the model you used last",
+                    )
+                }
             }
         }
         if (library.isNotEmpty()) {
@@ -307,7 +213,7 @@ fun DefaultModelContent(
                                 selected = defaultModel == model.key.toString(),
                                 onClick = { onPin(model.key.toString()) },
                                 // the one size, the file and its image reader (models-page design §7)
-                                subtitle = Format.sizeInGb(model.totalBytes),
+                                subtitle = Format.size(model.totalBytes),
                             )
                         }
                     }
@@ -317,10 +223,14 @@ fun DefaultModelContent(
     }
 }
 
+/** What stands for no model pinned: a new chat starts with the one used last. */
+internal const val LAST_USED = "Last used"
+
 @Composable
 fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val hasToken by viewModel.hasToken.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
+    val uri = LocalUriHandler.current
     TokenContent(
         hasToken,
         text,
@@ -330,11 +240,27 @@ fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             text = ""
         },
         onRemove = viewModel::removeToken,
+        onGetToken = { openTokenPage(uri) },
         onBack = onBack,
     )
 }
 
-/** Where the user pastes a Hugging Face token; a saved one is never shown again, only that it exists. */
+/** Where a person makes and manages their tokens (https://huggingface.co/docs/hub/security-tokens). */
+internal const val TOKEN_PAGE = "https://huggingface.co/settings/tokens"
+
+/** Opens [TOKEN_PAGE] outside the app; on a phone with nothing to open it, the tap does nothing. */
+private fun openTokenPage(uri: UriHandler) {
+    try {
+        uri.openUri(TOKEN_PAGE)
+    } catch (_: IllegalArgumentException) {
+        Unit // no browser: the page stays as it was
+    }
+}
+
+/**
+ * Where the user pastes a Hugging Face token, with the way to get one ([onGetToken]); a saved one is never shown
+ * again, only that it exists.
+ */
 @Composable
 fun TokenContent(
     hasToken: Boolean,
@@ -342,6 +268,7 @@ fun TokenContent(
     onText: (String) -> Unit,
     onSave: () -> Unit,
     onRemove: () -> Unit,
+    onGetToken: () -> Unit,
     onBack: () -> Unit,
 ) {
     SettingsPage("Hugging Face token", onBack) {
@@ -357,48 +284,23 @@ fun TokenContent(
                 Modifier.fillMaxWidth().testTag("token_field"),
             )
             PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("token_save"), enabled = text.isNotBlank())
+            // the links' own padding is moved out of the way, so their words start where the text does
+            QuietButton(
+                "Get a token on Hugging Face",
+                onGetToken,
+                Modifier.offset(x = -DemoSpacing.block).testTag("token_get"),
+            )
         }
         if (hasToken) {
             Stack(DemoSpacing.block) {
                 QuietText("Saved privately on this phone", Modifier.testTag("token_saved"))
-                QuietButton("Remove", onRemove, Modifier.testTag("token_remove"), QuietButtonStyle.Danger)
+                QuietButton(
+                    "Remove",
+                    onRemove,
+                    Modifier.offset(x = -DemoSpacing.block).testTag("token_remove"),
+                    QuietButtonStyle.Danger,
+                )
             }
         }
     }
 }
-
-/** The pinned llama.cpp build (design: the submodule at b12653). */
-private const val LLAMA_CPP_BUILD = "b12653"
-
-@Composable
-fun AboutScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val version = remember { appVersion(context) }
-    AboutContent(version, onBack)
-}
-
-/** The app's version, the llama.cpp build it carries, and the licences of what it is made of. */
-@Composable
-fun AboutContent(version: String, onBack: () -> Unit) {
-    SettingsPage("About", onBack, Modifier.testTag("about")) {
-        Section("Versions") {
-            GroupedList {
-                row { ListRow("Version", trailing = version) }
-                row { ListRow("llama.cpp", trailing = LLAMA_CPP_BUILD) }
-            }
-        }
-        Section("Licences") {
-            GroupedList {
-                row { ListRow("llama.cpp", subtitle = "MIT licence") }
-                row { ListRow("Figtree", subtitle = "SIL Open Font Licence 1.1") }
-                row { ListRow("Source Serif 4", subtitle = "SIL Open Font Licence 1.1") }
-                row { ListRow("Jetpack Compose, Room, WorkManager", subtitle = "Apache licence 2.0") }
-            }
-        }
-    }
-}
-
-private fun appVersion(context: Context): String =
-    runCatching {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "dev"
-    }.getOrDefault("dev")

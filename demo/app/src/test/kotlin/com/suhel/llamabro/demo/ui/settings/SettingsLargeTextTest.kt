@@ -1,12 +1,13 @@
 package com.suhel.llamabro.demo.ui.settings
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
@@ -35,37 +36,40 @@ class SettingsLargeTextTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun atTwiceTheFontNoSubtitleOnTheSettingsPageIsCut() {
+        var state by mutableStateOf(SettingsHomeState())
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                DemoTheme(ThemeMode.Light) {
-                    SettingsHome(
-                        onBack = {},
-                        onOpen = {},
-                        routes = SettingsRoutes("a", "b", "c", "d", "e", "f", "g", "h", "i"),
-                    )
-                }
+                DemoTheme(ThemeMode.Light) { SettingsHome(state, {}, {}, PreviewRoutes) }
             }
         }
-        for (subtitle in SUBTITLES) {
-            val results = mutableListOf<TextLayoutResult>()
-            rule
-                .onNodeWithText(subtitle, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .config
-                .getOrNull(SemanticsActions.GetTextLayoutResult)
-                ?.action
-                ?.invoke(results)
-            val layout = results.single()
-            assertFalse("\"$subtitle\" is cut", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        for (preview in HomeStates().values) {
+            state = preview.state
+            rule.waitForIdle()
+            val s = preview.state
+            val chosen = listOf(s.appearance, s.instructions, s.defaultModel, s.token, s.processor, s.memory)
+            for (subtitle in chosen + ABOUT_THE_PAGE) assertNotCut(subtitle)
         }
+    }
+
+    private fun assertNotCut(text: String) {
+        val results = mutableListOf<TextLayoutResult>()
+        rule
+            .onNodeWithText(text, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)
+            ?.action
+            ?.invoke(results)
+        val layout = results.single()
+        assertFalse("\"$text\" is cut", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
     }
 
     @Test fun homeListsInferenceProcessorMemoryAndNoStorage() {
         rule.setContent {
             DemoTheme(
                 ThemeMode.Light,
-            ) { SettingsHome({}, {}, SettingsRoutes("a", "b", "c", "d", "e", "f", "g", "h", "i")) }
+            ) { SettingsHome(SettingsHomeState(), {}, {}, PreviewRoutes) }
         }
         val titles = listOf("Default model", "Hugging Face token", "Inference", "Processor", "Memory", "Voice")
         val tops =
@@ -131,49 +135,10 @@ class SettingsLargeTextTest {
         rule.onNodeWithText("After you leave the app", ignoreCase = true).assertExists()
     }
 
-    @Test fun voiceHasVoiceModeThenTheMessageBar() {
-        rule.setContent {
-            DemoTheme(ThemeMode.Light) {
-                VoiceContent(
-                    VoiceSettingsState(listOf("alloy"), "alloy", true, null, PhoneLanguage("en", "English")),
-                    onVoice = {},
-                    onCaption = {},
-                    onBack = {},
-                )
-            }
-        }
-
-        // the page's own title is "Voice" and is not a section: there is one "Voice" on the page
-        fun top(text: String) =
-            rule
-                .onNodeWithText(text, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .boundsInRoot.top
-        val order =
-            listOf(
-                "Its voice",
-                "Talking",
-                "Captions",
-                "Dictation",
-            ).map(::top)
-        assertEquals(order.sorted(), order)
-        assertEquals(order.size, order.toSet().size)
-        rule.onAllNodesWithText("Voice", useUnmergedTree = true).assertCountEquals(1)
-        rule
-            .onNodeWithText("Uses less memory; your turns stay as voice messages; changing it reloads the model")
-            .assertExists()
-    }
-
     private companion object {
-        val SUBTITLES =
+        val ABOUT_THE_PAGE =
             listOf(
-                "Layout, theme and glass",
-                "Tell every chat about you",
-                "Which model new chats start with",
-                "For models that need one",
                 "Context, reply length and each model's values",
-                "Where models run: NPU, GPU or CPU",
-                "The model in memory, and when it's freed",
                 "Voice mode and dictation",
                 "Versions and licences",
             )

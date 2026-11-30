@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -74,13 +75,40 @@ class SettingsViewModel(
     /** A reply holds the model: Unload waits until it ends. */
     val replying: StateFlow<Boolean> get() = memory.replying
 
+    private val kinds: Flow<Set<DeviceKind>> = flow { emit(facts().kinds) }
+
+    /** The kinds of chip this phone has; every kind until the SDK answers, so nothing is marked missing too soon. */
+    val chips: StateFlow<Set<DeviceKind>> =
+        kinds.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+            DeviceKind.entries.toSet(),
+        )
+
     /**
-     * The line under the chip choice (D72): where the model runs and why when it landed off the chip chosen, or when a
-     * model loaded for an earlier choice moves; null when there is nothing to say.
+     * The line under the chip choice (D72): that the chip chosen isn't on this phone and what runs instead, where the
+     * model runs and why when it landed off the chip chosen, or when a model loaded for an earlier choice moves; null
+     * when there is nothing to say.
      */
     val runsOn: StateFlow<String?> =
-        combine(memory.ready, settings.settings, memory.replying) { ready, s, replying ->
-            runsOnLine(ready, s.chip, replying)
+        combine(
+            memory.ready,
+            settings.settings,
+            memory.replying,
+            kinds.unreadFirst(),
+        ) { ready, s, replying, kinds ->
+            val chosen = s.chip.kind
+            when {
+                // any model says where it landed once loaded for this choice; Automatic is on every phone
+                chosen == null || ready?.config?.policy == s.chip.policy -> runsOnLine(ready, s.chip, replying)
+
+                // until the phone's chips are read, nothing says a model will move to this one
+                kinds == null -> null
+
+                chosen !in kinds -> missingChipLine(chosen)
+
+                else -> runsOnLine(ready, s.chip, replying)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     /** The line under the context length: when a model loaded at another length reloads at the one chosen. */
@@ -88,14 +116,6 @@ class SettingsViewModel(
         combine(memory.ready, settings.settings, memory.replying) { ready, s, replying ->
             contextLine(ready, s.context, replying)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
-
-    /** The kinds of chip this phone has; every kind until the SDK answers, so nothing is marked missing too soon. */
-    val chips: StateFlow<Set<DeviceKind>> =
-        flow { emit(facts().kinds) }.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
-            DeviceKind.entries.toSet(),
-        )
 
     /** Settings › Inference's models, each with how many of its values were changed (D60). */
     val samplingRows: StateFlow<List<SamplingModelRow>> =
@@ -174,13 +194,24 @@ class SettingsViewModel(
     // a counter, not a value: every write asks the store again, so what is shown is what is stored
     private val tokenWrites = MutableStateFlow(0)
 
+    private val tokenSaved: Flow<Boolean> = tokenWrites.map { tokens.read() != null }
+
     /** Whether a token is saved: asked of the store at the start and after every write. */
     val hasToken: StateFlow<Boolean> =
-        tokenWrites.map { tokens.read() != null }.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
-            false,
-        )
+        tokenSaved.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+
+    /** The Settings page: what each row says is chosen, or what its page is about until that is read. */
+    val home: StateFlow<SettingsHomeState> =
+        combine(
+            settings.settings.unreadFirst(),
+            models.library.map { it.forChat() }.unreadFirst(),
+            kinds.unreadFirst(),
+            tokenSaved.unreadFirst(),
+        ) { s, onPhone, chips, token -> SettingsHomeState.of(s, onPhone, chips, token) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), SettingsHomeState())
+
+    /** This flow's values after a null, so one not read yet holds back no other. */
+    private fun <T : Any> Flow<T>.unreadFirst(): Flow<T?> = onStart<T?> { emit(null) }
 
     fun setLayout(layout: AppLayout) = viewModelScope.launch { settings.setLayout(layout) }.let { }
 

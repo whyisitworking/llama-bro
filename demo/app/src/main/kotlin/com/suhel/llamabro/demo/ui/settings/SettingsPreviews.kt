@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.chat.ChipFallback
 import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.data.AppSettings
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.KeepLoaded
@@ -23,12 +24,31 @@ import com.suhel.llamabro.hub.HfModel
 
 // Previews of the settings pages, each in the states a user can find it in.
 
+internal data class HomePreview(val name: String, val state: SettingsHomeState) {
+    override fun toString() = name
+}
+
+internal class HomeStates : PreviewParameterProvider<HomePreview> {
+    private val npu =
+        AppSettings(chip = ChipChoice.Npu, defaultModel = "someone/A-Long-Model-Name-12B-it-GGUF:Q4_K_M")
+    override val values =
+        sequenceOf(
+            HomePreview("Not read yet", SettingsHomeState()),
+            HomePreview("A fresh install", SettingsHomeState.of(AppSettings(), emptyList(), ALL_CHIPS, false)),
+            HomePreview("Chosen but gone", SettingsHomeState.of(npu, emptyList(), setOf(DeviceKind.Cpu), true)),
+        )
+}
+
+private val ALL_CHIPS = DeviceKind.entries.toSet()
+
+internal val PreviewRoutes = SettingsRoutes("a", "b", "c", "d", "e", "f", "g", "h", "i")
+
 @DemoScreenPreviews
 @Composable
-internal fun SettingsHomePreview() {
-    PreviewFrame {
-        SettingsHome(onBack = {}, onOpen = {}, routes = SettingsRoutes("a", "b", "c", "d", "e", "f", "g", "h", "i"))
-    }
+internal fun SettingsHomePreview(
+    @PreviewParameter(HomeStates::class) p: HomePreview,
+) {
+    PreviewFrame { SettingsHome(p.state, onBack = {}, onOpen = {}, routes = PreviewRoutes) }
 }
 
 internal data class AppearancePreview(val name: String, val layout: AppLayout, val theme: ThemeMode) {
@@ -64,10 +84,13 @@ internal class InstructionsStates : PreviewParameterProvider<Pair<String, String
 internal fun InstructionsContentPreview(
     @PreviewParameter(InstructionsStates::class) p: Pair<String, String>,
 ) {
-    PreviewFrame { InstructionsContent(p.first, p.second, onAbout = {}, onStyle = {}, onSave = {}, onBack = {}) }
+    PreviewFrame {
+        InstructionsContent(p.first, p.second, onAbout = {
+        }, onStyle = {}, changed = p.first.isNotEmpty(), onSave = {}, onBack = {})
+    }
 }
 
-private val models =
+internal val DefaultModelPreviewModels =
     listOf(
         LibraryModel(HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"), "Qwen3.5 0.8B", 739_863_648, 0, false),
         LibraryModel(
@@ -80,7 +103,7 @@ private val models =
     )
 
 internal class DefaultModelStates : PreviewParameterProvider<String?> {
-    override val values = sequenceOf(null, models[1].key.toString())
+    override val values = sequenceOf(null, DefaultModelPreviewModels[1].key.toString())
 }
 
 @DemoScreenPreviews
@@ -88,7 +111,7 @@ internal class DefaultModelStates : PreviewParameterProvider<String?> {
 internal fun DefaultModelContentPreview(
     @PreviewParameter(DefaultModelStates::class) pinned: String?,
 ) {
-    PreviewFrame { DefaultModelContent(pinned, models, onPin = {}, onBack = {}) }
+    PreviewFrame { DefaultModelContent(pinned, DefaultModelPreviewModels, onPin = {}, onBack = {}) }
 }
 
 internal data class TokenPreview(val name: String, val hasToken: Boolean, val text: String) {
@@ -109,13 +132,23 @@ internal class TokenStates : PreviewParameterProvider<TokenPreview> {
 internal fun TokenContentPreview(
     @PreviewParameter(TokenStates::class) p: TokenPreview,
 ) {
-    PreviewFrame { TokenContent(p.hasToken, p.text, onText = {}, onSave = {}, onRemove = {}, onBack = {}) }
+    PreviewFrame {
+        TokenContent(
+            p.hasToken,
+            p.text,
+            onText = {},
+            onSave = {},
+            onRemove = {},
+            onGetToken = {},
+            onBack = {},
+        )
+    }
 }
 
 @DemoScreenPreviews
 @Composable
 internal fun AboutPreview() {
-    PreviewFrame { AboutContent("1.0", onBack = {}) }
+    PreviewFrame { AboutContent("1.0", onLicence = {}, onBack = {}) }
 }
 
 internal data class MemoryPreview(val name: String, val state: MemoryState) {
@@ -146,8 +179,7 @@ internal data class ProcessorPreview(val name: String, val state: ProcessorState
 }
 
 internal class ProcessorStates : PreviewParameterProvider<ProcessorPreview> {
-    private val allChips = DeviceKind.entries.toSet()
-    private val idle = ProcessorState(ChipChoice.Automatic, allChips, runsOn = null)
+    private val idle = ProcessorState(ChipChoice.Automatic, ALL_CHIPS, runsOn = null)
     override val values =
         sequenceOf(
             ProcessorPreview("Automatic, the default", idle),
@@ -163,7 +195,7 @@ internal class ProcessorStates : PreviewParameterProvider<ProcessorPreview> {
                 idle.copy(
                     chip = ChipChoice.Npu,
                     chips = setOf(DeviceKind.Gpu, DeviceKind.Cpu),
-                    runsOn = ChipFallback(DeviceKind.Gpu, DeviceKind.Npu, "this phone has no NPU").line,
+                    runsOn = missingChipLine(DeviceKind.Npu),
                 ),
             ),
             ProcessorPreview(
