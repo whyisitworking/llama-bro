@@ -71,10 +71,13 @@ internal fun FloatingLayer(
     ground: Color,
     backdrop: Backdrop?,
     overKeyboard: Boolean = true,
+    /** How long the blur and the veil take to ease out, whatever the layer's height; null for the glass's share of it. */
+    ease: Dp? = null,
     content: @Composable () -> Unit,
 ) {
     val page = backdrop?.page
     val style = LocalGlass.current.bar
+    val easePx = ease?.let { with(LocalDensity.current) { it.toPx() } }
     val shaders = remember { if (progressive) ProgressiveBlur() else null }
     // where the layer sits over the page, so it draws the part of the page that lies under it
     var at by remember { mutableStateOf(Offset.Zero) }
@@ -87,16 +90,16 @@ internal fun FloatingLayer(
     Box(Modifier.fillMaxWidth().onGloballyPositioned { at = it.positionOnScreen() }) {
         val where = { at }
         if (page != null && shaders != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ShaderBlur(edge, ground, backdrop, shaders, where, container.takeIf { merging })
+            ShaderBlur(edge, ground, backdrop, shaders, where, container.takeIf { merging }, easePx)
         } else if (page != null) {
-            EvenBlur(edge, backdrop, where)
+            EvenBlur(edge, backdrop, where, easePx)
         }
         // the veil: blended into the blur by the shader where it runs (D148); a flat layer over a plain blur or none
         if (shaders == null || page == null) {
             Box(
                 Modifier.matchParentSize().drawBehind {
                     val veil = ground.copy(alpha = if (page != null) style.veil else style.bareVeil)
-                    drawRect(eased(edge, size.height, style.hold, veil))
+                    drawRect(eased(edge, size.height, style.easedOver(size.height, easePx).hold, veil))
                 },
             )
         }
@@ -146,6 +149,7 @@ private fun BoxScope.ShaderBlur(
     shaders: ProgressiveBlur,
     at: () -> Offset,
     container: GlassContainer?,
+    easePx: Float?,
 ) {
     val page = backdrop.page ?: return
     val style = LocalGlass.current.bar
@@ -162,7 +166,8 @@ private fun BoxScope.ShaderBlur(
                     ?.values
                     ?.map { it.onBar(at(), scale, this) }
                     .orEmpty()
-            small.renderEffect = shaders.effect(BarPass(edge, reduced.toSize(), style, ground, scale, glass), this)
+            val bar = style.easedOver(size.height, easePx)
+            small.renderEffect = shaders.effect(BarPass(edge, reduced.toSize(), bar, ground, scale, glass), this)
             onDrawBehind {
                 // its place on the screen less the page's, read here so either moving redraws it
                 val over = at() - backdrop.origin
@@ -183,7 +188,7 @@ private fun BoxScope.ShaderBlur(
 
 /** The page under a bar at [at] on the screen under one even blur, faded out into the page (Android 12). */
 @Composable
-private fun BoxScope.EvenBlur(edge: Edge, backdrop: Backdrop, at: () -> Offset) {
+private fun BoxScope.EvenBlur(edge: Edge, backdrop: Backdrop, at: () -> Offset, easePx: Float?) {
     val page = backdrop.page ?: return
     val style = LocalGlass.current.bar
     val blur = with(LocalDensity.current) { style.blur.toPx() }
@@ -197,10 +202,15 @@ private fun BoxScope.EvenBlur(edge: Edge, backdrop: Backdrop, at: () -> Offset) 
                 drawRect(backdrop.pageColor)
                 val over = at() - backdrop.origin
                 translate(-over.x, -over.y) { drawLayer(page) }
-                drawRect(eased(edge, size.height, style.hold, FadeMask, style::blurAt), blendMode = BlendMode.DstIn)
+                val hold = style.easedOver(size.height, easePx).hold
+                drawRect(eased(edge, size.height, hold, FadeMask, style::blurAt), blendMode = BlendMode.DstIn)
             },
     )
 }
+
+/** This glass on a layer [height] tall that eases out over [ease] when it has one, else over the glass's own share. */
+internal fun BarGlass.easedOver(height: Float, ease: Float?): BarGlass =
+    if (ease == null || height <= ease) this else copy(hold = 1f - ease / height)
 
 /**
  * How strong a floating layer's blur and veil are at [fraction] of the way from the screen's edge to the layer's inner
