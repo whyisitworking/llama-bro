@@ -9,13 +9,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -167,6 +171,30 @@ class KnobRowsTest {
         assertEquals(TypedValue.Number(0.5f), Knob.MinP.typed("0.500"))
     }
 
+    @Test fun topKRefusesASeparatorRatherThanReadItAsADecimalPoint() {
+        for (text in listOf("1,000", "1.000", "10,0", "10.0")) {
+            assertEquals(text, TypedValue.Refused("Type a whole number from 1 to 100."), Knob.TopK.typed(text))
+        }
+        assertEquals(TypedValue.Number(10f), Knob.TopK.typed("10"))
+        assertEquals(TypedValue.Number(1.5f), Knob.Temperature.typed("1,5"))
+    }
+
+    @Test fun aValueOutsideTheSliderShowsItsNumberAndItsThumbAtTheNearestEnd() {
+        layers = SamplingLayers(CardSampling(Knobs.of(Knob.TopK to 200f, Knob.Temperature to 0.001f)), Knobs.None)
+        showModel()
+        rule.onNodeWithContentDescription("Top K, 200").assertExists()
+        rule.onNodeWithContentDescription("Temperature, 0.001").assertExists()
+        rule
+            .onNodeWithContentDescription("Top K")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "200"))
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(100f, 1f..100f, 98)))
+        layers = SamplingLayers(CardSampling(Knobs.of(Knob.TopK to 0f)), Knobs.None)
+        rule.onNodeWithContentDescription("Top K, 0").assertExists()
+        rule
+            .onNodeWithContentDescription("Top K")
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(1f, 1f..100f, 98)))
+    }
+
     @Test fun onlyAChangedValueHasItsOwnReset() {
         layers = SamplingLayers(card, Knobs.of(Knob.Temperature to 0.5f, Knob.MinP to 0.2f))
         showModel()
@@ -189,6 +217,18 @@ class KnobRowsTest {
         rule.onNodeWithText("Set").performClick()
         assertEquals(0.61f, layers.chat[Knob.Temperature])
         assertEquals(0.5f, layers.model[Knob.Temperature])
+    }
+
+    @Test fun theResetLinkStartsOnTheNotesLine() {
+        layers = SamplingLayers(card, Knobs.of(Knob.Temperature to 0.5f))
+        showModel(fontScale = 2f)
+        val note = rule.onNodeWithText("Values you haven't changed", substring = true).getBoundsInRoot()
+        val link = rule.onNodeWithText("Reset to the model's defaults", useUnmergedTree = true)
+        assertEquals(note.left.value, link.getBoundsInRoot().left.value, 1f)
+        val layout = link.fetchSemanticsNode().textLayout()
+        assertEquals("it wraps", 2, layout.lineCount)
+        assertEquals("the second line starts with the first", 0f, layout.getLineLeft(1), 1f)
+        assertEquals(layout.getLineLeft(0), layout.getLineLeft(1), 1f)
     }
 
     @Test fun theModesSwitchSaysItShowsValues() {
@@ -214,15 +254,18 @@ class KnobRowsTest {
                 listOf("1.5", "Changed", "Reset", "Cancel", "Set", "Type a number from 0 to 2.") +
                 "Reset to the model's defaults"
         for (text in texts) {
-            val results = mutableListOf<TextLayoutResult>()
-            rule
-                .onNode(SemanticsMatcher("shows $text") { it.shows(text) }, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .config[SemanticsActions.GetTextLayoutResult]
-                .action
-                ?.invoke(results)
-            assertFalse("\"$text\" is cut", results.single().isCut())
+            val shown =
+                rule
+                    .onNode(SemanticsMatcher("shows $text") { it.shows(text) }, useUnmergedTree = true)
+                    .fetchSemanticsNode()
+            assertFalse("\"$text\" is cut", shown.textLayout().isCut())
         }
+    }
+
+    private fun SemanticsNode.textLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.single()
     }
 
     private fun SemanticsNode.shows(text: String) =

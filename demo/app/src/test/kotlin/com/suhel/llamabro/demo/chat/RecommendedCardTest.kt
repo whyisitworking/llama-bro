@@ -96,6 +96,27 @@ class RecommendedCardTest {
         assertEquals(Knobs.of(Knob.Temperature to 0.6f, Knob.TopP to 0.95f, Knob.TopK to 20f), card?.thinking)
     }
 
+    @Test fun theRecommendedValuesReachTheRequestExactly() {
+        // 0 and -1 turn Top K off, and the rest lie past a slider's ends or between its hundredths
+        for (topK in listOf(0, -1, 200)) {
+            val card = recommendedCard(Sampling { this.topK = topK }, null)
+            assertEquals(topK, SamplingLayers(card, Knobs.None).sampling(thinks = true, maxTokens = null).topK)
+        }
+        val fine =
+            Sampling {
+                temperature = 0.001f
+                topP = 0.995f
+                minP = 0.001f
+                presencePenalty = -0.5f
+            }
+        val sent =
+            SamplingLayers(recommendedCard(null, fine), Knobs.None).sampling(thinks = false, maxTokens = null)
+        assertEquals(0.001f, sent.temperature)
+        assertEquals(0.995f, sent.topP)
+        assertEquals(0.001f, sent.minP)
+        assertEquals(-0.5f, sent.presencePenalty)
+    }
+
     @Test fun neitherSourceIsNoCard() {
         assertNull(recommendedCard(null, null))
         assertNull(recommendedCard(Sampling { repeatPenalty = 1.1f }, null))

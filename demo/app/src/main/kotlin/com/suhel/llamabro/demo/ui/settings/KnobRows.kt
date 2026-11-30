@@ -30,8 +30,9 @@ fun GroupScope.knobRows(
                 knob::format,
                 knob.min..knob.max,
                 steps = ((knob.max - knob.min) / knob.step).roundToInt() - 1,
-                onValueChange = { onChange(knob, knob.snap(it)) },
+                onValueChange = { onChange(knob, it) },
                 Modifier.testTag("knob_${knob.key}"),
+                stop = knob::snap,
                 detail = knob.meaning,
                 note = note(v.source),
                 onReset = { onChange(knob, null) }.takeIf { v.source == own },
@@ -80,16 +81,17 @@ internal val Knob.limits: String get() = "${format(min)} to ${format(max)}"
 
 /**
  * [text] as this knob's value: a number within the slider's limits, whole for Top K and with two decimals at most for
- * the rest, written with a point or a comma. Anything else is refused rather than rounded, so what is set is what was
- * typed.
+ * the rest, written with a point or a comma. Either is refused in Top K, where "1,000" would otherwise become 1.
+ * Anything else is refused rather than rounded, so what is set is what was typed.
  */
 internal fun Knob.typed(text: String): TypedValue {
-    val number = text.trim().replace(',', '.').toBigDecimalOrNull()
+    val written = text.trim()
+    val whole = this == Knob.TopK
+    val number = if (whole) written.toIntOrNull()?.toBigDecimal() else written.replace(',', '.').toBigDecimalOrNull()
     val inRange = number != null && number >= min.toBigDecimal() && number <= max.toBigDecimal()
     val decimals = number?.stripTrailingZeros()?.scale() ?: 0
-    val whole = this == Knob.TopK
     return when {
-        !inRange || (whole && decimals > 0) -> {
+        !inRange -> {
             TypedValue.Refused("Type ${if (whole) "a whole number" else "a number"} from $limits.")
         }
 

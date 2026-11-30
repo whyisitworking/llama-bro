@@ -157,14 +157,14 @@ fun recommendedCard(fromFile: Sampling?, fromBaseModel: Sampling?): CardSampling
     return if (knobs.isEmpty) null else CardSampling(knobs)
 }
 
+/** The source's values as they are: the limits of [Knob.exact] are for what a person sets. */
 private fun knobsOf(sampling: Sampling?): Knobs =
-    if (sampling == null) {
-        Knobs.None
-    } else {
-        Knobs.None
-            .with(Knob.Temperature, sampling.temperature)
-            .with(Knob.TopP, sampling.topP)
-            .with(Knob.TopK, sampling.topK?.toFloat())
-            .with(Knob.MinP, sampling.minP)
-            .with(Knob.PresencePenalty, sampling.presencePenalty)
-    }
+    Knobs(
+        buildMap {
+            sampling?.temperature?.let { put(Knob.Temperature, it) }
+            sampling?.topP?.let { put(Knob.TopP, it) }
+            sampling?.topK?.let { put(Knob.TopK, it.toFloat()) }
+            sampling?.minP?.let { put(Knob.MinP, it) }
+            sampling?.presencePenalty?.let { put(Knob.PresencePenalty, it) }
+        },
+    )

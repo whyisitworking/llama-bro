@@ -67,6 +67,18 @@ class SamplingSettingsTest {
         assertEquals("0", Knob.MinP.format(0f))
     }
 
+    @Test fun aValueReadsAsTheNumberItIs() {
+        assertEquals("0.001", Knob.Temperature.format(0.001f))
+        assertEquals("0.995", Knob.TopP.format(0.995f))
+        assertEquals("0.0000001", Knob.MinP.format(1e-7f))
+        assertEquals("-0.5", Knob.PresencePenalty.format(-0.5f))
+        assertEquals("0.93", Knob.Temperature.format(0.93f))
+        assertEquals("1", Knob.TopP.format(1f))
+        assertEquals("0", Knob.TopK.format(0f))
+        assertEquals("-1", Knob.TopK.format(-1f))
+        assertEquals("200", Knob.TopK.format(200f))
+    }
+
     @Test fun aStoredValueStaysExactWithinItsRange() {
         assertEquals(0.93f, Knobs.None.with(Knob.Temperature, 0.93f)[Knob.Temperature])
         assertEquals(0.93f, Knobs.decode("temperature=0.93")[Knob.Temperature])

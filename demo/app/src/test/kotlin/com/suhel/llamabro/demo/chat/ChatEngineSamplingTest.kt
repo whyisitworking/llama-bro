@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.chat
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.suhel.llamabro.chat.Sampling
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageKind
@@ -116,6 +117,33 @@ class ChatEngineSamplingTest {
             eventually("the turn goes on without the lookup") { rows(chat).lastOrNull()?.state == MessageState.Done }
             // nothing the hub didn't say is sent, so the file's own values apply (F17)
             assertFalse(request(0).containsKey("temperature"))
+        }
+
+    @Test fun aTurnSendsTheHubsValuesExactly() =
+        runBlocking {
+            val thing = HfModel.parse("someone/Thing-GGUF:Q4_K_M")
+            val card =
+                recommendedCard(
+                    Sampling {
+                        temperature = 0.001f
+                        topP = 0.995f
+                        topK = 0
+                    },
+                    null,
+                )
+            val engine =
+                ChatEngine(chats, host, models, settings, System::currentTimeMillis, scope, card = { card })
+            fake.reply { content("Hi.") }
+            settings.setLastModel(thing.toString())
+            testHub.install(thing)
+            models.changed()
+            val chat = engine.open(0)
+            chat.send("Hello", emptyList())
+            eventually("answered") { rows(chat).lastOrNull()?.state == MessageState.Done }
+            val body = request(0)
+            assertEquals(0.001f, body.float("temperature"))
+            assertEquals(0.995f, body.float("top_p"))
+            assertEquals(0, body.getValue("top_k").jsonPrimitive.int)
         }
 
     @Test fun openingAChatOnAModelTheCatalogLacksStartsTheHubsLookup() =

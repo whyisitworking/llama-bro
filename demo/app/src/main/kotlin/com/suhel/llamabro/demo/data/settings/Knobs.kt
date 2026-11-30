@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.data.settings
 
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -27,25 +26,24 @@ enum class Knob(
         const val HUNDREDTHS = 100f
     }
 
-    /** How the value reads: whole numbers for Top K, two decimals at most for the rest. */
+    /** How the value reads: the number itself, whole for Top K. A recommended value can have many decimals. */
     fun format(value: Float): String =
         if (this == TopK) {
             value.roundToInt().toString()
         } else {
-            String
-                .format(Locale.ROOT, "%.2f", value)
-                .trimEnd('0')
-                .trimEnd('.')
-                .ifEmpty { "0" }
+            value
+                .toBigDecimal()
+                .stripTrailingZeros()
+                .toPlainString()
         }
 
     /** [value] on the slider's nearest stop. */
     fun snap(value: Float): Float = exact(min + ((value - min) / step).roundToInt() * step)
 
     /**
-     * [value] as it is stored and sent: within the range, in hundredths (Top K: whole), and not necessarily on one of
-     * the slider's stops, so a typed 0.93 stays 0.93. Rounding also sends 0.9 and not the 0.90000004 that float steps
-     * add up to.
+     * A person's [value] as it is stored and sent: within the range, in hundredths (Top K: whole), and not necessarily
+     * on one of the slider's stops, so a typed 0.93 stays 0.93. Rounding also sends 0.9 and not the 0.90000004 that
+     * float steps add up to. A card's values never pass through here: they are sent as recommended (D79).
      */
     fun exact(value: Float): Float {
         val inRange = value.coerceIn(min, max)
@@ -53,10 +51,14 @@ enum class Knob(
     }
 }
 
-/** Some knobs' values: a model card's, or a person's changes for a model or a chat. Unset knobs are not in [values]. */
+/**
+ * Some knobs' values: a model card's, as recommended, or a person's changes for a model or a chat, which [with] and
+ * [decode] keep within [Knob.exact]. Unset knobs are not in [values].
+ */
 data class Knobs(val values: Map<Knob, Float> = emptyMap()) {
     operator fun get(knob: Knob): Float? = values[knob]
 
+    /** These with a person's change to [knob]; null takes their value away. */
     fun with(knob: Knob, value: Float?): Knobs =
         Knobs(if (value == null) values - knob else values + (knob to knob.exact(value)))
 
@@ -68,6 +70,7 @@ data class Knobs(val values: Map<Knob, Float> = emptyMap()) {
     companion object {
         val None = Knobs()
 
+        /** The values as given: a card's are used as recommended. */
         fun of(vararg pairs: Pair<Knob, Float>) = Knobs(pairs.toMap())
 
         /** Reads [encode]'s form; unknown keys and bad numbers are skipped, so an old or damaged value never fails. */
