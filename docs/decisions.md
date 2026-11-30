@@ -1443,13 +1443,12 @@ under its local groups; they come from Hugging Face's part like any other upload
 
 Status: Decided (2026-11-20)
 
-Context: The Models page's acceptance round 2 (a reviewer's capture and the
-test phone). D119's list motion delayed only arrivals, so a row that moved started at once and slid over rows
-still fading out or already fading in (Gemma 3 4B over LFM3 when the query cleared). One model also read three ways:
-the row, the switcher and the card each figured its fit from different bytes (the switcher and a row on the phone took
-speed from the whole download, the card from the model file), makers came through two maps ("Alibaba Qwen" and
-"Qwen"), the file on the phone showed its model file's size in the state line and the listing's size in its tier,
-and progress was written three ways ("922 MB of 3.4 GB", "0.9 GB has arrived").
+Context: D119's list motion delayed only arrivals, so a row that moved started at once and slid over rows still fading
+out or already fading in (Gemma 3 4B over LFM3 when the query cleared). One model also read three ways: the row, the
+switcher and the card each figured its fit from different bytes (the switcher and a row on the phone took speed from the
+whole download, the card from the model file), makers came through two maps ("Alibaba Qwen" and "Qwen"), the file on the
+phone showed its model file's size in the state line and the listing's size in its tier, and progress was written three
+ways ("922 MB of 3.4 GB", "0.9 GB has arrived").
 
 Decision:
 
@@ -1480,10 +1479,9 @@ after the change; arrivals appear 340 ms after it. A failed download keeps the b
 
 Status: Decided (2026-11-20)
 
-Context: The Models page's acceptance round 5 (a reviewer's reading of round 4, and the phone's results).
-D120's one fit formula was fed different bytes for one file: a download row took its speed from the whole download
-(the record kept only the total), a file on the phone and the switcher read a mixture-of-experts model's speed from
-every weight while the Hub row and the card read its active share, and the page kept one fit per model, so a
+Context: D120's one fit formula was fed different bytes for one file: a download row took its speed from the whole
+download (the record kept only the total), a file on the phone and the switcher read a mixture-of-experts model's speed
+from every weight while the Hub row and the card read its active share, and the page kept one fit per model, so a
 suggestion, its download in another quant and the landed file showed whichever row asked first. "Get another size" at
 twice the font scrolled, then the sheet grew: two motions; Advanced brought nothing into view.
 
@@ -1514,10 +1512,9 @@ row and card, and its file on the phone (which has only its name) reads all its 
 Status: Decided (2026-11-21)
 
 Context: D117 gave cards, the search field and the text area a hairline edge and lifted the dark surface to `#1A1A1A`
-and its hairline to `#2E2E2E`; the D119 build thinned the selected outline to 1.5 dp and the D120 build gave the
-search field a focus edge; D121 put the model switcher on the page's canvas so its cards were the page's. On
-2026-11-21 the maintainer reverted these: the edged cards looked like a cheap edit from a photo app, and the original
-fills without edges read better.
+and its hairline to `#2E2E2E`; the D119 build thinned the selected outline to 1.5 dp and the D120 build gave the search
+field a focus edge; D121 put the model switcher on the page's canvas so its cards were the page's. The edges made the
+cards read as a photo filter; the plain fills read better.
 
 Decision:
 
@@ -1539,11 +1536,8 @@ stands. The demo design's colour table follows.
 
 Status: Decided (2026-11-21)
 
-Context: on 2026-11-21 the maintainer found the model card "extremely cluttered, without any hierarchy, a lot of
-information clumped together", the three-line rows "lopsided", and the words beside the icons redundant ("why write
-'thinks first' when there is already a thinking icon? The less text there is, the better. Keep things ultra
-subtle."). The mockup (since removed from the repository) was approved as "exactly what I wanted", with the card
-colours and edges of D122 unchanged.
+Context: The card was cluttered, with no clear hierarchy, the three-line rows were unbalanced, and labels repeated
+their icons. The card colours and edges of D122 are unchanged.
 
 Decision:
 
@@ -1565,25 +1559,25 @@ Decision:
   `TopBarTitle`, `SegmentedSwitch`, `PrimaryButton` and `QuietButton`. The words of each capability stay for screen
   readers.
 
-Consequences: amends the models-page design §3, §4 and §5 (supersedes their typography and line content) and the
-round-5 placement of the switcher's info action (the fit column keeps the page's right edge). Other screens
-keep their labels, titles and buttons; the soft field hint and the light outline icons apply wherever those parts show.
+Consequences: amends the models-page design §3, §4 and §5 (supersedes their typography and line content) and D121's
+placement of the switcher's info action (the fit column keeps the page's right edge). Other screens keep their labels,
+titles and buttons; the soft field hint and the light outline icons apply wherever those parts show.
 
 <a id="d124"></a>
 ### D124. The model's page follows the size choice with no push off the fold
 
 Status: Decided (2026-11-21)
 
-Context: card 8's guard (`KeepOffTheFold`) pushed the page's "About" below the sheet's compact height whenever it would
-have shown with fewer than two of the page's lines above the pinned foot, so it never read as the foot's caption. The
-push was figured from the compact height and stayed once the sheet was open: the maintainer saw a large hole between the
-sizes and the page.
+Context: A guard (`KeepOffTheFold`) pushed the page's "About" below the sheet's compact height whenever it would have
+shown with fewer than two of the page's lines above the pinned foot, so it never read as the foot's caption. The push
+was figured from the compact height and stayed once the sheet was open, leaving a large gap between the sizes and the
+page.
 
 Decision: the page follows the choice at the column's one gap in every state. The guard, the sheet's fold local and
 their test are removed. At the compact height "About" may sit just above the foot; the foot's hairline, drawn while
 content runs under it, keeps the two apart.
 
-Consequences: supersedes the earlier review note on this placement.
+Consequences: supersedes the models-page design's §4 rule that the overline never sits alone right above the foot.
 
 <a id="d125"></a>
 ### D125. Geist type, one monochrome accent and one selection outline
@@ -2190,7 +2184,7 @@ Consequences: Breaking in 2.0.0-alpha's line, with the same request for the same
 `com.suhel.llamabro.voice` become `com.suhel.llamabro.audio`, `Transcript` is imported from there, `transcribe`'s
 `language`, `prompt` and `options` move into its builder (`stop`, the reasoning and chat-template fields now go through
 `extra`), and `voiceEvents` becomes `realtimeEvents`. D84's text, that
-`transcribe` takes a file, a descriptor or bytes, still holds. Next free IDs: D144, F183.
+`transcribe` takes a file, a descriptor or bytes, still holds.
 
 <a id="d144"></a>
 ### D144. The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones
@@ -2224,8 +2218,7 @@ abandoned draft leaves. A restored draft drops the names whose file is gone and 
 Consequences: The behaviour changes are all in the draft staging: a ✕ on a picture already sent no longer deletes the
 message's file (only a draft's picture is deleted); a restored draft older than the draft sweep's age (14 days) loses
 its pictures, with the line above; and a draft picture's thumbnail is read from `images/draft/`. Nothing else changes. Moves were `git mv`, so history follows; the generated baseline
-profile under `demo/app/src/release/generated` still lists the old class names until it is regenerated. Next free IDs:
-D145, F183.
+profile under `demo/app/src/release/generated` still lists the old class names until it is regenerated.
 
 <a id="d145"></a>
 ### D145. The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar
@@ -2243,7 +2236,6 @@ swipe gestures are as before, and the shell closes an open drawer on Back before
 layout has no drawer, and there is no permanent drawer on wide windows, so nothing there changes.
 Consequences: The pushed chat is narrower by the drawer's width while it is open, so its content reflows under the
 push rather than being hidden behind a sheet; the dim carries no swipe progress, it fades with the drawer's target.
-Next free IDs: D146, F183.
 
 <a id="d146"></a>
 ### D146. A reply is one row while it is written and once it is saved, and its actions ease in
@@ -2265,7 +2257,7 @@ and with a thought.
 Consequences: Only a reply that has just been written in the list eases its actions in (the chat screen remembers the
 key of the reply it streamed, and clears it once the actions are up); opening a chat or scrolling back to the last reply
 shows them at once (`ReplyActions(easeIn = false)`). The row's Block gap under the text appears with the actions row,
-a frame before it has grown. Next free IDs: D147, F183.
+a frame before it has grown.
 
 <a id="d147"></a>
 ### D147. Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply
@@ -2489,7 +2481,6 @@ In the demo, the chip, photos and mic show from the header before a load; the lo
 `ModelSenses` per model (thinks, sees, hears) replaces the hearing-only set of D76: the header's is written once the
 model is on the phone and only when nothing is known yet, a load's always. A turn takes its Think level from the model
 it loaded, not from the chip, so a model whose load says it can't think gets no reasoning settings.
-Next free IDs: D156, F189.
 
 <a id="d156"></a>
 ### D156. A link on a model's page to another GGUF model opens its card in the same sheet; every card opens on Hugging Face from its top row
@@ -2525,7 +2516,6 @@ Status: Decided (2026-11-25)
 Context: Settings › Memory had grown to hold the model in memory, the chip it runs on (D72), the context length (D78) and how long the model stays (D59), and Sampling held the reply length beside each model's values (D60). A person looking for the context length or the chip had to guess it lived under "Memory"; the reply length and the context length, which both bound what the model reads and writes, sat on different pages. Storage only opened the Models page, which the app already reaches from its own navigation.
 Decision: Settings › Models lists, in order, Default model, Hugging Face token, **Inference** ("Context, reply length and each model's values"), **Processor** ("Where models run: NPU, GPU or CPU"), **Memory** ("The model in memory, and when it's freed") and Voice. Inference holds the context length, the reply length and the models on the phone with their values, as Sampling held them, and its context length says "Changing it reloads the model." Processor holds "Runs on" (D72) and says the same. Memory keeps "In memory now" with Unload and "After you leave the app", and no longer says anything about a reload. The chat's "chip fell back" note opens Processor, and the model sheet's per-chat row, "This chat › Sampling", reads "This chat › Inference" and opens "Inference for this chat". The Storage row goes. Settings › Voice reads in two ruled parts: "Voice mode" (Its voice, Talking, Captions) and "In the message bar" (Dictation), and Captions says that changing it reloads the model. Each option behaves as before; only its page, route (`settings/inference`, `settings/processor`), test tags (`inference_settings`, `inference_model`, `processor_settings`) and titles change.
 Consequences: Amends D59 (the keep time and Unload stay in Memory; the chip and context length, which D59's page held, do not), D60 (Settings › Sampling is Settings › Inference, and the reply length shares its page with the context length) and D72 (the chip is chosen in Settings › Processor, and the note's Settings action opens it). Amends demo design §4.5 and §4.7. Old routes and tags are gone; nothing outside the app links to them.
-Next free IDs: D158, F189.
 
 <a id="d158"></a>
 ### D158. Pressed glass swells and lights up under the finger
@@ -2576,7 +2566,6 @@ That cost is unmeasured: the chat's budget is for a fling, not a press, and a be
 draws past the glass's bounds, so glass inside something that clips it, or pulled toward the edge of a bar that draws
 it, loses its edge; the tap target stays where the glass sits at rest. Its look is tuned by eye on the owner's phone; a
 host test checks the press still clicks with animations on and off, not what it draws.
-Next free IDs: D159, F189.
 
 <a id="d159"></a>
 ### D159. The Sidebar chat's title is small: its name over its model
@@ -2643,8 +2632,6 @@ a Light phone's copy is twice as small, from 1 at 6 dp to 4 at 24 dp and more. T
 Consequences: At the app's 24 dp nothing changes (F185's measurement holds). A blur between 12 and 24 dp now reads a
 larger copy than before, more pixels to blur, and 12 dp the whole page; its cost on the phone is not yet measured.
 A Light phone at 12 dp reads a half-size copy, not a quarter.
-
-Next free IDs: D163, F189.
 
 <a id="d163"></a>
 ### D163. Serving over the network is a separate, opt-in module, `llamabro-server`; core stays socket-free
@@ -3049,16 +3036,16 @@ reads per pixel inside the glass, no extra pass; not yet measured on the phone.
 Status: Decided (2026-11-27). Amends D132.
 
 Context: Code and docs said the samples had screenshot tests, and none existed: the app's instrumented captures
-(`ScreenshotRule`) are never compared or committed. The strict review's stage 2 moves the design system's files,
-merges its tokens and changes its components, and nothing proved the pixels stayed put or changed only where meant.
-D132 allowed committed screenshots only for the README.
+(`ScreenshotRule`) are never compared or committed. The design system's files were about to move, its tokens to merge
+and its components to change (D179 to D188), and nothing proved that the pixels would stay put or change only where
+meant. D132 allowed committed screenshots only for the README.
 Decision: `:demo:designsystem` runs Roborazzi under Robolectric's native graphics. `SampleSnapshotsTest` renders each
 group of the debug gallery in light and dark, 360 dp wide at 2x and as tall as the group (up to 2,400 dp), with
-animations off, and compares it with the PNGs in `demo/designsystem/src/test/snapshots/`. `recordRoborazziDebug`
-records them; `verifyRoborazziDebug` fails on any difference, and the demo check's `unit` step runs it. The goldens
-were recorded before stage 2's first move, so every later change shows as a reviewed image diff. They are synthetic
-components and hold nothing personal. Robolectric may draw glass as its plain fill; the goldens are that rendering,
-and the glass itself is still judged on a phone.
+animations off, and compares it with the PNGs in `demo/designsystem/src/test/snapshots/`. `recordRoborazziDebug` records
+them; `verifyRoborazziDebug` fails on any difference, and the demo check's `unit` step runs it. The goldens were
+recorded before the first of those changes, so every later change shows as a reviewed image diff. They are synthetic
+components and hold nothing personal. Robolectric may draw glass as its plain fill; the goldens are that rendering, and
+the glass itself is still judged on a phone.
 Consequences: A visual change to a component fails the check until its goldens are recorded again and the images
 reviewed with the change. 46 PNGs, about 4 MB, sit in the repository. The goldens are macOS renders and CI runs on
 Linux, where text can rasterise differently, so CI runs the plain unit tests (the captures do nothing there) and the
@@ -3138,11 +3125,11 @@ one hairline is lighter than the old grid of rules; wider ones still scroll side
 <a id="d182"></a>
 ### D182. The design system's files are in packages by role
 
-Status: Decided (2026-11-27). Records the strict review's decision on layering (Q14).
+Status: Decided (2026-11-27)
 
 Context: The design system was a few 600 to 850 line files in one package: Surfaces, Chat, Actions, Layout, Primitives
-and others held unrelated components, and every change touched them. The review asked whether the parts that carry the
-app's domain (`ThinkLevel`, `FitLevel`, the Markdown AST) should leave the design system.
+and others held unrelated components, and every change touched them. Some parts carry the app's domain (`ThinkLevel`,
+`FitLevel`, the Markdown AST), so whether they belong in the design system was open.
 Decision: They stay, under `patterns/`, and the files split to one component or concern each, in packages by role:
 `foundation` (the tokens), `layout`, `effects` (with `effects.glass`), `components`, and `patterns.chat`, `.voice`,
 `.models` and `.settings` for the parts that know the app's domain; `samples` and `testing` as before. Files moved verbatim
@@ -3159,18 +3146,19 @@ Status: Decided (2026-11-27). Amends D125.
 
 Context: Five idioms picked one of several: an outlined card, an outlined segment, a trailing check, a radio with an
 outline, and a radio pair for a yes or no beside a switch for another. With a grey accent the outlined segment looked like
-a bordered button (strict review X4). D125's one selection outline was one rule, but it was not the rule the rows used.
-Decision: The chosen thing is filled. A few short peers are a `SegmentedButton` (two to four segments, the chosen one filled
-with the accent and its label on-accent, a radio button to a screen reader); short choices that wrap are `ChoiceChips`
-(the chosen chip filled the same way); several with words are a `ChoiceList` or, where a group splits across cards or a row
-has a trailing mark, a `ChoiceRow`: a radio mark at the start of each row, the rows in one card, the list telling TalkBack
-how many rows it has. A picture card (the two layouts in Settings › Appearance) keeps the 2 dp accent outline; so do, until stage 4 moves them to
-the rule, the model card's size tiers (a `RowCard`, drawn by `DemoCard`'s selected border) and Advanced's quant rows. The
-sidebar's open chat stays on the soft accent fill (D126) and the switcher's current model is marked, not outlined. Eleven
-groups in seven files (five settings screens, the Think menu and the server screen) moved to `ChoiceList` or `ChoiceRow`, keeping their choices.
+a bordered button. D125's one selection outline was one rule, but it was not the rule the rows used.
+Decision: The chosen thing is filled. A few short peers are a `SegmentedButton` (two to four segments, the chosen one
+filled with the accent and its label on-accent, a radio button to a screen reader); short choices that wrap are
+`ChoiceChips` (the chosen chip filled the same way); several with words are a `ChoiceList` or, where a group splits
+across cards or a row has a trailing mark, a `ChoiceRow`: a radio mark at the start of each row, the rows in one card,
+the list telling TalkBack how many rows it has. A picture card (the two layouts in Settings › Appearance) keeps the 2 dp
+accent outline; so, for now, do the model card's size tiers (a `RowCard`, drawn by `DemoCard`'s selected border) and
+Advanced's quant rows. The sidebar's open chat stays on the soft accent fill (D126) and the switcher's current model is
+marked, not outlined. Eleven groups in seven files (five settings screens, the Think menu and the server screen) moved
+to `ChoiceList` or `ChoiceRow`, keeping their choices.
 Consequences: One look and one semantic for each kind of choice; `SegmentedSwitch` is gone. A segment's contrast is
 checked at 4.5:1 for both labels on their fills (`SegmentContrastTest`). The Captions pair, a yes or no, stays a radio
-pair until stage 3 makes it a switch.
+pair until it becomes a switch.
 
 <a id="d184"></a>
 ### D184. Variants instead of flags, and one action shape
@@ -3192,17 +3180,17 @@ one enum entry and one place that draws it. `QuietButtonStyleTest` covers the th
 
 Status: Decided (2026-11-27). Applies D119's fade-through to a confirmation.
 
-Context: Screens built the same parts by hand: a top bar with a Back, a page's opening words, a quiet line, a masked field,
-an action under a reply, and, for a delete, a dialog (strict review: a chat delete is instant and irreversible; Q3 chose to
-ask in place).
-Decision: The library has them: `TopBar(title, onBack)` with `BackAction` (its label a string resource); `PageIntro` (a lead
-in body ink, a detail in muted `bodyMedium`); `QuietText`; `SecretField` (masked, never suggested or corrected, ending with
-Done, no clear button; `SearchField` loses its `secret` and `icon` and the two share one pill); `ReplyAction` (a muted 18 dp
-glyph in a 48 dp target); and `ConfirmInPlace`, a row that asks in place: while asking, its content fades through to the
-question, a detail and Cancel (outlined) and the confirmation (danger), with no dialog. The question is a polite live
-region, which is what makes TalkBack announce it, and takes focus; focus goes back to the content only after Cancel, and
-the content is a focus stop only while it holds that focus, so at rest it adds none. Back is the caller's, since
-`BackHandler` is not a dependency of the design system. Wiring `ConfirmInPlace` into the chat's Delete is stage 3.
+Context: Screens built the same parts by hand: a top bar with a Back, a page's opening words, a quiet line, a masked
+field, an action under a reply, and, for a delete, a dialog. Deleting a chat asked nothing and couldn't be undone.
+Decision: The library has them: `TopBar(title, onBack)` with `BackAction` (its label a string resource); `PageIntro` (a
+lead in body ink, a detail in muted `bodyMedium`); `QuietText`; `SecretField` (masked, never suggested or corrected,
+ending with Done, no clear button; `SearchField` loses its `secret` and `icon` and the two share one pill);
+`ReplyAction` (a muted 18 dp glyph in a 48 dp target); and `ConfirmInPlace`, a row that asks in place: while asking, its
+content fades through to the question, a detail and Cancel (outlined) and the confirmation (danger), with no dialog. The
+question is a polite live region, which is what makes TalkBack announce it, and takes focus; focus goes back to the
+content only after Cancel, and the content is a focus stop only while it holds that focus, so at rest it adds none. Back
+is the caller's, since `BackHandler` is not a dependency of the design system. The chat's Delete does not use
+`ConfirmInPlace` yet.
 Consequences: A confirmation that does not interrupt, and screens that stop repeating five patterns. `TopBarTest`,
 `SecretFieldTest` and `ConfirmInPlaceTest` cover them.
 

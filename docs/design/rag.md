@@ -2,9 +2,8 @@
 
 Status: built, phone run pending (2026-11-26); covers the SDK module, the demo's Library page and chat use.
 
-Plan: [docs/superpowers/plans/2026-11-26-llamabro-rag.md](../superpowers/plans/2026-11-26-llamabro-rag.md). The sections
-below describe the design; where the built module differs, the note says so (see "As built" at the end). Decisions are
-recorded in [decisions.md](../decisions.md): D167 to D172 for the SDK part.
+The sections below describe the design; where the built module differs, the note says so (see "As built" at the end).
+Decisions are recorded in [decisions.md](../decisions.md): D167 to D172 for the SDK part.
 
 ## Intent
 

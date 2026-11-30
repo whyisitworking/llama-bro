@@ -111,7 +111,7 @@ Replay is at least as close to MTP off as snapshots are (as the gate was in F149
 draft acceptance is unchanged. Not covered: other models, more than one slot, prompts other than these.
 
 What this means: the gate is not worth an issue or PR of its own; replay solves it better and is already in review
-with the Hexagon owner. The useful post is a short comment on #31669 with this table (the maintainer writes it). For the
+with the Hexagon owner. The useful post is a short comment on #31669 with this table. For the
 SDK: once replay is the default in a pinned llama.cpp, drop patch 0001; until then, with #31669 unmerged, keep it.
 
 **Posted (2026-11-16):** the maintainer posted a comment on #31669 with the `a18ecc4` speed and correctness results
@@ -130,7 +130,7 @@ above (written by the maintainer). Nothing else was posted.
 matches 0001's speed and correctness, the SDK can carry a one-line Hexagon patch until upstream takes it, and the issue
 carries numbers for the change upstream would actually want. The same question can be asked about SSM_SCAN's gate.
 
-## 6. What a relaxed gate would touch (for the maintainer to write, per AGENTS.md: guide, don't solve)
+## 6. What a relaxed gate would touch
 
 The one-line [`hexagon-gdn-gate.patch`](hexagon-gdn-gate.patch) exists only to measure (section 8). Any upstream PR should be your own edit, which you can explain line by line.
 
@@ -148,7 +148,7 @@ The one-line [`hexagon-gdn-gate.patch`](hexagon-gdn-gate.patch) exists only to m
 - **MTP acceptance** before and after (F8: 0.50-0.62, moved both ways).
 - Raw numbers stay ours; F7, F8 and F121 are the existing record.
 
-## 8. Reproducing on the phone (only with the maintainer's OK; short and attended; never on an emulator)
+## 8. Reproducing on the phone
 
 The plan is ready to run; nothing has run yet. The question: does the gate-only change ([`hexagon-gdn-gate.patch`](hexagon-gdn-gate.patch),
 `(K == 1)` -> `(K == 1 || n_tokens > K)`, applies to b12352) match patch 0001's NPU prefill speed with MTP on, without
