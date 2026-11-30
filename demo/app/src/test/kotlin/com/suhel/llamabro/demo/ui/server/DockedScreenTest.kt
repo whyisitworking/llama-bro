@@ -40,6 +40,7 @@ class DockedScreenTest {
 
     private val showing =
         Docked.Showing(
+            true,
             "16.5",
             "1 of 2",
             "Light",
@@ -108,7 +109,7 @@ class DockedScreenTest {
     }
 
     @Test fun beforeAnyRequestItSaysSoOnce() {
-        show(showing.copy(speed = null, last = null))
+        show(showing.copy(asked = false, speed = null, last = null))
         rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(1)
         rule.onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(0)
     }

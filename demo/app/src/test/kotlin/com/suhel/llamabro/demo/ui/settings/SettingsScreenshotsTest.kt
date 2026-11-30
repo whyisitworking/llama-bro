@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -61,7 +62,14 @@ class SettingsScreenshotsTest {
         )
 
     private val showing =
-        Docked.Showing("16.5", "1 of 2", "Normal", "POST /v1/messages · 200 · 12:04:51", "http://192.168.1.20:8080")
+        Docked.Showing(
+            true,
+            "16.5",
+            "1 of 2",
+            "Normal",
+            "POST /v1/messages · 200 · 12:04:51",
+            "http://192.168.1.20:8080",
+        )
 
     @Test fun home() =
         capture("Settings-Home") {
@@ -105,6 +113,38 @@ class SettingsScreenshotsTest {
         }
 
     @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h4700dp-xhdpi")
+    fun glassAdvanced() =
+        capture("Settings-Glass-Advanced") {
+            GlassContent(GlassTheme.Default, true, {}, onChange = {}, onCopy = null, onBack = {})
+        }
+
+    @Test fun defaultModel() = defaultModel("Settings-DefaultModel", "Pinned")
+
+    @Test fun defaultModelMissing() = defaultModel("Settings-DefaultModel-Missing", "Pinned but gone")
+
+    private fun defaultModel(name: String, state: String) =
+        capture(name) {
+            DefaultModelContent(
+                DefaultModelStates().values.first { it.name == state }.state,
+                onPin = {},
+                onBack = {},
+            )
+        }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h3000dp-xhdpi")
+    fun licenceLargeFont() =
+        capture("Settings-Licence-LargeFont", fontScale = 2f) {
+            SheetFrame {
+                LicenceContent(
+                    Licence.CommonMark,
+                    licenceText(LocalResources.current, Licence.CommonMark),
+                )
+            }
+        }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w360dp-h1300dp-xhdpi")
     fun voice() =
         capture("Settings-Voice") {
@@ -129,6 +169,18 @@ class SettingsScreenshotsTest {
             ServerContent(ServerStates().values.first { it.name == "Serving, key masked" }.page, ServerActions(), 0, {})
         }
 
+    @Test fun serverOffWithNoModels() =
+        capture("Server-Off-NoModels") {
+            ServerContent(ServerStates().values.first { it.name == "Off, no models" }.page, ServerActions(), 0, {})
+        }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h780dp-port-xhdpi")
+    fun dockedNoSpeed() =
+        capture("Docked-NoSpeed") {
+            DockedContent(showing.copy(speed = null, last = "/v1/models · 401 · 12:04:51"), onBack = {})
+        }
+
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h780dp-port-xhdpi")
     fun dockedTall() = capture("Docked-Tall") { DockedContent(showing, onBack = {}) }
@@ -142,7 +194,7 @@ class SettingsScreenshotsTest {
     fun dockedNoRequests() =
         capture(
             "Docked-NoRequests",
-        ) { DockedContent(showing.copy(speed = null, busy = "0 of 2", last = null), onBack = {}) }
+        ) { DockedContent(showing.copy(asked = false, speed = null, busy = "0 of 2", last = null), onBack = {}) }
 
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h780dp-port-xhdpi")

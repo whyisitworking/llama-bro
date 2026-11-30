@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +34,7 @@ import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
@@ -47,6 +49,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeBlock
 import com.suhel.llamabro.demo.ui.Screens
+import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
 
 /** What the Server page's buttons do. */
@@ -199,7 +202,7 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
             GroupedList {
                 row {
                     ListRow(
-                        "No models on this phone yet",
+                        NO_CHAT_MODELS,
                         end = { RowAction(TextAction("Get a model", actions.onGetModels)) },
                     )
                 }
@@ -248,7 +251,13 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
             action = TextAction("Try again", actions.onRetry),
             lead = page.lead,
         )
-        QuietButton("Choose another model", actions.onStop)
+        QuietButton(
+            "Choose another model",
+            actions.onStop,
+            // with its own padding, the words start where the notice's do
+            Modifier.padding(start = DemoSpacing.block),
+            align = QuietButtonAlign.Start,
+        )
     }
 }
 
@@ -267,7 +276,7 @@ private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: I
     Key(page.key, actions)
     Now(page, actions)
     if (page.snippets.isNotEmpty()) Connect(page.snippets, tab, onTab, actions)
-    Log(page.log)
+    Log(page)
 }
 
 /** Each address the server answers on, with Copy. */
@@ -305,7 +314,11 @@ private fun Key(key: KeyView, actions: ServerActions) {
                     titleKind = ListRowTitle.Code,
                     control = {
                         Inline(DemoSpacing.inline) {
-                            QuietButton(if (key.revealed) "Hide" else "Show", { actions.onReveal(!key.revealed) })
+                            QuietButton(
+                                if (key.revealed) "Hide" else "Show",
+                                { actions.onReveal(!key.revealed) },
+                                align = QuietButtonAlign.End,
+                            )
                             IconAction(
                                 DemoIcons.Copy,
                                 "Copy key",
@@ -330,7 +343,7 @@ private fun Now(page: ServerPage.Serving, actions: ServerActions) {
         GroupedList(Modifier.testTag("server_now")) {
             row { ListRow("Serving", trailing = page.name) }
             row { ListRow("Requests at once", trailing = ServerFormat.busy(page.busy, page.slots)) }
-            row { ListRow("Speed", trailing = page.speed ?: ServerFormat.noSpeed(asked = page.log.isNotEmpty())) }
+            row { ListRow("Speed", trailing = page.speed ?: ServerFormat.noSpeed(page.asked)) }
             page.heat?.let { heat -> row { ListRow("Heat", trailing = heat) } }
             row {
                 ListRow(
@@ -360,12 +373,14 @@ private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit,
     }
 }
 
+/** The newest requests. While the first is being answered there is nothing to list: no line, and no "none yet". */
 @Composable
-private fun Log(rows: List<LogRow>) {
+private fun Log(page: ServerPage.Serving) {
+    if (page.asked && page.log.isEmpty()) return
     Section("Requests") {
         GroupedList(Modifier.testTag("server_log")) {
-            if (rows.isEmpty()) row { ListRow(ServerFormat.NO_REQUESTS) }
-            for (line in rows) row { ListRow(line.title, subtitle = line.line, trailing = line.status) }
+            if (page.log.isEmpty()) row { ListRow(ServerFormat.NO_REQUESTS) }
+            for (line in page.log) row { ListRow(line.title, subtitle = line.line, trailing = line.status) }
         }
     }
 }

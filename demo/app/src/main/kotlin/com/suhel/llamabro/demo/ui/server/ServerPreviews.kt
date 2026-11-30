@@ -67,6 +67,7 @@ private fun serving(
         key = KeyView(shown, KEY, revealed),
         slots = 2,
         busy = if (rows.isEmpty()) 0 else 1,
+        asked = rows.isNotEmpty(),
         speed = if (rows.isEmpty()) null else "16.5 tok/s",
         heat = ServerFormat.heat(Thermal(1)),
         charging = charging,
@@ -133,7 +134,7 @@ internal fun PairingDialogPreview() {
 }
 
 private val docked =
-    Docked.Showing("16.5", "1 of 2", "Light", "POST /v1/messages · 200 · 12:04:51", "http://192.168.1.20:8080")
+    Docked.Showing(true, "16.5", "1 of 2", "Light", "POST /v1/messages · 200 · 12:04:51", URL)
 
 // The docked view (docs/design/server.md §3). It follows the app's theme rather than forcing a dark look: the window's
 // brightness is what dims it, and the status bar's icons follow the theme, so a forced dark would hide them.
@@ -147,7 +148,7 @@ internal fun DockedPreview() {
 @Composable
 internal fun DockedNoRequestsPreview() {
     PreviewFrame {
-        DockedContent(Docked.Showing(null, "0 of 2", "Normal", null, "http://192.168.1.20:8080"), onBack = {})
+        DockedContent(Docked.Showing(false, null, "0 of 2", "Normal", null, URL), onBack = {})
     }
 }
 

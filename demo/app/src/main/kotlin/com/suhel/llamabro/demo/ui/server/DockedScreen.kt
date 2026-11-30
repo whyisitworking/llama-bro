@@ -152,7 +152,7 @@ private fun Speed(docked: Docked.Showing, modifier: Modifier) {
     Figure("Tokens per second", modifier.testTag("docked_speed")) { color ->
         val speed = docked.speed
         if (speed == null) {
-            Value(ServerFormat.noSpeed(asked = docked.last != null), color)
+            Value(ServerFormat.noSpeed(docked.asked), color)
         } else {
             // a figure never breaks or loses a digit: one too wide for its place (a large font) is drawn smaller
             Text(

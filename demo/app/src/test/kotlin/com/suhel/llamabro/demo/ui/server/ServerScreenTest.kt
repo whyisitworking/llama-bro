@@ -112,8 +112,8 @@ class ServerScreenTest {
             ).assertExists()
         shown = ServerPage.Off(emptyList(), null, 1)
         rule.waitForIdle()
-        inACard("No models on this phone yet")
-        shown = serving.copy(speed = null, log = emptyList())
+        inACard("No chat models on this phone yet.")
+        shown = serving.copy(asked = false, speed = null, log = emptyList())
         rule.waitForIdle()
         rule.onNode(hasText("No requests yet") and hasAnyAncestor(hasTestTag("server_log")), true).assertExists()
     }

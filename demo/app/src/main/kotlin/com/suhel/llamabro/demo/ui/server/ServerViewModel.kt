@@ -6,7 +6,7 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.forChat
-import com.suhel.llamabro.demo.server.LogLine
+import com.suhel.llamabro.demo.server.RequestLog
 import com.suhel.llamabro.demo.server.ServerKey
 import com.suhel.llamabro.demo.server.ServerMode
 import com.suhel.llamabro.demo.server.ServingState
@@ -32,7 +32,7 @@ interface ServerControl {
 
     /** The model being served or loading to be; null when off. */
     val served: Flow<HfModel?>
-    val log: Flow<List<LogLine>>
+    val log: Flow<RequestLog>
 
     /** The key clients send; null until the first start makes one. */
     val key: Flow<String?>
@@ -72,7 +72,8 @@ sealed interface ServerPage {
 
     /**
      * [name] answers at each of [urls] (none when the phone has no Wi-Fi address); [busy] of its [slots] answer a
-     * request now. [speed] is the last request's, [heat] the phone's thermal state.
+     * request now. [asked] is whether any request has come and [speed] the last one's that wrote anything; [heat] is
+     * the phone's thermal state.
      */
     data class Serving(
         val name: String,
@@ -80,6 +81,7 @@ sealed interface ServerPage {
         val key: KeyView,
         val slots: Int,
         val busy: Int,
+        val asked: Boolean,
         val speed: String?,
         val heat: String?,
         val charging: Boolean,
@@ -93,14 +95,15 @@ sealed interface ServerPage {
 
 /**
  * The docked view (docs/design/server.md §3): [Ended] once serving has, so the view goes back; else [Showing] what a
- * glance wants. [speed][Showing.speed] is the last finished request's tokens per second, null before any request has
- * written something; [last][Showing.last] is the newest request, null before any; [heat][Showing.heat] and
- * [url][Showing.url] are null when the phone gives none.
+ * glance wants. [asked][Showing.asked] is whether any request has come; [speed][Showing.speed] is the tokens per
+ * second of the last one that wrote something, null before any has; [last][Showing.last] is the newest finished
+ * request, null before any; [heat][Showing.heat] and [url][Showing.url] are null when the phone gives none.
  */
 sealed interface Docked {
     data object Ended : Docked
 
     data class Showing(
+        val asked: Boolean,
         val speed: String?,
         val busy: String,
         val heat: String?,
@@ -155,7 +158,7 @@ class ServerViewModel(
     private class Server(
         val state: ServingState,
         val served: HfModel?,
-        val log: List<LogLine>,
+        val log: RequestLog,
         val key: String?,
         val busy: Int,
     )
@@ -249,10 +252,14 @@ class ServerViewModel(
     private fun dockedOf(s: Server, p: Phone): Docked {
         val state = s.state as? ServingState.Serving ?: return Docked.Ended
         return Docked.Showing(
-            speed = ServerFormat.tokensPerSecond(s.log, locale),
+            asked = s.log.asked,
+            speed = s.log.tokensPerSecond?.let { ServerFormat.number(it, locale) },
             busy = ServerFormat.slots(s.busy, state.slots),
             heat = p.thermal?.let(ServerFormat::heat),
-            last = s.log.firstOrNull()?.let { ServerFormat.lastRequest(it, zone, locale) },
+            last =
+                s.log.lines
+                    .firstOrNull()
+                    ?.let { ServerFormat.lastRequest(it, zone, locale) },
             url = p.addresses.firstOrNull()?.let { ServerFormat.url(it, state.port) },
         )
     }
@@ -277,10 +284,14 @@ class ServerViewModel(
             key = KeyView(shownKey, key, revealed),
             slots = state.slots,
             busy = s.busy,
-            speed = ServerFormat.speed(s.log, locale),
+            asked = s.log.asked,
+            speed = s.log.tokensPerSecond?.let { ServerFormat.speed(it, locale) },
             heat = p.thermal?.let(ServerFormat::heat),
             charging = p.charging,
-            log = s.log.take(LOG_ROWS).map { ServerFormat.logRow(it, zone, locale) },
+            log =
+                s.log.lines
+                    .take(LOG_ROWS)
+                    .map { ServerFormat.logRow(it, zone, locale) },
             snippets = snippets,
         )
     }

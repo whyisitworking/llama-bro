@@ -30,6 +30,26 @@ class ServerLogTest {
         assertEquals(0, log.busy.value)
     }
 
+    @Test fun aRequestCountsFromItsStartAndItsSpeedOutlastsItsLine() {
+        assertEquals(RequestLog(), log.log.value)
+        start(1)
+        assertEquals(RequestLog(asked = true), log.log.value)
+        end(1)
+        assertEquals(20.0, log.log.value.tokensPerSecond)
+        repeat(201) { log.record(ServerEvent.Rejected("192.168.1.31", "/v1/models", 401, "no key")) }
+        assertEquals(
+            setOf(401),
+            log.log.value.lines
+                .map { it.status }
+                .toSet(),
+        )
+        assertEquals(20.0, log.log.value.tokensPerSecond)
+        // serving again goes on with the same log, so they stay with its lines
+        log.forgetOpen()
+        assertEquals(200, log.log.value.lines.size)
+        assertEquals(20.0, log.log.value.tokensPerSecond)
+    }
+
     @Test fun aStoppedServerHasNothingBusy() {
         start(1)
         log.forgetOpen()

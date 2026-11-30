@@ -133,10 +133,12 @@ class ServerModeTest {
             assertEquals(1, fake.openModels)
             withContext(Dispatchers.Default) {
                 eventually("the refused request is logged") {
-                    server.log.value.any { it.status == 401 && it.path == chat && it.method == null }
+                    server.log.value.lines
+                        .any { it.status == 401 && it.path == chat && it.method == null }
                 }
                 eventually("the answered request is logged") {
-                    server.log.value.any { it.status == 200 && it.path == chat && it.method == "POST" }
+                    server.log.value.lines
+                        .any { it.status == 200 && it.path == chat && it.method == "POST" }
                 }
             }
         }
@@ -489,16 +491,16 @@ class ServerModeTest {
             now = it.toLong()
             log.record(ServerEvent.Rejected("10.0.0.$it", "/v1/messages", 401, "invalid or missing API key"))
         }
-        assertEquals(200, log.lines.value.size)
+        assertEquals(200, log.log.value.lines.size)
         assertEquals(
             "10.0.0.204",
-            log.lines.value
+            log.log.value.lines
                 .first()
                 .client,
         )
         assertEquals(
             "10.0.0.5",
-            log.lines.value
+            log.log.value.lines
                 .last()
                 .client,
         )
@@ -509,14 +511,16 @@ class ServerModeTest {
         log.record(ServerEvent.RequestEnded(7, 200, 1_400, 12, 34))
         assertEquals(
             LogLine(1_000, "10.0.0.9", "POST", "/v1/chat/completions", 200, 1_400, 12, 34),
-            log.lines.value.first(),
+            log.log.value.lines
+                .first(),
         )
-        assertEquals(200, log.lines.value.size)
+        assertEquals(200, log.log.value.lines.size)
         // an end whose start was missed (the events dropped it) is no line
         log.record(ServerEvent.RequestEnded(99, 200, 1, null, null))
         assertEquals(
             LogLine(1_000, "10.0.0.9", "POST", "/v1/chat/completions", 200, 1_400, 12, 34),
-            log.lines.value.first(),
+            log.log.value.lines
+                .first(),
         )
     }
 }

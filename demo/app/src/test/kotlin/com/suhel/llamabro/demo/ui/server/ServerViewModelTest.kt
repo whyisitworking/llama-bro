@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.server.LogLine
+import com.suhel.llamabro.demo.server.RequestLog
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
 import com.suhel.llamabro.demo.ui.keepAlive
@@ -62,7 +63,7 @@ class ServerViewModelTest {
     private class FakeServer : ServerControl {
         override val state = MutableStateFlow<ServingState>(ServingState.Off)
         override val served = MutableStateFlow<HfModel?>(null)
-        override val log = MutableStateFlow<List<LogLine>>(emptyList())
+        override val log = MutableStateFlow(RequestLog())
         override val key = MutableStateFlow<String?>("K7QM4RTX9HCD2WNB")
         override val busy = MutableStateFlow(0)
         override val pairing = MutableStateFlow<PairingRequest?>(null)
@@ -106,12 +107,23 @@ class ServerViewModelTest {
         server.state.value = ServingState.Serving(qwen, 8080, slots)
     }
 
+    private val noon = LocalDateTime.of(2026, 11, 26, 12, 4, 51).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+    /** A request answered after another was turned away. */
+    private val answered =
+        RequestLog(
+            listOf(
+                LogLine(noon, "192.168.1.12", "POST", "/v1/messages", 200, 14_100, 1_912, 233),
+                LogLine(noon - 1_000, "192.168.1.12", null, "/v1/models", 401, null, null, null),
+            ),
+            asked = true,
+            tokensPerSecond = 16.52,
+        )
+
     private val grouped = "K7QM-4RTX-9HCD-2WNB"
 
     // as many dots as the key has characters, in its groups
     private val hidden = "••••-••••-••••-••••"
-
-    private val noon = LocalDateTime.of(2026, 11, 26, 12, 4, 51).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     @Test fun aPairingRequestBecomesTheApproval() {
         val vm = viewModel()
@@ -180,11 +192,7 @@ class ServerViewModelTest {
         val vm = viewModel()
         serving()
         addresses.value = listOf("10.0.0.7", "192.168.1.20")
-        server.log.value =
-            listOf(
-                LogLine(noon, "192.168.1.12", "POST", "/v1/messages", 200, 14_100, 1_912, 233),
-                LogLine(noon - 1_000, "192.168.1.12", null, "/v1/models", 401, null, null, null),
-            )
+        server.log.value = answered
         val page = vm.page() as ServerPage.Serving
         assertEquals("Qwen3.5 4B", page.name)
         assertEquals(listOf("http://10.0.0.7:8080", "http://192.168.1.20:8080"), page.urls)
@@ -209,7 +217,8 @@ class ServerViewModelTest {
     @Test fun servingWithNoRequestYetHasNoSpeed() {
         val vm = viewModel()
         serving()
-        server.log.value = listOf(LogLine(noon, "192.168.1.12", null, "/v1/models", 401, null, null, null))
+        server.log.value =
+            RequestLog(listOf(LogLine(noon, "192.168.1.12", null, "/v1/models", 401, null, null, null)), asked = true)
         assertNull((vm.page() as ServerPage.Serving).speed)
     }
 
@@ -351,11 +360,7 @@ class ServerViewModelTest {
         val vm = viewModel()
         serving()
         server.busy.value = 1
-        server.log.value =
-            listOf(
-                LogLine(noon, "192.168.1.12", "POST", "/v1/messages", 200, 14_100, 1_912, 233),
-                LogLine(noon - 1_000, "192.168.1.12", null, "/v1/models", 401, null, null, null),
-            )
+        server.log.value = answered
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertEquals("16.5", docked.speed)
         assertEquals("1 of 2", docked.busy)

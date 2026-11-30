@@ -58,18 +58,14 @@ object ServerFormat {
         return LogRow(title, (listOf(time, line.client) + facts).joinToString(" · "), line.status.toString())
     }
 
-    /**
-     * The speed of the newest request that wrote anything, "18.4 tok/s": its tokens written over its whole time, the
-     * prompt's reading included, as the person on the other end saw it. Null before any.
-     */
-    fun speed(log: List<LogLine>, locale: Locale): String? = tokensPerSecond(log, locale)?.let { "$it tok/s" }
+    /** "18.4 tok/s", from [RequestLog.tokensPerSecond]. */
+    fun speed(tokensPerSecond: Double, locale: Locale): String = "${number(tokensPerSecond, locale)} tok/s"
 
     /** What stands for the speed while there is none: nobody has [asked] yet, or no request has written anything. */
     fun noSpeed(asked: Boolean): String = if (asked) "No speed yet" else NO_REQUESTS
 
     /** [speed]'s number alone, "18.4", for where the unit is written beside it. */
-    fun tokensPerSecond(log: List<LogLine>, locale: Locale): String? =
-        log.firstNotNullOfOrNull(::tokensPerSecond)?.let { String.format(locale, "%.1f", it) }
+    fun number(tokensPerSecond: Double, locale: Locale): String = String.format(locale, "%.1f", tokensPerSecond)
 
     /** "1 of 2": the requests being answered of the ones the model takes at once. */
     fun slots(busy: Int, slots: Int) = "$busy of $slots"
@@ -81,12 +77,6 @@ object ServerFormat {
     fun lastRequest(line: LogLine, zone: ZoneId, locale: Locale): String {
         val row = logRow(line, zone, locale)
         return "${row.title} · ${row.status} · ${row.line.substringBefore(" · ")}"
-    }
-
-    private fun tokensPerSecond(line: LogLine): Double? {
-        val tokens = line.predictedTokens ?: 0
-        val millis = line.millis ?: 0L
-        return if (tokens > 0 && millis > 0) tokens * MILLIS_PER_SECOND / millis else null
     }
 
     private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f s", millis / MILLIS_PER_SECOND)

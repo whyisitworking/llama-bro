@@ -79,8 +79,8 @@ class ServerMode(
 
     private val book = ServerLog(clock)
 
-    /** The requests served and refused, newest first, at most 200. */
-    val log: StateFlow<List<LogLine>> = book.lines
+    /** The requests served and refused, newest first, at most 200 of them in lines. */
+    val log: StateFlow<RequestLog> = book.log
 
     /** The requests being answered now, of the slots the model was loaded with. */
     val busy: StateFlow<Int> = book.busy

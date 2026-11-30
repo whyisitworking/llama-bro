@@ -20,16 +20,43 @@ data class LogLine(
     val millis: Long?,
     val promptTokens: Int?,
     val predictedTokens: Int?,
+) {
+    /**
+     * The tokens written a second, over the request's whole time, the prompt's reading included, as the person on the
+     * other end saw it. Null for one that wrote nothing.
+     */
+    val tokensPerSecond: Double?
+        get() {
+            val tokens = predictedTokens ?: 0
+            val time = millis ?: 0L
+            return if (tokens > 0 && time > 0) tokens * MILLIS_PER_SECOND / time else null
+        }
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1_000.0
+    }
+}
+
+/**
+ * The requests so far: the newest [lines], and what those can't say. [asked] is whether any request has come, which is
+ * true before the first has ended and has its line. [tokensPerSecond] is the last one's that wrote anything, whose line
+ * may be gone by now.
+ */
+data class RequestLog(
+    val lines: List<LogLine> = emptyList(),
+    val asked: Boolean = false,
+    val tokensPerSecond: Double? = null,
 )
 
 /**
- * The server's events as log [lines], newest first, at most [MAX_LINES]: a request is one line once it ends (its start
- * and end joined by id), a refusal one line at once. An end whose start the server's events dropped is no line.
+ * The server's events as a [log], its lines newest first, at most [MAX_LINES]: a request is one line once it ends (its
+ * start and end joined by id), a refusal one line at once. An end whose start the server's events dropped is no line.
+ * It is the app's: serving again goes on with it.
  */
 class ServerLog(private val clock: () -> Long) {
     private val started = ConcurrentHashMap<Long, Pair<Long, ServerEvent.RequestStarted>>()
-    private val _lines = MutableStateFlow<List<LogLine>>(emptyList())
-    val lines: StateFlow<List<LogLine>> = _lines.asStateFlow()
+    private val _log = MutableStateFlow(RequestLog())
+    val log: StateFlow<RequestLog> = _log.asStateFlow()
 
     private val _busy = MutableStateFlow(0)
 
@@ -41,6 +68,7 @@ class ServerLog(private val clock: () -> Long) {
             is ServerEvent.RequestStarted -> {
                 started[event.id] = clock() to event
                 _busy.value = started.size
+                _log.update { it.copy(asked = true) }
             }
 
             is ServerEvent.RequestEnded -> {
@@ -72,7 +100,14 @@ class ServerLog(private val clock: () -> Long) {
         _busy.value = 0
     }
 
-    private fun add(line: LogLine) = _lines.update { (listOf(line) + it).take(MAX_LINES) }
+    private fun add(line: LogLine) =
+        _log.update { log ->
+            RequestLog(
+                lines = (listOf(line) + log.lines).take(MAX_LINES),
+                asked = true,
+                tokensPerSecond = line.tokensPerSecond ?: log.tokensPerSecond,
+            )
+        }
 
     private companion object {
         const val MAX_LINES = 200
