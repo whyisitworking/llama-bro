@@ -39,8 +39,11 @@ class TallSheetTest {
                 }
             }
         }
-        rule.onNodeWithText("Use the model's values").assertIsNotDisplayed()
-        rule.onNodeWithText("Use the model's values").performScrollTo().assertIsDisplayed().performClick()
+        val action = rule.onNodeWithText("Use the model's values")
+        action.assertIsNotDisplayed()
+        action.performScrollTo()
+        action.assertIsDisplayed()
+        action.performClick()
         assertEquals(1, taps)
     }
 
