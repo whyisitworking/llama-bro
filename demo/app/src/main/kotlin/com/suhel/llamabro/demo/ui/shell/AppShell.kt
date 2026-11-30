@@ -76,7 +76,7 @@ import com.suhel.llamabro.demo.ui.settings.InferenceScreen
 import com.suhel.llamabro.demo.ui.settings.InstructionsScreen
 import com.suhel.llamabro.demo.ui.settings.MemoryScreen
 import com.suhel.llamabro.demo.ui.settings.ProcessorScreen
-import com.suhel.llamabro.demo.ui.settings.SettingsHome
+import com.suhel.llamabro.demo.ui.settings.SettingsHomeScreen
 import com.suhel.llamabro.demo.ui.settings.SettingsRoutes
 import com.suhel.llamabro.demo.ui.settings.SettingsViewModel
 import com.suhel.llamabro.demo.ui.settings.TokenScreen
@@ -439,7 +439,7 @@ private fun Graph(
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsHome(back, onOpen = { route ->
+            SettingsHomeScreen(settings, back, onOpen = { route ->
                 nav.navigate(route) { launchSingleTop = true }
             }, routes = settingsRoutes)
         }
