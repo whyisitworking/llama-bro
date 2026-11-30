@@ -10,7 +10,7 @@ object Names {
      */
     fun of(key: HfModel): String =
         Catalog.byRepo(key.repo)?.realName
-            ?: Catalog.embedder.realName.takeIf { key.repo.equals(Catalog.embedder.key.repo, ignoreCase = true) }
+            ?: Catalog.embedder.realName.takeIf { isLibraryEmbedder(key.repo) }
             ?: display(key.repo.substringAfter('/'))
 
     /**

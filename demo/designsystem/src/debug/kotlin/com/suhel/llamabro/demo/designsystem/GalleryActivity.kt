@@ -38,6 +38,7 @@ import com.suhel.llamabro.demo.designsystem.samples.ListsSheetSamples
 import com.suhel.llamabro.demo.designsystem.samples.ModelRowSamples
 import com.suhel.llamabro.demo.designsystem.samples.PhotoViewerSamples
 import com.suhel.llamabro.demo.designsystem.samples.ProgressSamples
+import com.suhel.llamabro.demo.designsystem.samples.QuantTableSamples
 import com.suhel.llamabro.demo.designsystem.samples.RemovalSamples
 import com.suhel.llamabro.demo.designsystem.samples.RowsSamples
 import com.suhel.llamabro.demo.designsystem.samples.RowsSheetSamples
@@ -69,6 +70,7 @@ private val Groups: List<Pair<String, @Composable () -> Unit>> =
         "Fit symbols" to { FitSymbolSamples() },
         "Model rows" to { ModelRowSamples() },
         "Download panel" to { DownloadPanelSamples() },
+        "Quant table" to { QuantTableSamples() },
         "Actions" to { ActionsSamples() },
         "Input" to { InputSamples() },
         "Message bar voice" to { ComposerVoiceSamples() },

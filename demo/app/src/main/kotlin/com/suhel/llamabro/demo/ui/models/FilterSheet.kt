@@ -2,12 +2,10 @@ package com.suhel.llamabro.demo.ui.models
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,20 +19,16 @@ import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.NumberField
-import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
-import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.foundation.DemoType
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.ScrollStack
 import com.suhel.llamabro.demo.designsystem.layout.Stack
-import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -141,15 +135,13 @@ internal sealed interface RangeCheck {
 }
 
 /**
- * The search's filters in a sheet over the page: each choice applies at once (the list behind it follows), Reset puts
- * the defaults back and Done closes it. A plain sheet: it is short enough not to need to grow.
+ * The search's filters in a sheet over the page: each choice applies at once (the list behind it follows) and Reset
+ * puts the defaults back; a drag, the scrim or Back closes it. A plain sheet: it is short enough not to need to grow.
  */
 @Composable
 internal fun FilterSheet(filters: SearchFilters, onFilters: (FiltersChange) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberDemoSheetState()
-    val scope = rememberCoroutineScope()
-    DemoSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(FILTER_SHEET), state = state) {
-        FilterSheetContent(filters, onFilters, onDone = { scope.launch { state.hideThenDismiss(onDismiss) } })
+    DemoSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(FILTER_SHEET)) {
+        FilterSheetContent(filters, onFilters)
     }
 }
 
@@ -159,24 +151,14 @@ internal fun FilterSheet(filters: SearchFilters, onFilters: (FiltersChange) -> U
  * it is typed, so an invalid one leaves the last valid range searched and says why.
  */
 @Composable
-internal fun ColumnScope.FilterSheetContent(
-    filters: SearchFilters,
-    onFilters: (FiltersChange) -> Unit,
-    onDone: () -> Unit,
-) {
+internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (FiltersChange) -> Unit) {
     var draft by rememberSaveable(stateSaver = RangeDraft.Saver) { mutableStateOf(RangeDraft.of(filters.size)) }
     val edit: (RangeDraft) -> Unit = { next ->
         draft = next
         (next.check as? RangeCheck.Valid)?.let { valid -> onFilters { it.copy(size = valid.range) } }
     }
     ScrollStack(DemoSpacing.item, Modifier.weight(1f, fill = false)) {
-        Inline(DemoSpacing.block, Modifier.fillMaxWidth()) {
-            Text(
-                "Search filters",
-                Modifier.weight(1f),
-                color = LocalDemoColors.current.ink,
-                style = DemoType.title,
-            )
+        SheetHeader("Search filters") {
             QuietButton(
                 "Reset",
                 onClick = {
@@ -220,7 +202,6 @@ internal fun ColumnScope.FilterSheetContent(
             }
         }
     }
-    PrimaryButton("Done", onDone, Modifier.fillMaxWidth())
 }
 
 /** Which size choice [size] is: Fits this phone, Any size or Custom. */

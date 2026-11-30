@@ -39,7 +39,7 @@ class DrawerActionsTest {
 
     private fun drawer(
         chats: List<ChatSummary>,
-        modelCount: Int?,
+        modelCount: ModelCount?,
         search: String = "",
         onSearch: (String) -> Unit = {},
         onModels: () -> Unit = {},
@@ -77,7 +77,7 @@ class DrawerActionsTest {
         hasContentDescription(description) and hasAnyAncestor(hasTestTag("drawer"))
 
     @Test fun theDrawersActionsAreOnScreenAroundItsChats() {
-        drawer(listOf(ChatSummary(1, "Portfolio bio", now, "a/b:Q4_K_M", "hello", true)), 0)
+        drawer(listOf(ChatSummary(1, "Portfolio bio", now, "a/b:Q4_K_M", "hello", true)), ModelCount.OnPhone(0))
         for (action in listOf("New chat", "Models, 0 on this phone", "Library", "Server", "Settings")) {
             rule.onNode(inDrawer(action)).assertIsDisplayed()
         }
@@ -90,11 +90,16 @@ class DrawerActionsTest {
 
     @Test fun modelsIsOneButtonThatSaysItsCount() {
         var opened = 0
-        drawer(emptyList(), 3, onModels = { opened++ })
+        drawer(emptyList(), ModelCount.OnPhone(3), onModels = { opened++ })
         // one node, read once: the visible "Models" and "3 on this phone" are not separate stops
         rule.onNode(inDrawer("Models, 3 on this phone")).assertIsDisplayed().performClick()
         rule.onAllNodes(hasText("Models")).assertCountEquals(0)
         assertEquals(1, opened)
+    }
+
+    @Test fun whileTheFirstModelArrivesModelsSaysSo() {
+        drawer(emptyList(), ModelCount.Downloading(1))
+        rule.onNode(inDrawer("Models, 1 downloading")).assertIsDisplayed()
     }
 
     @Test fun beforeTheLibraryIsReadModelsSaysNoCount() {
@@ -106,7 +111,7 @@ class DrawerActionsTest {
 
     @Test fun theSearchFiltersAndSaysWhenNothingMatches() {
         val typed = mutableListOf<String>()
-        drawer(emptyList(), 3, search = "zzzz", onSearch = { typed += it })
+        drawer(emptyList(), ModelCount.OnPhone(3), search = "zzzz", onSearch = { typed += it })
         rule.onNodeWithText("No chats match.").assertIsDisplayed()
         rule.onAllNodes(hasText("No chats yet. Start one.")).assertCountEquals(0)
         rule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("drawer"))).performTextReplacement("plan")
@@ -115,14 +120,14 @@ class DrawerActionsTest {
 
     @Test fun libraryOpensTheLibrary() {
         var opened = 0
-        drawer(emptyList(), 3, onLibrary = { opened++ })
+        drawer(emptyList(), ModelCount.OnPhone(3), onLibrary = { opened++ })
         rule.onNode(inDrawer("Library")).assertIsDisplayed().performClick()
         assertEquals(1, opened)
     }
 
     @Test fun serverSaysWhenThePhoneIsServing() {
         var opened = 0
-        drawer(emptyList(), 3, onServer = { opened++ }, serving = true)
+        drawer(emptyList(), ModelCount.OnPhone(3), onServer = { opened++ }, serving = true)
         // docs/design/server.md §3: a mode the phone is in, so the drawer says it is on
         rule.onNode(inDrawer("Server, Serving")).assertIsDisplayed().performClick()
         assertEquals(1, opened)

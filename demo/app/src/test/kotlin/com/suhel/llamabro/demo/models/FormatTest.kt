@@ -35,6 +35,14 @@ class FormatTest {
         assertEquals("10.0\u00A0GB", Format.sizeInGb(10_000_000_000))
     }
 
+    @Test fun aSizeNeverReadsZeroGigabytes() {
+        assertEquals("36\u00A0MB", Format.size(36_685_152))
+        assertEquals("739\u00A0MB", Format.size(739_863_648))
+        assertEquals("1.0\u00A0GB", Format.size(1_000_000_000))
+        assertEquals("3.4\u00A0GB", Format.size(3_416_507_232))
+        assertEquals("36\u00A0MB", Format.storage(36_685_152))
+    }
+
     @Test fun timeLeftReadsInSecondsThenMinutes() {
         assertEquals("about 1\u00A0s", Format.timeLeft(0))
         assertEquals("about 40\u00A0s", Format.timeLeft(40))
@@ -43,9 +51,9 @@ class FormatTest {
     }
 
     @Test fun storageDropsTheDecimalFromTenGigabytes() {
-        assertEquals("6.1\u00A0GB", Format.storageGb(6_100_000_000))
-        assertEquals("120\u00A0GB", Format.storageGb(120_000_000_000))
-        assertEquals("10\u00A0GB", Format.storageGb(10_000_000_000))
+        assertEquals("6.1\u00A0GB", Format.storage(6_100_000_000))
+        assertEquals("120\u00A0GB", Format.storage(120_000_000_000))
+        assertEquals("10\u00A0GB", Format.storage(10_000_000_000))
     }
 
     @Test fun arrivedSaysBothNumbersInTheTotalsUnit() {

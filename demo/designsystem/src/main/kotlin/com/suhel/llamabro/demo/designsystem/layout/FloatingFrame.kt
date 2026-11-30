@@ -54,6 +54,8 @@ fun FloatingFrame(
     overlay: @Composable BoxScope.(PaddingValues) -> Unit = {},
     /** Whether the bottom bar rides above the keyboard (a message bar) or stays put under it (the drawer's places). */
     bottomOverKeyboard: Boolean = true,
+    /** The most the top bar's blur takes to ease out; null for the glass's own share of the bar (a plain top bar). */
+    topEase: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val below = LocalBottomOverlay.current
@@ -68,7 +70,7 @@ fun FloatingFrame(
     Layout(
         contents =
             listOf(
-                { FloatingLayer(Edge.Top, ground, backdrop, content = top) },
+                { FloatingLayer(Edge.Top, ground, backdrop, ease = topEase, content = top) },
                 { FloatingLayer(Edge.Bottom, ground, backdrop, overKeyboard = bottomOverKeyboard, content = bottom) },
                 { Box(Modifier.fillMaxSize().backdropSource(backdrop)) { content(padding) } },
                 {

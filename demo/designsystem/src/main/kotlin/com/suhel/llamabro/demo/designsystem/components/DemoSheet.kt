@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -78,13 +77,13 @@ import kotlinx.coroutines.launch
  * sharp through the sheet's text, and a Light phone spares the passes over half its screen.
  *
  * An [expandable] sheet (a model's card, with its page) has one owner of its height (D119): it opens at
- * [DemoSize.sheetCompactHeight] (or the screen's height, if less) from its first frame, so it rises straight to its
- * top and content that lands later scrolls in room already there. A scroll of its page starts it growing to the
- * status bar's edge over [DemoMotion.ENTER_MILLIS], never in one frame, and a finger on the page takes the growth over
- * and the height follows it. At full the sheet's own gestures (the page, the handle, the foot) are the only ones:
- * Material's are off, so a drag anywhere on the sheet pulls it down to the compact height first, and only a drag from
- * compact closes it (D186). [pinned] (its
- * action) sits in a [DemoSize.sheetFoot] foot outside the scroll, in either height.
+ * [DemoSize.sheetCompactHeight] (or its full height, if less, so it never reaches under the status bar) from its
+ * first frame, so it rises straight to its top and content that lands later scrolls in room already there. A scroll of
+ * its page starts it growing to the status bar's edge over [DemoMotion.ENTER_MILLIS], never in one frame, and a finger
+ * on the page takes the growth over and the height follows it. At full the sheet's own gestures (the page, the handle,
+ * the foot) are the only ones: Material's are off, so a drag anywhere on the sheet pulls it down to the compact height
+ * first, and only a drag from compact closes it (D186). [pinned] (its action) sits in a [DemoSize.sheetFoot] foot
+ * outside the scroll, in either height.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,8 +112,7 @@ fun DemoSheet(
     val window = LocalWindowInfo.current.containerSize
     val scrim = colors.scrim
     val glass = sheetGlass()
-    val compactPx = with(LocalDensity.current) { DemoSize.sheetCompactHeight.roundToPx().toFloat() }
-    val stops = if (expandable) rememberSheetStops(compactPx) else null
+    val stops = if (expandable) rememberSheetStops() else null
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier =

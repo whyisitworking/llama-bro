@@ -1,10 +1,11 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhel.llamabro.demo.designsystem.components.BackAction
+import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
@@ -44,6 +47,7 @@ import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RadioMark
 import com.suhel.llamabro.demo.designsystem.components.RowCard
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SheetReveal
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
@@ -61,6 +65,7 @@ import com.suhel.llamabro.demo.designsystem.layout.ReserveTallest
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
+import com.suhel.llamabro.demo.designsystem.patterns.models.AcrossGutter
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
@@ -85,8 +90,8 @@ import kotlinx.coroutines.launch
  * that closes the card slides it down first (models audit S9): Get asks about notifications, starts the download and
  * closes; "Start a chat" opens a new chat on the model and closes; a null [onChatWith] (a card opened from a chat, on
  * the model it runs) offers none. Back, and a link on the page to another model, slide it down too before the next
- * card rises (D156); any other link, and the top row's "Open on Hugging Face", open the browser. [onExactFit] hears the
- * Recommended file's measured fit once.
+ * card rises (D156); any other link, and "Open on Hugging Face" beside the name, open the browser. [onExactFit] hears
+ * the Recommended file's measured fit once.
  */
 @Composable
 internal fun ModelSheetRoute(
@@ -107,6 +112,7 @@ internal fun ModelSheetRoute(
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val asking by viewModel.asking.collectAsStateWithLifecycle()
     val opening by viewModel.opening.collectAsStateWithLifecycle()
+    val removing by viewModel.removing.collectAsStateWithLifecycle()
     val sheet = rememberDemoSheetState()
     val scope = rememberCoroutineScope()
     val closer = remember(sheet, scope) { CardCloser(sheet, scope) }
@@ -154,6 +160,10 @@ internal fun ModelSheetRoute(
                 onKeep = viewModel::keepDownload,
                 onAnotherSize = viewModel::getAnotherSize,
                 onDoneChoosing = viewModel::doneChoosing,
+                onUseForNewChats = viewModel::useForNewChats,
+                onRemove = viewModel::askRemove,
+                onConfirmRemove = viewModel::confirmRemove,
+                onKeepModel = viewModel::keepModel,
                 onDismissProblem = viewModel::dismissProblem,
                 onStartChat = {
                     viewModel.onPhone()?.let { key ->
@@ -179,6 +189,7 @@ internal fun ModelSheetRoute(
             asking,
             chatWith = onChatWith != null,
             opening = opening,
+            removing = removing,
         )
     }
 }
@@ -240,6 +251,11 @@ class CardActions(
     val onKeep: () -> Unit = {},
     val onAnotherSize: () -> Unit = {},
     val onDoneChoosing: () -> Unit = {},
+    val onUseForNewChats: () -> Unit = {},
+    /** Asks to remove the model on the phone, answered by [onConfirmRemove] or [onKeepModel]. */
+    val onRemove: () -> Unit = {},
+    val onConfirmRemove: () -> Unit = {},
+    val onKeepModel: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
     val onStartChat: () -> Unit = {},
     /** Back to the card under this one; null on the root card, which has no Back. */
@@ -251,10 +267,11 @@ class CardActions(
 
 /**
  * The card, stateless (docs/design/models-page.md §4): the expandable sheet with the [view]'s parts in its one scroll
- * and its foot pinned under it, 64 dp in every state. [problem] (a cancel that couldn't stop the work) sits under the
+ * and its foot pinned under it. [problem] (a cancel that couldn't stop the work) sits under the
  * state line, and [opening] (the repo a tapped link names, while it is looked up) where it would; [asking] is the
  * question a Cancel past 300 MB asks, in a dialog whose confirm is in danger. On a card with [CardActions.onBack],
- * the system's Back goes back a card before it closes the sheet.
+ * the system's Back goes back a card before it closes the sheet. While the foot asks to remove the model
+ * ([removing]), Back keeps the model instead.
  */
 @Composable
 fun ModelCardSheet(
@@ -266,16 +283,18 @@ fun ModelCardSheet(
     asking: String? = null,
     chatWith: Boolean = true,
     opening: String? = null,
+    removing: RemoveQuestion? = null,
 ) {
     DemoSheet(
         onDismissRequest = onDismiss,
         expandable = true,
         state = state,
-        pinned = { CardFootView(view.foot, actions, chatWith) },
+        pinned = { CardFootView(view.foot, actions, chatWith, removing) },
     ) {
         // registered inside the sheet, after its own, so it is asked first
         val back = actions.onBack
         BackHandler(enabled = back != null) { back?.invoke() }
+        BackHandler(enabled = removing != null, onBack = actions.onKeepModel)
         CardBody(view, actions, problem, opening)
     }
     if (asking != null) {
@@ -327,39 +346,43 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: Problem?
 }
 
 /**
- * The foot pinned under the scroll: Get, the ring panel, "Start a chat" with "Another size", or why there is
- * nothing to get. Each is one button tall, so the foot is 64 dp in every state and nothing above it moves as a download
- * starts or lands (models audit S18, S29). At large font the two buttons stack and the foot grows rather than clips.
+ * The foot pinned under the scroll: Get, the ring panel, "Start a chat" over its text actions, or why there is
+ * nothing to get. All but the third are one button tall, so nothing moves as a download starts (models audit S18,
+ * S29). On the phone the foot grows upward by its text actions; the sheet's top and the card's parts stay put.
  */
 @Composable
-fun ColumnScope.CardFootView(foot: CardFoot, actions: CardActions, chatWith: Boolean = true) {
+fun ColumnScope.CardFootView(
+    foot: CardFoot,
+    actions: CardActions,
+    chatWith: Boolean = true,
+    removing: RemoveQuestion? = null,
+) {
     // a foot that changes kind (Get to the ring panel, the ring panel to "Start a chat") fades through; the ring's
     // own ticks within a kind just update
     val through = @Composable {
-        FadeThrough(foot, Modifier.fillMaxWidth(), contentKey = { it::class }) { shown ->
-            FootOf(shown, actions, chatWith)
+        FadeThrough(foot, Modifier.fillMaxWidth(), contentKey = { it::class }, sizeEases = true) { shown ->
+            FootOf(shown, actions, chatWith, removing)
         }
     }
     if (isLargeText()) {
-        // at large font the foot is the tallest of its kinds in every state (models-page design §4.5): Get with its
-        // time on a second line, the ring panel's lines at two lines each, and the two stacked buttons are measured
-        // beside it, so a download starting or landing moves nothing
-        ReserveTallest(largeFootKinds(foot, chatWith), Modifier.fillMaxWidth()) { through() }
+        // at large font Get and the ring panel are as tall as the taller of them (models-page design §4.5): Get with
+        // its time on a second line and the panel's lines at two lines each are measured beside the one shown
+        ReserveTallest(largeFootKinds(foot), Modifier.fillMaxWidth()) { through() }
     } else {
         through()
     }
 }
 
-/** The foot's kinds as large font draws them, to be measured beside the one shown; the shown one's own words win. */
-private fun largeFootKinds(foot: CardFoot, chatWith: Boolean): List<@Composable () -> Unit> {
+/**
+ * Get and the ring panel as large font draws them, to be measured beside the foot shown; the shown one's own words
+ * win. None on the phone, where the foot has its own height.
+ */
+private fun largeFootKinds(foot: CardFoot): List<@Composable () -> Unit> {
+    if (foot is CardFoot.OnPhone) return emptyList()
     val none = CardActions()
     val get = foot as? CardFoot.Get ?: CardFoot.Get(RESERVE_GET, enabled = true, time = RESERVE_TIME)
     val panel = (foot as? CardFoot.Download)?.view ?: RESERVE_PANEL
-    return listOf(
-        { FootOf(get, none, chatWith) },
-        { FootOf(CardFoot.Download(panel), none, chatWith) },
-        { FootOf(CardFoot.OnPhone(another = true), none, chatWith) },
-    )
+    return listOf({ FootOf(get, none) }, { FootOf(CardFoot.Download(panel), none) })
 }
 
 private const val RESERVE_GET = "Get Q4_K_M · 3.4 GB"
@@ -368,7 +391,7 @@ private val RESERVE_PANEL =
     DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 of 3.4 GB · 4 min left")
 
 @Composable
-private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
+private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean = true, removing: RemoveQuestion? = null) {
     when (foot) {
         // the foot bleeds past the gutter for the ring panel's targets (F130); everything else sits on the gutter
         is CardFoot.Get -> {
@@ -391,7 +414,7 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
         }
 
         is CardFoot.OnPhone -> {
-            OnGutter { Column { OnPhoneActions(chatWith, foot.another, actions) } }
+            OnPhoneFoot(foot, actions, chatWith, removing)
         }
 
         // the state line already says the model can't chat; the foot says nothing more, holding its height
@@ -401,40 +424,52 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean) {
     }
 }
 
+/**
+ * The model on the phone: "Start a chat", the one filled button, over the text actions. Remove turns the whole foot
+ * into its question, so nothing else can be tapped while it asks.
+ */
 @Composable
-private fun OnPhoneActions(chatWith: Boolean, another: Boolean, actions: CardActions) {
-    val chat: @Composable (Modifier) -> Unit = { m ->
-        PrimaryButton("Start a chat", actions.onStartChat, m.testTag("chat_with"), maxLines = 1)
-    }
-    val more: @Composable (Modifier) -> Unit = { m ->
-        QuietButton(ANOTHER_SIZE, actions.onAnotherSize, m.testTag("another_size"), QuietButtonStyle.Outlined)
-    }
-    when {
-        chatWith && another && isLargeText() -> {
-            Stack(DemoSpacing.block) {
-                chat(Modifier.fillMaxWidth())
-                more(Modifier.fillMaxWidth())
+private fun OnPhoneFoot(foot: CardFoot.OnPhone, actions: CardActions, chatWith: Boolean, removing: RemoveQuestion?) {
+    // the question keeps its words while it fades out
+    val last = remember { mutableStateOf(removing) }
+    SideEffect { if (removing != null) last.value = removing }
+    val question = removing ?: last.value
+    AcrossGutter {
+        ConfirmInPlace(
+            asking = removing != null,
+            question = question?.title.orEmpty(),
+            confirm = TextAction(question?.confirmLabel.orEmpty(), actions.onConfirmRemove),
+            onCancel = actions.onKeepModel,
+            modifier = Modifier.testTag("remove_question"),
+            detail = question?.text,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = DemoSpacing.gutter)) {
+                if (foot.chats && chatWith) {
+                    PrimaryButton(
+                        "Start a chat",
+                        actions.onStartChat,
+                        Modifier.fillMaxWidth().testTag("chat_with"),
+                        maxLines = 1,
+                    )
+                }
+                OnPhoneTextActions(foot, actions)
             }
         }
+    }
+}
 
-        chatWith && another -> {
-            Inline(DemoSpacing.block) {
-                chat(Modifier.weight(1f))
-                more(Modifier.weight(1f))
-            }
+/** What else can be done with the model on the phone, as quiet text centred under "Start a chat". */
+@Composable
+private fun OnPhoneTextActions(foot: CardFoot.OnPhone, actions: CardActions) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline, Alignment.CenterHorizontally),
+    ) {
+        if (foot.another) QuietButton(ANOTHER_SIZE, actions.onAnotherSize, Modifier.testTag("another_size"))
+        if (foot.canBeDefault) {
+            QuietButton("Use for new chats", actions.onUseForNewChats, Modifier.testTag("use_for_new_chats"))
         }
-
-        chatWith -> {
-            chat(Modifier.fillMaxWidth())
-        }
-
-        another -> {
-            more(Modifier.fillMaxWidth())
-        }
-
-        else -> {
-            FootLine("Every size of this model is on this phone.")
-        }
+        if (foot.model != null) QuietButton("Remove", actions.onRemove, Modifier.testTag("remove_model"))
     }
 }
 
@@ -447,16 +482,25 @@ private fun FootLine(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * The card's top row (D156), then the name in the serif, Regular, and one quiet line under it (D123): the maker, what
- * the model can do as icons with no words (a screen reader hears them), and the fit symbol in its colour. The line is
- * held from the first frame, so a maker or a fit arriving moves nothing. The repo is the page's source, at its end.
+ * The name with the model's page on Hugging Face at the end of its row, and one quiet line under it (D123): the maker,
+ * what the model can do as icons with no words (a screen reader hears them), and the fit symbol in its colour. The line
+ * is held from the first frame, so a maker or a fit arriving moves nothing. The repo is the page's source, at its end.
+ * A card a link opened over another has Back above the name (D156).
  */
 @Composable
 private fun HeaderPart(header: CardHeader, actions: CardActions) {
-    val colors = LocalDemoColors.current
-    Stack(DemoSpacing.inline, Modifier.fillMaxWidth().testTag("card_header")) {
-        CardTopRow(actions)
-        Text(header.name, color = colors.ink, style = DemoType.cardTitle)
+    // the name's row is as tall as its action, which is gap enough over the line under it
+    Column(Modifier.fillMaxWidth().testTag("card_header")) {
+        actions.onBack?.let { back -> BackAction(back, Modifier.testTag("card_back"), IconActionStyle.Small) }
+        SheetHeader(header.name) {
+            IconAction(
+                DemoIcons.OpenExternal,
+                "Open on Hugging Face",
+                actions.onOpenInBrowser,
+                Modifier.testTag("card_open_hub"),
+                IconActionStyle.Small,
+            )
+        }
         ModelFactsLine(
             header.maker,
             header.capabilities.map { it.icon() to it.words() },
@@ -478,27 +522,6 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
                     ?.label
                     ?.text()
                     .orEmpty(),
-        )
-    }
-}
-
-/**
- * Back, on a card a link opened over another, and at the end the card's model on Hugging Face, in every card: small
- * icons, so the row stays quieter than the name under it.
- */
-@Composable
-private fun CardTopRow(actions: CardActions) {
-    Row(Modifier.fillMaxWidth().testTag("card_top_row"), verticalAlignment = Alignment.CenterVertically) {
-        actions.onBack?.let { back ->
-            BackAction(back, Modifier.testTag("card_back"), IconActionStyle.Small)
-        }
-        Spacer(Modifier.weight(1f))
-        IconAction(
-            DemoIcons.OpenExternal,
-            "Open on Hugging Face",
-            actions.onOpenInBrowser,
-            Modifier.testTag("card_open_hub"),
-            IconActionStyle.Small,
         )
     }
 }
@@ -542,7 +565,7 @@ private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetRe
             }
 
             is ChoiceNotice.OtherSizes, null -> {
-                choice.alreadyHere?.let { quant -> AlreadyHere(quant, actions.onDoneChoosing) }
+                choice.alreadyHere?.let { line -> AlreadyHere(line, actions.onDoneChoosing) }
                 SegmentedButton(
                     options = listOf("Basic", "Advanced"),
                     selected = choice.mode.ordinal,
@@ -589,14 +612,14 @@ private fun ChoiceSizes(choice: ChoiceView, actions: CardActions, reveal: SheetR
 }
 
 /**
- * "Q4_K_M is already on this phone." over the sizes "Another size" opened, which is why another is selected, with
+ * "The 3.4 GB size is on this phone." over the sizes "Another size" opened, which is why another is selected, with
  * Done, the quiet way back to "Start a chat".
  */
 @Composable
-private fun AlreadyHere(quant: String, onDone: () -> Unit) {
+private fun AlreadyHere(line: String, onDone: () -> Unit) {
     Inline(DemoSpacing.block, Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "$quant is already on this phone.",
+            line,
             Modifier.weight(1f).testTag("already_here"),
             color = LocalDemoColors.current.muted,
             style = DemoType.bodyMedium,
@@ -606,8 +629,8 @@ private fun AlreadyHere(quant: String, onDone: () -> Unit) {
 }
 
 /**
- * One of Basic's sizes: its title, the quant and the whole size under it ("Q4_K_M · 3.4 GB"), the fit symbol and a
- * radio mark. A size the upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
+ * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), the fit symbol and a radio mark. A size the
+ * upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
  */
 @Composable
 private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, modifier: Modifier = Modifier) {
@@ -624,7 +647,7 @@ private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, 
             }
 
             else -> {
-                listOfNotNull(quant, tier.bytes?.let(Format::sizeInGb), ON_PHONE.takeIf { tier.onPhone })
+                listOfNotNull(tier.bytes?.let(Format::size), ON_PHONE.takeIf { tier.onPhone })
                     .joinToString(" · ")
             }
         }
@@ -665,7 +688,7 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
         val selected = quant.quant == choice.selected
         QuantRow(
             quant = quant.quant,
-            size = Format.sizeInGb(quant.bytes),
+            size = Format.size(quant.bytes),
             selected = selected,
             modifier = (if (selected) target else Modifier).testTag("quant_row"),
             // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
@@ -685,7 +708,7 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
     choice.readerBytes?.let { bytes ->
         QuantRow(
             quant = "Image reader",
-            size = Format.sizeInGb(bytes),
+            size = Format.size(bytes),
             selected = false,
             modifier = Modifier.testTag("image_reader"),
             included = true,

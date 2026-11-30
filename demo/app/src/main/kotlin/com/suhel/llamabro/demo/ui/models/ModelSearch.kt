@@ -13,6 +13,7 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.HubQuery
 import com.suhel.llamabro.demo.models.HubSearch
+import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.query
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -156,11 +157,11 @@ internal class ModelSearch(
     /**
      * Hugging Face's rows for the query, in the Hub's order (never reordered here: a page arriving would reshuffle the
      * list, models-search design §2), less those the local part already lists (by repo, any upload of the row, or
-     * group key).
+     * group key) and the Library's embedder, which is in none of the local groups.
      */
     val hubPages: Flow<PagingData<ModelEntry>> =
         combine(pages, search.map { Listed.of(it.local) }.distinctUntilChanged()) { page, listed ->
-            page.filter { !listed.has(it) }
+            page.filter { !listed.has(it) && it.uploadRepos.none(::isLibraryEmbedder) }
         }
 
     /** Changes the search's filters; they are remembered in the settings, and the Hub is asked again with them. */
@@ -193,8 +194,7 @@ internal data class HubRequest(val query: HubQuery, val attempt: Int)
 
 /** What the local part lists, to leave out of the Hub's rows: repos, every upload's, and group keys. */
 private data class Listed(val repos: Set<String>, val keys: Set<String>) {
-    fun has(row: ModelEntry): Boolean =
-        row.repo.lowercase() in repos || row.groupKey in keys || row.uploads.any { it.lowercase() in repos }
+    fun has(row: ModelEntry): Boolean = row.groupKey in keys || row.uploadRepos.any { it.lowercase() in repos }
 
     companion object {
         fun of(local: List<ModelEntry>) =

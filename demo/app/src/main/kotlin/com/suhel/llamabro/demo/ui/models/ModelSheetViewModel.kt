@@ -13,11 +13,13 @@ import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.HubCard
 import com.suhel.llamabro.demo.models.HubLinks
+import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.LinkTarget
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
 import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -60,14 +62,14 @@ data class CardHeader(
 )
 
 /**
- * The one state line: "Not on this phone", "On this phone · Q4_K_M · 3.4 GB"; null while a download runs, which the
- * pinned ring panel alone describes.
+ * The one state line: "Not on this phone", "On this phone · 3.4 GB", which names the quant too in Advanced or when the
+ * phone has several sizes; null while a download runs, which the pinned ring panel alone describes.
  */
 @Immutable
 data class CardState(val text: String?)
 
 /**
- * One of Basic's three sizes: titled by its [tier], with the [quant] and the whole size ([bytes], file and image
+ * One of Basic's three sizes, the file [quant]: titled by its [tier], with the whole size ([bytes], file and image
  * reader) under the title. [missing] when the upload has no file for it ("Not in this upload", disabled); [reserved]
  * while the listing isn't known, so the choice holds its final shape. A tier [onPhone] can't be got again.
  */
@@ -116,8 +118,8 @@ data class ChoiceView(
     val readerBytes: Long?,
     val notice: ChoiceNotice? = null,
     /**
-     * The quant already on the phone when the choice was opened by "Another size": the choice says so in one muted
-     * line, which is also why that size isn't the one selected, beside a Done that closes the choice.
+     * The line that a size is already on the phone, when the choice was opened by "Another size": muted, and also why
+     * that size isn't the one selected, beside a Done that closes the choice.
      */
     val alreadyHere: String? = null,
 )
@@ -134,12 +136,15 @@ sealed interface PageView {
     data class Failed(val retryable: Boolean) : PageView
 }
 
-/** The pinned foot (docs/design/models-page.md §4.5), 64 dp in every one of these. */
+/**
+ * The pinned foot (docs/design/models-page.md §4.5): one button tall, and on the phone taller by its text actions. Each
+ * of its states has at most one filled button.
+ */
 @Immutable
 sealed interface CardFoot {
     /**
-     * "Get Q4_K_M · 3.4 GB · about 8 min", the same formula in Basic and Advanced: [lead] names the file and its size,
-     * [time] how long it takes, a line of its own at large font.
+     * "Get · 3.4 GB · about 8 min", and in Advanced "Get Q4_K_M · 3.4 GB · about 8 min": [lead] names the size, [time]
+     * how long it takes, a line of its own at large font.
      */
     data class Get(val lead: String, val enabled: Boolean, val time: String? = null) : CardFoot {
         val label: String get() = listOfNotNull(lead, time).joinToString(" · ")
@@ -148,8 +153,14 @@ sealed interface CardFoot {
     /** The ring panel, the same words as the row's. */
     data class Download(val view: DownloadView) : CardFoot
 
-    /** "Start a chat", and "Another size" when the upload has a size not on the phone ([another]). */
-    data class OnPhone(val another: Boolean) : CardFoot
+    /**
+     * "Start a chat" when the model [chats], and its text actions: "Another size" when the upload has one not on the
+     * phone ([another]), "Use for new chats", and "Remove", which deletes [model] and nothing else. The last two need
+     * [model], the file as the library lists it: null for a moment after it lands.
+     */
+    data class OnPhone(val model: LibraryModel?, val chats: Boolean, val another: Boolean) : CardFoot {
+        val canBeDefault: Boolean get() = chats && model != null && model.chats && !model.isDefault
+    }
 
     data object CantChat : CardFoot
 }
@@ -195,6 +206,14 @@ class ModelSheetViewModel(
     val asksForNotifications: Boolean = true,
     /** What a link on the page opens: a model's card or the browser (`ModelDiscovery.related`, D156). */
     private val related: suspend (String) -> LinkTarget = { LinkTarget.Browser(it) },
+    /** The model server mode serves, or null: removing it asks to stop serving first. */
+    served: () -> HfModel? = { null },
+    /** Stops server mode, releasing its model. */
+    stopServing: suspend () -> Unit = {},
+    /** "Use for new chats" on a model's key as text, as the switcher's. */
+    private val pinDefault: suspend (String) -> Unit = {},
+    /** Runs what must finish though the card closes: a confirmed removal, "Use for new chats". */
+    private val background: CoroutineScope,
 ) : ViewModel() {
     private val repo = row.repo.lowercase()
     private val cards = CardViews(row, startTier)
@@ -294,6 +313,26 @@ class ModelSheetViewModel(
     /** Where each tapped link goes, once: the latest tap's alone, an earlier lookup still running being cancelled. */
     val opened: Flow<LinkTarget> = openedTargets.receiveAsFlow()
 
+    private val removal =
+        ModelRemoval(
+            models,
+            background,
+            {
+                local.value
+                    ?.here
+                    ?.installed
+                    .orEmpty()
+            },
+            served,
+            stopServing,
+        ) { problemInput.value = it }
+
+    /** The question Remove asks, while the foot offers to remove the very file it names. */
+    val removing: StateFlow<RemoveQuestion?> =
+        combine(removal.question, view) { asked, shown ->
+            asked?.takeIf { (shown?.foot as? CardFoot.OnPhone)?.model?.key == it.model.key }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** The question a Cancel past [CANCEL_ASKS_BYTES] asks ("0.9 GB has arrived. Cancelling deletes it."). */
     val asking: StateFlow<String?> =
         askingInput.map { it?.text }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -340,6 +379,25 @@ class ModelSheetViewModel(
     fun doneChoosing() {
         choosingInput.value = false
     }
+
+    /** New chats use the model on the phone from now on. */
+    fun useForNewChats() {
+        val key = shownOnPhone()?.key ?: return
+        background.launch { pinDefault(key.toString()) }
+    }
+
+    /** Asks to remove the file the foot stands for ([removing]). */
+    fun askRemove() {
+        shownOnPhone()?.let(removal::ask)
+    }
+
+    fun confirmRemove() {
+        if (removing.value != null) removal.confirm()
+    }
+
+    fun keepModel() = removal.dismiss()
+
+    private fun shownOnPhone(): LibraryModel? = (view.value?.foot as? CardFoot.OnPhone)?.model
 
     /**
      * Starts the download of the selected file, recording the name, maker, whole size and model file's size (the fit's

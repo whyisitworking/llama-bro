@@ -191,6 +191,13 @@ object DemoSize {
     val sheetCompactHeight = 560.dp
 
     /**
+     * How far above a list's resting top the blur under a floating header (a search field) starts to ease out (D222).
+     * Nearer, the blur there is wide enough to reach the list's first line at rest and streaks it upward; farther, a
+     * line just under the header shows sharp.
+     */
+    val headerFade = 36.dp
+
+    /**
      * An expandable sheet's pinned foot, at least (models-page design §4): one [button] with 8 dp above and below, so
      * nothing above it moves when its action changes.
      */

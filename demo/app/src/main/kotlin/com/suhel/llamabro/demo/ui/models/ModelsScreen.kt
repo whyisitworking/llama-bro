@@ -3,9 +3,10 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -48,14 +50,12 @@ import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.effects.listItemMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.GapAbove
 import com.suhel.llamabro.demo.designsystem.layout.LazyStack
 import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
 import com.suhel.llamabro.demo.models.Format
-import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.drop
@@ -65,11 +65,15 @@ private const val INTRO = "intro"
 
 internal const val MODELS_INTRO = "Pick a model to talk to. It runs on this phone, private and offline."
 internal const val MODELS_SEARCH = "models_search"
+
+/** True with nothing on the phone, and with only the Library's embedder, which this page doesn't list. */
+internal const val NO_CHAT_MODELS = "No chat models on this phone yet."
 internal const val NO_MATCHES = "No models match. Try a shorter name."
 internal const val SEARCH_FAILED = "Couldn't search Hugging Face just now."
 internal const val OFFLINE_LINE = "You're offline, so Hugging Face can't be searched."
 internal const val MORE_FAILED = "Couldn't load more."
 internal const val NOTHING_FITS = "No model is small enough for this phone."
+internal const val MODELS_SETTINGS = "models_settings"
 internal const val MODELS_FILTERS = "models_filters"
 
 /** What a screen reader hears on the filter action while its dot shows: some filter isn't at its default. */
@@ -78,8 +82,9 @@ internal const val FILTERS_CHANGED = "Changed"
 /**
  * The Models page: the stateful end. It owns the view model and the open row's card; each row asks the view model for
  * its own fit, size and state, so a late estimate or a progress tick recomposes that row alone. [onBack] is null when
- * nothing is under the page (a fresh install starts here); [onChatWith] opens a new chat on a model on the phone (the
- * card's "Start a chat"); [onOpenChat] opens the chat the first Get on a fresh install made.
+ * nothing is under the page (a fresh install starts here), and then [onSettings] is the way to Settings;
+ * [onChatWith] opens a new chat on a model on the phone (the card's "Start a chat"); [onOpenChat] opens the chat the
+ * first Get on a fresh install made.
  */
 @Composable
 fun ModelsRoute(
@@ -88,12 +93,13 @@ fun ModelsRoute(
     onBack: (() -> Unit)?,
     onChatWith: (HfModel) -> Unit,
     onOpenChat: (Long) -> Unit,
+    onSettings: () -> Unit,
     /** Whether the intro shows, from the settings the shell has read; null when not known. */
     initialIntro: Boolean? = null,
 ) {
     val viewModel =
         viewModel(key = "models") { screens.modelsViewModel(initialQuery, initialIntro, createSavedStateHandle()) }
-    ModelsHost(viewModel, onBack, onOpenChat) { row ->
+    ModelsHost(viewModel, onBack, onOpenChat, onSettings) { row ->
         ModelCardStack(
             screens,
             row,
@@ -111,6 +117,7 @@ internal fun ModelsHost(
     viewModel: ModelsViewModel,
     onBack: (() -> Unit)?,
     onOpenChat: (Long) -> Unit = {},
+    onSettings: () -> Unit = {},
     card: @Composable (ModelEntry) -> Unit = {},
 ) {
     val browse by viewModel.browse.collectAsStateWithLifecycle()
@@ -132,8 +139,7 @@ internal fun ModelsHost(
         )
     val searching by viewModel.searching.collectAsStateWithLifecycle()
     val fetching by viewModel.fetching.collectAsStateWithLifecycle()
-    val pendingRemove by viewModel.pendingRemove.collectAsStateWithLifecycle()
-    val pendingStopServing by viewModel.pendingStopServing.collectAsStateWithLifecycle()
+    val removing by viewModel.removal.question.collectAsStateWithLifecycle()
     val cancelQuestion by viewModel.downloads.question.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val opened by viewModel.opened.collectAsStateWithLifecycle()
@@ -149,11 +155,9 @@ internal fun ModelsHost(
                 onRecent = viewModel::pickRecent,
                 onLeaveSearch = viewModel::leaveSearch,
                 onRetry = viewModel::retry,
-                onRemove = { entry -> entry.libraryModel()?.let(viewModel::askRemove) },
-                onConfirmRemove = viewModel::confirmRemove,
-                onDismissRemove = viewModel::dismissRemove,
-                onConfirmStopServing = viewModel::confirmStopServing,
-                onDismissStopServing = viewModel::dismissStopServing,
+                onRemove = { entry -> entry.libraryModel()?.let(viewModel.removal::ask) },
+                onConfirmRemove = viewModel.removal::confirm,
+                onDismissRemove = viewModel.removal::dismiss,
                 onDismissProblem = viewModel::dismissProblem,
                 onConfirmCancel = viewModel.downloads::confirm,
                 onKeepDownload = viewModel.downloads::keep,
@@ -167,14 +171,14 @@ internal fun ModelsHost(
             searching,
             fetching,
             problem,
-            pendingRemove,
+            removing,
             cancelQuestion,
             intro == true,
             filters,
-            pendingStopServing,
         ),
         actions,
         onBack,
+        onSettings = onSettings,
         hubRows = hubRows,
     ) { entry, fromHub, modifier -> PageRow(viewModel, entry, fromHub, modifier) }
     opened?.let { card(it) }
@@ -221,14 +225,13 @@ data class ModelsPage(
     val fetching: Boolean,
     /** A remove or a cancel that didn't happen, said in one line the person can close. */
     val problem: Problem? = null,
-    val pendingRemove: LibraryModel? = null,
+    /** What a swipe's removal asks. */
+    val removing: RemoveQuestion? = null,
     val cancelQuestion: CancelQuestion? = null,
     /** The fresh install's intro, known from the settings before the list is. */
     val intro: Boolean = browse?.intro == true,
     /** The search's filters (models-search design §5): the field's dot and the Hub label's line name changed ones. */
     val filters: SearchFilters = SearchFilters(),
-    /** The served model a swipe asked to remove: serving must stop first (docs/design/server.md §3). */
-    val pendingStopServing: LibraryModel? = null,
 )
 
 /** What the page's controls do. */
@@ -243,8 +246,6 @@ class ModelsActions(
     val onRemove: (ModelEntry) -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     val onDismissRemove: () -> Unit = {},
-    val onConfirmStopServing: () -> Unit = {},
-    val onDismissStopServing: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
     val onConfirmCancel: () -> Unit = {},
     val onKeepDownload: () -> Unit = {},
@@ -268,6 +269,8 @@ fun ModelsScreen(
     actions: ModelsActions,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Opens Settings, offered in the top bar while there is no Back to anywhere that has it. */
+    onSettings: () -> Unit = {},
     /** Hugging Face's rows, a page at a time; the search's answer says how many and what to say beside them. */
     hubRows: LazyPagingItems<ModelEntry> = rememberHubRows(emptyList()),
     row: RowSlot,
@@ -284,10 +287,20 @@ fun ModelsScreen(
     ListHomeScreen(
         topBar = {
             TopBar(
-                title = { TopBarTitle("Models") },
-                // the Back slot is held whether or not there is a Back, so focusing the field on a fresh install fades
-                // the arrow in without moving the title
-                start = { BackSlot(back) },
+                // Back goes before the title and not in the bar's start, whose room is kept with nothing in it: with no
+                // Back the title is on the gutter, and Back coming or going (search, on a fresh install) eases it along
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BackSlot(back)
+                        TopBarTitle("Models")
+                    }
+                },
+                end =
+                    if (onBack == null) {
+                        { IconAction(DemoIcons.Settings, "Settings", onSettings, Modifier.testTag(MODELS_SETTINGS)) }
+                    } else {
+                        null
+                    },
             )
         },
         // the field floats with the bar and the list scrolls on under both (D148)
@@ -335,20 +348,17 @@ fun ModelsScreen(
         ModelsList(modelsItems(page), hubRows, page.searching, actions, row, bars, intro) { explaining = true }
     }
     if (filtering) FilterSheet(page.filters, actions.onFilters, onDismiss = { filtering = false })
-    page.pendingRemove?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
-    page.pendingStopServing?.let {
-        StopServingToRemoveDialog(it, actions.onConfirmStopServing, actions.onDismissStopServing)
-    }
+    page.removing?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
     page.cancelQuestion?.let { CancelDialog(it, actions.onConfirmCancel, actions.onKeepDownload) }
     if (explaining) WhatsAModelDialog(onDismiss = { explaining = false })
 }
 
-/** The top bar's Back, in a slot held whether or not there is one; the arrow fades in and out in place. */
+/** Back with its gap to the title, or no room at all; the arrow fades and its room eases in and out. */
 @Composable
 private fun BackSlot(back: (() -> Unit)?) {
     val go by rememberUpdatedState(back)
-    FadeThrough(back != null, Modifier.size(DemoSize.target)) { shown ->
-        if (shown) BackAction({ go?.invoke() })
+    FadeThrough(back != null, sizeEases = true) { shown ->
+        if (shown) BackAction({ go?.invoke() }, Modifier.padding(end = DemoSpacing.compact))
     }
 }
 
@@ -407,9 +417,9 @@ internal enum class LineAction {
 
 /**
  * The page's list in order, a pure function of [page]: in browse the downloads, the models on the phone with what they
- * take, and the suggestions; in search the recent searches before typing, the same three groups narrowed to the query
- * under the same labels, and Hugging Face's part. A model listed twice by overlapping data
- * keeps its first place, so the list never has one key twice (A8).
+ * take, and the suggestions; in search the recent searches before typing, the downloads and the models on the phone
+ * narrowed to the query under the same labels, the catalog's other matches, and Hugging Face's part. A model listed
+ * twice by overlapping data keeps its first place, so the list never has one key twice (A8).
  */
 internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
     val items = mutableListOf<ModelsItem>()
@@ -419,17 +429,19 @@ internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
         if (search.query.isBlank() && search.recent.isNotEmpty()) items += ModelsItem.Recent(search.recent)
         items.group(DOWNLOADING, null, search.downloading)
         items.group(ON_THIS_PHONE, browse?.storage?.let(::storageNote), search.onPhone)
-        items.group(SUGGESTED, null, search.suggested)
+        // every catalog model whose name matches, also one too big for this phone
+        items.group(FROM_CATALOG, null, search.suggested)
         items.hubPart(search.hub, page.filters)
     } else if (browse != null) {
         if (browse.downloading.isEmpty() && browse.onPhone.isEmpty() && !page.intro) {
-            items += ModelsItem.Line("empty", "No models on this phone yet.")
+            items += ModelsItem.Line("empty", NO_CHAT_MODELS)
         }
         items.group(DOWNLOADING, null, browse.downloading)
         items.group(ON_THIS_PHONE, browse.storage?.let(::storageNote), browse.onPhone)
         val short = browse.shortOnMemory
         if (browse.suggested.isEmpty() && short != null) {
-            items += ModelsItem.Label(SUGGESTED)
+            // the model named here doesn't run well on this phone, so it isn't suggested for it
+            items += ModelsItem.Label(FROM_CATALOG)
             items += ModelsItem.Line("short", shortOnMemoryLine(short))
             // the model it names, as a row to open, under the line
             items += ModelsItem.Row(short)
@@ -605,7 +617,10 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
 
 internal const val DOWNLOADING = "Downloading"
 internal const val ON_THIS_PHONE = "On this phone"
+
+/** Only over models that run great or well here; any other group of the catalog's is [FROM_CATALOG]. */
 internal const val SUGGESTED = "Suggested for this phone"
+internal const val FROM_CATALOG = "From the catalog"
 internal const val ALL_SUGGESTED_TAKEN =
     "Every suggestion that runs well here is on this phone or downloading. Search for more."
 internal const val FROM_HUB = "From Hugging Face"
@@ -615,7 +630,7 @@ internal const val HUB_FILTERS = "hub_filters"
 
 /** What the models take and what is left, the On this phone section's note: "6.1 GB · 120 GB free". */
 internal fun storageNote(storage: StorageInfo): String =
-    "${Format.storageGb(storage.usedBytes)} · ${Format.storageGb(storage.freeBytes)} free"
+    "${Format.storage(storage.usedBytes)} · ${Format.storage(storage.freeBytes)} free"
 
 /** On a phone where no catalog model runs well: one line naming the smallest, never a kneeling pick (§2). */
 internal fun shortOnMemoryLine(smallest: ModelEntry): String =

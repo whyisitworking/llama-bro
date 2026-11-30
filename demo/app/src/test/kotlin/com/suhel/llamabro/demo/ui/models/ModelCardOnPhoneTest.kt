@@ -1,0 +1,226 @@
+package com.suhel.llamabro.demo.ui.models
+
+import com.suhel.llamabro.DeviceKind
+import com.suhel.llamabro.demo.models.Cached
+import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.models.DownloadStatus
+import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.models.RepoFile
+import com.suhel.llamabro.demo.ui.clear
+import com.suhel.llamabro.demo.ui.shutDown
+import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import kotlin.coroutines.EmptyCoroutineContext
+
+/** What a card does with the model on the phone: removing it, safely, and using it for new chats. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ModelCardOnPhoneTest {
+    private val main = UnconfinedTestDispatcher()
+    private val viewModels = mutableListOf<ModelSheetViewModel>()
+    private val models = FakeModelLibrary()
+    private val hub = FakeHubCard()
+    private val pinned = mutableListOf<String>()
+    private var served: HfModel? = null
+    private var stops = 0
+    private var stopping: suspend () -> Unit = {}
+
+    private val entry = Catalog.suggested[2]
+    private val q4 = LibraryModel(entry.key, entry.realName, entry.modelBytes, null, false, entry.mmprojBytes)
+    private val q8 = q4.copy(key = HfModel.parse("${entry.key.repo}:Q8_0"), sizeBytes = 4_500_000_000)
+
+    @Before fun setUpMain() = Dispatchers.setMain(main)
+
+    @After fun stop() {
+        shutDown(main, viewModels)
+    }
+
+    private fun card(row: ModelEntry = ModelEntry.of(q4)) =
+        ModelSheetViewModel(
+            row,
+            hub,
+            models,
+            { DeviceFacts(8L shl 30, DeviceKind.Cpu) },
+            work = EmptyCoroutineContext,
+            served = { served },
+            stopServing = {
+                stopping()
+                stops++
+                served = null
+            },
+            pinDefault = { pinned += it },
+            background = CoroutineScope(main),
+        ).also { viewModels += it }
+
+    private val ModelSheetViewModel.foot get() = view.value?.foot
+    private val shelf get() =
+        models.shelf.value
+            .orEmpty()
+            .map { it.key }
+
+    @Test fun removeAsksAndDeletesOnlyOnceConfirmed() {
+        models.shelf.value = listOf(q4)
+        val vm = card()
+        vm.askRemove()
+        val asked = checkNotNull(vm.removing.value)
+        assertEquals("Remove Qwen3.5\u00A04B?", asked.title)
+        assertTrue(asked.text, "3.4\u00A0GB" in asked.text)
+        vm.keepModel()
+        assertNull(vm.removing.value)
+        assertEquals("Cancel keeps it", listOf(q4.key), shelf)
+
+        vm.askRemove()
+        vm.confirmRemove()
+        assertEquals(emptyList<HfModel>(), shelf)
+        assertNull(vm.removing.value)
+        assertEquals(
+            "Not on this phone",
+            vm.view.value
+                ?.state
+                ?.text,
+        )
+    }
+
+    /** With several sizes on the phone the question names the one it removes, and the others stay. */
+    @Test fun oneOfSeveralSizesIsNamedAndAloneRemoved() {
+        models.shelf.value = listOf(q4, q8)
+        val vm = card(ModelEntry.of(q8))
+        assertEquals(
+            "On this phone · Q8_0 · 5.2\u00A0GB",
+            vm.view.value
+                ?.state
+                ?.text,
+        )
+        vm.askRemove()
+        assertEquals("Remove Qwen3.5 4B\u00A0Q8_0?", vm.removing.value?.title)
+        vm.confirmRemove()
+        assertEquals(listOf(q4.key), shelf)
+        assertEquals(q4, (vm.foot as CardFoot.OnPhone).model)
+    }
+
+    @Test fun theServedModelAsksToStopServingAlsoWhenServingBeganAfterTheQuestion() {
+        models.shelf.value = listOf(q4)
+        val vm = card()
+        vm.askRemove()
+        assertEquals(RemoveQuestion.Remove(q4), vm.removing.value)
+        served = q4.key
+        vm.confirmRemove()
+        assertEquals(RemoveQuestion.StopServing(q4), vm.removing.value)
+        assertEquals("nothing deleted while it is served", listOf(q4.key), shelf)
+        vm.confirmRemove()
+        assertEquals(1, stops)
+        assertEquals(emptyList<HfModel>(), shelf)
+    }
+
+    @Test fun aServerThatMovedToAnotherModelIsNotStopped() {
+        models.shelf.value = listOf(q4, q8)
+        served = q4.key
+        val vm = card()
+        vm.askRemove()
+        served = q8.key
+        vm.confirmRemove()
+        assertEquals("the question named only Q4_K_M", 0, stops)
+        assertEquals(listOf(q8.key), shelf)
+    }
+
+    /** Closing the card after the confirm can't leave serving stopped and the model still on the phone. */
+    @Test fun aConfirmedRemovalFinishesThoughTheCardCloses() {
+        models.shelf.value = listOf(q4)
+        served = q4.key
+        val gate = CompletableDeferred<Unit>()
+        stopping = { gate.await() }
+        val vm = card()
+        vm.askRemove()
+        vm.confirmRemove()
+        vm.clear()
+        gate.complete(Unit)
+        assertEquals(1, stops)
+        assertEquals(emptyList<HfModel>(), shelf)
+    }
+
+    @Test fun aDownloadOfAnotherSizeOffersNoRemoveAndDropsTheQuestion() {
+        models.shelf.value = listOf(q4)
+        val vm = card()
+        vm.askRemove()
+        models.status(q8.key).value = DownloadStatus.Downloading(1, 10, null, null)
+        models.queue.value = listOf(q8.key)
+        assertTrue(vm.foot is CardFoot.Download)
+        assertNull("the foot no longer shows the model it asked about", vm.removing.value)
+        vm.confirmRemove()
+        assertEquals(listOf(q4.key), shelf)
+    }
+
+    /** A file that has just landed beside another size is not mistaken for it: neither its size nor its Remove. */
+    @Test fun aLandedFileNotYetListedCantBeRemovedAsAnother() {
+        models.shelf.value = listOf(q4)
+        models.status(q8.key).value = DownloadStatus.Complete
+        models.queue.value = listOf(q8.key)
+        val vm = card(ModelEntry.downloading(q8.key, null))
+        assertNull((vm.foot as CardFoot.OnPhone).model)
+        vm.askRemove()
+        assertNull(vm.removing.value)
+    }
+
+    @Test fun useForNewChatsIsOfferedUntilItIsTheDefault() {
+        models.shelf.value = listOf(q4)
+        val vm = card()
+        assertTrue((vm.foot as CardFoot.OnPhone).canBeDefault)
+        vm.useForNewChats()
+        assertEquals(listOf(q4.key.toString()), pinned)
+        models.shelf.value = listOf(q4.copy(isDefault = true))
+        assertFalse((vm.foot as CardFoot.OnPhone).canBeDefault)
+    }
+
+    /** Another embedding model can be removed, not chatted with; the Library's own only on the Library page. */
+    @Test fun aModelThatCantChatOffersOnlyRemoveAndTheLibrarysEmbedderNothing() {
+        val other = HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0")
+        val embedder = LibraryModel(other, "Nomic Embed", 140_000_000, null, false)
+        val librarys = LibraryModel(Catalog.embedder.key, "BGE Small", 36_685_152, null, false)
+        models.shelf.value = listOf(embedder, librarys)
+        val foot = card(ModelEntry.of(embedder)).foot
+        assertEquals(CardFoot.OnPhone(embedder, chats = false, another = false), foot)
+        assertFalse((foot as CardFoot.OnPhone).canBeDefault)
+        assertEquals(CardFoot.CantChat, card(ModelEntry.of(librarys)).foot)
+    }
+
+    /** Basic never names a quant, here or in the listing; Advanced does. */
+    @Test fun onlyAdvancedNamesAQuant() {
+        hub.files.value =
+            Cached(
+                listOf(
+                    RepoFile("a-IQ3_XXS.gguf", "IQ3_XXS", 1_000_000_000),
+                    RepoFile("a-Q4_K_M.gguf", "Q4_K_M", entry.modelBytes),
+                    RepoFile("a-Q8_0.gguf", "Q8_0", 4_500_000_000),
+                ),
+                false,
+                null,
+            )
+        val absent = card(ModelEntry.of(entry))
+        models.shelf.value = emptyList()
+        for (quant in listOf("IQ3_XXS", "Q4_K_M", "Q8_0")) {
+            absent.select(quant)
+            absent.setMode(SheetMode.Basic)
+            assertFalse(quant in (absent.foot as CardFoot.Get).label)
+            absent.setMode(SheetMode.Advanced)
+            assertTrue(quant in (absent.foot as CardFoot.Get).label)
+        }
+        models.shelf.value = listOf(q4)
+        val here = card()
+        here.getAnotherSize()
+        val view = checkNotNull(here.view.value)
+        val words = listOf(view.state.text, view.choice?.alreadyHere, (view.foot as CardFoot.Get).label)
+        assertTrue("$words", words.none { "Q" in it.orEmpty() })
+    }
+}

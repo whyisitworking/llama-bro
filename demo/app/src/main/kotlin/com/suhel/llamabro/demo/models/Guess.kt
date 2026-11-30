@@ -21,6 +21,9 @@ object Guess {
 
     private const val BILLION = 1_000_000_000.0
 
+    /** An order of magnitude. A file's own count and its name's rounded one never differ by that much. */
+    private const val CONTRADICTED = 10
+
     /** A parameter count in a model's name: `7B`, `0.5B`; not `A3B` (active) or `E4B` (effective). */
     private val NAMED = Regex("(?<![A-Za-z0-9.])(\\d+(?:\\.\\d+)?)B(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
 
@@ -35,6 +38,17 @@ object Guess {
             ?.get(1)
             ?.toDoubleOrNull()
             ?.let { (it * BILLION).toLong() }
+
+    /**
+     * Whether a model's [name] says it is [CONTRADICTED] times larger or smaller than the Hub's [parameters]. The Hub
+     * counts one GGUF of the repo, which may be only a part beside the model (its image reader, a draft model, one
+     * layer of a split upload), so "Gemma 4 31B" can come with a count of 0.5 billion (F176). Nothing can be figured
+     * from such a count, nor from the name: the repo may hold only the part.
+     */
+    fun contradicts(name: String, parameters: Long): Boolean {
+        val named = namedParameters(name) ?: return false
+        return named >= parameters * CONTRADICTED || parameters >= named * CONTRADICTED
+    }
 
     /** The size of the Recommended (Q4_K_M) file of a model with [parameters] weights. */
     fun recommendedBytes(parameters: Long): Long = (parameters * BITS_PER_WEIGHT / BITS_PER_BYTE).toLong()

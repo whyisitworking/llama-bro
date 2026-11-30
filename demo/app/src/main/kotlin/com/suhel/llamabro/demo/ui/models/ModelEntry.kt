@@ -15,7 +15,7 @@ import com.suhel.llamabro.hub.HfModel
 /**
  * A row's size: the whole download, the model file and its image reader (docs/design/models-page.md §7). [Exact] when
  * the sizes are known (the catalog's, the file on the phone, a download's record); [About] when it is guessed from the
- * Hub's parameter count (F175), written "about 3.4 GB".
+ * Hub's parameter count (F175), written "about 3.4 GB"; a row whose count its name contradicts has none.
  */
 sealed interface SizeText {
     val bytes: Long
@@ -58,6 +58,9 @@ data class ModelEntry(
     /** Every upload a Hub row stands for ([repo] is the representative), so a duplicate of any of them is caught. */
     val uploads: List<String> = emptyList(),
 ) {
+    /** Every repo the row stands for: its own and, for a Hub row, its other uploads. */
+    val uploadRepos: List<String> get() = uploads + repo
+
     companion object {
         fun of(entry: CatalogEntry) =
             ModelEntry(
@@ -86,11 +89,19 @@ data class ModelEntry(
 
         fun of(model: SearchModel): ModelEntry {
             // a row's size is guessed whenever its parameter count is known, from its GGUF header or else its name
-            // so line 2 is "maker · about 4.6 GB", never the maker alone
-            val parameters = model.parameters ?: Guess.namedParameters(model.displayName)
+            // so line 2 is "maker · about 4.6 GB". A header's count that the name contradicts is another file's:
+            // nothing is guessed, and the size and the fit wait for the card to read the files
+            val name = model.displayName
+            val counted = model.parameters
+            val parameters =
+                if (counted == null) {
+                    Guess.namedParameters(name)
+                } else {
+                    counted.takeUnless { Guess.contradicts(name, it) }
+                }
             return ModelEntry(
                 groupKey = model.groupKey,
-                name = model.displayName,
+                name = name,
                 repo = model.repo,
                 downloads = model.downloads,
                 maker = Names.makerOf(model.repo, model.maker),

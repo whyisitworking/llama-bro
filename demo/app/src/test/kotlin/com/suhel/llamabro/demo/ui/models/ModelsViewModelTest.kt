@@ -105,6 +105,39 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             assertFalse(deep.repo in repos)
         }
 
+    /** The Library shows its embedder; the page lists every other model, other embedding models too. */
+    @Test fun theLibrarysEmbedderIsInNoGroupAndInNoSearch() =
+        runTest {
+            val embedder = Catalog.embedder.key
+            testHub.install(embedder)
+            val vm = viewModel()
+            val alone = vm.ready()
+            assertEquals(emptyList<ModelEntry>(), alone.onPhone)
+            assertNull("no models listed, no storage to say", alone.storage)
+            val items = modelsItems(ModelsPage(alone, vm.search.value, searching = false, fetching = false))
+            assertEquals("true beside an embedder", NO_CHAT_MODELS, (items.first() as ModelsItem.Line).text)
+
+            models.get(HfModel.parse("${embedder.repo}:F16"))
+            val other = HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0")
+            testHub.install(other)
+            models.changed()
+            val browse = vm.browse.arrives { it?.onPhone?.isNotEmpty() == true }!!
+            assertEquals(listOf(other), browse.onPhone.map { it.key })
+            assertEquals(emptyList<ModelEntry>(), browse.downloading)
+
+            cache.stored.value =
+                mapOf(
+                    "em" to
+                        listOf(
+                            result("bge-small-en-v1.5", repo = embedder.repo),
+                            result("bge-small", repo = "x/bge", repos = listOf("x/bge", embedder.repo.uppercase())),
+                            result("bge-large-en-v1.5"),
+                        ),
+                )
+            searchFor(vm, "em")
+            assertEquals(listOf("Bge large en v1.5"), vm.hubRows())
+        }
+
     @Test fun anEmptyPhoneHasNoStorageLine() =
         runTest {
             assertNull("no \"0 B used\" for a newcomer (M26)", viewModel().ready().storage)
@@ -173,6 +206,24 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             vm.setFocused(false)
             runCurrent()
             assertFalse("leaving the empty field is browse again", vm.searching.value)
+        }
+
+    /** The label says "for this phone", so every row under it runs great or well here, whatever the phone. */
+    @Test fun everyRowUnderSuggestedForThisPhoneRunsWellHere() =
+        runTest {
+            for (facts in listOf(phone, tiny, DeviceFacts(4L shl 30, DeviceKind.Cpu))) {
+                val vm = viewModel(facts = facts)
+                val page = ModelsPage(vm.ready(), vm.search.value, searching = false, fetching = false)
+                vm.setFocused(true)
+                runCurrent()
+                val matches = vm.search.arrives { it.suggested.isNotEmpty() }
+                for (items in listOf(modelsItems(page), modelsItems(page.copy(search = matches, searching = true)))) {
+                    val under = items.dropWhile { it != ModelsItem.Label(SUGGESTED) }.drop(1)
+                    for (row in under.takeWhile { it !is ModelsItem.Label }.filterIsInstance<ModelsItem.Row>()) {
+                        assertTrue("${row.entry.name} on $facts", label(row.entry, facts) in GOOD)
+                    }
+                }
+            }
         }
 
     /** Focusing the empty field lists browse's suggestions where browse had them, the rest only after them. */
@@ -434,15 +485,15 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             val vm = viewModel()
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
-            vm.askRemove(model)
-            assertEquals(model, vm.pendingRemove.value)
-            vm.dismissRemove()
-            assertNull(vm.pendingRemove.value)
+            vm.removal.ask(model)
+            assertEquals(RemoveQuestion.Remove(model), vm.removal.question.value)
+            vm.removal.dismiss()
+            assertNull(vm.removal.question.value)
             assertTrue("dismissing keeps the model", testHub.onPhone(swift))
-            vm.askRemove(model)
-            vm.confirmRemove()
+            vm.removal.ask(model)
+            vm.removal.confirm()
             withContext(Dispatchers.Default) { eventually("the model is deleted") { !testHub.onPhone(swift) } }
-            assertNull(vm.pendingRemove.value)
+            assertNull(vm.removal.question.value)
         }
 
     @Test fun deletingTheServedModelAsksToStopServing() =
@@ -453,19 +504,18 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
             // the swipe asks to stop serving instead of the plain remove question
-            vm.askRemove(model)
-            assertNull(vm.pendingRemove.value)
-            assertEquals(model, vm.pendingStopServing.value)
-            vm.dismissStopServing()
-            assertNull(vm.pendingStopServing.value)
+            vm.removal.ask(model)
+            assertEquals(RemoveQuestion.StopServing(model), vm.removal.question.value)
+            vm.removal.dismiss()
+            assertNull(vm.removal.question.value)
             assertEquals(swift, served.value)
             assertTrue("dismissing keeps the model", testHub.onPhone(swift))
             // confirmed, serving stops first, then the model is deleted
-            vm.askRemove(model)
-            vm.confirmStopServing()
+            vm.removal.ask(model)
+            vm.removal.confirm()
             withContext(Dispatchers.Default) { eventually("the model is deleted") { !testHub.onPhone(swift) } }
             assertNull(served.value)
-            assertNull(vm.pendingStopServing.value)
+            assertNull(vm.removal.question.value)
         }
 
     @Test fun servingThatStartsAfterTheQuestionStillAsks() =
@@ -475,11 +525,11 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             val vm = viewModel(served = served)
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
-            vm.askRemove(model)
-            assertEquals(model, vm.pendingRemove.value)
+            vm.removal.ask(model)
+            assertEquals(RemoveQuestion.Remove(model), vm.removal.question.value)
             served.value = swift
-            vm.confirmRemove()
-            assertEquals(model, vm.pendingStopServing.value)
+            vm.removal.confirm()
+            assertEquals(RemoveQuestion.StopServing(model), vm.removal.question.value)
             assertTrue("nothing deleted while it is served", testHub.onPhone(swift))
         }
 
@@ -490,8 +540,8 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
             scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
-            vm.askRemove(model)
-            vm.confirmRemove()
+            vm.removal.ask(model)
+            vm.removal.confirm()
             assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), vm.problem.arrives { it != null })
             assertTrue("nothing was deleted", testHub.onPhone(swift))
         }

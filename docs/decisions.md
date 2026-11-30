@@ -3798,6 +3798,51 @@ in a chat that was left, so a send waiting for it isn't refused as if a reply we
 Consequences: An opened chat looks for held messages once its own model is known, and a message stored after its
 chat was left is answered by the chat's new screen, if there is one.
 
+<a id="d222"></a>
+### D222. Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library
+
+Status: Decided (2026-11-30). Amends D121, D123, D128, D156, D175, D180 and D186. Builds on D185, D216 and D219.
+
+Context: A 36 MB model read "0.0 GB", and search called a 31-billion-parameter model "about 0.4 GB, runs well". The
+card's Open on Hugging Face took a row of its own, and its foot had two equal buttons and no Remove. Sheets had
+different titles or none, Basic named quants, and the Library's embedder was listed and counted as an ordinary model. A
+fresh install could not reach Settings.
+Decision:
+
+- **Sizes:** a model shows one total, the file and its image reader, in MB under a gigabyte. The cause of the 0.4 GB
+  guess: the Hub counts one GGUF per repo, which can be a layer, a draft model or an image reader (F176). Such a repo
+  for Gemma 4 31B, split by layer, reports 478,959,361 parameters: 0.3 GB, or 0.4 GB with a guessed image reader. Two
+  uploads of its draft model report 469,518,852. When the count and the number in the name differ ten times or more,
+  the row shows no size and no fit until the files have been read.
+- **Headers:** `SheetHeader` sets a sheet's title in `sheetTitle`, with an optional action on its first line: the card
+  (Open on Hugging Face), the filters (Reset), the switcher and Think. `cardTitle` is deleted. Filters apply at once, so
+  the filters sheet has no Done.
+- **Compact height:** it is 560 dp, or the full height where that is less, so the sheet never reaches under the status
+  bar.
+- **The embedder:** one repo test (`isLibraryEmbedder`) keeps it out of Models and the drawer's count, in any quant.
+  Other embedding models stay. While none of the counted models is on the phone, the count says "N downloading" for
+  those arriving. A paused, stopped or waiting download isn't arriving, and one that has landed is on the phone.
+- **The foot:** each state has at most one filled button. On the phone, Another size, Use for new chats and Remove are
+  text actions under Start a chat, and the foot grows by them. Remove asks in the foot's place. `ModelRemoval` serves
+  the card and the page's swipe: it names the size when the phone has several, deletes only that file, and asks first
+  to stop serving a served model. If another model is served by then, that one keeps serving. The card's removal runs
+  in the app's scope, so closing the card can't leave it half done.
+- **Quants:** Basic names none. Advanced does, and so do a download's panel and, when the phone has several sizes of
+  the model, its state line and Remove's question, because only the quant tells those apart for certain. In Advanced
+  the quant, the size and the fit symbol share one line.
+- **Labels:** "Suggested for this phone" is only over models that run well here. Search's other catalog models, and
+  the smallest one named when none runs well, are under "From the catalog".
+- **First run:** with no Back, the title is on the gutter and Settings is at the bar's end, in both layouts. When search
+  adds Back, the title eases along to make room.
+- **The fade under a search field:** on Models and Chats it starts 36 dp above the list's resting top, unless the
+  glass's own hold reaches lower. As a share of the taller bar, it faded out behind the field and left text sharp under
+  it. The length used under a plain bar, with no status bar, streaked the list's first line upward at rest: the vertical
+  pass reached letters that the sideways pass had left sharp. Goldens show the list at rest and scrolled.
+
+Consequences: The foot is taller on the phone than in its other states, so the card's visible page shortens when a
+download lands; the sheet's top stays put. A part uploaded under a name with no number, or less than ten times off, is
+still guessed from its own count.
+
 <a id="d223"></a>
 ### D223. Settings and the Server say what is chosen and true, and a value can be typed
 

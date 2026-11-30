@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.FitView
+import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.RepoFile
 
 /** Fixed values the previews of the model screens share, so each preview shows the same believable phone. */
@@ -13,6 +14,8 @@ internal object ModelsPreviewData {
     val swift = ModelEntry.of(Catalog.suggested[0])
     val writer = ModelEntry.of(Catalog.suggested[1])
     val deep = ModelEntry.of(Catalog.suggested[2])
+    val deepOnPhone =
+        LibraryModel(Catalog.suggested[2].key, "Qwen3.5 4B", 2_740_937_888, null, false, readerBytes = 675_569_344)
     val nine = ModelEntry.of(Catalog.suggested[4])
     val result =
         ModelEntry(

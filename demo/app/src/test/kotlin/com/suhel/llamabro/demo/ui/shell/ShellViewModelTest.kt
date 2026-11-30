@@ -10,6 +10,9 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.models.DownloadFailure
+import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -159,10 +162,73 @@ class ShellViewModelTest {
                 }
             assertEquals(null, vm.modelCount.value)
             library.shelf.value = emptyList()
-            assertEquals(0, awaitValue({ vm.modelCount.value }) { it != null })
+            assertEquals(ModelCount.OnPhone(0), awaitValue({ vm.modelCount.value }) { it != null })
             library.shelf.value =
                 listOf(LibraryModel(HfModel.parse(swift), "Qwen3.5 0.8B", 1, lastUsed = null, isDefault = false))
-            assertEquals(1, awaitValue({ vm.modelCount.value }) { it == 1 })
+            val one = ModelCount.OnPhone(1)
+            assertEquals(one, awaitValue({ vm.modelCount.value }) { it == one })
+        }
+
+    @Test fun theCountLeavesOutTheLibrarysEmbedderAlone() =
+        runBlocking<Unit> {
+            fun on(key: String) = LibraryModel(HfModel.parse(key), key, 1, lastUsed = null, isDefault = false)
+            val library = FakeModelLibrary().apply { shelf.value = listOf(on(Catalog.embedder.key.toString())) }
+            val vm =
+                ShellViewModel(chats, settings, library, { now }, zone, SavedStateHandle()).also {
+                    viewModels += it
+                    it.modelCount.keepAlive(collectors)
+                }
+            val none = ModelCount.OnPhone(0)
+            assertEquals("the Models page lists none", none, awaitValue({ vm.modelCount.value }) { it != null })
+            library.shelf.value =
+                listOf(
+                    on("${Catalog.embedder.key.repo}:F16"),
+                    on(swift),
+                    on("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"),
+                )
+            assertEquals(ModelCount.OnPhone(2), awaitValue({ vm.modelCount.value }) { it != none })
+        }
+
+    @Test fun theModelsRowSaysWhatIsTrueOfEveryMixOfDownloads() =
+        runBlocking<Unit> {
+            val library = FakeModelLibrary()
+            val vm =
+                ShellViewModel(chats, settings, library, { now }, zone, SavedStateHandle()).also {
+                    viewModels += it
+                    it.modelCount.keepAlive(collectors)
+                }
+
+            suspend fun says(what: String) =
+                assertEquals(what, awaitValue({ vm.modelCount.value }) { it?.note == what }?.note)
+            val first = HfModel.parse(swift)
+            val second = HfModel.parse("someone/other-GGUF:Q4_K_M")
+            val arriving = DownloadStatus.Downloading(1, 10, null, null)
+
+            // the Library's embedder is never counted, arriving or landed
+            library.status(Catalog.embedder.key).value = arriving
+            library.queue.value = listOf(Catalog.embedder.key)
+            says("0 on this phone")
+
+            library.queue.value = listOf(Catalog.embedder.key, first, second)
+            says("0 on this phone")
+            library.status(first).value = arriving
+            says("1 downloading")
+            library.status(second).value = arriving
+            says("2 downloading")
+            library.status(first).value = DownloadStatus.Partial(1, 10)
+            says("1 downloading")
+            library.status(second).value =
+                DownloadStatus.Failed(DownloadFailure(DownloadFailure.Kind.Unauthorized, retryable = false))
+            says("0 on this phone")
+
+            // landed, a moment before the library lists it, then listed: one model, also beside an arriving one
+            library.status(first).value = DownloadStatus.Complete
+            library.status(second).value = arriving
+            says("1 on this phone")
+            library.shelf.value = listOf(LibraryModel(first, "Qwen3.5 0.8B", 1, lastUsed = null, isDefault = false))
+            says("1 on this phone")
+            library.queue.value = listOf(second)
+            says("1 on this phone")
         }
 
     @Test fun chatsAreGroupedByDay() =

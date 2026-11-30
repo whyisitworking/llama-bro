@@ -49,7 +49,7 @@ private val previewChats =
 internal data class DrawerPreview(
     val name: String,
     val chats: List<ChatSummary>,
-    val modelCount: Int?,
+    val modelCount: ModelCount?,
     val open: Long?,
     val search: String = "",
     val serving: Boolean = false,
@@ -60,10 +60,10 @@ internal data class DrawerPreview(
 internal class DrawerStates : PreviewParameterProvider<DrawerPreview> {
     override val values =
         sequenceOf(
-            DrawerPreview("Chats, one open", previewChats, 3, open = 3),
-            DrawerPreview("Serving", previewChats, 3, open = 3, serving = true),
-            DrawerPreview("No chats yet", emptyList(), 0, open = null),
-            DrawerPreview("Nothing matches", emptyList(), 3, open = null, search = "zzzz"),
+            DrawerPreview("Chats, one open", previewChats, ModelCount.OnPhone(3), open = 3),
+            DrawerPreview("Serving", previewChats, ModelCount.OnPhone(3), open = 3, serving = true),
+            DrawerPreview("No chats yet", emptyList(), ModelCount.Downloading(1), open = null),
+            DrawerPreview("Nothing matches", emptyList(), ModelCount.OnPhone(3), open = null, search = "zzzz"),
             DrawerPreview("Count not read yet", previewChats, null, open = null),
         )
 }

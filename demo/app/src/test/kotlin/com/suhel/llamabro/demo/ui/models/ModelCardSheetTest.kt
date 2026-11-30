@@ -76,13 +76,11 @@ class ModelCardSheetTest {
     }
 
     @Test
-    fun theFootIsSixtyFourDpInEveryState() {
+    fun theFootIsSixtyFourDpInEveryStateButOnThePhone() {
         val feet =
             listOf(
                 CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min"),
                 CardFoot.Get("Get", enabled = false),
-                CardFoot.OnPhone(another = true),
-                CardFoot.OnPhone(another = false),
                 CardFoot.CantChat,
             ) +
                 DownloadStage.entries.map { stage ->
@@ -112,9 +110,9 @@ class ModelCardSheetTest {
         rule.waitForIdle()
     }
 
-    /** At 2x the foot is one height in every state, and Get's time is a line of its own, never cut. */
+    /** At 2x a download starting moves nothing, and Get's time is a line of its own, never cut. */
     @Test
-    fun atTwiceTheFontTheFootIsOneHeightAndGetIsNeverCut() {
+    fun atTwiceTheFontGetAndItsDownloadAreOneHeightAndGetIsNeverCut() {
         val feet =
             listOf(
                 CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min"),
@@ -122,7 +120,6 @@ class ModelCardSheetTest {
                     DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "0.9 of 3.4 GB · 4 min left"),
                 ),
                 CardFoot.Download(DownloadView(DownloadStage.Stopped, "Q4_K_M", 0.3f, "The connection dropped")),
-                CardFoot.OnPhone(another = true),
             )
         var view by mutableStateOf(base)
         showLarge { view }
@@ -138,7 +135,7 @@ class ModelCardSheetTest {
         // the shown Get and its measured twin (never placed, kept out of the merged tree) are one text
         val get =
             rule
-                .onAllNodes(hasText("Get Q4_K_M · 3.4 GB", substring = true), useUnmergedTree = true)
+                .onAllNodes(hasText("Get · 3.4 GB", substring = true), useUnmergedTree = true)
                 .onFirst()
                 .fetchSemanticsNode()
                 .config[SemanticsActions.GetTextLayoutResult]
@@ -222,7 +219,7 @@ class ModelCardSheetTest {
     fun theCardsLinesAreQuietUnderItsName() {
         // D123: the name in the serif, then everything in the quiet body size, Regular
         showCard(base.copy(page = PageView.None))
-        assertEquals(DemoType.cardTitle.fontSize, fontSize(base.header.name))
+        assertEquals(DemoType.sheetTitle.fontSize, fontSize(base.header.name))
         assertEquals(DemoType.bodyMedium.fontSize, fontSize("Not on this phone"))
         assertEquals(DemoType.bodyMedium.fontSize, fontSize("Recommended"))
         assertEquals(FontWeight.Normal, fontWeight("Not on this phone"))
@@ -273,7 +270,7 @@ class ModelCardSheetTest {
         repeat(FRAMES) {
             rule.mainClock.advanceTimeBy(FRAME_MILLIS)
             rule.waitForIdle()
-            val get = rule.onAllNodes(hasText("Get Q4_K_M", substring = true), true).fetchSemanticsNodes().size
+            val get = rule.onAllNodes(hasText("Get · 3.4 GB", substring = true), true).fetchSemanticsNodes().size
             val ring = rule.onAllNodes(hasText("Downloading · Q4_K_M"), true).fetchSemanticsNodes().size
             assertTrue("frame $it shows both feet", get == 0 || ring == 0)
             // not a hard swap either: the old foot is still the one drawn while it fades out
@@ -301,7 +298,7 @@ class ModelCardSheetTest {
         // after "Get another size" there was no way back and nothing said why Smaller was selected
         var done = 0
         showCard(state("Another size").copy(page = PageView.None), CardActions(onDoneChoosing = { done++ }))
-        rule.onNodeWithText("Q4_K_M is already on this phone.").assertExists()
+        rule.onNodeWithText("The 3.4 GB size is on this phone.").assertExists()
         rule.onNodeWithTag("done_choosing").performClick()
         assertEquals(1, done)
     }

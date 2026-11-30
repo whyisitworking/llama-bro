@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.testing.FakeLlamaBroHub
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -67,6 +68,7 @@ class ModelSheetViewModelLinksTest {
             { phone },
             work = EmptyCoroutineContext,
             related = related,
+            background = CoroutineScope(main),
         ).also { viewModels += it }
 
     /** Every target [vm] opens while [block] runs. */

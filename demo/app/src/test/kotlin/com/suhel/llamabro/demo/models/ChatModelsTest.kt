@@ -37,6 +37,14 @@ class ChatModelsTest {
         assertFalse("the Library's embedder, whatever its header", isChatModel(Catalog.embedder.key, template))
     }
 
+    @Test fun onlyTheLibrarysEmbedderIsLeftOutInAnyQuantAndCase() {
+        val embedder = Catalog.embedder.key
+        val other = on(HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"))
+        val shouting = HfModel.parse("${embedder.repo.uppercase()}:F16")
+        val all = listOf(on(embedder), other, on(Catalog.suggested[0].key), on(shouting))
+        assertEquals(listOf(other, on(Catalog.suggested[0].key)), all.withoutEmbedder())
+    }
+
     @Test fun everyCatalogChatModelIsOne() {
         Catalog.suggested.forEach { assertTrue(it.realName, isChatModel(it.key)) }
     }

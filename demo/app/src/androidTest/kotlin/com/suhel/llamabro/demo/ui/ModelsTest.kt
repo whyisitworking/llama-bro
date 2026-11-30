@@ -144,7 +144,14 @@ class ModelsTest {
         theme: ThemeMode = ThemeMode.Light,
     ) {
         show(counter, theme) {
-            ModelsRoute(app.container, query, onBack = {}, onChatWith = { chattedWith += it }, onOpenChat = {})
+            ModelsRoute(
+                app.container,
+                query,
+                onBack = {},
+                onChatWith = { chattedWith += it },
+                onOpenChat = {},
+                onSettings = {},
+            )
         }
     }
 
@@ -215,7 +222,7 @@ class ModelsTest {
 
     @Test fun emptyPhoneSaysNoModelsYet() {
         showModels()
-        waitFor("No models on this phone yet.")
+        waitFor("No chat models on this phone yet.")
         compose.onNodeWithText("Suggested for this phone").assertIsDisplayed()
         compose.onAllNodesWithText("On this phone").assertCountEquals(0)
         compose.onAllNodesWithText("Downloading").assertCountEquals(0)
@@ -383,13 +390,13 @@ class ModelsTest {
 
     // ---- the model's sheet ----
 
-    @Test fun basicTitlesEachSizeAndNamesItsQuant() {
+    @Test fun basicTitlesEachSizeAndNamesNoQuant() {
         openPhi()
         for (word in listOf("Smaller", "Recommended", "Best quality")) compose.onNodeWithText(word).assertIsDisplayed()
-        // labels name the quant under the tier's title (models-page design §1)
+        // the size is under the tier's title; quants are Advanced's (models-page design §1)
         compose
             .onNode(
-                hasText("Q4_K_M ·", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
+                hasText("\u00A0GB", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
                 useUnmergedTree = true,
             ).assertIsDisplayed()
         // the header names the model; the repo is the page's source at its end, shown only with a page (D123)
@@ -397,9 +404,9 @@ class ModelsTest {
         shots.capture("basic")
     }
 
-    @Test fun getNamesTheQuantInBothModes() {
+    @Test fun getNamesTheQuantOnlyInAdvanced() {
         openPhi()
-        waitFor("Get Q4_K_M · ", substring = true)
+        waitFor("Get · ", substring = true)
         compose.onNodeWithText("Advanced").performClick()
         waitFor("Get Q4_K_M · ", substring = true)
     }
@@ -602,7 +609,7 @@ class ModelsTest {
         val used = sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M") + sizeOf("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
         showModels()
         // On this phone's note: "6.1\u00A0GB · 120\u00A0GB free"
-        waitFor("${Format.storageGb(used)} · ", substring = true)
+        waitFor("${Format.storage(used)} · ", substring = true)
         compose.onNodeWithText(" free", substring = true).assertIsDisplayed()
         shots.capture("storage")
     }
@@ -612,7 +619,7 @@ class ModelsTest {
         showModels()
         waitFor("Qwen3.5 0.8B")
         // line 2 of the row, "maker · size" (On this phone's note says what all of them take, so the row is asked)
-        val size = Format.sizeInGb(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"))
+        val size = Format.size(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"))
         compose.onNode(hasTestTag("model_row") and hasText(size, substring = true)).assertIsDisplayed()
     }
 
@@ -647,7 +654,7 @@ class ModelsTest {
         showModels()
         waitFor("Qwen3.5 0.8B")
         compose.onNodeWithTag("library_model").performClick()
-        waitFor("On this phone · Q4_K_M", substring = true)
+        waitFor("On this phone · ", substring = true)
         compose.onAllNodesWithTag("get_button").assertCountEquals(0)
         compose.onNodeWithTag("another_size").assertIsDisplayed()
         compose.onNodeWithTag("chat_with").performClick()
@@ -762,7 +769,7 @@ class ModelsTest {
         waitFor("Qwen3.5 0.8B")
         compose.onNodeWithTag("library_model").performTouchInput { swipeLeft() }
         waitFor("Remove Qwen3.5 0.8B?")
-        val frees = "This frees ${Format.sizeInGb(sizeOf(swift.toString()))}"
+        val frees = "This frees ${Format.size(sizeOf(swift.toString()))}"
         compose.onNodeWithText(frees, substring = true).assertIsDisplayed()
         assertTrue("nothing is deleted until confirmed", hub.onPhone(swift))
         compose.onNodeWithText("Cancel").performClick()

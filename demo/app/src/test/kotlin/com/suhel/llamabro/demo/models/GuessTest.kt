@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.models
 
 import com.suhel.llamabro.DeviceKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -39,6 +40,21 @@ class GuessTest {
         assertEquals(3_000_000_000L, Guess.activeParameters("Qwen3.6-35B-A3B", "qwen35moe"))
         assertNull(Guess.activeParameters("Qwen3.5-4B", "qwen35"))
         assertNull(Guess.activeParameters("X-A3B", "llama"))
+    }
+
+    /** The Hub's counts for parts uploaded under a whole model's name, as its search lists them. */
+    @Test fun aCountTenTimesFromItsNamesIsAnotherFiles() {
+        // one layer of a split upload, a draft model, an image reader
+        for ((name, count) in listOf("Gemma 4 31B" to 478_959_361L, "Gemma 4 31B assistant" to 469_518_852L)) {
+            assertTrue("$name at $count", Guess.contradicts(name, count))
+        }
+        assertTrue(Guess.contradicts("Qwen3.8 27B", 460_730_096))
+        assertTrue("in the other direction too", Guess.contradicts("Tiny 1B", 10_000_000_000))
+        // a name rounds its count, and a name with none says nothing
+        assertFalse(Guess.contradicts("Qwen3.5 0.8B", 752_393_024))
+        assertFalse(Guess.contradicts("Qwen3.6 35B A3B", 34_660_000_000))
+        assertFalse(Guess.contradicts("Gemma 4 E4B", 469_518_852))
+        Catalog.suggested.forEach { assertFalse(it.realName, Guess.contradicts(it.realName, it.parameters)) }
     }
 
     /** F176: the "Fits this phone" cap is the largest count whose guessed file is not Too big here. */

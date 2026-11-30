@@ -1,10 +1,14 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
 import android.content.res.Configuration
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlock
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownSpan
@@ -13,7 +17,10 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
+import com.suhel.llamabro.demo.designsystem.patterns.models.FitSymbol
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.QuantHeader
+import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
 
 private val stages =
     listOf(
@@ -115,6 +122,32 @@ private val LinkedPage =
             ),
         ),
     )
+
+/** Advanced's sizes with fit symbols: rows with a word under the quant, rows without, and the image reader. */
+@Composable
+internal fun QuantTableSamples() {
+    SampleFrame {
+        SheetFrame {
+            QuantHeader("Quant", "Size", "Runs here")
+            QuantRow("IQ2_XXS", "1.4 GB", selected = false, notes = true) {
+                FitSymbol(FitLevel.Great, "Runs great")
+            }
+            QuantRow("Q4_K_M", "3.4 GB", selected = true, note = "Recommended") {
+                FitSymbol(FitLevel.Well, "Runs well")
+            }
+            QuantRow("Q8_0", "5.2 GB", selected = false, included = true, note = "On phone") {
+                FitSymbol(FitLevel.Slow, "Slow here")
+            }
+            QuantRow("Image reader", "675 MB", selected = false, included = true, flat = true) {
+                Text("Included", color = LocalDemoColors.current.muted, style = DemoType.bodySmall)
+            }
+        }
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun QuantTablePreview() = DemoTheme { QuantTableSamples() }
 
 @LightDarkPreviews
 @Composable

@@ -119,8 +119,9 @@ fun QuantRow(
 
 /**
  * As the [QuantRow] with words, with a [symbol] (such as a [FitSymbol]) in the fit's column instead. The quant is plain
- * label text, not a pill (a pill is a state's), and the quant and size share a baseline. A
- * [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a choice.
+ * label text, not a pill (a pill is a state's). The quant, the size and the symbol are centred on one line, with or
+ * without a note under it. A [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a
+ * choice.
  */
 @Composable
 fun QuantRow(
@@ -147,52 +148,40 @@ fun QuantRow(
             if (edgeLabel != null) EdgeChip(edgeLabel)
         }
     }
-    val twoLines =
-        with(LocalDensity.current) { DemoType.label.lineHeight.toDp() + DemoType.bodySmall.lineHeight.toDp() }
-    val nameCluster: @Composable (Boolean) -> Unit = { stacked ->
-        if (notes && note == null && !stacked) {
-            // no note: the quant is centred in the note's reserved height, so the row isn't top-heavy and its symbol
-            // and size sit on the quant's line
-            Box(Modifier.height(twoLines), contentAlignment = Alignment.CenterStart) { chips() }
-        } else if (notes && note != null) {
-            Column {
-                chips()
-                Text(
-                    note,
-                    color = colors.muted,
-                    style = DemoType.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        } else {
-            chips()
+    val noteLine: @Composable () -> Unit = {
+        if (note != null) {
+            Text(
+                note,
+                color = colors.muted,
+                style = DemoType.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
     val sizeText: @Composable (Modifier) -> Unit = { m ->
         Text(size, m, color = colors.ink, style = DemoType.label.copy(fontFeatureSettings = "tnum"), maxLines = 1)
     }
+    // stacked, the note is a line of its own, reserved on every row of the list; otherwise one height holds it
+    val reserved =
+        if (grid.stacked && notes) with(LocalDensity.current) { DemoMeasure.quantStackedLine.toDp() } else 0.dp
     val body: @Composable () -> Unit = {
-        if (grid.stacked) {
-            // stacked, the note is a line of its own on every row of the list
-            val noteLine = if (notes) with(LocalDensity.current) { DemoMeasure.quantStackedLine.toDp() } else 0.dp
-            Column(
-                Modifier.fillMaxWidth().height(grid.rowHeight + noteLine),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                // a row without a note has no blank line between its quant and its size
-                nameCluster(true)
+        Column(Modifier.fillMaxWidth().height(grid.rowHeight + reserved), verticalArrangement = Arrangement.Center) {
+            if (grid.stacked) {
+                chips()
+                noteLine()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     sizeText(Modifier.weight(1f))
                     symbol()
                 }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().height(grid.rowHeight), verticalAlignment = Alignment.CenterVertically) {
-                // the quant's first line and the size share a baseline; the symbol sits centred in its column
-                Box(Modifier.weight(1f).alignByBaseline()) { nameCluster(false) }
-                sizeText(Modifier.width(grid.sizeWidth).alignByBaseline())
-                Box(Modifier.width(grid.fitWidth), contentAlignment = Alignment.CenterEnd) { symbol() }
+            } else {
+                // the three columns are one line, and the note hangs under it, so they line up with and without one
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { chips() }
+                    sizeText(Modifier.width(grid.sizeWidth))
+                    Box(Modifier.width(grid.fitWidth), contentAlignment = Alignment.CenterEnd) { symbol() }
+                }
+                noteLine()
             }
         }
     }

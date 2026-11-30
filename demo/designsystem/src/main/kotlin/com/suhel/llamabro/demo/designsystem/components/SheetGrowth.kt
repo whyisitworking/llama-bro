@@ -10,6 +10,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.toSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
@@ -65,11 +67,15 @@ internal fun stopFor(
  * compact [full] is false and Material's drag dismisses as before.
  */
 @Stable
-internal class SheetStops(private val scope: CoroutineScope, private val stillNow: () -> Boolean, compactPx: Float) {
-    var compactPx: Float = compactPx
+internal class SheetStops(
+    private val scope: CoroutineScope,
+    private val stillNow: () -> Boolean,
+    heights: SheetHeights,
+) {
+    var compactPx: Float = heights.compactPx.toFloat()
         private set
 
-    var fullPx: Float = compactPx
+    var fullPx: Float = heights.fullPx.toFloat()
         private set
 
     /** Material's own fling threshold ([DemoMotion.sheetFlingVelocity]) in px/s. */
@@ -84,17 +90,20 @@ internal class SheetStops(private val scope: CoroutineScope, private val stillNo
     private var flung = false
 
     /**
-     * The current measures. A sheet resting at full follows a full height that changes (a rotation); a height held
-     * anywhere else, by a finger or an animation, is never moved by a recomposition that changes nothing.
+     * The current measures. A sheet resting at a stop follows it when its height changes (a window resized); a height
+     * held anywhere else, by a finger or an animation, is never moved by a recomposition that changes nothing.
      */
-    fun update(compactPx: Float, fullPx: Float, thresholdPx: Float) {
-        val oldFull = this.fullPx
-        this.compactPx = compactPx
-        this.fullPx = fullPx.coerceAtLeast(compactPx)
+    fun update(heights: SheetHeights, thresholdPx: Float) {
+        val old = stopPx
+        compactPx = heights.compactPx.toFloat()
+        fullPx = heights.fullPx.toFloat()
         this.thresholdPx = thresholdPx
-        val restingAtOldFull = animation?.isActive != true && abs(heightPx.floatValue - oldFull) < SETTLED_PX
-        if (full.value && this.fullPx != oldFull && restingAtOldFull) heightPx.floatValue = this.fullPx
+        val resting = animation?.isActive != true && abs(heightPx.floatValue - old) < SETTLED_PX
+        if (resting && stopPx != old) heightPx.floatValue = stopPx
     }
+
+    /** The height of the stop the sheet is at or going to. */
+    private val stopPx: Float get() = if (full.value) fullPx else compactPx
 
     /** Takes the sheet to full over [DemoMotion.ENTER_MILLIS]; returns once it stands there, or a finger took it. */
     suspend fun grow() {
@@ -209,12 +218,16 @@ internal fun Modifier.sheetDrag(stops: SheetStops): Modifier {
     )
 }
 
-/** A [SheetStops] for an expandable sheet that opens at [compactPx] tall. */
+/** The [SheetStops] of an expandable sheet in this window, opening at its compact height. */
 @Composable
-internal fun rememberSheetStops(compactPx: Float): SheetStops {
+internal fun rememberSheetStops(): SheetStops {
     val scope = rememberCoroutineScope()
     val still = rememberUpdatedState(animationsDisabled())
-    return remember { SheetStops(scope, { still.value }, compactPx) }
+    val heights = sheetHeights()
+    val flingPx = with(LocalDensity.current) { DemoMotion.sheetFlingVelocity.toPx() }
+    val stops = remember { SheetStops(scope, { still.value }, heights) }
+    SideEffect { stops.update(heights, flingPx) }
+    return stops
 }
 
 /**

@@ -67,6 +67,30 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
             again.cancel()
         }
 
+    /** The Hub counted one layer of the upload (478,959,361), so "about 0.4 GB, Runs well" was said of a 31B model. */
+    @Test fun aCountItsNameContradictsGivesNoSizeAndNoFitUntilTheFilesAreRead() =
+        runTest {
+            val vm = viewModel()
+            vm.ready()
+            val found = result("gemma-4-31B-it-qat", repo = "someone/layers", parameters = 478_959_361, sees = true)
+            val row = ModelEntry.of(found)
+            assertEquals("Gemma 4 31B", row.name)
+            val size = vm.size(row, backgroundScope).keepAlive(backgroundScope)
+            val fit = vm.fit(row, backgroundScope).keepAlive(backgroundScope)
+            runCurrent()
+            assertNull(size.value)
+            assertNull(fit.value)
+
+            cache.files.value =
+                mapOf("someone/layers" to listOf(RepoFile("m-Q4_K_M.gguf", "Q4_K_M", 18_300_000_000, 1_200_000_000)))
+            runCurrent()
+            assertEquals(SizeText.Exact(19_500_000_000, 18_300_000_000), size.value)
+            assertEquals(Fits.quick(19_500_000_000, 18_300_000_000, phone), fit.value)
+            assertEquals(FitLabel.TooBig, fit.value?.label)
+            // a row drawn later starts from what is known
+            assertEquals(fit.value, vm.fit(row, backgroundScope).value)
+        }
+
     @Test fun aKnownSizeStaysWhateverTheCacheHolds() =
         runTest {
             val vm = viewModel()

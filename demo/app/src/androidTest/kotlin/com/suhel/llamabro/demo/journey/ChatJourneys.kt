@@ -134,9 +134,9 @@ class ChatJourneys : Journey() {
         see("Recommended")
         Thread.sleep(SHEET_SETTLE)
         shot("2-the-sheet-on-smaller")
-        // the chat already runs this model: no "Start a chat" on it; Get names the Smaller file's quant
+        // the chat already runs this model: no "Start a chat" on it; Get names the Smaller file's size
         compose.onAllNodes(hasTestTag("chat_with")).assertCountEquals(0)
-        tap("Get Q3_K_M", substring = true)
+        tap("Get · ", substring = true)
         compose.waitUntil(WAIT) { world.downloads.enqueued.isNotEmpty() }
         assertEquals(listOf(HfModel.parse("${swift.repo}:Q3_K_M")), world.downloads.enqueued)
     }

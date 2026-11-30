@@ -535,6 +535,10 @@ class AppContainer(
             startTier = startTier,
             asksForNotifications = asksForNotifications,
             related = discovery::related,
+            served = { server.served.value },
+            stopServing = server::stop,
+            pinDefault = settings::pinDefault,
+            background = scope,
         )
 
     override fun serverViewModel() =

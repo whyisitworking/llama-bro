@@ -16,8 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.effects.edgeFade
-import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -85,7 +84,7 @@ internal fun SheetBody(
 
 /**
  * An expandable sheet's body: the content scrolls in a column [DemoSize.sheetCompactHeight] tall from the first frame
- * (the screen's height when that is less), and the sheet's top is where it settles: nothing that lands later moves it.
+ * (its full height when that is less), and the sheet's top is where it settles: nothing that lands later moves it.
  * Once the content is scrolled (pulled up, or brought into view), the body grows
  * until the sheet's top meets the status bar, animated, so the sheet rises rather than jumping there; pulled down
  * from there with the page at its top (or by the handle or the foot) it returns to the compact height, and only from
@@ -102,17 +101,7 @@ internal fun ExpandableBody(
 ) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    // the full height is the window's less the status bar, the handle and the navigation bar: from the window and the
-    // insets, never from the sheet's live position, which a scroll during the opening slide or a drag would overshoot
-    val window = LocalWindowInfo.current.containerSize.height
-    val statusBar = WindowInsets.statusBars.getTop(density)
-    val navigationBar = WindowInsets.navigationBars.getBottom(density)
-    val handle = with(density) { DemoSize.target.roundToPx() }
-    val fullPx = fullBodyPx(window, statusBar, navigationBar, handle)
     val growth = remember(stops) { SheetGrowth(stops) }
-    val compactPx = with(density) { DemoSize.sheetCompactHeight.roundToPx() }
-    val flingPx = with(density) { DemoMotion.sheetFlingVelocity.toPx() }
-    SideEffect { stops.update(compactPx.toFloat(), fullPx.toFloat(), flingPx) }
     // a scroll grows the sheet, and again after it has returned to compact (D186)
     LaunchedEffect(scroll) {
         // the scroll's position, not whether it is scrolled: a sheet the handle or the foot took back to compact while
@@ -135,7 +124,7 @@ internal fun ExpandableBody(
                 // first target is the compact height's. Otherwise the height is the stops' (D186), read here in the
                 // layout phase so a drag or an animation never recomposes
                 .layout { measurable, constraints ->
-                    if (sheetHeld(constraints.maxHeight, compactPx, screenPx)) {
+                    if (sheetHeld(constraints.maxHeight, stops.compactPx.roundToInt(), screenPx)) {
                         layout(constraints.maxWidth, 0) {}
                     } else {
                         val height =
@@ -184,7 +173,7 @@ internal fun ExpandableBody(
 /**
  * Whether an expandable sheet's body holds itself at 0 (so Material doesn't show the sheet yet): while the window gives
  * it less than the compact height ([bodyPx]) and less than nine tenths of the screen ([screenPx]), the window has not
- * been given its height. A screen shorter than the compact height shows the sheet at the screen's height.
+ * been given its height.
  */
 internal fun sheetHeld(maxHeightPx: Int, bodyPx: Int, screenPx: Int): Boolean =
     maxHeightPx != Constraints.Infinity && maxHeightPx < bodyPx &&
@@ -193,6 +182,28 @@ internal fun sheetHeld(maxHeightPx: Int, bodyPx: Int, screenPx: Int): Boolean =
 private const val HELD_SHARE_NUM = 9
 
 private const val HELD_SHARE_DEN = 10
+
+/** An expandable sheet's two heights, its body's: what it opens at and what it grows to. */
+@Immutable
+internal data class SheetHeights(val compactPx: Int, val fullPx: Int)
+
+/**
+ * An expandable sheet's heights in this window. Both come from the window and the insets, never from the sheet's live
+ * position, which a scroll during the opening slide or a drag would overshoot. The compact one is
+ * [DemoSize.sheetCompactHeight], or the full one where the window is too short for it.
+ */
+@Composable
+internal fun sheetHeights(): SheetHeights {
+    val density = LocalDensity.current
+    val full =
+        fullBodyPx(
+            windowPx = LocalWindowInfo.current.containerSize.height,
+            statusBarPx = WindowInsets.statusBars.getTop(density),
+            navigationBarPx = WindowInsets.navigationBars.getBottom(density),
+            handlePx = with(density) { DemoSize.target.roundToPx() },
+        )
+    return SheetHeights(minOf(with(density) { DemoSize.sheetCompactHeight.roundToPx() }, full), full)
+}
 
 /**
  * An expandable sheet's body at full height: the window less the status bar (the sheet's top meets it), the

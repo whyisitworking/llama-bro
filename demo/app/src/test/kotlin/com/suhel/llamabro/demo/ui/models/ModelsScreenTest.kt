@@ -186,8 +186,9 @@ class ModelsScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("gemma").assertIsDisplayed()
         rule.onNodeWithText("phi coder").assertIsDisplayed()
-        // one label per group in both modes, never renamed on focus
-        rule.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        // search lists every catalog model, whatever its fit, so its group isn't "for this phone"
+        rule.onNodeWithText("From the catalog").assertIsDisplayed()
+        rule.onNodeWithText("Suggested for this phone").assertDoesNotExist()
         rule.onNodeWithText("Suggestions").assertDoesNotExist()
         rule.onNodeWithText("Your models").assertDoesNotExist()
         row("Qwen3.5 0.8B").assertExists()
@@ -409,15 +410,22 @@ class ModelsScreenTest {
     }
 
     @Test
+    fun settingsIsOfferedOnlyWithNothingUnderThePage() {
+        show(onBack = {})
+        rule.onNodeWithTag(MODELS_SETTINGS).assertDoesNotExist()
+    }
+
+    @Test
     fun noBackWithNothingUnderThePage() {
         show(onBack = null)
         rule.onNode(hasContentDescriptionBack()).assertDoesNotExist()
+        rule.onNodeWithTag(MODELS_SETTINGS).assertIsDisplayed()
     }
 
     @Test
     fun theRemoveDialogsConfirmIsTheFilledDangerButtonWithOnAccentText() {
         val model = LibraryModel(Catalog.suggested[0].key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = false)
-        page = page.copy(pendingRemove = model)
+        page = page.copy(removing = RemoveQuestion.Remove(model))
         show()
         val remove = rule.onNodeWithText("Remove", useUnmergedTree = true)
         remove.assertIsDisplayed()

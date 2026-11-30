@@ -87,7 +87,7 @@ unused so that the other sections keep their numbers.
 Chosen in Settings, Appearance, each shown as a small preview. Sidebar is the default. Switching applies at once with a short crossfade, keeps the open chat, and leaves chats, models and settings the same. The bubbles belong to Chat list and the open page to Sidebar; there is no separate message-style switch. Search covers chat titles and message text. There are no unread counts, ticks or presence indicators, because a local model is always there.
 
 In both, every page runs edge to edge and scrolls on under floating bars (D148): the top bar, the message bar, the
-search fields of Models and Chats, the drawer's head and foot, and Chat list's tabs, a raised pill. Each icon action
+search fields of Models and Chats (the blur under those two starts to ease out 36 dp above the list's resting top, D222), the drawer's head and foot, and Chat list's tabs, a raised pill. Each icon action
 on a top bar is its own raised circle, the model switcher a raised pill, over the page blurred and veiled, fading out past the bar.
 
 **Sidebar.**
@@ -98,7 +98,7 @@ on a top bar is its own raised circle, the model switcher a raised pill, over th
   - **Chats grouped by date** (Today, This week, Earlier). A group's label is quiet (13 sp, soft, sentence case), 24 dp under the group above (8 dp under the search for the first) and close on its rows.
   - **A chat** is one line, at least 48 dp tall: the title (15 sp Regular, `rowLine`, ellipsized) and the chat's time at the end (12 sp, soft: the time today, the weekday this week, else the date). The row is 12 dp inside and 12 dp from the drawer's edges, so the labels and the titles start on one 24 dp line. The open chat lies on the soft accent fill with 12 dp corners, no outline and no tick. Long press opens Rename and Delete.
   - **No chats at all**: the head, the search and the foot stay, and "No chats yet. Start one." stands where the list would be.
-  - **Foot**, under a hairline: four labelled 48 dp rows, Models (its icon, "Models", and "N on this phone" soft at the end), Library (Material's `library_books`), Server (its `Serve` icon and "Serving" soft at the end while the phone serves or loads a model) and Settings.
+  - **Foot**, under a hairline: four labelled 48 dp rows, Models (its icon, "Models", and soft at the end "N on this phone", or "N downloading" while none is on the phone and some are arriving; the Library's embedder is never counted, D222), Library (Material's `library_books`), Server (its `Serve` icon and "Serving" soft at the end while the phone serves or loads a model) and Settings.
   - **Screen reader**: each place is one button, "Models, 2 on this phone" (or "Models" before the library is read), "Library", "Server" and "Settings". The drawer is one traversal group with the head and the foot first, so they are reached before the chats.
 - A new chat opens with the default model: the last model used, unless one was pinned with "Use for new chats". An empty chat shows the small logo (D161), "What's on your mind?" and starter chips.
 - Tapping the model's name in the top bar opens the model switcher: the models on the phone as the Models page's rows
@@ -154,20 +154,23 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   will answer the moment it's here"); leaving the app keeps the download going, with a notification. While the model
   loads, a fine accent line under the top bar fills with the SDK's load progress (a sweep before the first report, no
   spinner and no number, still with animations off); then the held message is answered.
-- **Browse**, top to bottom: the title "Models" (light, with Back when something is under it), the intro on a fresh
-  install, the search field, then **Downloading**, **On this phone** (its note is the storage, "6.1 GB · 120 GB free";
+- **Browse**, top to bottom: the title "Models" (after Back when something is under it; else on the gutter, with
+  Settings at the bar's end, and Back easing in before it while searching; D222), the intro on a fresh install, the search field, then **Downloading**, **On this phone** (its note is the storage, "6.1 GB · 120 GB free";
   none with no models) and **Suggested for this phone**: the catalog's models (Qwen3.5 0.8B, Gemma 3 4B, Qwen3.5 4B,
   Llama 3.2 3B, Qwen3.5 9B, LFM3 Omni 2B) that run great or well here and aren't taken, best first; when none does, one
-  line says the phone is short on memory and names the smallest. Labels are quiet and in sentence case. An empty group
+  line under "From the catalog" says the phone is short on memory and names the smallest. The Library's embedder is
+  in no group and no search result; other embedding models are (D222). With nothing listed on the phone, "No chat
+  models on this phone yet." Labels are quiet and in sentence case. An empty group
   is hidden. A failed remove or cancel is one plain line under the field, closed by its own OK.
 - **Search** starts the moment the field is focused, before any typing, in place on the same list: the intro folds
-  away, recent searches show as chips while the field is empty, and browse's own groups stay under the same labels,
-  narrowed to the query as it is typed (every catalog model whose name matches, whatever its fit). After two characters
+  away, recent searches show as chips while the field is empty, and browse's downloads and models on the phone stay under the same
+  labels, narrowed to the query as it is typed. Every catalog model whose name matches, whatever its fit, is under
+  **From the catalog**, since only models that run well here are "suggested for this phone" (D222). After two characters
   and 350 ms, Hugging Face is asked; its rows come under **From Hugging Face**, a page at a time in the Hub's order,
   hiding gated repos, sized to fit this phone by default (F176), and the next page loads near the end (D127). The
   field's own bottom edge is the one loading line. A failure, offline or no match is one plain line under that label
   with its action inline, the local matches staying above it; a next page that fails says "Couldn't load more." with
-  Try again. The field's filter action opens a plain sheet of sort, size and "Sees images", applied at once; a dot on
+  Try again. The field's filter action opens a plain sheet of sort, size and "Sees images", applied at once, with Reset in its header, closed by a drag, the scrim or Back; a dot on
   it, and one line under the label naming the changed filters with Reset, say when they aren't the defaults (D128).
   Back, or clearing and leaving the field, returns to browse at the list's top. Results are models, not
   repositories: uploads of one model collapse into one row, and a Hub row for a model listed above is left out.
@@ -175,8 +178,9 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   one muted line, "maker · size" and the capability icons (light outline, soft, no words: Thinks, Talks, Sees images,
   Writes code), then, quietest, a Hub row's downloads ("· 1.2M downloads") and a state's small soft mark ("· Default",
   "· On phone"); the fit symbol is centred on the right. The size is what the download takes, the model file and its
-  image reader, one size everywhere; a Hub row's is "about 3.4 GB", guessed from its parameter count (F175), until a
-  card has read its files. A download adds a footer, the ring panel at row size (below). A model on the phone swipes to
+  image reader, one size everywhere, in MB under a gigabyte ("739 MB"); a Hub row's is "about 3.4 GB", guessed from its
+  parameter count (F175), until a card has read its files. A count ten times from the one in the name is another
+  file's (F176): that row shows no size and no fit until then (D222). A download adds a footer, the ring panel at row size (below). A model on the phone swipes to
   remove, after asking. A row moves with its state as one animated item (Suggested to Downloading to On this phone).
   At font scale 1.3 and up the fit symbol moves under the name and the icons and marks take their own line.
 - **The fit symbol** (D116, D101): `sprint` runs great, `directions_run` runs well, `elderly` is slow here, a kneeling
@@ -185,34 +189,42 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   (`Fits.quick`: the whole size for memory, the model file's active share for speed), so a model's row, switcher row
   and card agree, one fit per file (D121).
 - **Can't chat**: a model with no chat template, or an embedding or reranking model, shows the no-entry symbol, no
-  capability icons and its name in the ink. Its card says why in its state line and offers no Get.
+  capability icons and its name in the ink. Its card says why in its state line and offers no Get; on the phone it
+  offers Remove, except the Library's embedder, which only the Library removes.
 - **The model card** opens from any row, the same sheet for every model, drawn once every local read has answered so
-  its first frame is final (D118). It opens at its compact height (560 dp, or the screen's) whatever its content, and
+  its first frame is final (D118). It opens at its compact height (560 dp, or its full height where that is less) whatever its content, and
   grows to the status bar's edge only when scrolled or pulled up, or when "Another size" needs the room (D119, D121).
   Top to bottom, each part in the same place in every state:
-  - the name in the serif (24 sp Regular), and one quiet line: the maker, the capability icons and the fit symbol;
-  - the state line, muted: "Not on this phone", "On this phone · Q4_K_M · 3.4 GB" or "Not for chat: this is an
-    embedding model"; none while a download runs, as the foot says it;
+  - the name in the sheet title's serif (22 sp SemiBold) with "Open on Hugging Face" at the end of its row (Back is
+    above it on a card a link opened), and one quiet line: the maker, the capability icons and the fit symbol;
+  - the state line, muted: "Not on this phone", "On this phone · 3.4 GB" (with the quant in Advanced, or when the
+    phone has several sizes) or "Not for chat: this is an embedding model"; none while a download runs, as the foot says it;
   - the size choice, Basic or Advanced, when getting is possible. **Basic**: **Smaller**, **Recommended** (preselected)
-    and **Best quality**, each with its quant and size under the title ("Q4_K_M · 3.4 GB"), its fit symbol and a radio
+    and **Best quality**, each with its size under the title ("3.4 GB") and no quant name, its fit symbol and a radio
     mark; Recommended is Q4_K_M where it exists, else UD-Q4_K_XL, else the largest Q4; Smaller is the largest file under
     75% of Recommended; Best quality is Q8_0, else Q6_K, else the largest; a tier the upload lacks stays, disabled, "Not
     in this upload". **Advanced**: every quant in the sheet's one scroll, its fit column titled "Runs here",
-    "Recommended" and "On phone" as words under the quant, and the image reader as one flat row, "Included". A size on
+    the quant, its size and its fit symbol on one line, "Recommended" and "On phone" as words under it, and the image reader as one flat row, "Included". A size on
     the phone shows its own size and can't be picked. Offline, a catalog model's own file is its Recommended tier and
     the others say "Needs the network", with one notice and Try again;
   - after a larger gap, the model's page: a quiet "About", then the original model's Hugging Face page (the base
     model's `README.md`, else the repository's own) without its front matter, muted and small, its headings soft, its
     note boxes, badge rows and link-only lines left out, and its source at the end ("Source: owner/repo"). Images are
     dropped; tables span the width and scroll sideways. Nothing shows while it is unknown;
-  - the pinned foot, one button tall in every state, the page scrolling under it: **Get** naming the file ("Get Q4_K_M
-    · 3.4 GB · about 8 min"); during a download, the **ring panel**: the progress as a ring around Pause (Resume when
+  - the pinned foot, the page scrolling under it, one button tall except on the phone: **Get** with the size ("Get ·
+    3.4 GB · about 8 min", and in Advanced "Get Q4_K_M · 3.4 GB · about 8 min"); during a download, the **ring panel**: the progress as a ring around Pause (Resume when
     paused, an hourglass while waiting, Try again when stopped), two lines ("Downloading · Q4_K_M" over "0.9 of 3.4 GB
     · 4 min left"; "Stopped" in the danger ink over the reason and the bytes kept) and a quiet ✕ that asks first past
-    300 MB; on the phone, **Start a chat** and the bordered **Another size**, which unfolds the choice with one line
-    ("Q4_K_M is already on this phone.") and Done. A foot that changes kind fades through. At large font the foot grows
+    300 MB; on the phone, **Start a chat** across the
+    foot over quiet text actions: **Another size**, which unfolds the choice with one line ("The 3.4 GB size is on
+    this phone.", or in Advanced "Q4_K_M is already on this phone.") and Done, **Use for new chats** unless it is the
+    default, and **Remove**. Remove turns the foot into its question, with Cancel and a filled danger Remove, and Back
+    cancels it. It names the size when the phone has several and deletes only that file; for the served model it is
+    "Stop serving <model> to delete it?" (D222). A foot that changes kind fades through. At large font the foot grows
     rather than cut.
-  - Labels name the quant, never a tier: Smaller, Recommended and Best quality are only Basic's titles. Every
+  - Smaller, Recommended and Best quality are only Basic's titles, and Basic names no quant. Advanced does, as do the
+    ring panel and, when the phone has several sizes of the model, its state line and Remove's question, to tell the
+    sizes apart. Every
     progress figure is one string in the total's unit ("0.9 of 3.4 GB", "35 of 740 MB").
 - **Motion** (D119, D120): words that change in place fade through (out, then in), never crossfade; lists move exit,
   then place, then enter; a part that comes or goes folds with its height; screens fade through, sliding along one axis, forward from the end and back from the start (D160); every closing action
@@ -388,8 +400,7 @@ Material 3 roles, a screen naming a role and never a size. Each role carries siz
 | Role | Size / line | Weight | Face | Use |
 |---|---|---|---|---|
 | `displayHero` | 28 / 36 | Medium | Serif | the empty-chat line |
-| `sheetTitle` | 22 / 28 | SemiBold | Serif | a sheet's title, a model's name over its sheet |
-| `cardTitle` | 24 / 32 | SemiBold | Serif | a model card's name (D123, D180) |
+| `sheetTitle` | 22 / 28 | SemiBold | Serif | a sheet's title (`SheetHeader`, D222): a model card's name, "Search filters", "Models", "Think before answering" |
 | `sidebarTitle` | 22 / 28 | Regular | Serif | "Llama Bro" at the head of the sidebar (D126) |
 | `screenTitle` | 18 / 24 | SemiBold | Figtree | every page's title in the top bar, "Chats" and "Models" (D150, D180) |
 | `title` | 16 / 24 | Medium | Figtree | a row's or card's title, a model row's name, a button's label |
@@ -450,7 +461,7 @@ Layout rules for gutters, gaps and section labels:
 
 ### 8.4 Layout primitives
 
-Screens and sheets are assembled from primitives that own the gutter and the gaps and that take content, never padding: `Screen`, `Sheet`, `Section`, `Stack` and `Inline` (gaps from the named steps only), with `BottomBar`, `MessageColumn`, `Centered`, `ScrollStack` and `LazyStack` for specific jobs. A sheet is the 48 dp handle area, then content on the gutter, ending 16 dp above the bottom inset with no dead space; its primary action is a 48 dp accent button (D117, D125). A plain sheet whose content grows after it opens re-expands so that its content stays on screen (F118). An expandable sheet, a model's card, has two stops (D119, D121, D186): its compact height (560 dp, or the screen's) from its first frame, and full, the status bar's edge, which it grows to over 300 ms when its page is scrolled or pulled up, or when a part the person opens needs the room. From full, a drag down with the page at its top, or on the handle or the foot, takes the sheet back to compact: it follows the finger, and on letting go a fling faster than 125 dp/s goes the way it was flung, a slower one to the nearer stop (the midpoint goes to full). At full the sheet turns Material's gestures off and drags the whole sheet itself, so a drag that began at full never closes it; only a drag from compact does, with Material's own.
+Screens and sheets are assembled from primitives that own the gutter and the gaps and that take content, never padding: `Screen`, `Sheet`, `Section`, `Stack` and `Inline` (gaps from the named steps only), with `BottomBar`, `MessageColumn`, `Centered`, `ScrollStack` and `LazyStack` for specific jobs. A sheet is the 48 dp handle area, then content on the gutter, ending 16 dp above the bottom inset with no dead space; its primary action is a 48 dp accent button (D117, D125). A plain sheet whose content grows after it opens re-expands so that its content stays on screen (F118). An expandable sheet, a model's card, has two stops (D119, D121, D186): its compact height (560 dp, or its full height where that is less, so it never reaches under the status bar) from its first frame, and full, the status bar's edge, which it grows to over 300 ms when its page is scrolled or pulled up, or when a part the person opens needs the room. From full, a drag down with the page at its top, or on the handle or the foot, takes the sheet back to compact: it follows the finger, and on letting go a fling faster than 125 dp/s goes the way it was flung, a slower one to the nearer stop (the midpoint goes to full). At full the sheet turns Material's gestures off and drags the whole sheet itself, so a drag that began at full never closes it; only a drag from compact does, with Material's own.
 
 ### 8.5 Controls and shapes
 

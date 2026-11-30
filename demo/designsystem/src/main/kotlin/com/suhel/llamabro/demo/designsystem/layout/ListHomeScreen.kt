@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 
 /**
  * A home that is a header over a list of full-width rows (the Chat list layout): the [topBar] and the [header] (on the
  * gutter, its parts a [DemoSpacing.block] apart, [DemoSpacing.item] under it) float together (D148); the [body], a
- * list, scrolls under them with the floating layers' heights as its padding. Its rows (a [ChatRow], a [ListRow]) carry
+ * list, scrolls under them with the floating layers' heights as its padding, and fades under the header (D175,
+ * D222). Its rows (a [ChatRow], a [ListRow]) carry
  * their own 16 dp, or with [gutter] the body is on the gutter (the Models page's cards). A [fab] floats at the bottom
  * end, on the gutter, clear of the navigation bar and of what floats over the bottom.
  */
@@ -31,6 +34,8 @@ fun ListHomeScreen(
     body: @Composable (PaddingValues) -> Unit,
 ) {
     FloatingFrame(
+        // a share of this taller layer would ease out behind the header, and the list would show sharp under it
+        topEase = DemoSize.headerFade + LocalGlass.current.bar.fade,
         top = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 topBar()

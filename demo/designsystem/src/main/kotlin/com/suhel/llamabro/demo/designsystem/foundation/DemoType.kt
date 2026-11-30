@@ -76,7 +76,6 @@ private val Figtree =
  * |---|---|---|---|
  * | [displayHero] | 28 / 36 | Medium | serif |
  * | [sheetTitle] | 22 / 28 | SemiBold | serif |
- * | [cardTitle] | 24 / 32 | SemiBold | serif |
  * | [sidebarTitle] | 22 / 28 | Regular | serif |
  * | [screenTitle] | 18 / 24 | SemiBold | sans |
  * | [title] | 16 / 24 | Medium | sans |
@@ -166,18 +165,8 @@ object DemoType {
     val label = sans(FontWeight.Medium, size = 14, line = 20, tracking = 0.1)
     val labelSmall = sans(FontWeight.Medium, size = 12, line = 16, tracking = 0.5)
 
-    /** A model card's name: the serif in SemiBold, a step over [sheetTitle]'s size (D123, D180). */
-    val cardTitle =
-        TextStyle(
-            fontFamily = SourceSerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 24.sp,
-            lineHeight = 32.sp,
-            letterSpacing = 0.sp,
-        )
-
     /**
-     * The app's name at the head of the sidebar (D126): [sheetTitle]'s size in Regular, the serif of [cardTitle], so
+     * The app's name at the head of the sidebar (D126): [sheetTitle]'s size in Regular, its serif, so
      * it names the place without the weight of a title.
      */
     val sidebarTitle =

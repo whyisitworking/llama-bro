@@ -187,16 +187,25 @@ class SheetStopsTest {
 
     @Test
     fun aRecompositionDoesNotMoveASheetHeldPartWay() {
-        val stops = SheetStops(CoroutineScope(Job()), { true }, 100f)
-        stops.update(100f, 300f, 125f)
+        val stops = SheetStops(CoroutineScope(Job()), { true }, SheetHeights(100, 300))
+        stops.update(SheetHeights(100, 300), 125f)
         runBlocking { stops.grow() }
         stops.drag(50f)
         assertEquals(250f, stops.heightPx.floatValue, 0f)
-        stops.update(100f, 300f, 125f)
+        stops.update(SheetHeights(100, 300), 125f)
         assertEquals("a recomposition moved the held sheet", 250f, stops.heightPx.floatValue, 0f)
         stops.drag(-50f)
-        stops.update(100f, 400f, 125f)
+        stops.update(SheetHeights(100, 400), 125f)
         assertEquals("a changed full height is followed at rest", 400f, stops.heightPx.floatValue, 0f)
+    }
+
+    @Test
+    fun aSheetRestingAtCompactFollowsItsHeight() {
+        val stops = SheetStops(CoroutineScope(Job()), { true }, SheetHeights(100, 300))
+        stops.update(SheetHeights(80, 80), 125f)
+        assertEquals(80f, stops.heightPx.floatValue, 0f)
+        runBlocking { stops.grow() }
+        assertFalse("a window with room for one height has one stop", stops.full.value)
     }
 
     @Test
@@ -207,8 +216,8 @@ class SheetStopsTest {
             }
         var still = true
         val scope = CoroutineScope(Job() + idle + Dispatchers.Unconfined)
-        val stops = SheetStops(scope, { still }, 100f)
-        stops.update(100f, 300f, 125f)
+        val stops = SheetStops(scope, { still }, SheetHeights(100, 300))
+        stops.update(SheetHeights(100, 300), 125f)
         runBlocking {
             stops.grow()
             stops.drag(30f) // part-way, near full: a slow release settles back to full and animates

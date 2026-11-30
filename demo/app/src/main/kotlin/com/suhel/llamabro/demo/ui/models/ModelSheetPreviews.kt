@@ -54,7 +54,7 @@ internal object CardPreviews {
                 dropHeading = data.deep.name,
             ),
         )
-    private val get = CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min")
+    private val get = CardFoot.Get("Get · 3.4 GB", enabled = true, time = "about 8 min")
 
     val notHere = CardView(header, CardState("Not on this phone"), basic, page, get)
 
@@ -69,11 +69,16 @@ internal object CardPreviews {
     val states: List<Pair<String, CardView>> =
         listOf(
             "Basic" to notHere,
-            "Advanced" to notHere.copy(choice = basic.copy(mode = SheetMode.Advanced), page = PageView.Unknown),
+            "Advanced" to
+                notHere.copy(
+                    choice = basic.copy(mode = SheetMode.Advanced),
+                    page = PageView.Unknown,
+                    foot = CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min"),
+                ),
             "Smaller selected" to
                 notHere.copy(
                     choice = basic.copy(selected = "Q3_K_M"),
-                    foot = CardFoot.Get("Get Q3_K_M · 2.6 GB", enabled = true, time = "about 6 min"),
+                    foot = CardFoot.Get("Get · 2.6 GB", enabled = true, time = "about 6 min"),
                 ),
             "Not yet listed" to
                 notHere.copy(
@@ -130,22 +135,22 @@ internal object CardPreviews {
             "Stopped" to downloading(DownloadStage.Stopped, "The connection dropped · 0.9 of 3.4 GB kept"),
             "On this phone" to
                 notHere.copy(
-                    state = CardState("On this phone · Q4_K_M · 3.4 GB"),
+                    state = CardState("On this phone · 3.4 GB"),
                     choice = null,
-                    foot = CardFoot.OnPhone(another = true),
+                    foot = CardFoot.OnPhone(data.deepOnPhone, chats = true, another = true),
                 ),
             "Another size" to
                 notHere.copy(
-                    state = CardState("On this phone · Q4_K_M · 3.4 GB"),
+                    state = CardState("On this phone · 3.4 GB"),
                     // Q4_K_M is on the phone in both lists, as the app derives it (the card's fixture note)
                     choice =
                         basic.copy(
                             tiers = tiers.mapIndexed { i, t -> if (i == 1) t.copy(onPhone = true) else t },
                             quants = quants.map { if (it.quant == "Q4_K_M") it.copy(onPhone = true) else it },
                             selected = "Q3_K_M",
-                            alreadyHere = "Q4_K_M",
+                            alreadyHere = "The 3.4 GB size is on this phone.",
                         ),
-                    foot = CardFoot.Get("Get Q3_K_M · 2.6 GB", enabled = true, time = "about 6 min"),
+                    foot = CardFoot.Get("Get · 2.6 GB", enabled = true, time = "about 6 min"),
                 ),
             "Can't chat" to
                 CardView(
