@@ -131,32 +131,13 @@ internal fun ModelEntry.libraryModel(): LibraryModel? =
 
 internal fun DownloadStatus.Downloading.fraction(): Float = bytesDone.toFloat() / bytesTotal.coerceAtLeast(1)
 
-/** Asks first: the model named, and what removing it frees. Remove deletes, so it is in danger (§5, "Buttons"). */
+/** A swipe's [question] as a dialog. Its confirm deletes, so it is in danger (§5, "Buttons"). */
 @Composable
-internal fun RemoveDialog(model: LibraryModel, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun RemoveDialog(question: RemoveQuestion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     DemoDialog(
-        title = "Remove ${keepSizeWithName(model.name)}?",
-        text = "This frees ${Format.size(model.totalBytes)}. You can get it again from Hugging Face.",
-        confirmLabel = "Remove",
-        onConfirm = onConfirm,
-        cancellable = true,
-        onDismiss = onDismiss,
-        danger = true,
-    )
-}
-
-/**
- * A swipe on the model being served (docs/design/server.md §3): the delete would wait for serving to end, so this asks
- * to stop serving first, as the chat's switch does. The confirm stops serving and deletes, so it is in danger.
- */
-@Composable
-internal fun StopServingToRemoveDialog(model: LibraryModel, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    DemoDialog(
-        title = "Stop serving ${keepSizeWithName(model.name)} to delete it?",
-        text =
-            "Computers on the Wi-Fi using it lose their connection. Deleting it frees " +
-                "${Format.size(model.totalBytes)}.",
-        confirmLabel = "Stop and delete",
+        title = question.title,
+        text = question.text,
+        confirmLabel = question.confirmLabel,
         onConfirm = onConfirm,
         cancellable = true,
         onDismiss = onDismiss,

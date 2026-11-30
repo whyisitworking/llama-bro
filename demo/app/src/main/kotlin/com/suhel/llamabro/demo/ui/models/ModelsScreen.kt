@@ -55,7 +55,6 @@ import com.suhel.llamabro.demo.designsystem.layout.LazyStack
 import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
 import com.suhel.llamabro.demo.models.Format
-import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.drop
@@ -135,8 +134,7 @@ internal fun ModelsHost(
         )
     val searching by viewModel.searching.collectAsStateWithLifecycle()
     val fetching by viewModel.fetching.collectAsStateWithLifecycle()
-    val pendingRemove by viewModel.pendingRemove.collectAsStateWithLifecycle()
-    val pendingStopServing by viewModel.pendingStopServing.collectAsStateWithLifecycle()
+    val removing by viewModel.removal.question.collectAsStateWithLifecycle()
     val cancelQuestion by viewModel.downloads.question.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val opened by viewModel.opened.collectAsStateWithLifecycle()
@@ -152,11 +150,9 @@ internal fun ModelsHost(
                 onRecent = viewModel::pickRecent,
                 onLeaveSearch = viewModel::leaveSearch,
                 onRetry = viewModel::retry,
-                onRemove = { entry -> entry.libraryModel()?.let(viewModel::askRemove) },
-                onConfirmRemove = viewModel::confirmRemove,
-                onDismissRemove = viewModel::dismissRemove,
-                onConfirmStopServing = viewModel::confirmStopServing,
-                onDismissStopServing = viewModel::dismissStopServing,
+                onRemove = { entry -> entry.libraryModel()?.let(viewModel.removal::ask) },
+                onConfirmRemove = viewModel.removal::confirm,
+                onDismissRemove = viewModel.removal::dismiss,
                 onDismissProblem = viewModel::dismissProblem,
                 onConfirmCancel = viewModel.downloads::confirm,
                 onKeepDownload = viewModel.downloads::keep,
@@ -170,11 +166,10 @@ internal fun ModelsHost(
             searching,
             fetching,
             problem,
-            pendingRemove,
+            removing,
             cancelQuestion,
             intro == true,
             filters,
-            pendingStopServing,
         ),
         actions,
         onBack,
@@ -224,14 +219,13 @@ data class ModelsPage(
     val fetching: Boolean,
     /** A remove or a cancel that didn't happen, said in one line the person can close. */
     val problem: Problem? = null,
-    val pendingRemove: LibraryModel? = null,
+    /** What a swipe's removal asks. */
+    val removing: RemoveQuestion? = null,
     val cancelQuestion: CancelQuestion? = null,
     /** The fresh install's intro, known from the settings before the list is. */
     val intro: Boolean = browse?.intro == true,
     /** The search's filters (models-search design §5): the field's dot and the Hub label's line name changed ones. */
     val filters: SearchFilters = SearchFilters(),
-    /** The served model a swipe asked to remove: serving must stop first (docs/design/server.md §3). */
-    val pendingStopServing: LibraryModel? = null,
 )
 
 /** What the page's controls do. */
@@ -246,8 +240,6 @@ class ModelsActions(
     val onRemove: (ModelEntry) -> Unit = {},
     val onConfirmRemove: () -> Unit = {},
     val onDismissRemove: () -> Unit = {},
-    val onConfirmStopServing: () -> Unit = {},
-    val onDismissStopServing: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
     val onConfirmCancel: () -> Unit = {},
     val onKeepDownload: () -> Unit = {},
@@ -338,10 +330,7 @@ fun ModelsScreen(
         ModelsList(modelsItems(page), hubRows, page.searching, actions, row, bars, intro) { explaining = true }
     }
     if (filtering) FilterSheet(page.filters, actions.onFilters, onDismiss = { filtering = false })
-    page.pendingRemove?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
-    page.pendingStopServing?.let {
-        StopServingToRemoveDialog(it, actions.onConfirmStopServing, actions.onDismissStopServing)
-    }
+    page.removing?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
     page.cancelQuestion?.let { CancelDialog(it, actions.onConfirmCancel, actions.onKeepDownload) }
     if (explaining) WhatsAModelDialog(onDismiss = { explaining = false })
 }

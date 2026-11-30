@@ -418,7 +418,7 @@ class ModelsScreenTest {
     @Test
     fun theRemoveDialogsConfirmIsTheFilledDangerButtonWithOnAccentText() {
         val model = LibraryModel(Catalog.suggested[0].key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = false)
-        page = page.copy(pendingRemove = model)
+        page = page.copy(removing = RemoveQuestion.Remove(model))
         show()
         val remove = rule.onNodeWithText("Remove", useUnmergedTree = true)
         remove.assertIsDisplayed()

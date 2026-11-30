@@ -30,13 +30,14 @@ import com.suhel.llamabro.hub.HfModel
 // in light and dark, and at twice the font.
 
 private val deepKey = HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
+private val deepOnPhone = LibraryModel(deepKey, "Qwen3.5 4B", 3_400_000_000, 0, isDefault = false)
 private val swiftKey = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
 private val gemmaKey = HfModel.parse("unsloth/gemma-3-4b-it-qat-GGUF:Q4_K_M")
 
 private val onPhone =
     listOf(
         ModelEntry.of(LibraryModel(gemmaKey, "Gemma 3 4B", 3_300_000_000, 0, isDefault = true)),
-        ModelEntry.of(LibraryModel(deepKey, "Qwen3.5 4B", 3_400_000_000, 0, isDefault = false)),
+        ModelEntry.of(deepOnPhone),
     )
 private val downloading =
     ModelEntry.downloading(
@@ -116,7 +117,7 @@ internal class ModelsStates : PreviewParameterProvider<ModelsPreview> {
                     searching = false,
                     fetching = false,
                     problem = Problem("Couldn't cancel the download of Qwen3.5 0.8B.", "Try again."),
-                    pendingRemove = LibraryModel(deepKey, "Qwen3.5 4B", 3_400_000_000, 0, isDefault = false),
+                    removing = RemoveQuestion.Remove(deepOnPhone),
                 ),
             ),
             ModelsPreview(
@@ -126,7 +127,7 @@ internal class ModelsStates : PreviewParameterProvider<ModelsPreview> {
                     idle,
                     searching = false,
                     fetching = false,
-                    pendingStopServing = LibraryModel(deepKey, "Qwen3.5 4B", 3_400_000_000, 0, isDefault = false),
+                    removing = RemoveQuestion.StopServing(deepOnPhone),
                 ),
             ),
             ModelsPreview("Not read yet", ModelsPage(null, idle, searching = false, fetching = false)),

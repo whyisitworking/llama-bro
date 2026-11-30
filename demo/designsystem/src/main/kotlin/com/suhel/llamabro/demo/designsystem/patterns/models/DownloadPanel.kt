@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +60,24 @@ internal val LocalEdgeBleed = compositionLocalOf { 0.dp }
 fun OnGutter(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(modifier.padding(horizontal = LocalEdgeBleed.current)) {
         CompositionLocalProvider(LocalEdgeBleed provides 0.dp, content = content)
+    }
+}
+
+/**
+ * [content] as wide as the sheet itself inside a container that bleeds ([LocalEdgeBleed]): for a part that keeps its
+ * own 16 dp inset, which then lies on the gutter (a question asked in a sheet's foot).
+ */
+@Composable
+fun AcrossGutter(content: @Composable () -> Unit) {
+    val past = DemoSpacing.gutter - LocalEdgeBleed.current
+    Box(
+        Modifier.layout { measurable, constraints ->
+            val extra = past.roundToPx()
+            val wide = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + 2 * extra))
+            layout(constraints.maxWidth, wide.height) { wide.place(-extra, 0) }
+        },
+    ) {
+        CompositionLocalProvider(LocalEdgeBleed provides DemoSpacing.gutter, content = content)
     }
 }
 

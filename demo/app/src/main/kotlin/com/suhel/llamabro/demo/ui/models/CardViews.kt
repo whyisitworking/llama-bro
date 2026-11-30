@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
+import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.HubException
@@ -68,7 +69,8 @@ internal data class CardTarget(val quant: String, val bytes: Long, val modelByte
 
 /**
  * The card's view from its inputs, a pure function (docs/design/models-page.md §4): the header, the state line, the
- * size choice, the page and the pinned foot. Labels name the quant, never a tier (§1); every size is the whole
+ * size choice, the page and the pinned foot. Advanced names the quants and Basic doesn't, its tiers being only its own
+ * titles (§1); every size is the whole
  * download, the file and its image reader (§7); a file's fit counts every parameter for memory and only the active
  * ones for speed, as the row's guess does (F175).
  */
@@ -79,7 +81,8 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
 
         data class Getting(val download: RepoDownload) : Situation
 
-        data class OnPhone(val key: HfModel, val bytes: Long?) : Situation
+        /** [model] is the file as the library lists it: null for a moment after it lands. */
+        data class OnPhone(val key: HfModel, val bytes: Long?, val model: LibraryModel?) : Situation
 
         data object Absent : Situation
     }
@@ -87,18 +90,28 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     /** The card from its [inputs], its [page] (parsed apart, off the main thread) and the person's [choices]. */
     fun of(inputs: CardInputs, page: PageView, choices: CardChoices): CardView {
         val situation = situationOf(inputs)
-        val choosing = choices.choosing && situation is Situation.OnPhone
+        val advanced = choices.mode == SheetMode.Advanced
+        // with several sizes on the phone, the quant is what tells this one from the others
+        val namesQuant = advanced || inputs.here.installed.size > 1
         val choice =
             when {
-                situation == Situation.Absent -> choiceOf(inputs, choices)
-                choosing -> choiceOf(inputs, choices).copy(alreadyHere = (situation as Situation.OnPhone).key.tag)
-                else -> null
+                situation == Situation.Absent -> {
+                    choiceOf(inputs, choices)
+                }
+
+                situation is Situation.OnPhone && choices.choosing -> {
+                    choiceOf(inputs, choices).copy(alreadyHere = alreadyHere(situation, advanced))
+                }
+
+                else -> {
+                    null
+                }
             }
         val (state, foot) =
             when (situation) {
-                Situation.CantChat -> cantChatLine() to CardFoot.CantChat
+                Situation.CantChat -> cantChatLine() to cantChatFoot(inputs)
                 is Situation.Getting -> getting(situation.download)
-                is Situation.OnPhone -> onPhoneLine(situation) to onPhoneFoot(inputs, choice, choosing)
+                is Situation.OnPhone -> onPhoneLine(situation, namesQuant) to onPhoneFoot(inputs, situation, choice)
                 Situation.Absent -> "Not on this phone" to getFoot(inputs, choice)
             }
         return CardView(headerOf(inputs, choices, situation), CardState(state), choice, page, foot)
@@ -157,11 +170,16 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
 
             // landed, until the library lists it
             download != null -> {
-                Situation.OnPhone(download.key, onPhone?.totalBytes ?: download.record?.totalBytes ?: row.size?.bytes)
+                val listed = inputs.here.file(download.key.tag)
+                Situation.OnPhone(
+                    download.key,
+                    listed?.totalBytes ?: download.record?.totalBytes ?: row.size?.bytes,
+                    listed,
+                )
             }
 
             onPhone != null -> {
-                Situation.OnPhone(onPhone.key, onPhone.totalBytes)
+                Situation.OnPhone(onPhone.key, onPhone.totalBytes, onPhone)
             }
 
             else -> {
@@ -224,17 +242,36 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         return null to CardFoot.Download(view)
     }
 
-    private fun onPhoneLine(situation: Situation.OnPhone): String =
-        listOfNotNull(ON_PHONE, situation.key.tag, situation.bytes?.takeIf { it > 0 }?.let(Format::size))
-            .joinToString(" · ")
+    private fun sizeOf(situation: Situation.OnPhone): String? = situation.bytes?.takeIf { it > 0 }?.let(Format::size)
 
-    private fun onPhoneFoot(inputs: CardInputs, choice: ChoiceView?, choosing: Boolean): CardFoot =
-        if (choosing) getFoot(inputs, choice) else CardFoot.OnPhone(another = hasAnother(inputs))
+    private fun onPhoneLine(situation: Situation.OnPhone, namesQuant: Boolean): String =
+        listOfNotNull(ON_PHONE, situation.key.tag.takeIf { namesQuant }, sizeOf(situation)).joinToString(" · ")
+
+    /** Why another size is the one selected; a quant's name is Advanced's word for a size. */
+    private fun alreadyHere(situation: Situation.OnPhone, advanced: Boolean): String {
+        val size = sizeOf(situation)?.let { "The $it size" } ?: "One size"
+        val named = situation.key.tag?.takeIf { advanced }
+        return if (named != null) "$named is already on this phone." else "$size is on this phone."
+    }
+
+    private fun onPhoneFoot(inputs: CardInputs, situation: Situation.OnPhone, choice: ChoiceView?): CardFoot =
+        if (choice != null) {
+            getFoot(inputs, choice)
+        } else {
+            CardFoot.OnPhone(situation.model, chats = true, another = hasAnother(inputs))
+        }
+
+    /** A model on the phone that can't chat can only be removed; the Library's embedder only on the Library page. */
+    private fun cantChatFoot(inputs: CardInputs): CardFoot {
+        val model = inputs.here.onPhone?.takeUnless { isLibraryEmbedder(it.key.repo) }
+        return if (model == null) CardFoot.CantChat else CardFoot.OnPhone(model, chats = false, another = false)
+    }
 
     private fun getFoot(inputs: CardInputs, choice: ChoiceView?): CardFoot.Get {
         val target = target(inputs, choice) ?: return CardFoot.Get("Get", enabled = false)
+        val quant = target.quant.takeIf { choice?.mode == SheetMode.Advanced }
         return CardFoot.Get(
-            "Get ${target.quant} · ${Format.size(target.bytes)}",
+            listOfNotNull(if (quant == null) "Get" else "Get $quant", Format.size(target.bytes)).joinToString(" · "),
             enabled = true,
             time = Format.downloadTime(target.bytes),
         )

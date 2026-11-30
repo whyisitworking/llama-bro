@@ -485,15 +485,15 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             val vm = viewModel()
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
-            vm.askRemove(model)
-            assertEquals(model, vm.pendingRemove.value)
-            vm.dismissRemove()
-            assertNull(vm.pendingRemove.value)
+            vm.removal.ask(model)
+            assertEquals(RemoveQuestion.Remove(model), vm.removal.question.value)
+            vm.removal.dismiss()
+            assertNull(vm.removal.question.value)
             assertTrue("dismissing keeps the model", testHub.onPhone(swift))
-            vm.askRemove(model)
-            vm.confirmRemove()
+            vm.removal.ask(model)
+            vm.removal.confirm()
             withContext(Dispatchers.Default) { eventually("the model is deleted") { !testHub.onPhone(swift) } }
-            assertNull(vm.pendingRemove.value)
+            assertNull(vm.removal.question.value)
         }
 
     @Test fun deletingTheServedModelAsksToStopServing() =
@@ -504,19 +504,18 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
             // the swipe asks to stop serving instead of the plain remove question
-            vm.askRemove(model)
-            assertNull(vm.pendingRemove.value)
-            assertEquals(model, vm.pendingStopServing.value)
-            vm.dismissStopServing()
-            assertNull(vm.pendingStopServing.value)
+            vm.removal.ask(model)
+            assertEquals(RemoveQuestion.StopServing(model), vm.removal.question.value)
+            vm.removal.dismiss()
+            assertNull(vm.removal.question.value)
             assertEquals(swift, served.value)
             assertTrue("dismissing keeps the model", testHub.onPhone(swift))
             // confirmed, serving stops first, then the model is deleted
-            vm.askRemove(model)
-            vm.confirmStopServing()
+            vm.removal.ask(model)
+            vm.removal.confirm()
             withContext(Dispatchers.Default) { eventually("the model is deleted") { !testHub.onPhone(swift) } }
             assertNull(served.value)
-            assertNull(vm.pendingStopServing.value)
+            assertNull(vm.removal.question.value)
         }
 
     @Test fun servingThatStartsAfterTheQuestionStillAsks() =
@@ -526,11 +525,11 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             val vm = viewModel(served = served)
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
-            vm.askRemove(model)
-            assertEquals(model, vm.pendingRemove.value)
+            vm.removal.ask(model)
+            assertEquals(RemoveQuestion.Remove(model), vm.removal.question.value)
             served.value = swift
-            vm.confirmRemove()
-            assertEquals(model, vm.pendingStopServing.value)
+            vm.removal.confirm()
+            assertEquals(RemoveQuestion.StopServing(model), vm.removal.question.value)
             assertTrue("nothing deleted while it is served", testHub.onPhone(swift))
         }
 
@@ -541,8 +540,8 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
             val model = models.library.first().single()
             scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
-            vm.askRemove(model)
-            vm.confirmRemove()
+            vm.removal.ask(model)
+            vm.removal.confirm()
             assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), vm.problem.arrives { it != null })
             assertTrue("nothing was deleted", testHub.onPhone(swift))
         }

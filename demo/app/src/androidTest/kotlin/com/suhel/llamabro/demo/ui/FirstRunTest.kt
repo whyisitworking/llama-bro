@@ -140,7 +140,7 @@ class FirstRunTest {
         waitForModels()
         compose.onNode(hasTestTag("model_row") and hasText("Qwen3.5 0.8B", substring = true)).performClick()
         compose.waitUntilAtLeastOneExists(
-            hasTestTag("get_button") and hasText("Get Q4_K_M · 739\u00A0MB", substring = true),
+            hasTestTag("get_button") and hasText("Get · 739\u00A0MB", substring = true),
             15_000,
         )
         Thread.sleep(700)
