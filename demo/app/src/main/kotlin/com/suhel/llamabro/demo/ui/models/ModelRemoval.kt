@@ -3,8 +3,7 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.compose.runtime.Immutable
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
-import com.suhel.llamabro.demo.models.ModelLibrary
-import com.suhel.llamabro.hub.HfModel
+import com.suhel.llamabro.demo.models.ModelRemover
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,35 +25,33 @@ sealed interface RemoveQuestion {
         override val confirmLabel get() = "Remove"
     }
 
-    /** [model] is being served (docs/design/server.md §3): the delete would wait for serving to end. */
+    /** [model] is being served (docs/design/server.md §3): its removal would wait for serving to end. */
     data class StopServing(override val model: LibraryModel, val oneOfSeveral: Boolean = false) : RemoveQuestion {
-        override val title get() = "Stop serving ${named(model, oneOfSeveral)} to delete it?"
+        override val title get() = "Stop serving ${named(model, oneOfSeveral)} to remove it?"
         override val text get() =
-            "Computers on the Wi-Fi using it lose their connection. Deleting it frees " +
+            "Computers on the Wi-Fi using it lose their connection. Removing it frees " +
                 "${Format.size(model.totalBytes)}."
-        override val confirmLabel get() = "Stop and delete"
+        override val confirmLabel get() = "Stop and remove"
     }
 }
 
 private fun named(model: LibraryModel, oneOfSeveral: Boolean): String =
     keepSizeWithName(listOfNotNull(model.name, model.key.tag.takeIf { oneOfSeveral }).joinToString(" "))
 
+/** The line for a removal that failed. */
+internal fun LibraryModel.couldntRemove() = Problem("Couldn't remove $name.", "Try again.")
+
 /**
- * Removing a model from the phone, as the Models page's swipe and the card's Remove do it: asked first, and only the
- * file the question names is deleted. A model being served asks to stop serving, also when serving began after the
- * question was asked: a delete while it serves would wait for serving to end, with every request on hold meanwhile. A
- * confirmed removal runs in [scope]; one that couldn't stop the download's work is said through [onProblem].
+ * The question before a removal, as the Models page's swipe and the card's Remove ask it: only the file it names is
+ * deleted. A model being served asks to stop serving, also when serving began after the question was asked or
+ * answered: a removal while it serves would wait for serving to end, with every request on hold meanwhile. [remover]
+ * does what was agreed to, whether or not the screen stays; [scope], the screen's, only waits to ask again.
  */
 class ModelRemoval(
-    private val models: ModelLibrary,
+    private val remover: ModelRemover,
     private val scope: CoroutineScope,
     /** The models on the phone, to know whether the one asked about is one of several sizes. */
     private val onPhone: () -> List<LibraryModel>,
-    /** The model server mode serves, or null. */
-    private val served: () -> HfModel?,
-    /** Stops server mode, releasing its model. */
-    private val stopServing: suspend () -> Unit,
-    private val onProblem: (Problem) -> Unit,
 ) {
     // user input: the removal asked for, answered by its confirm or Cancel
     private val questionInput = MutableStateFlow<RemoveQuestion?>(null)
@@ -72,24 +69,22 @@ class ModelRemoval(
 
     fun confirm() {
         val asked = questionInput.value ?: return
-        val now = questionOf(asked.model)
-        if (asked is RemoveQuestion.Remove && now is RemoveQuestion.StopServing) {
-            questionInput.value = now
+        val agreedToStop = asked is RemoveQuestion.StopServing
+        if (!agreedToStop && remover.isServed(asked.model)) {
+            ask(asked.model)
             return
         }
         questionInput.value = null
+        val done = remover.remove(asked.model, mayStopServing = agreedToStop)
         scope.launch {
-            // only the model the question named: by now another may be served in its place
-            if (served() == asked.model.key) stopServing()
-            if (!models.remove(asked.model.key)) {
-                onProblem(Problem("Couldn't remove ${asked.model.name}.", "Try again."))
-            }
+            // a question asked since is the one the person is answering
+            if (!done.await()) questionInput.compareAndSet(null, questionOf(asked.model))
         }
     }
 
     private fun questionOf(model: LibraryModel): RemoveQuestion {
         val several = onPhone().count { it.key.repo.equals(model.key.repo, ignoreCase = true) } > 1
-        return if (served() == model.key) {
+        return if (remover.isServed(model)) {
             RemoveQuestion.StopServing(model, several)
         } else {
             RemoveQuestion.Remove(model, several)

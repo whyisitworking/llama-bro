@@ -105,8 +105,11 @@ internal class FakeModelLibrary : ModelLibrary {
         return CompletableDeferred(cancels)
     }
 
+    /** False: the download's work can't be told to stop, so nothing is removed. */
+    var removes = true
+
     override suspend fun remove(model: HfModel): Boolean {
-        shelf.value = shelf.value?.filterNot { it.key == model }
-        return true
+        if (removes) shelf.value = shelf.value?.filterNot { it.key == model }
+        return removes
     }
 }

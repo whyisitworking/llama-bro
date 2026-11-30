@@ -16,6 +16,7 @@ import com.suhel.llamabro.demo.models.HubLinks
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.LinkTarget
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
 import com.suhel.llamabro.hub.HfModel
@@ -206,13 +207,11 @@ class ModelSheetViewModel(
     val asksForNotifications: Boolean = true,
     /** What a link on the page opens: a model's card or the browser (`ModelDiscovery.related`, D156). */
     private val related: suspend (String) -> LinkTarget = { LinkTarget.Browser(it) },
-    /** The model server mode serves, or null: removing it asks to stop serving first. */
-    served: () -> HfModel? = { null },
-    /** Stops server mode, releasing its model. */
-    stopServing: suspend () -> Unit = {},
+    /** Removes a model, in the app's scope; removing the one server mode serves asks to stop serving first. */
+    private val remover: ModelRemover = ModelRemover(models),
     /** "Use for new chats" on a model's key as text, as the switcher's. */
     private val pinDefault: suspend (String) -> Unit = {},
-    /** Runs what must finish though the card closes: a confirmed removal, "Use for new chats". */
+    /** Runs "Use for new chats", which must finish though the card closes. */
     private val background: CoroutineScope,
 ) : ViewModel() {
     private val repo = row.repo.lowercase()
@@ -304,8 +303,14 @@ class ModelSheetViewModel(
             }.distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** A cancel that couldn't stop the download's work: nothing was deleted, and this line says so. */
-    val problem: StateFlow<Problem?> = problemInput.asStateFlow()
+    /**
+     * A cancel that couldn't stop the download's work, or a removal of this card's model that failed: this line says
+     * so. Closed with its ✕, which shows the other if both failed.
+     */
+    val problem: StateFlow<Problem?> =
+        combine(problemInput, remover.failed) { cancel, removal ->
+            cancel ?: removal?.takeIf { it.key.repo.equals(row.repo, ignoreCase = true) }?.couldntRemove()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The repo a tapped link names while its card is looked up, for the notice "Opening <repo>…"; else null. */
     val opening: StateFlow<String?> = openingInput.asStateFlow()
@@ -314,30 +319,28 @@ class ModelSheetViewModel(
     val opened: Flow<LinkTarget> = openedTargets.receiveAsFlow()
 
     private val removal =
-        ModelRemoval(
-            models,
-            background,
-            {
-                local.value
-                    ?.here
-                    ?.installed
-                    .orEmpty()
-            },
-            served,
-            stopServing,
-        ) { problemInput.value = it }
+        ModelRemoval(remover, viewModelScope) {
+            local.value
+                ?.here
+                ?.installed
+                .orEmpty()
+        }
 
-    /** The question Remove asks, while the foot offers to remove the very file it names. */
-    val removing: StateFlow<RemoveQuestion?> =
-        combine(removal.question, view) { asked, shown ->
-            asked?.takeIf { (shown?.foot as? CardFoot.OnPhone)?.model?.key == it.model.key }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /**
+     * The question Remove asks. It is forgotten once the foot no longer offers to remove the very file it names, so it
+     * doesn't come back with that file.
+     */
+    val removing: StateFlow<RemoveQuestion?> = removal.question
 
     /** The question a Cancel past [CANCEL_ASKS_BYTES] asks ("0.9 GB has arrived. Cancelling deletes it."). */
     val asking: StateFlow<String?> =
         askingInput.map { it?.text }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
+        viewModelScope.launch {
+            combine(removal.question.filterNotNull(), view) { asked, shown -> asked.model.key to shown?.foot }
+                .collect { (asked, foot) -> if ((foot as? CardFoot.OnPhone)?.model?.key != asked) removal.dismiss() }
+        }
         viewModelScope.launch { hub.refreshFiles(row.repo) }
         viewModelScope.launch { hub.refreshPage(row.repo) }
         viewModelScope.launch { hub.refreshRepoFacts(row.repo) }
@@ -391,9 +394,7 @@ class ModelSheetViewModel(
         shownOnPhone()?.let(removal::ask)
     }
 
-    fun confirmRemove() {
-        if (removing.value != null) removal.confirm()
-    }
+    fun confirmRemove() = removal.confirm()
 
     fun keepModel() = removal.dismiss()
 
@@ -465,7 +466,7 @@ class ModelSheetViewModel(
     }
 
     fun dismissProblem() {
-        problemInput.value = null
+        if (problemInput.value != null) problemInput.value = null else remover.dismissFailure()
     }
 
     /**

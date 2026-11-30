@@ -62,6 +62,7 @@ import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.HubRepository
 import com.suhel.llamabro.demo.models.ModelDiscovery
 import com.suhel.llamabro.demo.models.ModelNotifications
+import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
@@ -233,6 +234,9 @@ class AppContainer(
             // engine is built below; the hook runs only after a stop, long after construction
             onStopped = { engine.releaseModelIfIdle() },
         )
+
+    /** What the Models page's swipe and a model's card remove with. */
+    private val modelRemover = ModelRemover(models, scope, { server.served.value }, server::stop)
 
     /** The phone's Wi-Fi addresses and charger, for the Server page and the serving notification. */
     val network: NetworkState by lazy { NetworkState().also { it.watch(app) } }
@@ -521,8 +525,7 @@ class AppContainer(
             savedState = saved,
             searchFilters = settings.settings.map { it.searchFilters }.distinctUntilChanged(),
             saveSearchFilters = settings::updateSearchFilters,
-            served = { server.served.value },
-            stopServing = server::stop,
+            remover = modelRemover,
         )
 
     override fun modelSheetViewModel(row: ModelEntry, onExactFit: (FitView) -> Unit, startTier: SizeTier?) =
@@ -535,8 +538,7 @@ class AppContainer(
             startTier = startTier,
             asksForNotifications = asksForNotifications,
             related = discovery::related,
-            served = { server.served.value },
-            stopServing = server::stop,
+            remover = modelRemover,
             pinDefault = settings::pinDefault,
             background = scope,
         )

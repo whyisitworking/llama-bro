@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FakeScheduler
+import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.TestHub
@@ -81,6 +82,12 @@ internal abstract class ModelsViewModelFixture {
         testHub.close()
     }
 
+    /** The app's one remover, which outlives a page's view model. */
+    protected fun remover(
+        served: MutableStateFlow<HfModel?>,
+        stopServing: suspend () -> Unit = { served.value = null },
+    ) = ModelRemover(models, scope, { served.value }, stopServing)
+
     /** The page collects `browse`, `search`, `searching` and `fetching`, so the test does too, while it runs. */
     protected fun TestScope.viewModel(
         initialQuery: String = "",
@@ -92,6 +99,7 @@ internal abstract class ModelsViewModelFixture {
         filters: MutableStateFlow<SearchFilters> = MutableStateFlow(SearchFilters()),
         savedFilters: Flow<SearchFilters> = filters,
         served: MutableStateFlow<HfModel?> = MutableStateFlow(null),
+        remover: ModelRemover = remover(served),
     ): ModelsViewModel =
         ModelsViewModel(
             hub = cache,
@@ -109,8 +117,7 @@ internal abstract class ModelsViewModelFixture {
             savedState = savedState,
             searchFilters = savedFilters,
             saveSearchFilters = { change -> filters.update(change) },
-            served = { served.value },
-            stopServing = { served.value = null },
+            remover = remover,
         ).also {
             viewModels += it
             it.browse.keepAlive(backgroundScope)

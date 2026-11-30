@@ -18,6 +18,7 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.HubSearch
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
@@ -174,10 +175,8 @@ class ModelsViewModel(
     searchFilters: Flow<SearchFilters> = flowOf(SearchFilters()),
     /** Applies a change to the filters as the settings hold them (D128). */
     private val saveSearchFilters: suspend (FiltersChange) -> Unit = {},
-    /** The model server mode serves, or null (docs/design/server.md §3): deleting it asks to stop serving first. */
-    served: () -> HfModel? = { null },
-    /** Stops server mode, releasing its model. */
-    stopServing: suspend () -> Unit = {},
+    /** Removes a model, in the app's scope; removing the one server mode serves asks to stop serving first. */
+    private val remover: ModelRemover = ModelRemover(models),
 ) : ViewModel() {
     // user input: the field gaining or losing focus
     private val focusInput = MutableStateFlow(false)
@@ -355,23 +354,22 @@ class ModelsViewModel(
     /** Changes the search's filters; they are remembered in the settings, and the Hub is asked again with them. */
     fun setFilters(change: FiltersChange) = find.setFilters(change)
 
-    // an action's outcome: a remove or cancel that failed, closed by the person
+    // an action's outcome: a cancel that failed, closed by the person
     private val problemInput = MutableStateFlow<Problem?>(null)
 
     /** A row's ring and ✕: the download its repo has, paused, resumed or cancelled (asking first past 300 MB). */
     val downloads = RowDownloads(models, viewModelScope, { downloading.value.orEmpty() }) { problemInput.value = it }
 
     /** A swipe's removal: the question it asks and its answer. */
-    val removal =
-        ModelRemoval(models, viewModelScope, { library.value.orEmpty() }, served, stopServing) {
-            problemInput.value = it
-        }
+    val removal = ModelRemoval(remover, viewModelScope) { library.value.orEmpty() }
 
     /**
-     * A remove or a cancel that couldn't stop the download's work: nothing was deleted, and this line says so, so the
-     * tap isn't lost. Closed with its ✕, or replaced by the next one.
+     * A cancel that couldn't stop the download's work, or a removal that failed, also one a closed card asked for: this
+     * line says so, so the tap isn't lost. Closed with its ✕, which shows the other if both failed.
      */
-    val problem: StateFlow<Problem?> = problemInput.asStateFlow()
+    val problem: StateFlow<Problem?> =
+        combine(problemInput, remover.failed) { cancel, removal -> cancel ?: removal?.couldntRemove() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         // the suggestions' Hub facts (downloads), once per process rather than per visit; a failure keeps what's stored
@@ -452,7 +450,7 @@ class ModelsViewModel(
     fun lastUsed(entry: ModelEntry): String = Format.usedAgo(entry.lastUsed, clock(), zone)
 
     fun dismissProblem() {
-        problemInput.value = null
+        if (problemInput.value != null) problemInput.value = null else remover.dismissFailure()
     }
 
     companion object {

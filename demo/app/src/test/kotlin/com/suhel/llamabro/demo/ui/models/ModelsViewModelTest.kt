@@ -16,6 +16,7 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.installed
 import com.suhel.llamabro.demo.models.query
+import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.SearchSort
@@ -516,6 +517,57 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             withContext(Dispatchers.Default) { eventually("the model is deleted") { !testHub.onPhone(swift) } }
             assertNull(served.value)
             assertNull(vm.removal.question.value)
+        }
+
+    @Test fun aConfirmedRemovalFinishesThoughThePageCloses() =
+        runTest {
+            testHub.install(swift)
+            val served = MutableStateFlow<HfModel?>(swift)
+            val stopping = CompletableDeferred<Unit>()
+            val stopped = CompletableDeferred<Unit>()
+            val remover =
+                remover(served) {
+                    stopping.complete(Unit)
+                    stopped.await()
+                    served.value = null
+                }
+            val vm = viewModel(remover = remover)
+            vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
+            vm.removal.ask(models.library.first().single())
+            vm.removal.confirm()
+            stopping.await()
+            vm.clear()
+            stopped.complete(Unit)
+            withContext(Dispatchers.Default) { eventually("the model is deleted") { !testHub.onPhone(swift) } }
+            assertNull(served.value)
+        }
+
+    /** What couldn't be removed is said on the page, though the one that asked has closed. */
+    @Test fun aFailedRemovalIsSaidOnThePageOpenedNext() =
+        runTest {
+            testHub.install(swift)
+            scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
+            val served = MutableStateFlow<HfModel?>(swift)
+            val stopping = CompletableDeferred<Unit>()
+            val stopped = CompletableDeferred<Unit>()
+            val remover =
+                remover(served) {
+                    stopping.complete(Unit)
+                    stopped.await()
+                    served.value = null
+                }
+            val vm = viewModel(remover = remover)
+            vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }
+            val model = models.library.first().single()
+            vm.removal.ask(model)
+            vm.removal.confirm()
+            stopping.await()
+            vm.clear()
+            val next = viewModel(remover = remover)
+            stopped.complete(Unit)
+            assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), next.problem.arrives { it != null })
+            next.dismissProblem()
+            assertNull(next.problem.arrives { it == null })
         }
 
     @Test fun servingThatStartsAfterTheQuestionStillAsks() =
