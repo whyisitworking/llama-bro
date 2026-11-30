@@ -2,14 +2,20 @@ package com.suhel.llamabro.demo.ui.shell
 
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,8 +64,8 @@ import java.io.File
 import java.time.ZoneOffset
 
 /**
- * Deleting the chat on screen from its own menu (D224): a new chat takes its place in both layouts, as when it is
- * deleted from the drawer, and Back never reaches the deleted one. The shell is the app's; the chat's screen only
+ * Deleting a chat, from its own menu or with a long press in a list (D224): a new chat takes the place of the one on
+ * screen, in both layouts, and Back never reaches a deleted one, while the rest of the history stays. The shell is the app's; the chat's screen only
  * says which chat it was given.
  */
 @RunWith(AndroidJUnit4::class)
@@ -138,17 +144,22 @@ class OpenChatDeleteTest {
             ): Nothing = error("not shown")
         }
 
-    private fun start(layout: AppLayout): Long {
+    private fun start(layout: AppLayout, others: Int = 0): Long {
         val id =
             runBlocking {
                 settings.markFirstRunSeen()
                 settings.setLayout(layout)
-                chats.createChat("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M").also { chats.rename(it, "Trip plan") }
+                val id = chats.createChat(MODEL).also { chats.rename(it, "Trip plan") }
+                for (n in 1..others) chats.rename(chats.createChat(MODEL), "Chat $n")
+                id
             }
         rule.setContent {
             AppShell(screens, chatScreen = { chatId, itsChrome ->
                 chrome = itsChrome
-                Text("chat $chatId")
+                Column {
+                    Text("chat $chatId")
+                    Text(itsChrome.layout.name)
+                }
             })
         }
         return id
@@ -166,6 +177,44 @@ class OpenChatDeleteTest {
 
     private fun onChat(action: ChatChrome.() -> Unit) {
         rule.runOnUiThread { chrome.action() }
+        rule.waitForIdle()
+    }
+
+    private fun seeModels() {
+        rule.waitUntil(WAIT) { rule.onAllNodes(hasText("Search models")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** From Models to the list, with the tabs. */
+    private fun toChats() {
+        seeModels()
+        rule.onNodeWithText("Chats").performClick()
+        see("Search chats")
+    }
+
+    private fun switchTo(layout: AppLayout) {
+        val before = chrome.layout.name
+        runBlocking { settings.setLayout(layout) }
+        rule.waitUntil(WAIT) { rule.onAllNodes(hasText(before)).fetchSemanticsNodes().isEmpty() }
+        see(layout.name)
+    }
+
+    private fun find(title: String) {
+        see("Search chats")
+        rule.onNodeWithTag("chat_list").performScrollToNode(hasText(title))
+        rule.waitForIdle()
+    }
+
+    /** A long press on the chat, Delete, and the question's Delete. */
+    private fun delete(title: String, inDrawer: Boolean) {
+        val row = if (inDrawer) inDrawer(title) else hasText(title)
+        rule.waitUntil(WAIT) { rule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(row).performTouchInput { longClick() }
+        see("Delete")
+        rule.onNodeWithText("Delete").performClick()
+        see("Delete $title?")
+        rule.mainClock.advanceTimeBy(PAST_A_DOUBLE_TAP)
+        rule.onNodeWithText("Delete").performClick()
+        rule.waitUntil(WAIT) { rule.onAllNodes(hasText("Delete $title?")).fetchSemanticsNodes().isEmpty() }
         rule.waitForIdle()
     }
 
@@ -218,7 +267,105 @@ class OpenChatDeleteTest {
         see("chat 0")
         back()
         see("Search chats")
+        back()
+        seeModels()
+        back()
+        see("Search chats")
         assertEquals("nothing is under the list", false, hasBack())
+    }
+
+    @Test fun inChatListALongPressTakesAChatOutOfTheHistoryAndKeepsTheListAsItWas() {
+        val id = start(AppLayout.ChatList, others = 30)
+        find("Trip plan")
+        rule.onNodeWithText("Trip plan").performClick()
+        see("chat $id")
+        onChat { onGetModels() }
+        toChats()
+        find("Trip plan")
+        val top = rule.onNodeWithText("Trip plan").getBoundsInRoot().top
+        delete("Trip plan", inDrawer = false)
+        assertEquals("the list hasn't moved", top, rule.onNodeWithText("Trip plan").getBoundsInRoot().top)
+        back()
+        seeModels()
+        back()
+        see("Search chats")
+        assertGone(id)
+        assertEquals("nothing is under the list", false, hasBack())
+    }
+
+    @Test fun inChatListALongPressFindsAChatOpenedAsANewOne() {
+        val id = start(AppLayout.ChatList)
+        see("Trip plan")
+        rule.onNodeWithText("New chat").performClick()
+        see("chat 0")
+        onChat { onChatResolved(id) }
+        onChat { onGetModels() }
+        toChats()
+        delete("Trip plan", inDrawer = false)
+        back()
+        seeModels()
+        back()
+        see("Search chats")
+        rule.onNodeWithText("chat 0").assertDoesNotExist()
+    }
+
+    @Test fun theSidebarTakesOutTheCopiesChatListLeftUnderTheOpenChat() {
+        val id = start(AppLayout.ChatList)
+        see("Trip plan")
+        rule.onNodeWithText("Trip plan").performClick()
+        see("chat $id")
+        onChat { onGetModels() }
+        toChats()
+        rule.onNodeWithText("Trip plan").performClick()
+        see("chat $id")
+        switchTo(AppLayout.Sidebar)
+        onChat { onMenu() }
+        delete("Trip plan", inDrawer = true)
+        see("chat 0")
+        // the history is left one screen at a time, and none of it is the deleted chat
+        repeat(MOST_BACKS) {
+            assertGone(id)
+            if (hasBack()) back()
+        }
+        assertEquals("the app is left in the end", false, hasBack())
+    }
+
+    @Test fun anotherChatInTheHistoryStays() {
+        val id = start(AppLayout.ChatList, others = 1)
+        see("Chat 1")
+        rule.onNodeWithText("Chat 1").performClick()
+        see("chat ${id + 1}")
+        onChat { onChatResolved(id + 1) }
+        onChat { onGetModels() }
+        toChats()
+        rule.onNodeWithText("Trip plan").performClick()
+        see("chat $id")
+        onChat { onGetModels() }
+        toChats()
+        delete("Trip plan", inDrawer = false)
+        back()
+        // two visits to Models are one once nothing is between them
+        seeModels()
+        back()
+        see("Search chats")
+        back()
+        seeModels()
+        back()
+        see("chat ${id + 1}")
+        back()
+        see("Search chats")
+        assertEquals("nothing is under the list", false, hasBack())
+    }
+
+    @Test fun deletingTheOnlyScreenInChatListPutsTheNewChatOverTheList() {
+        val id = start(AppLayout.Sidebar)
+        see("chat 0")
+        onChat { onChatResolved(id) }
+        switchTo(AppLayout.ChatList)
+        onChat { onDelete(id) }
+        see("chat 0")
+        back()
+        see("Search chats")
     }
 
     @Test fun aNewChatThatWasStoredIsDeletedAsAnyOther() {
@@ -244,5 +391,12 @@ class OpenChatDeleteTest {
     private companion object {
         const val NOW = 1_800_000_000_000L
         const val WAIT = 10_000L
+        const val MODEL = "unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"
+
+        /** More than the history ever holds in these tests. */
+        const val MOST_BACKS = 6
+
+        /** Longer than a double tap can take: the question ignores a touch before that. */
+        const val PAST_A_DOUBLE_TAP = 500L
     }
 }

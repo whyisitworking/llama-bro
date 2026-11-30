@@ -187,14 +187,7 @@ private fun Shell(
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
-    // a new chat is route 0 until its first message makes it: the chat tells the shell its id, and the drawer marks it
-    var resolved by remember { mutableStateOf<Pair<String, Long>?>(null) }
-    val currentChat =
-        if (route == Routes.CHAT_PATTERN) {
-            resolved?.takeIf { it.first == entry?.id }?.second ?: entry?.arguments?.getLong(Routes.CHAT_ARG)
-        } else {
-            null
-        }
+    val currentChat = entry?.currentChat()
 
     // the chat list home only exists in the Chat list layout: switching to Sidebar from it opens a new chat
     LaunchedEffect(layout, route) {
@@ -210,17 +203,17 @@ private fun Shell(
                 if (current == AppLayout.Sidebar) popUpTo(Routes.CHAT_PATTERN) { inclusive = true }
             }
         }
-        // the chat on screen, deleted, gives way to a new one: its screen would otherwise go on writing to a chat
-        // that is gone. In Chat list the new one is over the list alone: the tabs can lead to a chat more than once,
-        // and Back must not reach the deleted one
-        val deleteOpenChat = { id: Long ->
+        // a deleted chat leaves the history, where its screen would go on writing to it, and the one on screen gives
+        // way to a new chat, over the list when nothing else is left in Chat list
+        val deleteChat = { id: Long ->
+            val open = id == currentChat
             shell.delete(id)
-            if (current == AppLayout.ChatList) {
-                nav.navigate(Routes.CHATS) { popUpTo(nav.graph.id) { inclusive = true } }
+            nav.forgetChat(id)
+            if (open) {
+                if (current == AppLayout.ChatList && nav.currentBackStackEntry == null) nav.navigate(Routes.CHATS)
+                nav.navigate(Routes.chat(Routes.NEW_CHAT_ID))
             }
-            openChat(Routes.NEW_CHAT_ID)
         }
-        val deleteChat = { id: Long -> if (id == currentChat) deleteOpenChat(id) else shell.delete(id) }
         when (current) {
             AppLayout.Sidebar -> {
                 // Back closes an open drawer before it leaves the screen
@@ -273,8 +266,6 @@ private fun Shell(
                         chatScreen,
                         openChat,
                         deleteChat,
-                        deleteOpenChat,
-                        { entryId, id -> resolved = entryId to id },
                         { drawerOpen = true },
                     )
                 }
@@ -308,8 +299,6 @@ private fun Shell(
                                 chatScreen,
                                 openChat,
                                 deleteChat,
-                                deleteOpenChat,
-                                { _, _ -> },
                             ) {}
                         }
                     }
@@ -341,8 +330,6 @@ private fun Graph(
     chatScreen: @Composable (Long, ChatChrome) -> Unit,
     openChat: (Long) -> Unit,
     deleteChat: (Long) -> Unit,
-    deleteOpenChat: (Long) -> Unit,
-    onChatResolved: (entryId: String, chatId: Long) -> Unit,
     openDrawer: () -> Unit,
 ) {
     val back: () -> Unit = {
@@ -402,10 +389,10 @@ private fun Graph(
                     { models("") },
                     { nav.navigate(Routes.TOKEN) { launchSingleTop = true } },
                     onProcessor = { nav.navigate(Routes.PROCESSOR) { launchSingleTop = true } },
-                    onChatResolved = { onChatResolved(entry.id, it) },
+                    onChatResolved = entry::showsChat,
                     startModel = startModel,
                     onRename = shell::rename,
-                    onDelete = deleteOpenChat,
+                    onDelete = deleteChat,
                 ),
             )
         }
