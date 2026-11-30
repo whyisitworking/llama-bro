@@ -37,7 +37,7 @@ object Format {
         }
 
     /** "2.7 GB", its space one that doesn't break: a size stays on one line with its unit. */
-    fun sizeInGb(bytes: Long): String = String.format(Locale.ROOT, "%.1f\u00A0GB", bytes / BYTES_PER_GB)
+    private fun sizeInGb(bytes: Long): String = String.format(Locale.ROOT, "%.1f\u00A0GB", bytes / BYTES_PER_GB)
 
     /** As [size], and from 10 GB up without the decimal: "120 GB" (the Models page's storage note). */
     fun storage(bytes: Long): String =

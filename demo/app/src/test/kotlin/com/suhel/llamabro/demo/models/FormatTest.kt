@@ -28,11 +28,10 @@ class FormatTest {
         assertEquals("about 6\u00A0min", Format.downloadTime(2_740_937_888))
     }
 
-    @Test fun sizeInGbHasOneDecimal() {
-        assertEquals("2.7\u00A0GB", Format.sizeInGb(2_740_937_888))
-        assertEquals("0.5\u00A0GB", Format.sizeInGb(532_517_120))
-        assertEquals("5.7\u00A0GB", Format.sizeInGb(5_680_522_464))
-        assertEquals("10.0\u00A0GB", Format.sizeInGb(10_000_000_000))
+    @Test fun aSizeOverAGigabyteHasOneDecimal() {
+        assertEquals("2.7\u00A0GB", Format.size(2_740_937_888))
+        assertEquals("5.7\u00A0GB", Format.size(5_680_522_464))
+        assertEquals("10.0\u00A0GB", Format.size(10_000_000_000))
     }
 
     @Test fun aSizeNeverReadsZeroGigabytes() {
