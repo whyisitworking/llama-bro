@@ -115,7 +115,7 @@ fun ChatScreen(
     var stopServingFor by rememberSaveable { mutableStateOf<String?>(null) }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::attach) }
-    val voice = rememberComposerVoiceActions(vm.voice, vm.dictation, vm.voiceMode::open)
+    val voice = rememberComposerVoiceActions(vm)
     val library = vm.library.useLibrary.collectAsStateWithLifecycle()
     val passage by vm.library.passage.collectAsStateWithLifecycle()
     val pickPhoto: () -> Unit =
@@ -316,59 +316,67 @@ private fun StopServingQuestion(vm: ChatViewModel, to: HfModel, onDone: () -> Un
 }
 
 /**
- * The bar's voice controls (D76): the mic asks for the microphone the first time, then records; refused, a line offers
- * Android's settings for the app. Leaving the screen stops a recording and keeps it in the bar, never sent by itself.
- * The voice-mode button asks the same way, then opens voice mode with [onTalk] (D100); refused, the same line.
+ * The bar's voice controls: dictation (D140), voice messages (D76, D192) and voice mode (D100). Each asks for the
+ * microphone the first time, then starts, except a hold: its finger has lifted by then, so the line about the mic says
+ * to hold it. The mic's record action has no finger to lift, and records. Refused, a line offers Android's settings for
+ * the app. Leaving the screen stops a recording and keeps it in the bar, never sent by itself.
  */
 @Composable
-private fun rememberComposerVoiceActions(
-    voice: VoiceComposer?,
-    dictation: DictationComposer?,
-    onTalk: () -> Unit,
-): ComposerVoiceActions {
+internal fun rememberComposerVoiceActions(vm: ChatViewModel): ComposerVoiceActions {
+    val voice = vm.voice
+    val dictation = vm.dictation
     val context = LocalContext.current
-    var asked by remember { mutableStateOf(MicUse.Record) }
+    // the answer may come to a new activity, as the phone can be turned while the system asks
+    var asked by rememberSaveable { mutableStateOf(MicUse.Hold) }
     val ask =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            when {
-                !granted -> voice?.refused()
-                asked == MicUse.Talk -> onTalk()
-                asked == MicUse.Dictate -> dictation?.start()
-                else -> voice?.start()
+            if (granted) voice?.allowed() else voice?.refused()
+            when (asked.takeIf { granted }) {
+                MicUse.Hold -> vm.micHint.showAgain()
+                MicUse.Record -> voice?.start()
+                MicUse.Talk -> vm.voiceMode.open()
+                MicUse.Dictate -> dictation?.start()
+                null -> Unit
             }
         }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         voice?.pause()
         dictation?.leave()
     }
-    return remember(voice, dictation, context, ask, onTalk) {
-        val withMicrophone = { use: MicUse, go: () -> Unit ->
-            if (hasMicrophone(context)) {
-                go()
-            } else {
-                asked = use
-                ask.launch(Manifest.permission.RECORD_AUDIO)
+    return remember(vm, context, ask) {
+        val mayUse = { use: MicUse ->
+            hasMicrophone(context).also { allowed ->
+                if (allowed) {
+                    voice?.allowed()
+                } else {
+                    asked = use
+                    ask.launch(Manifest.permission.RECORD_AUDIO)
+                }
             }
         }
-        val talk = { withMicrophone(MicUse.Talk, onTalk) }
+        val talk = { if (mayUse(MicUse.Talk)) vm.voiceMode.open() }
         if (voice == null) {
-            ComposerVoiceActions({}, {}, {}, onTalk = talk)
+            ComposerVoiceActions.None.copy(onTalk = talk)
         } else {
             ComposerVoiceActions(
-                onRecord = { withMicrophone(MicUse.Record, voice::start) },
-                onDiscard = voice::discard,
-                onSend = voice::send,
-                onTalk = talk,
-                onDictate = dictation?.let { d -> { withMicrophone(MicUse.Dictate, d::start) } },
+                onDictate = dictation?.let { d -> { if (mayUse(MicUse.Dictate)) d.start() } },
                 onFinishDictation = { dictation?.finish() },
                 onDiscardDictation = { dictation?.discard() },
+                onHold = { mayUse(MicUse.Hold) && voice.start() },
+                onRecord = { if (mayUse(MicUse.Record)) voice.start() },
+                onRecordRelease = voice::release,
+                onRecordInterrupted = voice::pause,
+                onDiscard = voice::discard,
+                onSend = voice::send,
+                onMicHint = vm.micHint::showAgain,
+                onTalk = talk,
             )
         }
     }
 }
 
 /** What the microphone permission was asked for. */
-private enum class MicUse { Record, Talk, Dictate }
+private enum class MicUse { Hold, Record, Talk, Dictate }
 
 private fun hasMicrophone(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

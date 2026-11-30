@@ -15,15 +15,11 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Composer
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
-import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
-import com.suhel.llamabro.demo.designsystem.patterns.chat.DictationBar
-import com.suhel.llamabro.demo.designsystem.patterns.chat.RecordingState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 
 /**
  * Search (empty, typed, and with its filter action), two number fields, the instructions box, and the message bar in
- * its states: empty, typed, replying, a model that can't think, for a model that hears (D76) the mic, recording, and a
- * recording that stopped and waits, and for a model that talks the voice-mode button (D100).
+ * its states: empty, typed, replying, and for a model that can't think. [ComposerVoiceSamples] has its voice states.
  */
 @Composable
 internal fun InputSamples() {
@@ -68,77 +64,11 @@ internal fun InputSamples() {
         )
         SampleComposer(ComposerState("", canAttach = true, think = ThinkLevel.Quick, busy = true), "Message Deep")
         SampleComposer(ComposerState("", canAttach = false, think = null, busy = false), "Message Gemma 3 4B")
-        SampleComposer(
-            ComposerState("", canAttach = true, think = null, busy = false, canRecord = true),
-            "Message Omni",
-        )
-        // a model that talks (D100): the mic before the voice-mode button in send's place
-        SampleComposer(
-            ComposerState("", canAttach = true, think = null, busy = false, canRecord = true, canTalk = true),
-            "Message Omni",
-        )
-        SampleComposer(
-            ComposerState(
-                "",
-                canAttach = true,
-                think = null,
-                busy = false,
-                canRecord = true,
-                recording = RecordingState(SampleLevels, "0:42", live = true),
-            ),
-            "Message Omni",
-        )
-        SampleComposer(
-            ComposerState(
-                "",
-                canAttach = true,
-                think = null,
-                busy = false,
-                canRecord = true,
-                recording = RecordingState(SampleLevels, "1:52", live = true, nearEnd = true),
-            ),
-            "Message Omni",
-        )
-        SampleComposer(
-            ComposerState(
-                "",
-                canAttach = true,
-                think = null,
-                busy = false,
-                canRecord = true,
-                recording = RecordingState(SampleLevels, "0:42", live = false),
-            ),
-            "Message Omni",
-        )
-        // dictation (D140): a tap dictates, a hold records; the line says so until the mic is first used
-        SampleComposer(
-            ComposerState("", canAttach = true, think = null, busy = false, canRecord = true, micHint = true),
-            "Message Omni",
-            DictatingVoice,
-        )
-        SampleComposer(
-            dictating(DictationBar("", emptyList(), "0:00", listening = true, preparing = true)),
-            "Message Omni",
-        )
-        SampleComposer(
-            dictating(DictationBar("Remind me to call the bank tomorrow", SampleLevels, "0:04", listening = true)),
-            "Message Omni",
-        )
-        SampleComposer(
-            dictating(DictationBar("Remind me to call the bank tomorrow", SampleLevels, "0:06", listening = false)),
-            "Message Omni",
-        )
     }
 }
 
-private fun dictating(bar: DictationBar) =
-    ComposerState("", canAttach = true, think = null, busy = false, canRecord = true, dictation = bar)
-
-/** Voice actions with dictation, so the mic takes a tap and a hold. */
-private val DictatingVoice = ComposerVoiceActions({}, {}, {}, onDictate = {})
-
 @Composable
-private fun SampleComposer(state: ComposerState, placeholder: String, voice: ComposerVoiceActions = DictatingVoice) {
+private fun SampleComposer(state: ComposerState, placeholder: String) {
     Composer(
         state = state,
         placeholder = placeholder,
@@ -148,7 +78,6 @@ private fun SampleComposer(state: ComposerState, placeholder: String, voice: Com
         onAttach = {},
         onThink = {},
         modifier = Modifier.fillMaxWidth(),
-        voice = voice,
     )
 }
 

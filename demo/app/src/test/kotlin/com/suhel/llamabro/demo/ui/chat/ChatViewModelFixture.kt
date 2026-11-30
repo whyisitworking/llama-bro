@@ -48,6 +48,10 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Quiet reads of 50 ms before a steady voice starts. */
 internal const val QUIET_BLOCKS = 4
 
+/** About -53 dBFS: over 5 dB above silence's -60, where quiet ends, and under 9 dB, where speech starts. */
+private const val MURMUR: Short = 73
+private const val MURMUR_PACE_MILLIS = 10L
+
 /**
  * The chat screen's view model over a real engine, the fake SDK and the fake hub: what each of its tests sets up, and
  * the view models it builds ([viewModel]), shut down after each test.
@@ -190,7 +194,10 @@ abstract class ChatViewModelFixture {
         settings.setSenses(model.toString(), ModelSenses(catalog?.thinks == true, catalog?.sees == true, hears = true))
     }
 
-    /** A source that hears a steady voice for [blocks] reads of 50 ms, after a moment of quiet, then stops. */
+    /**
+     * A source that hears a steady voice for [blocks] reads of 50 ms, after a moment of quiet, then a murmur that is
+     * neither speech nor quiet, paced as reads are: nothing ends a dictation but the test.
+     */
     protected fun steadyVoice(blocks: Int): () -> SampleSource =
         {
             object : SampleSource {
@@ -198,8 +205,15 @@ abstract class ChatViewModelFixture {
                 override val rate = 16_000
 
                 override fun read(buffer: ShortArray): Int {
-                    if (reads++ >= blocks + QUIET_BLOCKS) return -1
-                    buffer.fill(if (reads > QUIET_BLOCKS) 4_000 else 0)
+                    val read = reads++
+                    if (read >= blocks + QUIET_BLOCKS) Thread.sleep(MURMUR_PACE_MILLIS)
+                    buffer.fill(
+                        when {
+                            read < QUIET_BLOCKS -> 0
+                            read < blocks + QUIET_BLOCKS -> 4_000
+                            else -> MURMUR
+                        },
+                    )
                     return buffer.size
                 }
 
@@ -236,8 +250,11 @@ abstract class ChatViewModelFixture {
             timings(promptTokens = 10, predictedTokens = 20)
         }
 
-    /** A microphone that hears a steady voice for [blocks] reads of 50 ms, then stops, as one taken by a call does. */
-    protected fun microphone(blocks: Int) =
+    /**
+     * A microphone that hears a steady voice for [blocks] reads of 50 ms, then stops, as one taken by a call does. With
+     * no [quiet] blocks before it, the voice is the room's steady sound, and nothing is said.
+     */
+    protected fun microphone(blocks: Int, quiet: Int = 0) =
         VoiceRecorder(
             audio,
             {
@@ -246,8 +263,9 @@ abstract class ChatViewModelFixture {
                     override val rate = 16_000
 
                     override fun read(buffer: ShortArray): Int {
-                        if (reads++ >= blocks) return -1
-                        buffer.fill(4_000)
+                        val read = reads++
+                        if (read >= quiet + blocks) return -1
+                        buffer.fill(if (read < quiet) 0 else 4_000)
                         return buffer.size
                     }
 

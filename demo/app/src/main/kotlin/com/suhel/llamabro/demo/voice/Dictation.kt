@@ -5,6 +5,7 @@ import com.suhel.llamabro.MediaSource
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.audio.TranscriptionEvent
 import com.suhel.llamabro.audio.TranscriptionSession
+import com.suhel.llamabro.demo.audio.DictationEnd
 import com.suhel.llamabro.demo.audio.Levels
 import com.suhel.llamabro.demo.audio.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.audio.PauseDetector
@@ -68,6 +69,15 @@ data class DictationState(
     val route: DictationRoute? = null,
 )
 
+/** How a dictation came to stop listening by itself (D193). */
+enum class ListeningEnd {
+    /** At a pause, at the length limit, or because the microphone was taken: what was heard is to be written down. */
+    WriteDown,
+
+    /** Nothing was said for [DictationEnd.IDLE_MS]: there is nothing to write down. */
+    NothingSaid,
+}
+
 /** How a dictation ended. */
 sealed interface DictationResult {
     /** The words heard; empty when nothing was said. */
@@ -89,7 +99,8 @@ sealed interface DictationResult {
  * comes a piece at each pause); a model without one, or whose session fails, gets each piece transcribed over
  * `transcribe`. When the person stops, a recording cut into pieces is transcribed once more as a whole, punctuated by
  * meaning rather than by the pauses, and that text replaces the pieces'. The recording is kept in [clip] while it runs
- * and deleted at the end. A recording stops at [limitMillis], which is also upstream's longest whole pass (2 minutes).
+ * and deleted at the end. A recording stops at [limitMillis], which is also upstream's longest whole pass (2 minutes),
+ * and, unlike upstream's, at a pause after speech or when nothing is said ([DictationEnd], D193).
  *
  * An actor ([Steps]): [start], [finish] and [cancel] are steps on its one thread, and everything below is touched only
  * there. The microphone is read and the recording written on [io], by a reader that owns both and hands each block over
@@ -142,6 +153,7 @@ class Dictation(
     private val recording = MutableStateFlow(true)
     private var failure: RecordingFailure? = null
     private var onFailure: (RecordingFailure) -> Unit = {}
+    private var onEnd: (ListeningEnd) -> Unit = {}
     private var finishing: Deferred<DictationResult>? = null
 
     // the recording, as the processor has taken it
@@ -168,23 +180,29 @@ class Dictation(
     // pieces for a model without a realtime session
     private val piece = ByteArrayOutputStream()
     private var pieceJob: Job? = null
-    private var pauses: PauseDetector? = null
+    private val pauses = PauseDetector.forPieces(VoiceRecorder.BLOCK_MS)
+
+    // where listening ends by itself (D193), and whether it did for want of anything said
+    private val end = DictationEnd(VoiceRecorder.BLOCK_MS)
+    private var gaveUp = false
 
     /** The reader's end when the recording failed: the reason travels with the channel's close. */
     private class CaptureFailed(val why: RecordingFailure) : Exception()
 
     /**
      * Starts listening: the microphone, the recording and the realtime session. When the microphone can't be opened or
-     * the recording can't be written, [onFailure] (on the dictation's own thread) says which and nothing goes on.
+     * the recording can't be written, [onFailure] says which and nothing goes on. When listening ends by itself, with
+     * the microphone closed, [onEnd] says how, once: the owner then calls [finish], or [cancel] when nothing was said.
+     * Both are called on the dictation's own thread.
      */
-    fun start(onFailure: (RecordingFailure) -> Unit = {}) {
+    fun start(onFailure: (RecordingFailure) -> Unit = {}, onEnd: (ListeningEnd) -> Unit = {}) {
         steps.run {
             if (started || stopped) return@run
             started = true
             this@Dictation.onFailure = onFailure
+            this@Dictation.onEnd = onEnd
             val (source, wav) = openCapture() ?: return@run
             rate = source.rate
-            pauses = PauseDetector.forPieces((MILLIS_PER_SECOND / VoiceRecorder.LEVELS_PER_SECOND).toInt())
             // the session is told the source's own rate, so its audio and the recording's agree
             connector = scope.launch(confined) { connect(source.rate) }
             processor = scope.launch(confined) { process() }
@@ -258,7 +276,18 @@ class Dictation(
             for (chunk in chunks) take(chunk)
         } catch (failed: CaptureFailed) {
             fail(failed.why)
+            return
         }
+        // [finish] and [cancel] stop the reader themselves; any other end is the recording's own
+        if (!stopped) endedByItself()
+    }
+
+    /** The microphone is closed and nobody asked: the bar no longer says it listens, and the owner is told. */
+    private fun endedByItself() {
+        // words that came in meanwhile are kept, whatever the levels said
+        val nothingSaid = gaveUp && _state.value.text.isBlank()
+        if (!nothingSaid) _state.update { it.copy(listening = false) }
+        onEnd(if (nothingSaid) ListeningEnd.NothingSaid else ListeningEnd.WriteDown)
     }
 
     private fun fail(why: RecordingFailure) {
@@ -292,10 +321,32 @@ class Dictation(
                 piece.write(Wav.bytes(chunk))
             }
         }
-        val detector = pauses ?: return
-        val atPause = detector.push(Levels.detectorDb(chunk, chunk.size))
-        if (detector.heardSpeech) speechSinceCommit = true
+        val db = Levels.detectorDb(chunk, chunk.size)
+        val atPause = pauses.push(db)
+        if (pauses.heardSpeech) speechSinceCommit = true
         if (atPause && cut()) speechSinceCommit = false
+        endIfOver(db)
+    }
+
+    /** Stops the reader, after the block it is reading, once the levels say that the person is done (D193). */
+    private fun endIfOver(db: Double) {
+        when (end.push(db)) {
+            DictationEnd.Word.GoOn -> {
+                Unit
+            }
+
+            DictationEnd.Word.Pause -> {
+                recording.value = false
+            }
+
+            // a voice too quiet for the levels but not for the model is being written down: it isn't given up on
+            DictationEnd.Word.NothingSaid -> {
+                if (_state.value.text.isBlank()) {
+                    gaveUp = true
+                    recording.value = false
+                }
+            }
+        }
     }
 
     /** A place to cut: commits a piece to a session that transcribes per commit, or sends one to `transcribe`. */

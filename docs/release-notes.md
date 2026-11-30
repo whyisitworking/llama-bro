@@ -9,6 +9,11 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 - **`estimateFit` waits for the memory to come back after a close**, as `loadModel` does (F124): within a few seconds of
   a model's close it waits, at most two seconds, until available memory stops rising, so an estimate reads the memory a
   load would, not the NPU's buffers still on their way back. It takes no time when nothing has closed lately.
+- **Demo: the message bar's mic works as messaging apps' do** (D192). Hold it to record a voice message and let go to
+  send. Slide to the start to cancel, or up to keep recording without your finger. A message with nothing said in it
+  isn't sent. A tap still dictates.
+- **Demo: dictation ends when you pause** (D193), after 1.5 s of quiet, and writes the words into the bar. With nothing
+  said, it ends after 10 s.
 - **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
   bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
   that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,

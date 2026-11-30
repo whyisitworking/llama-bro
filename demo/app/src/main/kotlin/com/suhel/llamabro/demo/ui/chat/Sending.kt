@@ -30,18 +30,21 @@ class Sending(
     private var closed = false
 
     /**
-     * Starts [send], which takes [pictures], in [scope], unless another send is under way or the bar is gone, with its
-     * pictures and recording. UNDISPATCHED runs the body even in a cancelled scope, so a send that took the lock always
-     * ends and lets it go.
+     * Starts [send], which takes [pictures], in [scope]; false when another send is under way, or the bar is gone with
+     * its pictures and recording. UNDISPATCHED runs the body even in a cancelled scope, so a send that took the lock
+     * always ends and lets it go.
      */
-    fun start(scope: CoroutineScope, pictures: List<String>, send: suspend () -> Unit) {
-        if (!lock.tryLock()) return
+    fun start(scope: CoroutineScope, pictures: List<String>, send: suspend () -> Unit): Boolean {
+        if (!lock.tryLock()) return false
         val gone =
             synchronized(guard) {
                 if (!closed) carried = pictures
                 closed
             }
-        if (gone) return lock.unlock()
+        if (gone) {
+            lock.unlock()
+            return false
+        }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             withContext(NonCancellable) {
                 try {
@@ -51,6 +54,7 @@ class Sending(
                 }
             }
         }
+        return true
     }
 
     /** Waits for the send under way, if any, to end. */

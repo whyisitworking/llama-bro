@@ -37,8 +37,17 @@ enum class RecordingFailure {
     Storage,
 }
 
-/** A voice message being recorded or waiting to be sent (D76): its file, its length so far, its levels, [live]. */
-data class Take(val name: String, val millis: Long, val levels: List<Float>, val live: Boolean)
+/**
+ * A voice message being recorded or waiting to be sent (D76): its file, its length so far, its levels to draw, whether
+ * it is [live], and whether it holds enough speech to be one ([spoken], D192).
+ */
+data class Take(
+    val name: String,
+    val millis: Long,
+    val levels: List<Float>,
+    val live: Boolean,
+    val spoken: Boolean = false,
+)
 
 /**
  * Records voice messages into the [store] as WAV, 16-bit mono at the source's rate (16 kHz from the microphone),
@@ -101,6 +110,7 @@ class VoiceRecorder(
                 source.close()
                 throw e
             }
+        val spoken = Spoken(BLOCK_MS)
         try {
             // a source that fails ends the recording, which is kept; so do a stop and the limit, after the block read
             source
@@ -108,7 +118,7 @@ class VoiceRecorder(
                 .transformWhile { chunk ->
                     emit(chunk)
                     wav.millis < limitMillis
-                }.collect { chunk -> take(wav, chunk) }
+                }.collect { chunk -> take(wav, spoken, chunk) }
         } finally {
             withContext(NonCancellable) {
                 wav.close()
@@ -117,13 +127,16 @@ class VoiceRecorder(
         }
     }
 
-    /** Writes [chunk] just read and shows it. */
-    private fun take(wav: WavWriter, chunk: ShortArray) {
+    /** Writes [chunk] just read, meters it and shows it. */
+    private fun take(wav: WavWriter, spoken: Spoken, chunk: ShortArray) {
         wav.write(chunk)
+        // the drawn levels stop at 50 dB below full scale, which would take a quiet voice for the room
+        spoken.push(Levels.detectorDb(chunk, chunk.size))
+        val isSpoken = spoken.isSpoken
         val millis = wav.millis
         val level = level(chunk, chunk.size)
         // atomic, so a stop from another thread (live = false) is never written over
-        _take.update { it?.copy(millis = millis, levels = it.levels + level) }
+        _take.update { it?.copy(millis = millis, levels = it.levels + level, spoken = isSpoken) }
     }
 
     /** Stops recording and keeps what was recorded, to be sent or discarded. */
@@ -165,6 +178,9 @@ class VoiceRecorder(
 
         /** How many levels a second of recording draws, live. */
         const val LEVELS_PER_SECOND = 20
+
+        /** The time between two levels: one block of the microphone, in milliseconds. */
+        internal const val BLOCK_MS = (MILLIS_PER_SECOND / LEVELS_PER_SECOND).toInt()
 
         /** How many levels a sent voice message keeps for its bubble. */
         const val BUBBLE_LEVELS = 64

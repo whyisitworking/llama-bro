@@ -30,9 +30,13 @@
     <string name="ds_dictation_finishing">Writing it down</string>
     <string name="ds_discard_dictation">Discard the dictation</string>
     <string name="ds_finish_dictation">Done</string>
-    <string name="ds_mic_hint">Hold for a voice message</string>
+    <string name="ds_mic_hint">Hold the mic for a voice message</string>
     <string name="ds_recording">Recording</string>
+    <string name="ds_recording_locked">Recording, hands-free</string>
     <string name="ds_recording_stopped">Recording stopped</string>
+    <string name="ds_recording_discarded">Recording discarded</string>
+    <string name="ds_slide_to_cancel">Slide to cancel</string>
+    <string name="ds_slide_to_lock">Slide up to record hands-free</string>
     <string name="ds_discard_recording">Discard the recording</string>
     <string name="ds_send_recording">Send the voice message</string>
     <string name="ds_play">Play</string>

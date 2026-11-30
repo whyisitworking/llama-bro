@@ -84,6 +84,41 @@ Result, 2026-11-28, one phone on its loudspeaker: items 1, 2 and 6 passed, as di
 (the reply plays) and the light theme's llama. Not yet run: headphones (3), the volume change (4), TalkBack (8) and
 another app taking the microphone (9).
 
+## Round 3: the message bar's mic (D192, D193)
+
+On a model that hears, with the bar empty. Not yet run.
+
+1. Tap the mic and say a sentence: the words land about a second and a half after you stop. Two sentences with a breath
+   between them, and one with a pause to think: note how long a pause ends it. Tap and say nothing: it ends after ten
+   seconds with nothing written. Then dictate in a noisy room: if no pause is heard, ✓ ends it.
+2. Hold the mic: one buzz, as the recording shows. Say something at once and let go: it is sent. Play it back: is the
+   first syllable there? Let go after a silent second: nothing is sent, and the line says so. Whisper, and speak quietly
+   in a loud room: note whether the message is dropped. In a steady noise (a fan), a silent hold must send nothing. If
+   one is sent, the microphone's first blocks may be quieter than the room: log their levels before changing the meter.
+3. Hold and slide to the lock, then lift on its near edge, its middle and its far edge: it locks each time and never
+   sends. How much of it does the thumb hide? Lift just short of it: it is sent. Hold and talk for half a minute: the
+   finger's drift must not lock or cancel. Slide to cancel. Start the hold on the mic's outer edge and slide to the
+   start: no back gesture starts. Note whether 120 dp and 80 dp feel right, whether the buzzes of the hold, the lock and
+   the cancel can be told apart, and whether the mic going back to its slot at once looks abrupt. With a second finger,
+   tap "Slide to cancel". Look at the lock's glass over a chat, light and dark, and in landscape, at the largest font
+   and display size, with photos in the bar, with a line above the bar, and on a tablet or in split screen.
+4. In the Sidebar layout, drag from the mic toward the end before the buzz: the drawer opens and nothing is recorded.
+   After the buzz, slide both ways: the drawer stays shut. Try both in a right-to-left language.
+5. With the keyboard up and the bar empty, hold: the keyboard and the bar stay where they are. Slide to the lock: it
+   locks, and the keyboard closes. Cancel, and let go to send: the keyboard is still up after each. Also in landscape,
+   where the keyboard may fill the screen. Typing with another finger while holding writes nothing.
+6. Hold, then one at a time turn the phone, go home, lock the screen and take a call. The first three stop the
+   recording, which waits for ✕ or ↑. When a call takes the microphone and the finger stays down, the mic turns into ↑
+   and lifting sends. Hold past two minutes without looking: note whether a buzz at the end is missed.
+7. With the microphone not allowed, hold: Android asks, with no buzz. Allow it: nothing records, and "Hold the mic for
+   a voice message" shows. Reset the permission and tap: after it is allowed, dictation starts. Refuse it, allow it in
+   Android's settings and tap: the line about it goes.
+8. With TalkBack: "Dictate"; double tap and hold, and the actions menu's "Record a voice message". Check whether a
+   double tap and hold locks the recording or makes it a held one, which is sent when the finger lifts. Check that
+   "Recording", "Recording, hands-free", "Recording discarded", "Writing it down" and "Nothing was heard, so nothing was
+   sent." are spoken, and where the focus goes when ↑ takes the mic's place. With no permission yet, the record action
+   records once it is allowed.
+
 ## What to change
 
 In `demo/app/src/main/kotlin/com/suhel/llamabro/demo/audio/Pauses.kt` (`TurnDetector`, `EchoGuard`) and
@@ -99,7 +134,11 @@ In `demo/app/src/main/kotlin/com/suhel/llamabro/demo/audio/Pauses.kt` (`TurnDete
 | `EchoGuard.ECHO_WARM_UP_MS` | 600 ms of audible playback | the reply stops on its first words | early interrupts are missed |
 | `EchoGuard.ECHO_TAIL_MS` | 300 ms | the reply stops itself just after a loud word | interrupting in its pauses is missed |
 | `EchoGuard.MAX_COUPLING_DB` | 0 dB | (only with no echo cancellation at all) | talking during the warm-up blocks interrupts |
-| `HandsFreeEar.MIN_SPEECH_MS` | 300 ms | coughs and knocks are sent as turns | short answers are dropped as noise |
+| `Spoken.MIN_SPEECH_MS` | 300 ms (also a released voice message's, D192, and a dictation's, D193) | coughs and knocks are sent as turns | short answers are dropped as noise |
+| `DictationEnd.END_PAUSE_MS` | 1.5 s | dictation ends while you think | it waits too long after you stop |
+| `DictationEnd.IDLE_MS` | 10 s | it gives up before you start | it listens too long to nothing |
+| `DemoSize.slideToCancel` | 120 dp | recordings are cancelled by accident | cancelling is a stretch |
+| `DemoSize.slideToLock` (it moves the lock too) | 80 dp | recordings are locked by accident | locking is a stretch |
 | `HandsFreeEar.MAX_DISCARDS` | 3 in a row | it gives up in a room that is only briefly noisy | it keeps listening to noise too long |
 | `HandsFreeEar.IDLE_MS` | 2 min | it stops listening while you think | the microphone stays on too long unused |
 | `HandsFreeEar.BEFORE_MILLIS` | 700 ms | first syllables are cut | the kept audio carries noise |

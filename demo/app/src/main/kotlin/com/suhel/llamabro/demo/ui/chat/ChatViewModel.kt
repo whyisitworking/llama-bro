@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.suhel.llamabro.demo.audio.Take
 import com.suhel.llamabro.demo.audio.VoicePlayer
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatEngine
@@ -67,7 +66,7 @@ private data class BarInputs(
     val busy: Boolean = false,
     val hears: Boolean = false,
     val talks: Boolean = false,
-    val take: Take? = null,
+    val recording: TakeShown? = null,
     val dictation: DictationShown? = null,
     val micHint: Boolean = false,
     /** The library is offered, so the **+** is a menu (docs/design/rag.md). */
@@ -232,6 +231,15 @@ class ChatViewModel(
     private val sending =
         Sending(inBar = { draft.value.attachments }, discard = { background.launch { discardImages(it) } })
 
+    /** The line by the mic (D192). */
+    val micHint = MicHint(audio?.micHint ?: flowOf(false), { audio?.onMicHintSeen?.invoke() }, background)
+
+    // what came of the mic's last use is no longer news once it is used again
+    private val micUsed = {
+        micHint.micUsed()
+        _problem.value = null
+    }
+
     /** The bar's dictation (D140); null without a microphone. */
     val dictation: DictationComposer? =
         audio?.dictationStart?.let { start ->
@@ -244,7 +252,7 @@ class ChatViewModel(
                     hears.value && !handle.busy.value && voice?.take?.value == null && draft.value.editing == null
                 },
                 onText = { heard -> updateDraft { it.copy(text = Transcripts.insert(it.text, heard)) } },
-                onUsed = { background.launch { audio.onMicHintSeen() } },
+                onUsed = micUsed,
                 problem = { _problem.value = it },
             )
         }
@@ -272,7 +280,9 @@ class ChatViewModel(
                 onSent = { sent ->
                     updateDraft { it.copy(attachments = it.attachments - sent) }
                     _problem.value = null
+                    micHint.learnt()
                 },
+                onStart = micUsed,
                 problem = { _problem.value = it },
             )
         }
@@ -302,8 +312,8 @@ class ChatViewModel(
     private val _problem = MutableStateFlow<String?>(null)
 
     /**
-     * A plain line above the bar when a picked photo can't be used or a message couldn't be stored; the next successful
-     * pick or send clears it.
+     * A plain line above the bar when a picked photo can't be used, a message couldn't be stored, or a voice message or
+     * dictation came to nothing; the next successful pick or send, or the next use of the mic, clears it.
      */
     val problem: StateFlow<String?> = _problem.asStateFlow()
 
@@ -364,7 +374,7 @@ class ChatViewModel(
             busy = bar.busy,
             hasAttachment = d.attachments.isNotEmpty(),
             canRecord = voice != null && bar.hears && d.editing == null,
-            recording = bar.take?.let(::recordingState),
+            recording = bar.recording?.let(::recordingState),
             canTalk = voiceMode.available && bar.talks && d.editing == null,
             dictation = bar.dictation?.let(::dictationBar),
             micHint = bar.micHint,
@@ -380,11 +390,11 @@ class ChatViewModel(
                     handle.busy,
                     hears,
                     talks,
-                    voice?.take ?: flowOf(null),
+                    voice?.shown ?: flowOf(null),
                     ::BarInputs,
                 ),
                 dictation?.shown ?: flowOf(null),
-                audio?.micHint ?: flowOf(false),
+                micHint.shown,
                 handle.useLibrary,
             ) { inputs, dictating, hint, library ->
                 inputs.copy(dictation = dictating, micHint = hint, attachMenu = library != null)
@@ -585,14 +595,17 @@ class ChatViewModel(
     }
 
     companion object {
-        /** The bar's view of a recording: its levels, its time, and whether the limit is near (D76). */
-        fun recordingState(take: Take): RecordingState =
-            RecordingState(
+        /** The bar's view of a recording: its levels and time, whether the limit is near, whether it is settling. */
+        fun recordingState(shown: TakeShown): RecordingState {
+            val take = shown.take
+            return RecordingState(
                 take.levels,
                 clipLength(take.millis),
                 live = take.live,
-                nearEnd = take.live && take.millis >= VoiceRecorder.LIMIT_MILLIS - VoiceRecorder.NEAR_END_MILLIS,
+                nearEnd = take.millis >= VoiceRecorder.LIMIT_MILLIS - VoiceRecorder.NEAR_END_MILLIS,
+                settling = shown.settling,
             )
+        }
 
         /** The bar's view of a dictation (D140): its words, levels and time, and its stage. */
         fun dictationBar(shown: DictationShown): DictationBar =

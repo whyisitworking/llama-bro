@@ -269,7 +269,7 @@ class MicVoiceTest : MicVoiceFixture() {
             val (_, voice) = conversation()
             voice.open()
             eventually("muted, saying why") { voice.ui.value.mutedBy == MicOff.Problem }
-            assertEquals(Limits.microphone(forVoiceMode = true), voice.limit.value)
+            assertEquals(Limits.microphone(), voice.limit.value)
             assertEquals(VoiceStage.Idle, voice.ui.value.phase)
             micFails = false
             voice.setMic(true)

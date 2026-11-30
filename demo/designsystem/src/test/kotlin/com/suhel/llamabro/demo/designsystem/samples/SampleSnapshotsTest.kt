@@ -7,8 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -52,6 +54,28 @@ class SampleSnapshotsTest {
     @Test fun actions() = capture("Actions") { ActionsSamples() }
 
     @Test fun input() = capture("Input") { InputSamples() }
+
+    @Test fun composerVoice() = capture("ComposerVoice") { ComposerVoiceSamples() }
+
+    @Test fun composerHeld() = capture("ComposerVoice-Held") { ComposerHeldSamples() }
+
+    @Test fun composerVoiceLargeFont() =
+        capture("ComposerVoice-LargeFont") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                SampleFrame {
+                    MicSamples()
+                    HeldSamples()
+                }
+            }
+        }
+
+    @Test fun composerHeldRightToLeft() =
+        capture("ComposerVoice-Rtl") {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                ComposerHeldSamples()
+            }
+        }
 
     @Test fun lists() = capture("Lists") { ListsSamples() }
 

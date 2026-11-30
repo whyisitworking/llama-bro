@@ -114,7 +114,10 @@ fun VoiceContent(
                 selected = state.dictationLanguage,
                 onSelect = onDictationLanguage,
             )
-            SectionNote("Tap the mic in a chat to dictate; hold it to send a voice message.")
+            SectionNote(
+                "Tap the mic in a chat to dictate; it stops when you pause. Hold it for a voice message: let go to " +
+                    "send, slide to cancel, or slide up to record hands-free.",
+            )
         }
     }
 }

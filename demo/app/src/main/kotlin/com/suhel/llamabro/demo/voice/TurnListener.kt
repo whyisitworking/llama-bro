@@ -274,7 +274,7 @@ internal class TurnListener(
             opened?.close()
             throw e
         }
-        if (refused) limit.value = Limits.microphone(forVoiceMode = true)
+        if (refused) limit.value = Limits.microphone()
         return opened
     }
 

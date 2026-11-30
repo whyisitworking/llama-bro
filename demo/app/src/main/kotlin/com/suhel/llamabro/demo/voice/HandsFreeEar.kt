@@ -1,8 +1,7 @@
 package com.suhel.llamabro.demo.voice
 
 import com.suhel.llamabro.demo.audio.Levels
-import com.suhel.llamabro.demo.audio.MILLIS_PER_SECOND
-import com.suhel.llamabro.demo.audio.SpeechDetector
+import com.suhel.llamabro.demo.audio.Spoken
 import com.suhel.llamabro.demo.audio.TurnDetector
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 
@@ -11,7 +10,7 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
  * each block and says what it made of the turn. Until a turn starts, the last [BEFORE_MILLIS] are kept, so its first
  * word isn't lost to the time it takes to tell speech from the room. A turn the detector started is held back from the
  * session until its speech, judged against the turn's own floor (its quietest level since it started, so a noise that
- * switches on can't count the quiet before it), comes to [MIN_SPEECH_MS]: noise that started one is dropped with
+ * switches on can't count the quiet before it), comes to [Spoken.MIN_SPEECH_MS]: noise that started one is dropped with
  * nothing sent, and after [MAX_DISCARDS] of those in a row, or [IDLE_MS] with no turn, the ear gives up (D191). The
  * room's floor starts at [floorDb] when the last ear knew it.
  */
@@ -42,9 +41,8 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
     private val detector = TurnDetector(blockMs, floorDb ?: 0.0)
     private val before = ArrayDeque<Block>()
 
-    // the turn's levels, what was kept before it included, until its speech is enough to send; its floor is its own
-    private val levels = mutableListOf<Double>()
-    private var turnFloorDb = Double.POSITIVE_INFINITY
+    // the turn's speech, what was kept before it included, until it is enough to send; the floor is the turn's own
+    private val spoken = Spoken(blockMs)
 
     // once the turn has ended, the blocks it still takes: the one being read then, not those read ahead of the steps
     private var tail = -1
@@ -113,9 +111,8 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         if (confirmed) {
             forSession += chunk
         } else {
-            levels += db
-            turnFloorDb = minOf(turnFloorDb, db)
-            confirmIfSpoken()
+            spoken.push(db)
+            if (spoken.isSpoken) confirm()
         }
         return true
     }
@@ -138,14 +135,10 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         val started = PcmBuffer()
         for (block in before) {
             started.add(block.pcm)
-            levels += block.db
+            spoken.pushBefore(block.db)
         }
         before.clear()
         turn = started
-    }
-
-    private fun confirmIfSpoken() {
-        if (levels.count { SpeechDetector.isSpeechLevel(it, turnFloorDb) } * blockMs >= MIN_SPEECH_MS) confirm()
     }
 
     private fun confirm() {
@@ -153,7 +146,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         confirmed = true
         discards = 0
         idleMs = 0
-        levels.clear()
+        spoken.reset()
         turn?.let { forSession += it.blocks }
     }
 
@@ -165,8 +158,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
         if (turn == null || confirmed) return
         turn = null
         tail = -1
-        turnFloorDb = Double.POSITIVE_INFINITY
-        levels.clear()
+        spoken.reset()
         before.clear()
         detector.abandonTurn()
     }
@@ -174,8 +166,7 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
     private fun discard(): Word {
         turn = null
         tail = -1
-        turnFloorDb = Double.POSITIVE_INFINITY
-        levels.clear()
+        spoken.reset()
         before.clear()
         discards++
         return if (discards >= MAX_DISCARDS) Word.Noisy else Word.Discard
@@ -183,17 +174,14 @@ internal class HandsFreeEar(private val blockMs: Int = BLOCK_MS, floorDb: Double
 
     companion object {
         /** One block of the microphone, and so one level, in milliseconds. */
-        val BLOCK_MS = (MILLIS_PER_SECOND / VoiceRecorder.LEVELS_PER_SECOND).toInt()
+        const val BLOCK_MS = VoiceRecorder.BLOCK_MS
 
         /** What is kept from before a turn starts: the speech that started it and a little before (D147). */
         const val BEFORE_MILLIS = 700
-        val BEFORE_BLOCKS = BEFORE_MILLIS / BLOCK_MS
+        const val BEFORE_BLOCKS = BEFORE_MILLIS / BLOCK_MS
 
         /** Blocks kept from before an interruption's speech was loud enough: its first sound. */
         const val ONSET_BLOCKS = 2
-
-        /** Speech a started turn needs to be the person's and not the room's. */
-        const val MIN_SPEECH_MS = 300
 
         /** Turns of noise in a row after which the ear gives up, and voice mode mutes (D191). */
         const val MAX_DISCARDS = 3

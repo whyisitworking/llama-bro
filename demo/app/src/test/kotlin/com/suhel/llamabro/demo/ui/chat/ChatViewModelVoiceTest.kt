@@ -1,10 +1,13 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.voice.DictationRoute
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,7 +60,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             assertFalse(quiet.composerState.value.canTalk)
         }
 
-    @Test fun dictationWritesTheWordsAfterWhatWasTypedAndTheHintGoes() =
+    @Test fun dictationWritesTheWordsAfterWhatWasTypedAndTheHintStays() =
         runBlocking {
             fake.supportsAudio = true
             fake.streamsAudio = true
@@ -74,7 +77,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
                 vm.dictation!!
                     .shown.value
                     ?.dictation
-                    ?.millis == 500L + QUIET_BLOCKS * 50
+                    ?.let { it.millis >= 500L + QUIET_BLOCKS * 50 } == true
             }
             // the words are scripted for the live session: finished while it still opens, the dictation drops it and
             // transcribes the whole clip instead (D140), which this fake has no transcript for
@@ -87,7 +90,8 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             vm.dictation!!.finish()
             eventually("the words in the draft") { vm.composer.value.text == "Remind me to call the bank tomorrow." }
             eventually("the bar is back") { vm.composerState.value.dictation == null }
-            eventually("the hint is gone") { !vm.composerState.value.micHint }
+            // it teaches the hold, which dictating doesn't
+            assertTrue(vm.composerState.value.micHint)
         }
 
     @Test fun discardingADictationLeavesTheDraftAsItWas() =
@@ -119,7 +123,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             voice.start()
             // the recorder's take is the bar's source: the bar's own state is drawn from it each frame
             eventually("the recording stopped and waits") { voice.take.value?.live == false }
-            assertEquals("0:01", ChatViewModel.recordingState(voice.take.value!!).elapsed)
+            assertEquals("0:01", ChatViewModel.recordingState(TakeShown(voice.take.value!!)).elapsed)
             voice.send()
             eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
             eventually("the take is let go") { voice.take.value == null }
@@ -129,6 +133,159 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             eventually("the reply") { vm.rows.value.any { it is ReplyItem && it.text == "I hear you" } }
         }
 
+    @Test fun aReleasedHoldWithSpeechIsSentAndTheHintGoes() =
+        runBlocking {
+            fake.supportsAudio = true
+            rememberHearing(swift)
+            reply("I hear you")
+            val vm = viewModel(recorder = microphone(10, quiet = 4))
+            eventually("the mic and its hint") { vm.composerState.value.showsMic && vm.composerState.value.micHint }
+            val voice = vm.voice!!
+            assertTrue(voice.start())
+            eventually("all of it heard") { voice.take.value?.millis == 700L }
+            voice.release()
+            eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
+            eventually("the take is let go") { voice.take.value == null }
+            eventually("the hint is gone") { !vm.composerState.value.micHint }
+            assertNull(vm.problem.value)
+        }
+
+    @Test fun aReleasedHoldWithNoSpeechSendsNothingAndSaysSoUntilTheMicIsUsedAgain() =
+        runBlocking {
+            rememberHearing(swift)
+            val vm = viewModel(recorder = microphone(10))
+            eventually("the mic") { vm.composerState.value.showsMic }
+            val voice = vm.voice!!
+            voice.start()
+            voice.release()
+            eventually("the line") { vm.problem.value == "Nothing was heard, so nothing was sent." }
+            assertNull(voice.take.value)
+            assertTrue(vm.rows.value.isEmpty())
+            assertTrue(
+                audio
+                    .file("x")
+                    .parentFile!!
+                    .listFiles()
+                    .orEmpty()
+                    .isEmpty(),
+            )
+            eventually("the mic is back") { vm.composerState.value.showsMic }
+            assertTrue(voice.start())
+            assertNull("the line is about the last hold", vm.problem.value)
+            assertTrue(
+                "a hold by accident teaches nothing",
+                settings.settings
+                    .first()
+                    .voice
+                    .let { !it.seenMicHint },
+            )
+        }
+
+    @Test fun sendingALockedRecordingDoesNotAskForSpeech() =
+        runBlocking {
+            fake.supportsAudio = true
+            rememberHearing(swift)
+            reply("I hear you")
+            val vm = viewModel(recorder = microphone(10))
+            eventually("the mic") { vm.composerState.value.showsMic }
+            val voice = vm.voice!!
+            voice.start()
+            eventually("all of it heard") { voice.take.value?.millis == 500L }
+            voice.send()
+            eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
+        }
+
+    @Test fun aHoldTheSystemTookWaitsInTheBar() =
+        runBlocking {
+            rememberHearing(swift)
+            // paced, so that only the pause can end it
+            val vm = viewModel(recorder = VoiceRecorder(audio, steadyVoice(10), scope))
+            eventually("the mic") { vm.composerState.value.showsMic }
+            val voice = vm.voice!!
+            voice.start()
+            eventually("something heard") { voice.take.value?.spoken == true }
+            assertTrue(voice.take.value!!.live)
+            voice.pause()
+            eventually("the recording waits") {
+                vm.composerState.value.recording
+                    ?.live == false
+            }
+            assertEquals(
+                false,
+                vm.composerState.value.recording
+                    ?.settling,
+            )
+            assertTrue(voice.take.value!!.millis < VoiceRecorder.LIMIT_MILLIS)
+            assertTrue(vm.rows.value.isEmpty())
+        }
+
+    @Test fun whatWasReleasedCantBeDiscardedUnderItsSend() =
+        runBlocking {
+            fake.supportsAudio = true
+            rememberHearing(swift)
+            reply("I hear you")
+            val vm = viewModel(recorder = microphone(10, quiet = 4))
+            eventually("the mic") { vm.composerState.value.showsMic }
+            val voice = vm.voice!!
+            voice.start()
+            eventually("all of it heard") { voice.take.value?.millis == 700L }
+            // together, as a lift and a tap on ✕ in the same moment
+            voice.release()
+            assertFalse("the bar would say it threw away what is being sent", voice.discard())
+            eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
+            eventually("the take is let go") { voice.take.value == null }
+            letAWrongActionLand()
+            assertTrue((vm.rows.value.first { it is UserItem } as UserItem).voice!!.file.exists())
+        }
+
+    @Test fun aRecordingAtItsLimitUnderTheFingerKeepsItsWarningAndIsSentOnRelease() =
+        runBlocking {
+            fake.supportsAudio = true
+            rememberHearing(swift)
+            reply("I hear you")
+            // unpaced: it reaches the two minutes at once
+            val vm = viewModel(recorder = microphone(100_000, quiet = 4))
+            eventually("the mic") { vm.composerState.value.showsMic }
+            val voice = vm.voice!!
+            voice.start()
+            eventually("the limit") {
+                vm.composerState.value.recording
+                    ?.live == false
+            }
+            assertEquals(
+                true,
+                vm.composerState.value.recording
+                    ?.nearEnd,
+            )
+            voice.release()
+            eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
+        }
+
+    @Test fun aHoldForAModelThatCantHearRecordsNothing() =
+        runBlocking {
+            val vm = viewModel(model = plain, recorder = microphone(1))
+            eventually("the model is known") {
+                vm.handle.name.value
+                    .isNotEmpty()
+            }
+            assertFalse(vm.voice!!.start())
+            assertNull(vm.voice!!.take.value)
+        }
+
+    @Test fun aSeenHintCanBeShownAgainUntilTheMicIsUsed() =
+        runBlocking {
+            settings.voice.setSeenMicHint()
+            rememberHearing(swift)
+            val vm = viewModel(recorder = microphone(1))
+            eventually("the mic without its hint") {
+                vm.composerState.value.showsMic && !vm.composerState.value.micHint
+            }
+            vm.micHint.showAgain()
+            eventually("the hint") { vm.composerState.value.micHint }
+            vm.voice!!.start()
+            eventually("the hint is gone") { !vm.composerState.value.micHint }
+        }
+
     @Test fun discardingARecordingDeletesItAndARefusedMicSaysWhereToAllowIt() =
         runBlocking {
             rememberHearing(swift)
@@ -136,8 +293,9 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             eventually("the mic") { vm.composerState.value.showsMic }
             vm.voice!!.refused()
             eventually("the line") { vm.limit.value?.action == LimitAction.OpenAppSettings }
+            vm.voice!!.allowed()
             vm.voice!!.start()
-            eventually("the line goes once recording starts") { vm.limit.value == null }
+            eventually("the line goes once the microphone is allowed") { vm.limit.value == null }
             eventually("the recording stopped") {
                 vm.voice!!
                     .take.value

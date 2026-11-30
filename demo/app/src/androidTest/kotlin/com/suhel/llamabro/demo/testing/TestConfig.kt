@@ -160,16 +160,34 @@ class SilentSpeech : SpeechOutput {
     override fun close() = Unit
 }
 
-/** A steady voice for [blocks] reads of 50 ms, then the end, as a microphone taken by a call ends (D76). */
-class ScriptedVoice(private val blocks: Int = 20) : SampleSource {
+/**
+ * In reads of 50 ms: a quiet moment, which tells the voice from the room's steady sound (D192), a voice for [blocks]
+ * and the quiet [after] it; then the end, as a microphone taken by a call ends (D76).
+ */
+class ScriptedVoice(private val blocks: Int = 20, private val after: Int = 0) : SampleSource {
     private var reads = 0
     override val rate = 16_000
 
     override fun read(buffer: ShortArray): Int {
-        if (reads++ >= blocks) return -1
-        buffer.indices.forEach { buffer[it] = if (it % 2 == 0) 4_000 else -4_000 }
+        val read = reads++
+        if (read >= QUIET_BEFORE + blocks + after) return -1
+        val voice = read in QUIET_BEFORE until QUIET_BEFORE + blocks
+        buffer.indices.forEach {
+            buffer[it] =
+                if (!voice) {
+                    0
+                } else if (it % 2 == 0) {
+                    4_000
+                } else {
+                    -4_000
+                }
+        }
         return buffer.size
     }
 
     override fun close() = Unit
+
+    private companion object {
+        const val QUIET_BEFORE = 4
+    }
 }

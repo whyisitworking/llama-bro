@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.chat.holdUncancelled
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.DictationResult
 import com.suhel.llamabro.demo.voice.DictationState
+import com.suhel.llamabro.demo.voice.ListeningEnd
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,8 +21,9 @@ data class DictationShown(val preparing: Boolean, val dictation: DictationState)
 
 /**
  * The message bar's dictation (D140): a tap on the mic holds the chat's model, listens, and writes what is heard into
- * the draft when the person is done. A view model owns one and calls [discard] when it is cleared. The model stays
- * held while dictating, so it isn't released under the transcription and a send after it finds it loaded.
+ * the draft when the person says they are done or pauses (D193); one in which nothing is said is dropped. A view model
+ * owns one and calls [discard] when it is cleared. The model stays held while dictating, so it isn't released under the
+ * transcription and a send after it finds it loaded.
  *
  * Confined to the main thread: it is called there, [scope] runs there, and its state is written only there. The
  * dictation's own callbacks, on its thread, only show a line and launch onto [scope].
@@ -37,7 +39,7 @@ class DictationComposer(
     private val canDictate: () -> Boolean,
     /** The words heard, once done, for the draft. */
     private val onText: (String) -> Unit,
-    /** Dictation was used: the mic's hint is no longer needed. */
+    /** Dictation started. */
     private val onUsed: () -> Unit,
     /** A plain line when the microphone can't be opened or nothing could be written down. */
     private val problem: (String) -> Unit,
@@ -67,16 +69,36 @@ class DictationComposer(
                 dictation = d
                 // in the owner's scope, not this job's: start is over once listening began, and finish waits for it
                 watcher = scope.launch { d.state.collect { _shown.value = DictationShown(preparing = false, it) } }
-                d.start { failure ->
-                    problem(
-                        when (failure) {
-                            RecordingFailure.Microphone -> "The microphone couldn't be opened."
-                            RecordingFailure.Storage -> "There's no room to listen. Free some space and try again."
-                        },
-                    )
-                    scope.launch { discard() }
-                }
+                d.start(
+                    onFailure = { failure ->
+                        ifStill(d) {
+                            problem(line(failure))
+                            discard()
+                        }
+                    },
+                    onEnd = { end ->
+                        ifStill(d) {
+                            when (end) {
+                                ListeningEnd.WriteDown -> finish()
+
+                                // ✓ may have come first: what the model makes of it is then written
+                                ListeningEnd.NothingSaid -> if (finishing == null) discard()
+                            }
+                        }
+                    },
+                )
             }
+    }
+
+    private fun line(failure: RecordingFailure): String =
+        when (failure) {
+            RecordingFailure.Microphone -> "The microphone couldn't be opened."
+            RecordingFailure.Storage -> "There's no room to listen. Free some space and try again."
+        }
+
+    /** On the main thread, [act] on what [source] said, unless it has been let go and another may be under way. */
+    private fun ifStill(source: Dictation, act: () -> Unit) {
+        scope.launch { if (dictation === source) act() }
     }
 
     /** Stops listening and writes the words into the draft, once however often it is asked. */

@@ -56,6 +56,15 @@ object DemoSize {
     val barCircle = 36.dp
     val barGlyph = 20.dp
 
+    /**
+     * How far a finger that holds the message bar's mic slides to the start to cancel the recording, and how far above
+     * the mic's centre the lock is drawn and reached (D192). Chosen: the cancel, which can't be undone, is the longer
+     * slide, and the lock's near edge clears a one-line bar by the gap between things that float. A touch at the
+     * top of the mic's target is still 56 dp from it, so a finger that only drifts doesn't reach it.
+     */
+    val slideToCancel = 120.dp
+    val slideToLock = 80.dp
+
     /** A text field, a primary button, a one-line list row. */
     val field = 56.dp
 

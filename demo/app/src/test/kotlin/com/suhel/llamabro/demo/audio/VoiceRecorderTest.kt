@@ -87,6 +87,35 @@ class VoiceRecorderTest {
         assertTrue(store.file(take.name).exists())
     }
 
+    @Test fun aVoiceTooQuietToDrawIsStillSpeech() {
+        // about -46 dBFS over a silent room: 4 dB above the drawn levels' floor, 14 above the meter's
+        var reads = 0
+        val source =
+            object : SampleSource {
+                override val rate = 16_000
+
+                override fun read(buffer: ShortArray): Int {
+                    val read = reads++
+                    if (read >= 14) return -1
+                    buffer.fill(if (read < 4) 0 else 164)
+                    return buffer.size
+                }
+
+                override fun close() = Unit
+            }
+        val recorder = VoiceRecorder(store, { source }, scope)
+        recorder.start()
+        val take = recorder.stopped()!!
+        assertTrue(take.levels.max() < 0.1f)
+        assertTrue(take.spoken)
+    }
+
+    @Test fun aSteadySoundIsNoSpeech() {
+        val recorder = recorder(Script(blocks = 20))
+        recorder.start()
+        assertFalse(recorder.stopped()!!.spoken)
+    }
+
     @Test fun aRecordingThatCantBeWrittenGoesAndSaysSo() =
         runBlocking {
             val audio = folder.newFolder("readonly")

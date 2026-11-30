@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -44,7 +46,8 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ink
 /**
  * A voice message being recorded, or one whose recording stopped and waits to be sent or discarded (D76): the input
  * [levels] so far, 0 to 1, oldest first; the [elapsed] time as shown ("0:42"); [live] while the microphone is
- * listening; [nearEnd] in the last seconds before the length limit, when the time turns ink.
+ * listening; [nearEnd] from the last seconds before the length limit, when the time turns ink; [settling] once it is
+ * being sent or dropped, when nothing more can be done with it.
  */
 @Immutable
 data class RecordingState(
@@ -52,7 +55,15 @@ data class RecordingState(
     val elapsed: String,
     val live: Boolean,
     val nearEnd: Boolean = false,
+    val settling: Boolean = false,
 )
+
+/**
+ * A recording's line as the bar shows it: its [state], whether a finger is [held] on the mic, and what its end leaves
+ * free for the held mic's way up, [endRoom].
+ */
+@Immutable
+internal data class RecordingLook(val state: RecordingState, val held: Boolean, val endRoom: Dp)
 
 /**
  * Dictation in the message bar (D140): the [text] heard so far (it streams in, or comes a piece at each pause), the
@@ -104,24 +115,33 @@ internal fun DictationLine(state: DictationBar, modifier: Modifier = Modifier) {
                 modifier = if (state.listening) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        // once the words are there, this line is where the end shows, and it comes by itself at a pause (D193)
+        val writingDown = !state.listening && state.text.isNotBlank()
         Row(
-            Modifier.clearAndSetSemantics { contentDescription = "$status, ${state.elapsed}" },
+            Modifier.clearAndSetSemantics {
+                contentDescription = "$status, ${state.elapsed}"
+                if (writingDown) liveRegion = LiveRegionMode.Polite
+            },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
         ) {
             val levels = if (state.listening && still) emptyList() else state.levels
             Canvas(Modifier.weight(1f).height(DemoSize.levelHeight)) {
-                drawLevels(
-                    levels,
-                    ink = if (state.listening) colors.ink else colors.muted,
-                    played = colors.ink,
-                    fit = false,
-                )
+                val tint = if (state.listening) colors.ink else colors.muted
+                drawLevels(levels, ink = tint, played = tint, fit = false)
             }
-            Text(state.elapsed, color = colors.muted, style = DemoType.label, maxLines = 1)
+            Text(
+                if (writingDown) status else state.elapsed,
+                color = colors.muted,
+                style = DemoType.label.copy(fontFeatureSettings = TABULAR),
+                maxLines = 1,
+            )
         }
     }
 }
+
+/** Digits of one width, so that the levels beside a running time keep their length. */
+private const val TABULAR = "tnum"
 
 /** As many lines as the message field shows. */
 private const val DICTATION_LINES = 6
@@ -140,30 +160,41 @@ data class VoiceClip(
 
 /**
  * What replaces the message bar's text while a voice message is recorded: the levels, newest at the end, and the time.
- * One line of body text tall, so the bar keeps its height. The line announces when recording starts and stops; with
- * animations off the bars hold still.
+ * The line announces when recording starts, goes on with no finger on the mic (D192) and stops; with animations off
+ * the bars hold still.
  */
 @Composable
-internal fun RecordingLine(state: RecordingState, modifier: Modifier = Modifier) {
+internal fun RecordingLine(look: RecordingLook, modifier: Modifier = Modifier) {
+    val state = look.state
     val colors = LocalDemoColors.current
     val still = animationsDisabled()
-    val announce = stringResource(if (state.live) R.string.ds_recording else R.string.ds_recording_stopped)
+    val announce =
+        stringResource(
+            when {
+                !state.live -> R.string.ds_recording_stopped
+                look.held -> R.string.ds_recording
+                else -> R.string.ds_recording_locked
+            },
+        )
     Row(
-        modifier.semantics {
-            contentDescription = announce
-            liveRegion = LiveRegionMode.Polite
-        },
+        modifier
+            .padding(end = look.endRoom)
+            .semantics {
+                contentDescription = announce
+                liveRegion = LiveRegionMode.Polite
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
         val levels = if (state.live && still) emptyList() else state.levels
         Canvas(Modifier.weight(1f).height(DemoSize.levelHeight)) {
-            drawLevels(levels, ink = if (state.live) colors.ink else colors.muted, played = colors.ink, fit = false)
+            val tint = if (state.live) colors.ink else colors.muted
+            drawLevels(levels, ink = tint, played = tint, fit = false)
         }
         Text(
             state.elapsed,
             color = if (state.nearEnd) colors.ink else colors.muted,
-            style = DemoType.label,
+            style = DemoType.label.copy(fontFeatureSettings = TABULAR),
             maxLines = 1,
         )
     }

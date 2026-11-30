@@ -23,6 +23,8 @@ import com.suhel.llamabro.demo.designsystem.samples.ActionsSamples
 import com.suhel.llamabro.demo.designsystem.samples.BrandSamples
 import com.suhel.llamabro.demo.designsystem.samples.ChatBubbleSamples
 import com.suhel.llamabro.demo.designsystem.samples.ChatOpenSamples
+import com.suhel.llamabro.demo.designsystem.samples.ComposerHeldSamples
+import com.suhel.llamabro.demo.designsystem.samples.ComposerVoiceSamples
 import com.suhel.llamabro.demo.designsystem.samples.DownloadPanelSamples
 import com.suhel.llamabro.demo.designsystem.samples.FitSamples
 import com.suhel.llamabro.demo.designsystem.samples.FitSymbolSamples
@@ -69,6 +71,8 @@ private val Groups: List<Pair<String, @Composable () -> Unit>> =
         "Download panel" to { DownloadPanelSamples() },
         "Actions" to { ActionsSamples() },
         "Input" to { InputSamples() },
+        "Message bar voice" to { ComposerVoiceSamples() },
+        "Message bar held" to { ComposerHeldSamples() },
         "Lists" to { ListsSamples() },
         "Lists on a sheet" to { ListsSheetSamples() },
         "Removal" to { RemovalSamples() },

@@ -32,7 +32,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.data.AppLayout
@@ -123,7 +126,16 @@ fun ChatContent(
 private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScreenActions) {
     BottomBar {
         // a problem or a note unfolds above the bar when it arrives and folds away when it is fixed or closed
-        Reveal(state.bottom.problem) { LimitLine(it, null, Modifier.testTag("problem_line")) }
+        Reveal(state.bottom.problem) { problem ->
+            LimitLine(
+                problem,
+                null,
+                // it answers what the person just did, and nothing else on the bar says it
+                Modifier
+                    .testTag("problem_line")
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Reveal(state.bottom.limit) { LimitRow(it, actions.onLimitAction, actions.onDismissLimit) }
         if (!state.bottom.readOnly) ComposerArea(state.bar.header.name, live, actions)
     }

@@ -5,6 +5,7 @@ import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.chat.ModelHold
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -27,6 +28,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -59,8 +61,11 @@ class DictationComposerTest {
         mainThread.shutdownNow()
     }
 
-    /** A microphone that says [blocks] in 50 ms blocks, paced a little as a real one is, then silence or its end. */
-    private class Mic(private val blocks: List<Short> = emptyList(), private val endless: Boolean = true) {
+    /**
+     * A microphone that says [blocks] in 50 ms blocks, paced a little as a real one is, then goes on with [rest]: by
+     * default a murmur that is neither speech nor quiet, so that nothing ends the dictation but the test.
+     */
+    private class Mic(private val blocks: List<Short> = emptyList(), private val rest: Short = MURMUR) {
         @Volatile var closed = false
 
         fun source() =
@@ -69,12 +74,7 @@ class DictationComposerTest {
                 override val rate = 16_000
 
                 override fun read(buffer: ShortArray): Int {
-                    val a: Short =
-                        when {
-                            next.hasNext() -> next.next()
-                            endless -> 0
-                            else -> return -1
-                        }
+                    val a = if (next.hasNext()) next.next() else rest
                     Thread.sleep(PACE_MILLIS)
                     for (i in buffer.indices) buffer[i] = if (i % 2 == 0) a else (-a).toShort()
                     return buffer.size
@@ -194,6 +194,33 @@ class DictationComposerTest {
         }
 
     @Test
+    fun aDictationThrownAwayBeforeItsMicrophoneFailsSaysNothingOverTheNext() =
+        runBlocking {
+            val model = model { streamsAudio = true }
+            val opening = CompletableDeferred<Unit>()
+            val fail = CountDownLatch(1)
+            val opens = AtomicInteger()
+            val c =
+                composer(hold = { holdOf(model) }, open = {
+                    if (opens.getAndIncrement() > 0) return@composer Mic().source()
+                    opening.complete(Unit)
+                    fail.await()
+                    error("no microphone")
+                })
+            c.onMain { start() }
+            withTimeout(TIMEOUT) { opening.await() }
+            c.onMain { discard() }
+            c.onMain { start() }
+            fail.countDown()
+            eventually("the first let its model go") { releases.get() == 1 }
+            eventually("the second listens") { c.heardMillis() > 0 }
+            letAWrongActionLand()
+            assertTrue("$problems", problems.isEmpty())
+            c.onMain { discard() }
+            settled()
+        }
+
+    @Test
     fun aRecordingThatCantBeWrittenSaysThereIsNoRoomAndLetsTheModelGo() =
         runBlocking {
             val model = model { streamsAudio = true }
@@ -216,7 +243,7 @@ class DictationComposerTest {
         runBlocking {
             // no realtime session, and nothing scripted for transcribe: every piece and the last pass fail
             val model = model { streamsAudio = false }
-            val mic = Mic(List(10) { LOUD } + List(10) { QUIET }, endless = false)
+            val mic = Mic(List(10) { LOUD } + List(10) { QUIET })
             val c = composer(hold = { holdOf(model) }, open = mic::source)
             c.onMain { start() }
             c.listening()
@@ -242,7 +269,7 @@ class DictationComposerTest {
                     transcribesLive = true
                     transcription("Call the bank.")
                 }
-            val mic = Mic(List(10) { QUIET } + List(20) { LOUD } + List(4) { QUIET }, endless = false)
+            val mic = Mic(List(10) { QUIET } + List(20) { LOUD } + List(4) { QUIET })
             val c = composer(hold = { holdOf(model) }, open = mic::source)
             c.onMain { start() }
             c.listening()
@@ -272,7 +299,7 @@ class DictationComposerTest {
                     transcribesLive = true
                     transcription("Call the bank.")
                 }
-            val mic = Mic(List(10) { QUIET } + List(20) { LOUD } + List(4) { QUIET }, endless = false)
+            val mic = Mic(List(10) { QUIET } + List(20) { LOUD } + List(4) { QUIET })
             val c = composer(hold = { holdOf(model) }, open = mic::source)
             c.onMain { start() }
             c.listening()
@@ -305,10 +332,58 @@ class DictationComposerTest {
             assertTrue(problems.isEmpty())
         }
 
+    @Test
+    fun aPauseWritesTheWordsAsDoneDoesAndOnceWithBoth() =
+        runBlocking {
+            for (alsoDone in listOf(false, true)) {
+                val model =
+                    model {
+                        streamsAudio = true
+                        transcribesLive = true
+                        transcription("Call the bank.")
+                    }
+                releases.set(0)
+                texts.clear()
+                val mic = Mic(List(10) { QUIET } + List(20) { LOUD }, rest = QUIET)
+                val c = composer(hold = { holdOf(model) }, open = mic::source)
+                c.onMain { start() }
+                if (alsoDone) {
+                    eventually("the pause") { mic.closed }
+                    c.onMain { finish() }
+                }
+                eventually("the model let go") { releases.get() == 1 }
+                settled()
+                assertEquals(listOf("Call the bank."), texts)
+                assertEquals(1, releases.get())
+                assertNull(c.shown.value)
+                assertTrue(problems.isEmpty())
+            }
+        }
+
+    @Test
+    fun nothingSaidWritesNothingSaysNothingAndLetsTheModelGo() =
+        runBlocking {
+            // nothing scripted: transcribing the silence would fail and say so
+            val model = model { streamsAudio = false }
+            val mic = Mic(rest = QUIET)
+            val c = composer(hold = { holdOf(model) }, open = mic::source)
+            c.onMain { start() }
+            c.listening()
+            eventually("the bar closed") { c.shown.value == null }
+            settled()
+            assertEquals(1, releases.get())
+            assertTrue(mic.closed)
+            assertTrue(texts.isEmpty())
+            assertTrue(problems.isEmpty())
+        }
+
     private companion object {
         const val TIMEOUT = 10_000L
         const val PACE_MILLIS = 3L
         const val QUIET: Short = 0
         const val LOUD: Short = 8_000
+
+        /** About -53 dBFS: over 5 dB above silence's -60, where quiet ends, and under 9 dB, where speech starts. */
+        const val MURMUR: Short = 73
     }
 }

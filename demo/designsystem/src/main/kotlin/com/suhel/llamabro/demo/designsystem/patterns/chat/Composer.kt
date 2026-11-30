@@ -3,14 +3,17 @@ package com.suhel.llamabro.demo.designsystem.patterns.chat
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,21 +27,27 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
@@ -52,6 +61,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
+import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /** How hard the model thinks before it answers (demo design §4.4). */
 enum class ThinkLevel { Off, Quick, Balanced, Deep }
@@ -75,7 +85,7 @@ data class ComposerState(
     val canTalk: Boolean = false,
     /** Dictation under way (D140): its words and levels replace the field until it is done. */
     val dictation: DictationBar? = null,
-    /** The one-time line by the mic that a hold records a voice message (D140). */
+    /** The one-time line by the mic that a hold records a voice message (D192). */
     val micHint: Boolean = false,
     /** The **+** opens a menu (a photo, and more) rather than the photo picker: it is named for that. */
     val attachMenu: Boolean = false,
@@ -91,26 +101,53 @@ data class ComposerState(
      * coming and nothing is being recorded.
      */
     val showsTalk: Boolean
-        get() = canTalk && recording == null && dictation == null && !busy && text.isEmpty() && !hasAttachment
+        get() = canTalk && !inMicSession && !busy && text.isEmpty() && !hasAttachment
+
+    /** A voice message is recorded or waits, or dictation is under way. */
+    private val inMicSession: Boolean get() = recording != null || dictation != null
+
+    /** The one-time line shows, beside the mic it is about. */
+    internal val showsMicHint: Boolean get() = micHint && showsMic
+
+    /** The mic's slot is in the row: for the mic, or for what finishes what it started (D192). */
+    internal val hasMicSlot: Boolean get() = showsMic || inMicSession
+
+    /**
+     * The slot after the mic's (voice mode's, or send's beside photos) stays empty while the mic is used, so that the
+     * mic's slot keeps its place under the finger (D192).
+     */
+    internal val keepsTrailingSlot: Boolean get() = inMicSession && (canTalk || hasAttachment)
 }
 
 /**
- * What the message bar's voice controls do: record a voice message, throw the recording away, or send it (D76); talk
- * (D100); dictate, finish or discard the dictation (D140). With [onDictate], a tap on the mic dictates and a hold
- * records; without it, a tap records.
+ * What the message bar's voice controls do. A tap on the mic dictates (D140); a hold records a voice message, which is
+ * sent when the finger lifts, thrown away when it slides to the start, and goes on without it when it slides up (D192).
  */
 @Immutable
 data class ComposerVoiceActions(
+    /** A tap on the mic; null without dictation, where a tap only asks for the line by the mic ([onMicHint]). */
+    val onDictate: (() -> Unit)?,
+    val onFinishDictation: () -> Unit,
+    val onDiscardDictation: () -> Unit,
+    /** The mic is held: records, and says whether a recording started (not while the microphone must be allowed). */
+    val onHold: () -> Boolean,
+    /** The mic's record action, with no finger to lift: records until [onDiscard] or [onSend]. */
     val onRecord: () -> Unit,
-    val onDiscard: () -> Unit,
+    /** The finger that held the recording lifted: it is sent if something was said. */
+    val onRecordRelease: () -> Unit,
+    /** The system took the touch that held the recording: it stops, and waits for [onDiscard] or [onSend]. */
+    val onRecordInterrupted: () -> Unit,
+    /** Throws the recording away, and says whether it did: not one that is being sent or dropped already. */
+    val onDiscard: () -> Boolean,
+    /** Sends a recording no finger holds, as it is. */
     val onSend: () -> Unit,
+    /** Shows the line by the mic ([ComposerState.micHint]). */
+    val onMicHint: () -> Unit = {},
+    /** Opens voice mode (D100). */
     val onTalk: () -> Unit = {},
-    val onDictate: (() -> Unit)? = null,
-    val onFinishDictation: () -> Unit = {},
-    val onDiscardDictation: () -> Unit = {},
 ) {
     companion object {
-        val None = ComposerVoiceActions({}, {}, {})
+        val None = ComposerVoiceActions(null, {}, {}, { false }, {}, {}, {}, { false }, {})
     }
 }
 
@@ -143,95 +180,282 @@ fun Composer(
     modifier: Modifier = Modifier,
     attachments: (@Composable () -> Unit)? = null,
     voice: ComposerVoiceActions = ComposerVoiceActions.None,
+) = ComposerBar(
+    state,
+    placeholder,
+    onTextChange,
+    onSend,
+    onStop,
+    onAttach,
+    onThink,
+    rememberMicGesture(),
+    modifier,
+    attachments,
+    voice,
+)
+
+/** [Composer] over its [mic]'s touch, which a sample can show held. */
+@Composable
+internal fun ComposerBar(
+    state: ComposerState,
+    placeholder: String,
+    onTextChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+    onAttach: () -> Unit,
+    onThink: () -> Unit,
+    mic: MicGesture,
+    modifier: Modifier = Modifier,
+    attachments: (@Composable () -> Unit)? = null,
+    voice: ComposerVoiceActions = ComposerVoiceActions.None,
 ) {
-    val colors = LocalDemoColors.current
-    val shape = DemoShapes.composer
-    val recording = state.recording
-    // over a chat's page, a panel of glass like the bar's chips (D148); elsewhere a raised surface
-    val backdrop = LocalBackdrop.current
-    Column(
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (backdrop != null) {
-                    Modifier.glass(backdrop, LocalGlass.current.panel, DemoShapes.radiusExtraLarge).clip(shape)
-                } else {
-                    Modifier
-                        .softShadow(shape, colors, DemoElevation.composer)
-                        .clip(shape)
-                        .background(colors.surface)
-                        .border(DemoSize.hairline, colors.hairline, shape)
-                },
-            ),
-    ) {
-        // only what grows animates: an animated size clips its content, and the buttons below must keep their whole
-        // 48 dp targets while the text area grows, or an accessibility check then reads them smaller
-        Column(Modifier.animateContentSize(tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard))) {
-            if (attachments != null) {
-                Box(
+    val shown = shownRecording(state, mic)
+    // false where there is nothing to throw away, so that the bar never says it threw away what is being sent
+    val discard = {
+        val discarded = voice.onDiscard() && shown.look != null
+        if (discarded) mic.discard(shown.look)
+        discarded
+    }
+    Box(modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().barSurface()) {
+            // only what grows animates: an animated size clips its content, and the buttons below must keep their whole
+            // 48 dp targets while the text area grows, or an accessibility check then reads them smaller
+            Column(Modifier.animateContentSize(tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard))) {
+                if (attachments != null) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = DemoSpacing.item, end = DemoSpacing.item, top = DemoSpacing.item),
+                    ) { attachments() }
+                }
+                BarText(
+                    state,
+                    placeholder,
+                    onTextChange,
+                    mic,
+                    shown,
                     Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = DemoSpacing.item, end = DemoSpacing.item, top = DemoSpacing.item),
-                ) { attachments() }
-            }
-            val textPadding =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = DemoSpacing.item,
-                        end = DemoSpacing.item,
-                        top = if (attachments != null) DemoSpacing.block else DemoSpacing.item,
-                        // 8 dp here and the 6 dp a 36 dp circle leaves in its 48 dp target: the buttons sit 14 dp
-                        // under the text, and the bar keeps the height it had with 40 dp circles
-                        bottom = DemoSpacing.block,
-                    )
-            val dictation = state.dictation
-            when {
-                recording != null -> RecordingLine(recording, textPadding)
-                dictation != null -> DictationLine(dictation, textPadding)
-                else -> MessageField(state, placeholder, onTextChange, textPadding)
-            }
-        }
-        // 4 dp round the 48 dp targets: a 36 dp circle is 10 dp from the bar's bottom, start and end
-        Row(
-            Modifier.fillMaxWidth().padding(start = IconButtonInset, end = IconButtonInset, bottom = IconButtonInset),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (recording != null) {
-                BarButton(DemoIcons.Close, stringResource(R.string.ds_discard_recording), voice.onDiscard)
-            } else if (state.dictation != null) {
-                BarButton(DemoIcons.Close, stringResource(R.string.ds_discard_dictation), voice.onDiscardDictation)
-            } else if (state.canAttach) {
-                AttachButton(state.attachMenu, onAttach)
-            }
-            if (state.micHint && state.showsMic && voice.onDictate != null) {
-                Text(
-                    stringResource(R.string.ds_mic_hint),
-                    color = colors.muted,
-                    style = DemoType.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f).padding(horizontal = DemoSpacing.block),
+                        .padding(
+                            start = DemoSpacing.item,
+                            end = DemoSpacing.item,
+                            top = if (attachments != null) DemoSpacing.block else DemoSpacing.item,
+                            // 8 dp here and the 6 dp a 36 dp circle leaves in its 48 dp target: the buttons sit 14 dp
+                            // under the text, and the bar keeps the height it had with 40 dp circles
+                            bottom = DemoSpacing.block,
+                        ),
                 )
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
-            if (state.think != null) {
-                val on = state.think != ThinkLevel.Off
-                BarIconButton(onClick = onThink) {
-                    BarCircle(if (on) colors.accent else colors.hairline) {
-                        Icon(
-                            DemoIcons.Think,
-                            contentDescription = thinkLabel(state.think),
-                            tint = if (on) colors.onAccent else colors.ink,
-                            modifier = Modifier.size(DemoSize.barGlyph),
-                        )
-                    }
+                if (state.showsMicHint) {
+                    MicHint(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = DemoSpacing.item, end = DemoSpacing.item, bottom = DemoSpacing.block),
+                    )
                 }
             }
-            BarEnd(state, voice, onSend, onStop)
+            // 4 dp round the 48 dp targets: a 36 dp circle is 10 dp from the bar's bottom, start and end
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = IconButtonInset, end = IconButtonInset, bottom = IconButtonInset),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BarMiddle(state, voice, mic, shown, { discard() }, onAttach, onThink)
+                BarEnd(state, voice, mic, discard, onSend, onStop)
+            }
+        }
+        if (shown.held) {
+            // over the bar, which cuts what it holds to its shape
+            HeldMic(
+                mic,
+                live = shown.live,
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = IconButtonInset + trailingRoom(state), bottom = IconButtonInset),
+            )
+        }
+    }
+}
+
+/** The recording the bar shows ([look], null for none), and whether the hold's layout is up ([holdsPlace]). */
+@Immutable
+private data class ShownRecording(val look: RecordingLook?, val holdsPlace: Boolean) {
+    val held: Boolean get() = look?.held == true
+    val live: Boolean get() = look?.state?.live == true
+}
+
+/**
+ * [state]'s recording as the bar shows it under [mic]'s touch. A hold's layout stays until what it let go of has been
+ * sent or dropped, so it changes once and not twice.
+ */
+private fun shownRecording(state: ComposerState, mic: MicGesture): ShownRecording {
+    val recording = state.recording ?: return ShownRecording(look = null, holdsPlace = false)
+    val holdsPlace = mic.isHeld || (recording.settling && mic.hold == MicHold.Released)
+    return ShownRecording(RecordingLook(recording, mic.isHeld, endRoom(state, holdsPlace)), holdsPlace)
+}
+
+/** Over a chat's page, a panel of glass like the bar's chips (D148); elsewhere a raised surface. */
+@Composable
+private fun Modifier.barSurface(): Modifier {
+    val colors = LocalDemoColors.current
+    val shape = DemoShapes.composer
+    val backdrop = LocalBackdrop.current
+    return if (backdrop != null) {
+        glass(backdrop, LocalGlass.current.panel, DemoShapes.radiusExtraLarge).clip(shape)
+    } else {
+        softShadow(shape, colors, DemoElevation.composer)
+            .clip(shape)
+            .background(colors.surface)
+            .border(DemoSize.hairline, colors.hairline, shape)
+    }
+}
+
+/**
+ * The bar's text area, each thing in it laid out by [modifier]: the field, or the recording or dictation in its
+ * place.
+ */
+@Composable
+private fun BarText(
+    state: ComposerState,
+    placeholder: String,
+    onTextChange: (String) -> Unit,
+    mic: MicGesture,
+    shown: ShownRecording,
+    modifier: Modifier,
+) {
+    val leaving = rememberLeaving(mic.discarded.takeIf { shown.look == null })
+    Box {
+        // under a hold the field stays, unseen, and keeps the keyboard open: closing, it would take the bar, and the
+        // lock over it, away from the finger
+        if (shown.holdsPlace || (shown.look == null && state.dictation == null)) {
+            val unseen = if (shown.holdsPlace) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
+            Box(unseen.graphicsLayer { alpha = leaving?.progress ?: 1f }) {
+                MessageField(state, placeholder, if (shown.holdsPlace) NoText else onTextChange, modifier)
+            }
+        }
+        when {
+            shown.look != null -> RecordingLine(shown.look, modifier)
+            state.dictation != null -> DictationLine(state.dictation, modifier)
+        }
+        if (shown.held && shown.live) {
+            Box(Modifier.matchParentSize().then(modifier), contentAlignment = Alignment.CenterEnd) {
+                // from the text's end to the middle of the mic under it
+                val toMic = IconButtonInset + DemoSize.target / 2 + trailingRoom(state) - DemoSpacing.item
+                LockArrow(mic, Modifier.padding(end = toMic - DemoSize.iconSmall / 2))
+            }
+        }
+        if (leaving != null) LeavingLine(leaving, modifier)
+    }
+}
+
+/** The row up to the mic's slot: what a hold can do, or the row's start, the room after it and Think. */
+@Composable
+private fun RowScope.BarMiddle(
+    state: ComposerState,
+    voice: ComposerVoiceActions,
+    mic: MicGesture,
+    shown: ShownRecording,
+    onDiscard: () -> Unit,
+    onAttach: () -> Unit,
+    onThink: () -> Unit,
+) {
+    when {
+        shown.held -> {
+            SlideToCancel(mic, onDiscard, Modifier.weight(1f))
+        }
+
+        // sliding does nothing any more, and nothing else comes back until the recording has gone
+        shown.holdsPlace -> {
+            Spacer(Modifier.weight(1f))
+        }
+
+        else -> {
+            BarStart(state, voice, onDiscard, onAttach)
+            Discarded(mic, state, Modifier.weight(1f))
+            if (state.think != null) ThinkButton(state.think, onThink)
+        }
+    }
+}
+
+/** What the recording's line leaves free at its end while [held]: the mic's way up to its lock. */
+private fun endRoom(state: ComposerState, held: Boolean): Dp =
+    if (held) DemoSize.target + trailingRoom(state) else DemoSpacing.none
+
+/** The slot after the mic's, kept empty while the mic is used. */
+private fun trailingRoom(state: ComposerState): Dp = if (state.keepsTrailingSlot) DemoSize.target else DemoSpacing.none
+
+/** A recording thrown away, on its way out, its [progress] from 0 to 1. */
+@Stable
+private class Leaving(val look: RecordingLook) {
+    private val out = Animatable(0f)
+    val progress: Float get() = out.value
+
+    suspend fun go() = out.animateTo(1f, tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard))
+}
+
+/** Sends [look], a recording just thrown away, out of the bar; nothing moves with animations off. */
+@Composable
+private fun rememberLeaving(look: RecordingLook?): Leaving? {
+    val still = animationsDisabled()
+    val leaving = remember(look, still) { look?.takeUnless { still }?.let(::Leaving) }
+    LaunchedEffect(leaving) { leaving?.go() }
+    return leaving
+}
+
+/**
+ * A recording thrown away slides out to the start, where the finger took it, looking as it did. It takes no room and
+ * says nothing: it is gone already.
+ */
+@Composable
+private fun BoxScope.LeavingLine(leaving: Leaving, modifier: Modifier) {
+    val toStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
+    Box(
+        Modifier
+            .matchParentSize()
+            .clearAndSetSemantics {}
+            .graphicsLayer {
+                translationX = toStart * leaving.progress * size.width
+                alpha = 1f - leaving.progress
+            },
+    ) { RecordingLine(leaving.look, modifier) }
+}
+
+/** The field under a hold takes no text. */
+private val NoText: (String) -> Unit = {}
+
+/** The row's start: ✕ while the mic is used, or the **+**. */
+@Composable
+private fun BarStart(state: ComposerState, voice: ComposerVoiceActions, onDiscard: () -> Unit, onAttach: () -> Unit) {
+    val recording = state.recording
+    when {
+        // it is being sent or dropped, so there is nothing to throw away
+        recording?.settling == true -> {
+            Spacer(Modifier.size(DemoSize.target))
+        }
+
+        recording != null -> {
+            BarButton(DemoIcons.Close, stringResource(R.string.ds_discard_recording), onDiscard)
+        }
+
+        state.dictation != null -> {
+            BarButton(DemoIcons.Close, stringResource(R.string.ds_discard_dictation), voice.onDiscardDictation)
+        }
+
+        state.canAttach -> {
+            AttachButton(state.attachMenu, onAttach)
+        }
+    }
+}
+
+/** Think: a quiet circle when off, filled with the accent when on (D73). */
+@Composable
+private fun ThinkButton(level: ThinkLevel, onThink: () -> Unit) {
+    val colors = LocalDemoColors.current
+    val on = level != ThinkLevel.Off
+    BarIconButton(onClick = onThink, label = thinkLabel(level)) {
+        BarCircle(if (on) colors.accent else colors.hairline) {
+            BarGlyph(DemoIcons.Think, if (on) colors.onAccent else colors.ink)
         }
     }
 }
@@ -242,60 +466,30 @@ private fun AttachButton(menu: Boolean, onAttach: () -> Unit) {
     BarButton(DemoIcons.Plus, stringResource(if (menu) R.string.ds_attach_menu else R.string.ds_attach), onAttach)
 }
 
-/** The bar's end: send the recording, the voice-mode button (D100), the mic alone (D76), or the mic and send. */
+/**
+ * The bar's end: the mic's slot (D76, D192), then voice mode's button (D100), or send, which the mic alone replaces
+ * while there is nothing to send.
+ */
 @Composable
-private fun BarEnd(state: ComposerState, voice: ComposerVoiceActions, onSend: () -> Unit, onStop: () -> Unit) {
-    val colors = LocalDemoColors.current
-    val recording = state.recording
-    val dictation = state.dictation
+private fun BarEnd(
+    state: ComposerState,
+    voice: ComposerVoiceActions,
+    mic: MicGesture,
+    onDiscard: () -> Boolean,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+) {
+    if (state.hasMicSlot) MicSlot(state, voice, mic, onDiscard)
     when {
-        dictation != null -> {
-            BarIconButton(onClick = voice.onFinishDictation, enabled = dictation.listening) {
-                BarCircle(if (dictation.listening) colors.accent else colors.hairline) {
-                    Icon(
-                        DemoIcons.Check,
-                        contentDescription = stringResource(R.string.ds_finish_dictation),
-                        tint = if (dictation.listening) colors.onAccent else colors.muted,
-                        modifier = Modifier.size(DemoSize.barGlyph),
-                    )
-                }
-            }
-        }
-
-        recording != null -> {
-            BarIconButton(onClick = voice.onSend) {
-                BarCircle(colors.accent) {
-                    Icon(
-                        DemoIcons.Send,
-                        contentDescription = stringResource(R.string.ds_send_recording),
-                        tint = colors.onAccent,
-                        modifier = Modifier.size(DemoSize.barGlyph),
-                    )
-                }
-            }
+        state.keepsTrailingSlot -> {
+            Spacer(Modifier.size(DemoSize.target))
         }
 
         state.showsTalk -> {
-            // a model that talks: the voice-message mic just before the voice-mode button (D100)
-            if (state.showsMic) MicButton(voice)
-            BarIconButton(onClick = voice.onTalk) {
-                BarCircle(colors.accent) {
-                    Icon(
-                        DemoIcons.VoiceMode,
-                        contentDescription = stringResource(R.string.ds_voice_mode),
-                        tint = colors.onAccent,
-                        modifier = Modifier.size(DemoSize.barGlyph),
-                    )
-                }
-            }
+            BarFilledButton(DemoIcons.VoiceMode, stringResource(R.string.ds_voice_mode), voice.onTalk)
         }
 
-        state.showsMic && !state.hasAttachment -> {
-            MicButton(voice)
-        }
-
-        else -> {
-            if (state.showsMic) MicButton(voice)
+        !state.hasMicSlot || state.hasAttachment -> {
             SendButton(state, onSend, onStop)
         }
     }
@@ -361,57 +555,39 @@ private fun SendButton(state: ComposerState, onSend: () -> Unit, onStop: () -> U
     }
 }
 
-/**
- * The mic: with dictation (D140), a tap dictates and a hold records a voice message, with a long-press buzz; TalkBack
- * reads it as "Dictate" with "Record a voice message" as its long-press action. Without it, a tap records.
- */
+/** A tonal button of the bar (+, ✕): an ink glyph on the hairline's circle, named [label]. */
 @Composable
-private fun MicButton(voice: ComposerVoiceActions) {
-    val dictate = voice.onDictate
-    if (dictate == null) {
-        BarButton(DemoIcons.Mic, stringResource(R.string.ds_record), voice.onRecord)
-    } else {
-        val haptics = LocalHapticFeedback.current
-        BarButton(
-            DemoIcons.Mic,
-            stringResource(R.string.ds_dictate),
-            dictate,
-            longClickLabel = stringResource(R.string.ds_record),
-            onLongClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                voice.onRecord()
-            },
-        )
+private fun BarButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val colors = LocalDemoColors.current
+    BarIconButton(onClick = onClick, label = label) {
+        BarCircle(colors.hairline) { BarGlyph(icon, colors.ink) }
     }
 }
 
-/**
- * A tonal button of the bar (+, the mic, discard): an ink glyph on the hairline's circle, named [label]. With
- * [onLongClick] it also takes a hold, named [longClickLabel] for TalkBack.
- */
+/** A button of the bar filled with the accent, named [label]; quiet, as send is, while not [enabled]. */
 @Composable
-private fun BarButton(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    longClickLabel: String? = null,
-    onLongClick: (() -> Unit)? = null,
-) {
+internal fun BarFilledButton(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
     val colors = LocalDemoColors.current
-    BarIconButton(onClick = onClick, onLongClick = onLongClick, longClickLabel = longClickLabel, label = label) {
-        BarCircle(colors.hairline) {
-            Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(DemoSize.barGlyph))
+    BarIconButton(onClick = onClick, enabled = enabled, label = label) {
+        BarCircle(if (enabled) colors.accent else colors.hairline) {
+            BarGlyph(icon, if (enabled) colors.onAccent else colors.muted)
         }
     }
 }
 
 /** A 36 dp circle of the bar's button row, filled with [fill]. */
 @Composable
-private fun BarCircle(fill: androidx.compose.ui.graphics.Color, content: @Composable () -> Unit) {
+internal fun BarCircle(fill: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
-        Modifier.size(DemoSize.barCircle).background(fill, CircleShape),
+        modifier.size(DemoSize.barCircle).background(fill, CircleShape),
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+/** A glyph in a [BarCircle], whose button carries the name. */
+@Composable
+internal fun BarGlyph(icon: ImageVector, tint: Color) {
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(DemoSize.barGlyph))
 }
 
 /** The bar's edge beside a button: 4 dp, so the 36 dp circle in its 48 dp target is 10 dp from the edge. */
@@ -425,8 +601,6 @@ private val IconButtonInset = DemoSpacing.inline
 private fun BarIconButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
-    onLongClick: (() -> Unit)? = null,
-    longClickLabel: String? = null,
     /** The button's name, when its glyph carries none. */
     label: String? = null,
     content: @Composable () -> Unit,
@@ -437,13 +611,7 @@ private fun BarIconButton(
             .size(DemoSize.barCircle)
             .clip(CircleShape)
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .combinedClickable(
-                enabled = enabled,
-                role = Role.Button,
-                onLongClickLabel = longClickLabel,
-                onLongClick = onLongClick,
-                onClick = onClick,
-            ),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

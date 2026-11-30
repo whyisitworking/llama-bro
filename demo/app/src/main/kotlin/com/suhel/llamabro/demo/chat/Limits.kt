@@ -129,16 +129,12 @@ object Limits {
     fun microphoneTaken() = Limit("Another app or a call took the microphone.", LimitAction.Dismiss, "Got it")
 
     /**
-     * The microphone permission was refused (D76): Android's own page for the app is where it is given. In voice mode
-     * ([forVoiceMode], D191) the line says what the microphone is for there.
+     * The microphone permission was refused, for a voice message, dictation or voice mode (D76, D192): Android's own
+     * page for the app is where it is given.
      */
-    fun microphone(forVoiceMode: Boolean = false) =
+    fun microphone() =
         Limit(
-            if (forVoiceMode) {
-                "Llama Bro needs the microphone to hear you."
-            } else {
-                "Llama Bro needs the microphone for voice messages."
-            },
+            "Llama Bro needs the microphone to hear you.",
             LimitAction.OpenAppSettings,
             "Open settings",
             dismissible = true,

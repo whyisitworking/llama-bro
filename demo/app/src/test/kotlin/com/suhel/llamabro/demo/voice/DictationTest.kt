@@ -5,6 +5,7 @@ import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.audio.Microphone
 import com.suhel.llamabro.demo.audio.RecordingFailure
 import com.suhel.llamabro.demo.audio.SampleSource
+import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.testing.FakeLlamaBro
 import com.suhel.llamabro.transcriptionSession
@@ -30,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -156,12 +158,12 @@ class DictationTest {
                     transcript("language English<asr_text>Remind me to call the bank.")
                 }
             val dictation =
-                Dictation(model, Mic(quiet to 10, loud to 20, quiet to 12, quiet to 30)::source, clip(), scope)
+                Dictation(model, Mic(quiet to 10, loud to 20, quiet to 29)::source, clip(), scope)
             dictation.start()
             // Qwen3-ASR's format is taken off, as upstream's client does
             withTimeout(TIMEOUT) { dictation.state.first { it.text == "Remind me." } }
             assertEquals(DictationRoute.Pieces, dictation.state.value.route)
-            dictation.heard(72 * 50)
+            dictation.heard(59 * 50)
             assertEquals(
                 DictationResult.Heard("Remind me to call the bank."),
                 withTimeout(TIMEOUT) { dictation.finish() },
@@ -178,10 +180,10 @@ class DictationTest {
                     inputTooLong(1) // the last pass fails
                 }
             val dictation =
-                Dictation(model, Mic(quiet to 10, loud to 20, quiet to 12, quiet to 30)::source, clip(), scope)
+                Dictation(model, Mic(quiet to 10, loud to 20, quiet to 29)::source, clip(), scope)
             dictation.start()
             withTimeout(TIMEOUT) { dictation.state.first { it.text == "Remind me." } }
-            dictation.heard(72 * 50)
+            dictation.heard(59 * 50)
             assertEquals(DictationResult.Heard("Remind me."), withTimeout(TIMEOUT) { dictation.finish() })
         }
 
@@ -227,7 +229,7 @@ class DictationTest {
             val model = model { streamsAudio = true }
             var failed: RecordingFailure? = null
             val dictation = Dictation(model, { error("no microphone") }, clip(), scope)
-            dictation.start { failed = it }
+            dictation.start(onFailure = { failed = it })
             assertEquals(DictationResult.RecordingFailed, withTimeout(TIMEOUT) { dictation.finish() })
             assertEquals(RecordingFailure.Microphone, failed)
         }
@@ -432,6 +434,93 @@ class DictationTest {
             // nothing marks the refusal's arrival: the grace lets it land before the last commit goes out
             letAWrongActionLand()
             assertEquals(DictationResult.Heard(""), withTimeout(TIMEOUT) { dictation.finish() })
+        }
+
+    @Test
+    fun aPauseClosesTheMicrophoneSaysSoOnceAndKeepsTheWords() =
+        runBlocking {
+            val model =
+                model {
+                    streamsAudio = true
+                    transcribesLive = true
+                    transcription("Call the bank.")
+                }
+            // it would go on for much longer than the pause
+            val mic = Mic(quiet to 10, loud to 20, quiet to 10_000)
+            val ends = CopyOnWriteArrayList<ListeningEnd>()
+            val dictation = Dictation(model, mic::source, clip(), scope)
+            dictation.start(onEnd = { ends += it })
+            withTimeout(TIMEOUT) { dictation.state.first { !it.listening } }
+            assertTrue("it says it stopped listening while the microphone is open", mic.closed)
+            assertEquals(DictationResult.Heard("Call the bank."), withTimeout(TIMEOUT) { dictation.finish() })
+            assertEquals(listOf(ListeningEnd.WriteDown), ends)
+            // at the pause, long before the source's own end
+            val millis = dictation.state.value.millis
+            assertTrue("$millis ms", millis >= (10 + 20 + 30) * 50 && millis < VoiceRecorder.LIMIT_MILLIS)
+        }
+
+    @Test
+    fun tenSecondsOfNothingGiveUpAndAskTheModelNothing() =
+        runBlocking {
+            // nothing scripted: a transcription of the silence would fail, or hear a word in it
+            val model = model { streamsAudio = false }
+            val mic = Mic(quiet to 10_000)
+            val end = CompletableDeferred<ListeningEnd>()
+            val dictation = Dictation(model, mic::source, clip(), scope)
+            dictation.start(onEnd = { end.complete(it) })
+            assertEquals(ListeningEnd.NothingSaid, withTimeout(TIMEOUT) { end.await() })
+            assertTrue(mic.closed)
+            assertTrue("it doesn't say it is writing down nothing", dictation.state.value.listening)
+            withTimeout(TIMEOUT) { dictation.cancel().join() }
+            assertTrue(fake.transcribeRequests.isEmpty())
+            assertFalse(clip().exists())
+        }
+
+    @Test
+    fun aMicrophoneTakenByACallEndsTheDictationWithWhatWasSaid() =
+        runBlocking {
+            val model =
+                model {
+                    streamsAudio = true
+                    transcribesLive = true
+                    transcription("Call the")
+                }
+            val end = CompletableDeferred<ListeningEnd>()
+            val dictation = Dictation(model, Mic(quiet to 4, loud to 10)::source, clip(), scope)
+            dictation.start(onEnd = { end.complete(it) })
+            assertEquals(ListeningEnd.WriteDown, withTimeout(TIMEOUT) { end.await() })
+            assertFalse("it says it listens with no microphone", dictation.state.value.listening)
+        }
+
+    @Test
+    fun aRecordingAtItsLengthLimitEndsTheDictation() =
+        runBlocking {
+            val model = model { streamsAudio = true }
+            val end = CompletableDeferred<ListeningEnd>()
+            val dictation = Dictation(model, Mic(loud to 10_000)::source, clip(), scope, limitMillis = 1_000)
+            dictation.start(onEnd = { end.complete(it) })
+            assertEquals(ListeningEnd.WriteDown, withTimeout(TIMEOUT) { end.await() })
+            assertEquals(1_000, dictation.state.value.millis)
+            withTimeout(TIMEOUT) { dictation.cancel().join() }
+        }
+
+    @Test
+    fun askedToFinishOrCancelTheDictationHasNoEndOfItsOwn() =
+        runBlocking {
+            val model =
+                model {
+                    streamsAudio = true
+                    transcribesLive = true
+                    transcription("Once.")
+                }
+            for (stop in listOf<suspend (Dictation) -> Unit>({ it.finish() }, { it.cancel().join() })) {
+                val ends = CopyOnWriteArrayList<ListeningEnd>()
+                val dictation = Dictation(model, Mic(loud to 100_000)::source, clip(), scope)
+                dictation.start(onEnd = { ends += it })
+                dictation.heard(10 * 50)
+                withTimeout(TIMEOUT) { stop(dictation) }
+                assertEquals(emptyList<ListeningEnd>(), ends)
+            }
         }
 
     /** Loud blocks; read number [readsBeforeGate] + 1 waits at [gate], saying so through [atGate]. */

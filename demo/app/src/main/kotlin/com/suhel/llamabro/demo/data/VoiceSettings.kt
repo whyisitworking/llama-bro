@@ -14,7 +14,7 @@ data class VoicePrefs(
     val captionYou: Boolean = true,
     /** The language dictation listens for (D140), an ISO 639-1 code; null lets the model tell. */
     val dictationLanguage: String? = null,
-    /** The person has dictated or recorded once, so the mic's "hold for a voice message" line is gone (D140). */
+    /** The person has sent a voice message, so the line that teaches the mic's hold is gone (D192). */
     val seenMicHint: Boolean = false,
 )
 

@@ -176,11 +176,11 @@ its amendments to know what holds now.
 | [D72](#d72-the-demo-offers-a-choice-of-chip-in-settings--memory) The demo offers a choice of chip in Settings › Memory | 2026-11-15 | |
 | [D73](#d73-indigo-smaller-send-and-think-circles) Indigo, smaller send and Think circles | 2026-11-15 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) |
 | [D74](#d74-the-demo-parses-markdown-with-commonmark-java-and-its-gfm-extensions) The demo parses markdown with commonmark-java and its GFM extensions | 2026-11-15 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) |
-| [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) |
+| [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message), [D192](#d192) |
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
 | [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190), [D191](#d191) |
-| [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | |
+| [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | [D192](#d192), [D193](#d193) |
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) Streaming markdown re-parses from the last top-level block; lists and tables are not resumed row… | 2026-11-19 | |
@@ -237,6 +237,8 @@ its amendments to know what holds now.
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
+| [D192](#d192) A tap on the message bar's mic dictates; a hold records a voice message that is sent on release | 2026-11-30 | |
+| [D193](#d193) Dictation ends at a pause | 2026-11-30 | |
 | [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | |
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
@@ -3659,6 +3661,89 @@ behind.
 Consequences: A document row is one component in every state, with the same layout in each. A bar button is never off
 without a reason. The glass pass's copy of the page is covered to its last pixel: a bar whose layer is an odd number of pixels tall used to leave
 the copy a half-clear last row, which the blur read past the edge as a pale cyan band (a defect, not a Robolectric artefact).
+
+<a id="d192"></a>
+### D192. A tap on the message bar's mic dictates; a hold records a voice message that is sent on release
+
+Status: Decided (2026-11-30). Amends D76 and D140.
+
+Context: The mic's hold started a recording that went on after the finger lifted and then needed a tap on ↑, unlike the
+hold of the messaging apps. Without dictation, a tap recorded, a second meaning. For a model that talks, the mic's slot
+closed up while it was used, so a second tap in the same place landed on Think.
+Decision: A finger lifted from the mic before the system's long-press timeout (400 ms by default, or the phone's own
+touch and hold delay) dictates. One held past it records: the phone buzzes once, and the bar shows the held recording.
+A finger that moves past the touch slop before the timeout does neither and is left to the drawer. While held:
+
+- **Lifting** sends the recording if it holds at least 300 ms of speech, judged against its own quietest level as a
+  hands-free turn is (D147). If not, it is dropped, and the line above the bar says "Nothing was heard, so nothing was
+  sent." One that stopped by itself while held, at the 2-minute limit or because the microphone was taken, is sent in
+  the same way: the mic under the finger has turned into ↑, and the time stays in ink at the limit.
+- **Sliding 120 dp toward the start** throws it away. "Slide to cancel" moves ahead of the finger, which never comes
+  over it, and has faded out at 120 dp. A tap on it with another finger does the same, for a person who can't slide.
+- **Sliding up to the lock** lets go of it: it goes on without the finger, with ✕ and ↑, and ↑ always sends. The lock is
+  drawn where it is reached: one value, 80 dp, is the distance from the mic's centre to the lock's near edge and the
+  height at which the finger locks, so lifting on the lock never sends. The finger's place counts from the mic's
+  centre, wherever on the mic it came down, and a lift counts where it happens. 80 dp clears a one-line bar by 8 dp and
+  leaves 56 dp from the top of the mic's 48 dp target, out of reach of a finger that only drifts. It is the same in
+  every layout. The lock floats over the bar, 36 dp wide, and over the bar's edge or its photos when the bar is taller.
+  There is none once recording has stopped.
+- **The system taking the touch** (a back gesture, a dialog, a rotation) stops the recording, which waits for ✕ or ↑
+  (D76). The mic's slot is left out of the system's back gesture.
+
+A slide keeps the axis it began on until it comes back to where the hold began, so that a wobble neither cancels nor
+locks; a finger that reaches the lock locks whatever the axis. The mic follows the finger, also with animations off, as
+the drawer does: the finger moves it, not an animation. The message field stays composed, unseen and without text input,
+while the mic is held and until what was released has gone. It keeps its focus, so an open keyboard stays open and
+the bar and its lock stay where the finger found them. Movement is followed by the distance between events, so a bar
+that does move is no slide.
+
+A hold that has to ask for the microphone neither buzzes nor records. The finger has lifted by the time of the
+answer, so when the microphone is allowed the mic's line shows instead. A tap that asked goes on to dictate and the
+record action to record, also when the phone was turned meanwhile. Refused, the line for every use of the microphone is
+"Llama Bro needs the microphone to hear you.", until it is allowed.
+
+The touch belongs to the mic's slot, which stays in place while the mic, ✓ and ↑ take turns in it. A touch that has
+become a hold is consumed until it ends, so the drawer never takes it. While the mic is used, the slot after it (voice
+mode's button, or send beside photos) stays empty and nothing in the row moves. Think gives its place to "Slide to
+cancel" while the recording is held, and comes back once what was released has gone. A tap within 200 ms of a
+dictation's end is ignored, so that a double tap on ✓ doesn't start another. Only one of release, send and discard
+decides what becomes of a recording. A discarded one leaves the bar at once and slides out as it last looked; one
+being sent or dropped has no ✕, and its ↑ doesn't act. The bar says that a recording was discarded only when it was.
+
+For TalkBack, Switch Access, Voice Access and a keyboard, the mic is named "Dictate", and "Record a voice message" is
+both its long click and a named action. Recording by the action has no finger to lift, so it starts locked. "Recording",
+"Recording, hands-free", "Recording stopped", "Recording discarded" and the line above the bar are polite live regions.
+The line "Hold the mic for a voice message" shows above the row until a voice message has been sent: the tap needs no
+teaching, and a hold by accident teaches nothing. It names the mic, as Think or voice mode's button can be nearer. The
+app always has dictation; where the bar is used without it, a tap only shows that line.
+Consequences: Amends D76 (a tap records; hold to record left out; the refused line) and D140 (the recording goes on
+after the hold; the line goes once either is used). An accidental hold sends nothing unless someone speaks; in a loud
+room, the check can drop a quiet message, which locking and ↑ would send. The distances are first choices, to be
+checked on a phone.
+
+<a id="d193"></a>
+### D193. Dictation ends at a pause
+
+Status: Decided (2026-11-30). Amends D140.
+
+Context: Dictation went on until ✓ or ✕, as Llama Chat's does (b12653 `ui/lib/voice/src/session.ts`). At the 2-minute
+limit, or when another app took the microphone, the bar still said "Listening" with the microphone closed.
+Decision: Dictation stops listening by itself, and then writes the words down as ✓ does, at 1.5 s of quiet after at
+least 300 ms of speech, at the 2-minute limit, or when the microphone is taken. The pause is longer than a hands-free
+turn's 0.9 s (D147), because people stop to think about what to write. After 10 s with nothing said, dictation ends,
+writes nothing and says nothing, and the silence isn't transcribed, since a model may hear words in it. It isn't given up on while
+its last 1.5 s hold speech, or once words have come in from a voice too quiet for the levels. ✓ and ✕ still end it.
+
+Speech and quiet are judged against the quietest level so far, and every level again when that drops: a person already
+talking as the microphone opens would otherwise be taken for the room. As in the pause detector (D140), a level between
+quiet and speech neither adds to the pause nor breaks it. A hands-free turn and a voice message use the same meter
+(`Spoken`). A voice message is metered from its samples as it is recorded, since the levels drawn for it stop at 50 dB
+below full scale and would lose a quiet voice. The bar says "Writing it down" only once the microphone is closed:
+in place of the words until there are some, then in place of the time, where it is also announced. ✓ acts once
+dictation listens, not while it gets ready.
+Consequences: Amends D140 (dictation ends only with done or discard). It differs from upstream's client, which has no
+end of its own. In a room that grows louder, or never goes quiet, no pause is heard, and dictation goes on to ✓ or the
+limit. The numbers are first choices, to be checked on a phone.
 
 <a id="d219"></a>
 ### D219. The Library page: one grammar, the truth of each state, and the queue in the repository

@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.journey
 
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
+import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.sdkStream
 import com.suhel.llamabro.demo.models.Catalog
@@ -11,6 +12,7 @@ import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.testing.FakeDiscovery
 import com.suhel.llamabro.demo.testing.ScriptedRoom
+import com.suhel.llamabro.demo.testing.ScriptedVoice
 import com.suhel.llamabro.demo.testing.TestConfig
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
@@ -51,6 +53,9 @@ class World(private val realDownloads: Boolean = false) : Closeable {
     /** Voice mode's room (D191): quiet, until a journey has someone say a turn. */
     val room = ScriptedRoom()
 
+    /** The chat's microphone, for voice messages (D76) and dictation (D140). */
+    var microphone: () -> SampleSource = { ScriptedVoice() }
+
     /** The person's library (docs/design/rag.md): empty, so the **+** is the photo picker, until a journey fills it. */
     val library = JourneyLibrary(engine)
 
@@ -83,7 +88,7 @@ class World(private val realDownloads: Boolean = false) : Closeable {
                 streamer = { convo, text, images, options ->
                     sdkStream(convo, text, images, options).onStart { holdReplies.first { !it } }
                 },
-            ).copy(voiceMicrophone = { room.open() })
+            ).copy(microphone = { microphone() }, voiceMicrophone = { room.open() })
 
     override fun close() = hub.close()
 }

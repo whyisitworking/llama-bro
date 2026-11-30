@@ -38,8 +38,11 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
         fun release() = gate.complete(Unit)
     }
 
-    /** A microphone whose second read waits for [release], so stopping it takes as long as the test wants. */
-    private class SlowMicrophone : SampleSource {
+    /**
+     * A microphone that hears [quiet] blocks of the room and then a voice, and whose read after [blocks] of them waits
+     * for [release], so stopping it takes as long as the test wants.
+     */
+    private class SlowMicrophone(private val quiet: Int = 0, private val blocks: Int = 1) : SampleSource {
         private val reading = CountDownLatch(1)
         private val gate = CountDownLatch(1)
         private var reads = 0
@@ -47,11 +50,12 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
         val reached: Boolean get() = reading.count == 0L
 
         override fun read(buffer: ShortArray): Int {
-            if (reads++ == 1) {
+            val read = reads++
+            if (read == blocks) {
                 reading.countDown()
                 gate.await()
             }
-            buffer.fill(4_000)
+            buffer.fill(if (read < quiet) 0 else 4_000)
             return buffer.size
         }
 
@@ -174,16 +178,21 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
         }
 
     @Test fun backWhileTheRecordingIsFinishedStillSendsItWithItsPicture() =
+        backWhileTheRecordingEnds(SlowMicrophone()) { send() }
+
+    @Test fun backRightAfterAHoldIsReleasedStillSendsItWithItsPicture() =
+        backWhileTheRecordingEnds(SlowMicrophone(quiet = 4, blocks = 14)) { release() }
+
+    private fun backWhileTheRecordingEnds(slow: SlowMicrophone, end: VoiceComposer.() -> Unit) =
         runBlocking {
             seesAndHears(seer)
-            val slow = SlowMicrophone()
             val vm = viewModel(seer, recorder = VoiceRecorder(audio, { slow }, scope))
             try {
                 eventually("the mic") { vm.composerState.value.canRecord }
                 attach(vm, "p.jpg")
                 vm.voice!!.start()
                 eventually("the recording is still being written") { slow.reached }
-                vm.voice!!.send()
+                vm.voice!!.end()
                 vm.clear()
                 letAWrongActionLand()
             } finally {

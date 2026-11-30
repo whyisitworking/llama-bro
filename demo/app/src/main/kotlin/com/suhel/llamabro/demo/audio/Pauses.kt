@@ -131,6 +131,100 @@ internal class PauseDetector(
 }
 
 /**
+ * Meters the speech in a recording against the recording's own floor, its quietest level so far. Every level is judged
+ * again when the floor drops, so speech counts even when the person was already talking at the first level, where a
+ * floor that starts there ([SpeechDetector]) would take their voice for the room. Not upstream's.
+ */
+internal class Spoken(
+    /** Time between two levels, as the microphone gives them. */
+    private val intervalMs: Int,
+) {
+    private val levels = mutableListOf<Double>()
+    private var floorDb = Double.POSITIVE_INFINITY
+
+    /** How long the recording is so far. */
+    val totalMs: Int get() = levels.size * intervalMs
+
+    /** Enough of it is speech for a person to have said something, rather than a click or a knock. */
+    val isSpoken: Boolean get() = levels.count(::isSpeech) * intervalMs >= MIN_SPEECH_MS
+
+    /** How long ago the last speech was; the whole recording when there was none. */
+    val sinceSpeechMs: Int get() = sinceSpeech().size * intervalMs
+
+    /** The quiet since the last speech. As for a [PauseDetector], a level between quiet and speech adds nothing. */
+    val quietMs: Int
+        get() = sinceSpeech().count { it <= floorDb + SpeechDetector.QUIET_ABOVE_FLOOR_DB } * intervalMs
+
+    /** Takes the newest level in dBFS. */
+    fun push(db: Double) {
+        floorDb = min(floorDb, db)
+        levels += db
+    }
+
+    /** Takes a level from just before the recording: it may be speech, but it doesn't set the recording's floor. */
+    fun pushBefore(db: Double) {
+        levels += db
+    }
+
+    /** Starts over, for a new recording. */
+    fun reset() {
+        levels.clear()
+        floorDb = Double.POSITIVE_INFINITY
+    }
+
+    private fun isSpeech(db: Double) = SpeechDetector.isSpeechLevel(db, floorDb)
+
+    private fun sinceSpeech() = levels.takeLastWhile { !isSpeech(it) }
+
+    companion object {
+        /** Speech a recording needs to be a person's and not the room's. */
+        const val MIN_SPEECH_MS = 300
+    }
+}
+
+/**
+ * When dictation stops listening by itself (D193): at a pause of [END_PAUSE_MS] once something was said, or after
+ * [IDLE_MS] with nothing said. Not upstream's: its client dictates until it is stopped (b12653
+ * ui/lib/voice/src/session.ts).
+ */
+internal class DictationEnd(intervalMs: Int) {
+    /** What the levels so far say. */
+    enum class Word {
+        /** The person is talking, or may still start. */
+        GoOn,
+
+        /** They said something and paused. */
+        Pause,
+
+        /** They have said nothing for long enough to give up. */
+        NothingSaid,
+    }
+
+    private val spoken = Spoken(intervalMs)
+
+    /** Takes the newest level in dBFS and says whether to go on. */
+    fun push(db: Double): Word {
+        spoken.push(db)
+        return when {
+            spoken.isSpoken -> if (spoken.quietMs >= END_PAUSE_MS) Word.Pause else Word.GoOn
+
+            // a person who starts just before the time is up isn't cut off in their first word
+            spoken.totalMs >= IDLE_MS && spoken.sinceSpeechMs >= END_PAUSE_MS -> Word.NothingSaid
+
+            else -> Word.GoOn
+        }
+    }
+
+    companion object {
+        /** Quiet after speech that ends a dictation: longer than a turn's, as people stop to think what to write. */
+        const val END_PAUSE_MS = 1_500
+
+        /** How long a dictation waits for the first word. */
+        const val IDLE_MS = 10_000
+    }
+}
+
+/**
  * Where a hands-free turn in voice mode starts and ends (D147), from the live input levels, with the two detectors
  * above. A turn starts once speech has gone on for [startMs] without a break: the room's steady sound never does, as
  * [SpeechDetector] takes it for the floor, and a click or a cough is too short. It ends at a pause of [endPauseMs]

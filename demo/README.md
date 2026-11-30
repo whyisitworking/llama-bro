@@ -16,8 +16,8 @@ integration tests of the public API.
 - Voice mode for a model that talks (LFM3 Omni 2B): one microphone that listens by itself (a pause sends, talking over a
   reply interrupts it), a spoken reply with captions, and each turn kept in the chat as a captioned voice message and a
   reply that plays again (D100, D191).
-- Dictation: a tap on the microphone writes speech into the message bar as it is spoken, and a hold records a voice
-  message (D140). A reply to a typed message can be read aloud on a model that speaks (D141).
+- Dictation: a tap on the microphone writes speech into the message bar as it is spoken, until a pause (D140, D193).
+  Voice messages: hold the microphone and let go to send (D192). A reply to a typed message can be read aloud on a model that speaks (D141).
 - A Server page that serves a downloaded model to the other devices on the Wi-Fi with llama-server's API, with a key you
   can type, a docked view for a phone on a charger, and pairing from a computer's browser that the phone approves
   (D163 to D166, D173, D174).
