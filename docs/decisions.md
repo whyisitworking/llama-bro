@@ -3881,9 +3881,11 @@ Decision:
   Text outside them sets nothing and says why, and Top K refuses a point or a comma, where "1,000" would become 1.
   Stored values are no longer moved to a slider stop (`Knob.exact`), so a typed 0.93 stays 0.93. The limits and the
   rounding are only for what a person types or drags: the values the hub recommends (D79) are sent as received, such
-  as a Top K of 0, -1 or 200, or a temperature of 0.001. A value reads as the number it is, and one past an end of its
-  slider has the thumb at that end. One line under the values says whose the unchanged ones are, in place of a note
-  under each.
+  as a Top K of 0, -1 or 200, or a temperature of 0.001. A number that isn't finite as a float, such as NaN or 1e39,
+  can't be shown or sent as JSON, so it is no value, whether a model recommends it or it was stored. A recommended
+  Top K that isn't finite or is outside an Int's range is no value either. A value reads as the number it is, and one
+  past an end of its slider has the thumb at that end. One line under the values says whose the unchanged ones are, in
+  place of a note under each.
 - **Default model:** a pinned model that isn't on the phone is the chosen row, off and marked "Not on this phone", and
   another can be picked. New chats still start on it. A pinned key that names no model says what the page is about.
 - **Glass:** the tuner stays for everyone. It starts with the press and with each kind's blur, tint and coloured edges;

@@ -1,5 +1,7 @@
 package com.suhel.llamabro.demo.chat
 
+import com.suhel.llamabro.chat.Sampling
+import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.models.Catalog
@@ -93,6 +95,26 @@ class SamplingSettingsTest {
         assertEquals(knobs, Knobs.decode(knobs.encode()))
         assertEquals(Knobs.of(Knob.TopP to 0.9f), Knobs.decode("top_p=0.9;nonsense;top_k=abc;mirostat=2"))
         assertEquals(Knobs.None, Knobs.decode(null))
+    }
+
+    @Test fun aStoredNumberThatIsNotFiniteIsSkippedAndTheModelsValueIsShownAndSent() {
+        for (bad in listOf("NaN", "Infinity", "-Infinity", "1e39")) {
+            val stored = Knobs.decode(Knob.entries.joinToString(";", postfix = ";top_p=0.9") { "${it.key}=$bad" })
+            assertEquals(bad, Knobs.of(Knob.TopP to 0.9f), stored)
+            val layers = SamplingLayers(CardSampling(Knobs.of(Knob.Temperature to 0.7f)), stored)
+            assertEquals(
+                listOf("0.7", "0.9", "40", "0.05", "0"),
+                layers.resolve(thinks = false).map { (knob, shown) -> knob.format(shown.value) },
+            )
+            val sent = layers.sampling(thinks = false, maxTokens = null)
+            assertEquals(
+                Sampling {
+                    temperature = 0.7f
+                    topP = 0.9f
+                },
+                sent,
+            )
+        }
     }
 
     @Test fun theReplyLimitIsTheAnswersShareAndTheThinkingBudget() {

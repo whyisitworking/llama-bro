@@ -117,6 +117,27 @@ class RecommendedCardTest {
         assertEquals(-0.5f, sent.presencePenalty)
     }
 
+    @Test fun aRecommendedNumberThatIsNotFiniteIsNeitherShownNorSent() {
+        for (bad in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, "1e39".toFloat())) {
+            val source =
+                Sampling {
+                    temperature = bad
+                    topP = 0.995f
+                    minP = bad
+                    presencePenalty = bad
+                }
+            for (card in listOf(recommendedCard(source, null), recommendedCard(null, source))) {
+                val layers = SamplingLayers(card, Knobs.None)
+                assertEquals(
+                    listOf("0.8", "0.995", "40", "0.05", "0"),
+                    layers.resolve(thinks = true).map { (knob, shown) -> knob.format(shown.value) },
+                )
+                assertEquals(Sampling { topP = 0.995f }, layers.sampling(thinks = true, maxTokens = null))
+            }
+            assertNull(recommendedCard(Sampling { temperature = bad }, null))
+        }
+    }
+
     @Test fun neitherSourceIsNoCard() {
         assertNull(recommendedCard(null, null))
         assertNull(recommendedCard(Sampling { repeatPenalty = 1.1f }, null))

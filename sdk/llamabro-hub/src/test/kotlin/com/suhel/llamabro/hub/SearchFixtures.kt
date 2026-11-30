@@ -34,7 +34,10 @@ internal object SearchFixtures {
         return """{"id":"x/y","tags":[${tags.joinToString(",") { "\"$it\"" }}]}"""
     }
 
-    /** A GGUF of metadata only, with the given keys (Float as f32, Int as i32, Boolean as bool, String as string). */
+    /**
+     * A GGUF of metadata only, with the given keys (Float as f32, Double as f64, Int as i32, Long as
+     * i64, Boolean as bool, String as string).
+     */
     fun gguf(metadata: Map<String, Any>): ByteArray {
         val out = ByteArrayOutputStream()
 
@@ -61,6 +64,8 @@ internal object SearchFixtures {
             when (value) {
                 is Float -> bytes(8) { putInt(6).putFloat(value) }
                 is Int -> bytes(8) { putInt(5).putInt(value) }
+                is Double -> bytes(12) { putInt(12).putDouble(value) }
+                is Long -> bytes(12) { putInt(11).putLong(value) }
                 is Boolean -> bytes(5) { putInt(7).put(if (value) 1 else 0) }
                 is String -> bytes(4) { putInt(8) }.also { string(value) }
                 else -> error("unsupported $value")

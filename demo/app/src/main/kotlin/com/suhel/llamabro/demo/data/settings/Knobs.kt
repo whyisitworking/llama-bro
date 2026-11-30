@@ -82,7 +82,7 @@ data class Knobs(val values: Map<Knob, Float> = emptyMap()) {
                     .mapNotNull { part ->
                         val (key, value) = part.split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
                         val knob = Knob.entries.firstOrNull { it.key == key } ?: return@mapNotNull null
-                        value.toFloatOrNull()?.let { knob to knob.exact(it) }
+                        value.toFloatOrNull()?.takeIf { it.isFinite() }?.let { knob to knob.exact(it) }
                     }.toMap(),
             )
     }

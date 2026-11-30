@@ -160,12 +160,12 @@ internal class ModelMetadata(endpoint: String, private val layout: CacheLayout, 
             if ((config["do_sample"] as? JsonPrimitive)?.booleanOrNull == false) return Sampling { temperature = 0f }
             val sampling =
                 Sampling {
-                    temperature = number("temperature")?.toFloat()
-                    topK = number("top_k")?.toInt()
-                    topP = number("top_p")?.toFloat()
-                    minP = number("min_p")?.toFloat()
-                    repeatPenalty = number("repetition_penalty")?.toFloat()
-                    presencePenalty = number("presence_penalty")?.toFloat()
+                    temperature = number("temperature")?.finiteFloat()
+                    topK = number("top_k")?.intInRange()
+                    topP = number("top_p")?.finiteFloat()
+                    minP = number("min_p")?.finiteFloat()
+                    repeatPenalty = number("repetition_penalty")?.finiteFloat()
+                    presencePenalty = number("presence_penalty")?.finiteFloat()
                 }
             return sampling.takeIf { it != Sampling.Default }
         }
@@ -175,22 +175,29 @@ internal class ModelMetadata(endpoint: String, private val layout: CacheLayout, 
             fun number(key: String): Number? = values[GGUF_SAMPLING + key] as? Number
             val sampling =
                 Sampling {
-                    temperature = number("temp")?.toFloat()
-                    topK = number("top_k")?.toInt()
-                    topP = number("top_p")?.toFloat()
-                    minP = number("min_p")?.toFloat()
-                    xtcProbability = number("xtc_probability")?.toFloat()
-                    xtcThreshold = number("xtc_threshold")?.toFloat()
-                    repeatLastN = number("penalty_last_n")?.toInt()
-                    repeatPenalty = number("penalty_repeat")?.toFloat()
-                    mirostat = number("mirostat")?.toInt()
-                    mirostatTau = number("mirostat_tau")?.toFloat()
-                    mirostatEta = number("mirostat_eta")?.toFloat()
+                    temperature = number("temp")?.finiteFloat()
+                    topK = number("top_k")?.intInRange()
+                    topP = number("top_p")?.finiteFloat()
+                    minP = number("min_p")?.finiteFloat()
+                    xtcProbability = number("xtc_probability")?.finiteFloat()
+                    xtcThreshold = number("xtc_threshold")?.finiteFloat()
+                    repeatLastN = number("penalty_last_n")?.intInRange()
+                    repeatPenalty = number("penalty_repeat")?.finiteFloat()
+                    mirostat = number("mirostat")?.intInRange()
+                    mirostatTau = number("mirostat_tau")?.finiteFloat()
+                    mirostatEta = number("mirostat_eta")?.finiteFloat()
                 }
             return sampling.takeIf { it != Sampling.Default }
         }
     }
 }
+
+/** As llama.cpp's float, or null when that isn't finite (NaN, 1e39): it could be neither shown nor sent as JSON. */
+private fun Number.finiteFloat(): Float? = toFloat().takeIf { it.isFinite() }
+
+/** As an Int, or null when it isn't a number one can hold: `toInt()` would make up another value for it. */
+private fun Number.intInRange(): Int? =
+    toDouble().takeIf { it in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() }?.toInt()
 
 /** The stream's first [limit] bytes, or all of it when it is shorter. `InputStream.readNBytes(int)` needs API 33. */
 private fun InputStream.readAtMost(limit: Int): ByteArray {

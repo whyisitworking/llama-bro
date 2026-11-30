@@ -157,7 +157,10 @@ fun recommendedCard(fromFile: Sampling?, fromBaseModel: Sampling?): CardSampling
     return if (knobs.isEmpty) null else CardSampling(knobs)
 }
 
-/** The source's values as they are: the limits of [Knob.exact] are for what a person sets. */
+/**
+ * The source's values as they are: the limits of [Knob.exact] are for what a person sets. One that isn't finite is no
+ * value: it can be neither written out nor sent as JSON.
+ */
 private fun knobsOf(sampling: Sampling?): Knobs =
     Knobs(
         buildMap {
@@ -166,5 +169,5 @@ private fun knobsOf(sampling: Sampling?): Knobs =
             sampling?.topK?.let { put(Knob.TopK, it.toFloat()) }
             sampling?.minP?.let { put(Knob.MinP, it) }
             sampling?.presencePenalty?.let { put(Knob.PresencePenalty, it) }
-        },
+        }.filterValues { it.isFinite() },
     )
