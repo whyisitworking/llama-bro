@@ -37,8 +37,8 @@ class ModelsJourneys : Journey() {
     /** On the Models page: a suggestion by its name, its card's Get. The card closes and the page stays. */
     private fun getSuggested(name: String) = getFromModels(name)
 
-    /** A row's ✕; past 300\u00A0MB arrived it asks first, and the answer is to cancel. */
-    private fun cancelFromTheRow() {
+    /** A download's ✕; past 300\u00A0MB arrived it asks first, and the answer is to cancel. */
+    private fun cancelDownload() {
         tapDescription("Cancel")
         compose.waitForIdle()
         if (compose.onAllNodesWithText("Cancel download").fetchSemanticsNodes().isNotEmpty()) tap("Cancel download")
@@ -48,7 +48,8 @@ class ModelsJourneys : Journey() {
         world.downloads.finish(swift) // Qwen3.5 0.8B is on the phone already: the screen has something to show
         openModels()
         getSuggested("Gemma 3 4B")
-        see("Downloading")
+        tapTag("models_strip")
+        see("Arriving")
         shot("1-downloading")
 
         world.downloads.advance(writer)
@@ -58,16 +59,20 @@ class ModelsJourneys : Journey() {
         tapDescription("Resume")
         seeDescription("Pause")
         world.downloads.finish(writer)
-        gone("Downloading")
+        see("Arrived")
         see("Gemma 3 4B")
+        gone("Arriving")
         shot("3-done")
+        tapDescription("Back")
 
         // another download, then ✕: the row goes and nothing of it stays on the phone
         getSuggested("Qwen3.5 4B")
-        see("Downloading")
+        tapTag("models_strip")
+        see("Arriving")
+        gone("Arrived") // seen the last time the page was opened
         world.downloads.advance(deep)
-        cancelFromTheRow()
-        gone("Downloading")
+        cancelDownload()
+        see("Nothing arriving.", substring = true)
         compose.waitUntil(WAIT) {
             world.hub.hub
                 .progress(deep)

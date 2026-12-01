@@ -173,6 +173,12 @@ class ModelsTest {
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("models_search"))).performTextInput(text)
     }
 
+    /** Search lists each download as a row of its own; browse has the strip in its place (D226). */
+    private fun openSearch() {
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("models_search"))).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("download_row"), 15_000)
+    }
+
     /** Waits until the searches the page started on its own (its suggestions' facts) have been answered. */
     private fun settleFactRefreshes() {
         compose.waitUntil(15_000) { discovery.searches.isNotEmpty() && discovery.searching.get() == 0 }
@@ -237,7 +243,7 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.advance(gemma)
         showModels()
-        waitFor("Downloading")
+        compose.waitUntilAtLeastOneExists(hasTestTag("models_strip"), 15_000)
         waitFor("On this phone")
         val top = { tag: String ->
             compose
@@ -251,8 +257,8 @@ class ModelsTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.top
         }
-        val order = listOf(top("models_search"), topOf("Downloading"), topOf("On this phone"))
-        assertEquals("the field, Downloading, On this phone, in that order: $order", order.sorted(), order)
+        val order = listOf(top("models_search"), top("models_strip"), topOf("On this phone"))
+        assertEquals("the field, the strip, On this phone, in that order: $order", order.sorted(), order)
         assertTrue("each is below the one before: $order", order.zipWithNext().all { (a, b) -> a < b })
         // storage is On this phone's note, on its line (models-page design §2), not a bar under the field
         val note = compose.onNodeWithText(" free", substring = true).fetchSemanticsNode().boundsInRoot
@@ -630,6 +636,7 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.advance(key)
         showModels()
+        openSearch()
         waitFor("Downloading")
         // the row's ring panel: Pause in the ring, the bytes done of the total under "Downloading · Q4_K_M"
         compose
@@ -688,6 +695,7 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.advance(gemma)
         showModels()
+        openSearch()
         waitFor("Downloading")
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
@@ -708,6 +716,7 @@ class ModelsTest {
         hub.refuse(gemma, TestHub.Refusal.Unauthorized)
         showModels()
         waitFor("This model needs a Hugging Face token.")
+        openSearch()
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
         // the ring panel's Stopped: what stopped and why, with Try again and Cancel
@@ -724,6 +733,7 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.advance(gemma)
         showModels()
+        openSearch()
         waitFor("Downloading")
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
@@ -757,6 +767,7 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.advance(gemma)
         showModels()
+        openSearch()
         waitFor("Downloading")
         // the name's line: the ring's Pause and the ✕ in the footer keep their own taps
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
@@ -791,6 +802,7 @@ class ModelsTest {
         hub.downloading(a)
         val counter = RecompositionCounter()
         showModels(counter)
+        openSearch()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("download_row").fetchSemanticsNodes().size == 2 }
         // A starts moving (the fake restarts its worker, so A stops for a moment and B's "after" line follows it);
         // what is counted is A's ticks from there on, while A stays the one that runs
