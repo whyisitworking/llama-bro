@@ -7,8 +7,8 @@ import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageKind
-import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.ModelSenses
+import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.Catalog

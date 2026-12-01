@@ -266,17 +266,25 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
 private val ServingFailure.text: String
     get() =
         when (this) {
-            ServingFailure.NotEnoughMemory ->
+            ServingFailure.NotEnoughMemory -> {
                 "This model needs more memory than is free. Close other apps, or choose a smaller model."
+            }
 
-            ServingFailure.NotOnPhone -> "This model is no longer on this phone. Choose another model."
+            ServingFailure.NotOnPhone -> {
+                "This model is no longer on this phone. Choose another model."
+            }
 
-            ServingFailure.LoadFailed -> "The model couldn't be loaded. Try again, or choose another model."
+            ServingFailure.LoadFailed -> {
+                "The model couldn't be loaded. Try again, or choose another model."
+            }
 
-            ServingFailure.NoPort ->
+            ServingFailure.NoPort -> {
                 "The phone couldn't open a connection for the server. Check its Wi-Fi, then try again."
+            }
 
-            ServingFailure.Other -> "Something went wrong. Try again, or restart Llama Bro."
+            ServingFailure.Other -> {
+                "Something went wrong. Try again, or restart Llama Bro."
+            }
         }
 
 @Composable

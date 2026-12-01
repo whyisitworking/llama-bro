@@ -125,7 +125,12 @@ internal fun DefaultModelContentPreview(
     PreviewFrame { DefaultModelContent(p.state, onPin = {}, onBack = {}) }
 }
 
-internal data class TokenPreview(val name: String, val hasToken: Boolean, val text: String, val removing: Boolean = false) {
+internal data class TokenPreview(
+    val name: String,
+    val hasToken: Boolean,
+    val text: String,
+    val removing: Boolean = false,
+) {
     override fun toString() = name
 }
 

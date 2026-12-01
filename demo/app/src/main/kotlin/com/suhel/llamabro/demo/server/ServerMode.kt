@@ -270,12 +270,17 @@ class ServerMode(
     private fun loadFailure(error: Exception): ServingFailure =
         when {
             error is LlamaBroException.ModelLoadFailed &&
-                error.reason == LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory ->
+                error.reason == LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory -> {
                 ServingFailure.NotEnoughMemory
+            }
 
-            error is NotOnPhone -> ServingFailure.NotOnPhone
+            error is NotOnPhone -> {
+                ServingFailure.NotOnPhone
+            }
 
-            else -> ServingFailure.LoadFailed
+            else -> {
+                ServingFailure.LoadFailed
+            }
         }
 
     /** ModelHost's load progress for [model], as [ServingState.Starting]'s, until cancelled. */

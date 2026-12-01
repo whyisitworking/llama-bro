@@ -88,9 +88,9 @@ class ShellViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     /**
-     * Whether the app starts on first run, the Models page: nothing seen yet and no chat model on the phone ([forChat]).
-     * That page lists a model that can't chat, so it can be removed there; the Library's embedder isn't listed.
-     * Null until both are known; the shell reads it once, for the start destination.
+     * Whether the app starts on first run, the Models page: nothing seen yet and no chat model on the phone
+     * ([forChat]). That page lists a model that can't chat, so it can be removed there; the Library's embedder isn't
+     * listed. Null until both are known; the shell reads it once, for the start destination.
      */
     val startsWithFirstRun: StateFlow<Boolean?> =
         combine(

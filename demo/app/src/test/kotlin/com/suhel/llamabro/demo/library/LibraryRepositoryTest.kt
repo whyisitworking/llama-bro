@@ -248,7 +248,10 @@ class LibraryRepositoryTest {
         val starts = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         keeping(files, starts).deleteLeftoverTexts()
         // not a join, which would start it
-        eventually("the start's work has ended") { starts.coroutineContext.job.children.none() }
+        eventually("the start's work has ended") {
+            starts.coroutineContext.job.children
+                .none()
+        }
         return fs.list(texts).map { it.name }
     }
 
@@ -324,7 +327,7 @@ class LibraryRepositoryTest {
             assertEquals("Para 01 text.", repository.documentText("b"))
         }
 
-    /** Asks for [change] while the leftover texts are looked up: it loads nothing, so changes nothing, until they are. */
+    /** Asks for [change] while the leftover texts are looked up: until they are, it loads no model. */
     private suspend fun waitsForTheLeftovers(change: suspend (LibraryRepository) -> Unit): LibraryRepository {
         fake.embeddings(unit(0))
         fake.embeddings(unit(1))
