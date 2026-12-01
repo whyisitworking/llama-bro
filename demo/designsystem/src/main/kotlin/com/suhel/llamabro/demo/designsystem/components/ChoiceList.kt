@@ -54,7 +54,8 @@ fun <T> ChoiceList(choices: List<Choice<T>>, selected: T?, onSelect: (T) -> Unit
  * One radio row, for a group split across cards or a row with a trailing mark (a size's note): a [RadioMark] at the
  * start, 16 dp from the [title] over its optional [subtitle], the [end] slot after them. The whole row is the target
  * and a radio button to a screen reader. Not [enabled], it does nothing, and its subtitle is still read, as it says
- * why. It is then drawn at [DemoAlpha.DISABLED], unless it is [selected]: what is chosen is always easy to read. Heights are a [ListRow]'s (56 dp, 72 dp with a subtitle).
+ * why. It is then drawn at [DemoAlpha.DISABLED], unless it is [selected]: what is chosen is always easy to read.
+ * Heights are a [ListRow]'s (56 dp, 72 dp with a subtitle).
  */
 @Composable
 fun ChoiceRow(

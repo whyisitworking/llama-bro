@@ -23,8 +23,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 private enum class ChatActionsStep { Choosing, Renaming, AskingToDelete }
 
 /**
- * What can be done to a stored chat, in one sheet titled with its name (D224): Rename, whose field takes the rows' place, and Delete, which
- * asks in its own row. A long press on the chat in either layout's list opens it, and so does the chat's own top bar.
+ * What can be done to a stored chat, in one sheet titled with its name (D224): Rename, whose field takes the rows'
+ * place, and Delete, which asks in its own row. A long press on the chat in either layout's list opens it, and so
+ * does the chat's own top bar.
  * A rotation keeps its step, and closing it forgets the step. Only the question's Delete calls [onDelete].
  */
 @Composable
