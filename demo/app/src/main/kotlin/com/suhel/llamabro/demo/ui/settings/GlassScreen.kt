@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.effects.glass.BarsVeilInstead
+import com.suhel.llamabro.demo.designsystem.effects.glass.GlassBackground
 import com.suhel.llamabro.demo.designsystem.effects.glass.GlassFillsInstead
 import com.suhel.llamabro.demo.designsystem.effects.glass.GlassPreview
 import com.suhel.llamabro.demo.designsystem.effects.glass.SheetsAreGlass
@@ -41,7 +42,10 @@ fun GlassScreen(onChange: (GlassTheme?) -> Unit, onBack: () -> Unit) {
     GlassContent(LocalGlass.current, kind, { kind = it }, onChange, onBack)
 }
 
-/** The page, stateless: the kinds' tabs, then the sliders of the chosen [kind] and their reset. */
+/**
+ * The page, stateless: the kinds' tabs, the sliders of the chosen [kind] and their reset, and what scrolls under the
+ * sample.
+ */
 @Composable
 internal fun GlassContent(
     glass: GlassTheme,
@@ -82,6 +86,8 @@ internal fun GlassContent(
                 }
             }
         }
+        // the page is otherwise too short for anything to be under the sample
+        Section("Behind the glass") { GlassBackground() }
     }
 }
 

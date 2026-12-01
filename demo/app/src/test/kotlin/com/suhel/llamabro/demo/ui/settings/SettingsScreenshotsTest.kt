@@ -106,14 +106,14 @@ class SettingsScreenshotsTest {
         }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w360dp-h1000dp-xhdpi")
+    @Config(sdk = [35], qualifiers = "w360dp-h800dp-xhdpi")
     fun glass() =
         capture("Settings-Glass") {
             GlassContent(GlassTheme.Default, GlassKind.Buttons, {}, onChange = {}, onBack = {})
         }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w360dp-h1000dp-xhdpi")
+    @Config(sdk = [35], qualifiers = "w360dp-h800dp-xhdpi")
     fun glassBars() =
         capture("Settings-Glass-Bars") {
             GlassContent(GlassTheme.Default, GlassKind.Bars, {}, onChange = {}, onBack = {})

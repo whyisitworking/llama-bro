@@ -75,6 +75,6 @@ private fun SampleName(name: String) {
             .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
         contentAlignment = Alignment.Center,
     ) {
-        Text(name, color = LocalDemoColors.current.muted, style = DemoType.body)
+        Text(name, color = LocalDemoColors.current.ink, style = DemoType.body)
     }
 }

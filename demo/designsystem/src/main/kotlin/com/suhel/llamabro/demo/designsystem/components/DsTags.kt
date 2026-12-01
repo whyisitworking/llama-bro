@@ -2,6 +2,9 @@ package com.suhel.llamabro.demo.designsystem.components
 
 /** Test tags the module's own tests read. */
 internal object DsTags {
+    /** Each set of colours under the Glass page's sample. */
+    const val GLASS_COLOURS = "ds_glass_colours"
+
     const val CARD_SURFACE = "ds_card_surface"
     const val WAKE_HAIRLINE = "ds_wake_hairline"
     const val PHOTO_VIEWER = "ds_photo_viewer"

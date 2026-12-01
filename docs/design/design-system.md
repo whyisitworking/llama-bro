@@ -112,8 +112,8 @@ There are five kinds, all with the same title. The general `DemoSheet` is the de
 30. These stay where they are: messages, thinking, Markdown and code, the message bar and recording, a message's
     documents and photos, the jump button, the starters (with Models' recent searches), day and switch lines, the photo
     viewer, voice mode, the docked view, the share picture, the drawer, the tabs, chat rows, the layout pictures, the
-    glass preview, the fit symbols and their key, the two download strips and the server's code. The rules above still
-    hold for the ordinary rows, buttons and messages beside them.
+    glass preview and what scrolls under it, the fit symbols and their key, the two download strips and the server's
+    code. The rules above still hold for the ordinary rows, buttons and messages beside them.
 
 ## Not in the app
 

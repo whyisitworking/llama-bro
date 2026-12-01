@@ -12,9 +12,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +30,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalGlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -156,6 +159,30 @@ class GlassScreenTest {
         rule.onNodeWithText("Sheet").assertExists()
     }
 
+    /**
+     * On a tall phone the first colours can start above the sample. The last ones start below the screen and end up
+     * over the bar, so they go under the sample on every tab.
+     */
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h915dp")
+    fun theColoursScrollUnderTheSampleOnEveryTab() {
+        show()
+        for (kind in GlassKind.entries) {
+            tab(kind)
+            val range =
+                rule
+                    .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.VerticalScrollAxisRange]
+            val scroll = with(rule.density) { range.maxValue().toDp() }
+            val sample = rule.onNodeWithText("Sample: press and drag the glass").getBoundsInRoot().top
+            val colours = rule.onAllNodesWithTag(COLOURS)
+            val sets = List(colours.fetchSemanticsNodes().size) { colours[it].getUnclippedBoundsInRoot() }
+            val under = sets.any { it.top >= sample && it.bottom - scroll <= sample }
+            assertTrue("$kind: from $sets, $scroll past $sample", under)
+        }
+    }
+
     @Test fun lighterGlassHasNoSheetsAndSaysSo() {
         show(GlassTier.Light)
         rule.onAllNodesWithText("Sheets").assertCountEquals(0)
@@ -177,6 +204,9 @@ class GlassScreenTest {
     }
 
     private companion object {
+        /** The design system's own tag of each set of colours under the sample. */
+        const val COLOURS = "ds_glass_colours"
+
         val SHARED = listOf("Blur", "Tint amount", "Colour split")
 
         val ROWS: Set<String> =

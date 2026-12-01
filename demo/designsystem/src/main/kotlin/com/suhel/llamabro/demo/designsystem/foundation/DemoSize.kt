@@ -95,6 +95,9 @@ object DemoSize {
     val documentChipWidth = 280.dp
     val messageImageHeight = 126.dp
 
+    /** The colours under the Glass page's sample. */
+    val glassColoursHeight = 120.dp
+
     /** The brand mark in an empty state. */
     val markEmpty = 72.dp
 

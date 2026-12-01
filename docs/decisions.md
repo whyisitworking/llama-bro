@@ -4178,7 +4178,10 @@ Decision:
   page can always undo what it shows. Pressed glass is as D158 sets it. Copying the values as code is gone. Each tab's
   Reset is beside its name, always there and off at the defaults. There is none for the page, which could be taken for
   the tab's.
-- **The sample** is a button, a field and, where sheets are glass, a sheet, always in the same places over a bar.
+- **The sample** is a button, a field and, where sheets are glass, a sheet, always in the same places over a bar. The
+  page ends with what scrolls under it, "Behind the glass": colours, which show a split and a tint, text, which shows a
+  blur and a refraction, and the colours again. The page is otherwise too short for anything to be under the sample, and
+  on a tall phone the first colours can start above it.
 - **Times:** the person's messages have theirs at the end, and replies at the start, with the speed after it. A voice
   message's length and time are always under its sound, the length at the start.
 - **Rows that change as the person watches** (a download, a document being added, a rebuild) have room for two lines

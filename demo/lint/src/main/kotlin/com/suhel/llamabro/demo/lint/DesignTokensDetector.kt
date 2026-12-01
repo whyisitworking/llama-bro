@@ -300,7 +300,7 @@ class DesignTokensDetector :
                 only(setOf("chat.VoiceHost"), "VoiceDialog")
                 only(setOf("server.ServerScreen"), "CodeBlock")
                 only(setOf("settings.SettingsScreens"), "LayoutPreviewCard")
-                only(setOf("settings.GlassScreen"), "GlassPreview")
+                only(setOf("settings.GlassScreen"), "GlassPreview", "GlassBackground")
                 only(setOf("chat.ChatContent", "server.DockedScreen", "settings.GlassScreen"), "BottomBar")
                 only(setOf("shell.ChatListLayout"), "ChatRow", "DemoFab")
                 only(setOf("shell.SidebarLayout"), "ChatHistoryList", "DrawerHead", "DrawerFoot", "NavRow")

@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
 import androidx.compose.runtime.Composable
+import com.suhel.llamabro.demo.designsystem.effects.glass.GlassBackground
 
 /**
  * A group of the design system's patterns, as the gallery titles it, and its screenshots' name: light, dark and large
@@ -17,6 +18,7 @@ internal val SampleGroups: List<SampleGroup> =
         SampleGroup("Theme", "Theme") { ThemeSamples() },
         SampleGroup("Brand", "Brand") { BrandSamples() },
         SampleGroup("Surfaces", "Surfaces") { SurfacesSamples() },
+        SampleGroup("Behind the glass", "GlassBackground") { GlassBackground() },
         SampleGroup("Sheet", "Sheet") { SheetSamples() },
         SampleGroup("Fit", "Fit") { FitSamples() },
         SampleGroup("Fit symbols", "FitSymbols") { FitSymbolSamples() },
