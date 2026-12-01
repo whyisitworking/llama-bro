@@ -12,6 +12,7 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
@@ -25,9 +26,11 @@ import com.suhel.llamabro.rag.Document
 import com.suhel.llamabro.rag.EmbeddingFormat
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.testing.FakeLlamaBro
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -67,7 +70,19 @@ class ChatDocumentsTest {
     private val chats by lazy {
         ChatRepository(dao, ImageStore(File(folder.root, "images")), System::currentTimeMillis, documentStore = store)
     }
-    private val host by lazy { ModelHost(fake.llamaBro, { testHub.hub.installedModel(it) }, scope) }
+
+    /** Runs as a load starts, which waits for it. */
+    @Volatile private var beforeLoad: suspend () -> Unit = {}
+    private val host by lazy {
+        ModelHost(
+            fake.llamaBro,
+            {
+                beforeLoad()
+                testHub.hub.installedModel(it)
+            },
+            scope,
+        )
+    }
     private val models by lazy { ModelRepository(testHub.hub, settings, FakeScheduler(), scope, host) }
 
     private fun unit(i: Int): FloatArray = FloatArray(4) { if (it == i) 1f else 0f }
@@ -161,6 +176,10 @@ class ChatDocumentsTest {
         if (installed) install()
         return engine.open(0)
     }
+
+    /** A chat whose model is loaded: a draft's document is decided before it is taken. */
+    private suspend fun loadedChat(): ChatEngine.ChatHandle =
+        newChat().also { host.hold(swift, settings.settings.first().loadConfig).release() }
 
     private suspend fun draft(text: String = "Pets are allowed.", name: String = "Lease.pdf", pages: Int? = 2) =
         MessageDocument(store.save(text), name, pages)
@@ -261,7 +280,7 @@ class ChatDocumentsTest {
 
     @Test fun aLongDocumentNothingCanSearchIsNotTakenAndTheDraftKeepsIt() =
         runBlocking {
-            val chat = newChat()
+            val chat = loadedChat()
             indexes.embedderHere = false
             val size =
                 com.suhel.llamabro.demo.models.Format
@@ -301,6 +320,73 @@ class ChatDocumentsTest {
             answered(chat, 1)
             assertEquals(true, rows(chat).first().document?.whole)
             assertTrue(asked(0).single().endsWith("Pets are allowed."))
+            chat.close()
+        }
+
+    @Test fun aDocumentIsTakenBeforeItsModelIsLoadedAndDecidedAfter() =
+        runBlocking {
+            val chat = newChat()
+            val loading = CompletableDeferred<Unit>()
+            val load = CompletableDeferred<Unit>()
+            beforeLoad = {
+                loading.complete(Unit)
+                load.await()
+            }
+            counts(document = 10, prompt = 100)
+            fake.reply { content("Yes.") }
+            val sent = async { chat.send("Can I have a cat?", document = draft()) }
+            try {
+                loading.await()
+                assertTrue("it is stored before the load", chat.chatId.value != 0L)
+                assertEquals(listOf(MessageState.Held), rows(chat).map { it.state })
+                assertEquals("not decided", null, rows(chat).single().document?.whole)
+            } finally {
+                load.complete(Unit)
+            }
+            assertTrue(sent.await())
+            answered(chat, 1)
+            assertEquals(true, rows(chat).first().document?.whole)
+            chat.close()
+        }
+
+    @Test fun aSentDocumentWithNoRoomToSearchWaitsForTryAgain() =
+        runBlocking {
+            val chat = newChat(installed = false)
+            indexes.room = false
+            assertTrue(chat.send("Can I have a cat?", document = draft()))
+            counts(document = 5_000)
+            install()
+            eventually("the line") { chat.limit.value?.line == DocumentLimits.noMemory().line }
+            val line = checkNotNull(chat.limit.value)
+            assertEquals(LimitAction.Retry to "Try again", line.action to line.actionLabel)
+            assertFalse("it can't be closed", line.dismissible)
+            assertEquals(RetryTarget.Held, chat.retryTarget())
+            assertEquals(listOf(MessageState.Held), rows(chat).map { it.state })
+            assertEquals("the model wasn't asked", 0, fake.chatRequests.size)
+            indexes.room = true
+            counts(document = 5_000)
+            fake.reply { content("Yes [1].") }
+            chat.retryHeld()
+            answered(chat, 1)
+            assertEquals(false, rows(chat).first().document?.whole)
+            chat.close()
+        }
+
+    @Test fun aSentDocumentIsAnsweredOnceItsEmbedderArrives() =
+        runBlocking {
+            val chat = newChat(installed = false)
+            indexes.embedderHere = false
+            assertTrue(chat.send("Can I have a cat?", document = draft()))
+            counts(document = 5_000)
+            install()
+            eventually("the line") { chat.limit.value?.action == LimitAction.GetEmbedder }
+            assertFalse("a new draft can be sent", chat.draftNeedsEmbedder.value)
+            indexes.embedderHere = true
+            counts(document = 5_000)
+            fake.reply { content("Yes [1].") }
+            testHub.install(Catalog.embedder.key)
+            models.changed()
+            answered(chat, 1)
             chat.close()
         }
 
@@ -418,7 +504,7 @@ class ChatDocumentsTest {
 
     @Test fun theEmbeddersArrivalTakesItsLineAwayAndADocumentsChangeTakesItsOwn() =
         runBlocking {
-            val chat = newChat()
+            val chat = loadedChat()
             indexes.embedderHere = false
             counts(document = 5_000)
             assertFalse(chat.send("What is it?", document = draft()))

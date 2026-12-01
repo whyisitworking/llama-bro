@@ -4060,9 +4060,11 @@ Decision:
 - **Searched:** any longer one. The best passages for each question, for as long as the document is in the chat, go into
   the prompt. A question without words searches for the document's name. With the library on, its passages join the same
   numbered list and its tool isn't offered: the tool counts from [1] (D172), so a number could mean two passages.
-- **When:** with the model on the phone, before the message is taken, so the draft stays when nothing can search it.
-  Otherwise before it is answered. The choice is stored, and an edit keeps it. A document that can't be read or searched
-  answers nothing: the message waits.
+- **When:** with the model loaded, before the message is taken, so the draft stays when nothing can search it.
+  Otherwise the message is taken at once, as one without a document is, and the choice is made before it is answered: no
+  draft waits in the bar for a load. The choice is stored, and an edit keeps it. A document that can't be read or
+  searched answers nothing: the message waits, and so do those after it. With no room to search it, a waiting message's
+  line has "Try again" and stays; a draft's has "Got it".
 - **Try again** is for what its line is about: a draft that wasn't taken is sent, a message that waits is answered, and
   only a reply that failed is replaced.
 - **Copies:** the text is a file outside backups, since a long one could be too big for a database row to be read back.

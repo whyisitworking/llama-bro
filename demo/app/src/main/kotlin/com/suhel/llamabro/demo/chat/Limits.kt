@@ -246,6 +246,9 @@ object DocumentLimits {
             dismissible = true,
         )
 
+    /** As [noMemory], of a sent message, which waits and can be tried again: the line stays while it does. */
+    fun sentNoMemory() = Limit(noMemory().line, LimitAction.Retry, "Try again")
+
     /** The document was taken and is searched rather than read whole: a note. */
     fun searched() =
         Limit(
@@ -258,11 +261,11 @@ object DocumentLimits {
     /** A document couldn't be read or searched, so nothing was answered: the question waits. */
     fun notSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
 
-    /** Why a document with this [fit] can't be read yet; null when it can. */
-    fun of(fit: DocumentFit): Limit? =
+    /** Why a document with this [fit], [sent] or still in the bar, can't be read yet; null when it can. */
+    fun of(fit: DocumentFit, sent: Boolean): Limit? =
         when (fit) {
             DocumentFit.Whole, DocumentFit.Searched -> null
             DocumentFit.NeedsEmbedder -> Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
-            DocumentFit.NoMemory -> noMemory()
+            DocumentFit.NoMemory -> if (sent) sentNoMemory() else noMemory()
         }
 }

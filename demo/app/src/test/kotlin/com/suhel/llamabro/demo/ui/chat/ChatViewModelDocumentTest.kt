@@ -5,8 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.demo.chat.DocumentLimits
 import com.suhel.llamabro.demo.chat.RetryTarget
+import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
+import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
@@ -187,7 +189,8 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
                     .any { it.text == "Yes." && it.state == MessageState.Done }
             }
             eventually("it leaves the bar") { label(vm) == null }
-            host.release()
+            // the model is loaded, and the changed setting has it loaded again as the document is decided
+            settings.setContext(ContextChoice.UpTo8k)
             fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "it broke")
             vm.attachDocument(lease)
             eventually("read") { label(vm) == DocumentLabel("Lease.pdf", "12\u00A0pages") }
@@ -198,6 +201,41 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             reply("Also yes.")
             vm.retry()
             eventually("the draft is sent") {
+                vm.handle.messages.value
+                    .any { it.text == "Also yes." }
+            }
+            assertEquals(
+                listOf("Can I have a cat?", "Yes.", "And a dog?", "Also yes."),
+                chats.messages(vm.handle.chatId.value).first().map { it.text },
+            )
+        }
+
+    @Test fun aDocumentWhoseModelDoesntLoadIsSentAndAnsweredByTryAgain() =
+        runBlocking {
+            val vm = attached()
+            short()
+            reply("Yes.")
+            vm.onText("Can I have a cat?")
+            vm.send()
+            eventually(
+                "answered",
+            ) {
+                vm.handle.messages.value
+                    .any { it.text == "Yes." && it.state == MessageState.Done }
+            }
+            eventually("it leaves the bar") { label(vm) == null }
+            host.release()
+            fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "it broke")
+            vm.attachDocument(lease)
+            eventually("read") { label(vm) == DocumentLabel("Lease.pdf", "12\u00A0pages") }
+            vm.onText("And a dog?")
+            vm.send()
+            eventually("its line") { vm.handle.limit.value != null && vm.handle.retryTarget() == RetryTarget.Held }
+            eventually("it leaves the bar too") { label(vm) == null }
+            short()
+            reply("Also yes.")
+            vm.retry()
+            eventually("it is answered") {
                 vm.handle.messages.value
                     .any { it.text == "Also yes." }
             }
@@ -235,6 +273,7 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
     @Test fun aLongDocumentMakesSendWaitUntilItIsTakenAway() =
         runBlocking {
             val vm = attached()
+            host.hold(swift, settings.settings.first().loadConfig).release()
             fake.raw(200, """{"tokens":${List(5_000) { 1 }}}""")
             vm.onText("Can I have a cat?")
             vm.send()

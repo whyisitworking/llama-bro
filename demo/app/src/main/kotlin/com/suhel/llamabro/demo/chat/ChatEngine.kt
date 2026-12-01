@@ -389,9 +389,10 @@ class ChatEngine(
          * Whether the message was taken: false while a reply is coming, for an empty message, when the chat has no
          * model at all, and for pictures or a [voice] message sent to a model that can't see or hear them (the limit
          * line says so). The caller keeps the draft when this is false.
-         * A taken message is stored as held and answered as soon as its model is on the phone. One sent while an edit,
-         * a regenerate or a switch is under way waits for it ([rewrites]), so an edit's cut never takes it away and a
-         * switch's model answers it after its divider.
+         * A taken message is stored as held and answered as soon as its model is on the phone, which loads it. One with
+         * a document is taken as any other, unless its model is loaded: then the document is decided first. One sent
+         * while an edit, a regenerate or a switch is under way waits for it ([rewrites]), so an edit's cut never takes
+         * it away and a switch's model answers it after its divider.
          */
         suspend fun send(
             text: String,
@@ -415,7 +416,7 @@ class ChatEngine(
                 afterRewrites()
                 if (empty || !canTake() || !hasModelFor(names.isNotEmpty(), voice != null)) return false
                 decidedFor = choice.value.key
-                // deciding loads the model: a switch or a rewrite meanwhile has it decided again
+                // deciding takes time: a switch or a rewrite meanwhile has it decided again
                 if (document != null) sent = decided(draft, decidedFor) ?: return false
             } while (rewrites.value > 0 || choice.value.key != decidedFor)
             if (!canTake()) return false
@@ -434,14 +435,14 @@ class ChatEngine(
         }
 
         /**
-         * The [draft]'s document with whether [key]'s model reads it whole, which loads the model; as it is while the
-         * model isn't on the phone, to be decided before it is answered. Null when the draft can't be sent: the limit
-         * line says why, and [failure] that it was the draft's.
+         * The [draft]'s document with whether [key]'s model reads it whole; as it is unless that model is loaded, to be
+         * decided before it is answered, so no draft waits in the bar for a load. Null when the draft can't be sent:
+         * the limit line says why, and [failure] that it was the draft's.
          */
         private suspend fun decided(draft: StoredMessage, key: HfModel?): MessageDocument? {
             val documents = checkNotNull(documents) { "no documents here" }
             val document = checkNotNull(draft.document)
-            if (key == null || models.library.first().none { it.key == key }) return document
+            if (key == null || !isLoaded(key) || models.library.first().none { it.key == key }) return document
             _limit.value = null
             val hold = holdUncancelled { holdModel(key, Names.of(key), 1, _limit) }
             val fit =
@@ -450,13 +451,15 @@ class ChatEngine(
                 } finally {
                     hold?.release()
                 }
-            fit?.let(DocumentLimits::of)?.let { _limit.value = it }
+            fit?.let { DocumentLimits.of(it, sent = false) }?.let { _limit.value = it }
             if (fit == DocumentFit.Whole || fit == DocumentFit.Searched) {
                 return document.copy(whole = fit == DocumentFit.Whole)
             }
             failure.isAbout(RetryTarget.Draft)
             return null
         }
+
+        private fun isLoaded(key: HfModel): Boolean = (host.state.value as? HostState.Ready)?.key == key
 
         private suspend fun turnOn(model: Model, key: HfModel, rows: List<StoredMessage>): DocumentTurn {
             val level = levelFor(key, model.info)

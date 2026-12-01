@@ -117,7 +117,7 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
         try {
             val document = user.document
             val fit = document?.takeIf { it.whole == null }?.let { fit(on, user, text(it)) }
-            val refusal = fit?.let(DocumentLimits::of)
+            val refusal = fit?.let { DocumentLimits.of(it, sent = true) }
             if (refusal != null) {
                 Attached.Refused(refusal)
             } else {
