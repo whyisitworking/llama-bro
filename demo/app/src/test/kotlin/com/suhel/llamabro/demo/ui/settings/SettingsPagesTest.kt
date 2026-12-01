@@ -169,7 +169,7 @@ class SettingsPagesTest {
         rule.onAllNodesWithText("Don't caption").assertCountEquals(0)
     }
 
-    @Test fun everyVoiceSectionIsALabelOverACard() {
+    @Test fun everyVoiceSectionIsALabelOverACardOrTheLineThatSaysItIsEmpty() {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 VoiceContent(
@@ -190,14 +190,15 @@ class SettingsPagesTest {
             listOf(
                 "In voice mode, a pause of about a second sends what you said, and talking over a reply stops it.",
                 "Reply voice",
-                "No voices yet",
+                "No voices yet. Talk with a model that speaks once, and its voices show here.",
                 "Captions",
                 "Caption what you say",
                 "Dictation",
             ).map(::top)
         assertEquals(order.sorted(), order)
         assertEquals(order.size, order.toSet().size)
-        inACard("No voices yet").assertExists()
+        inACard("No voices yet. Talk with a model that speaks once, and its voices show here.").assertDoesNotExist()
+        inACard("Caption what you say").assertExists()
         // the page's own title is "Voice" and is not a section: there is one "Voice" on the page
         rule.onAllNodesWithText("Voice", useUnmergedTree = true).assertCountEquals(1)
         rule.onAllNodesWithText("Talking").assertCountEquals(0)

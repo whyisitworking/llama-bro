@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -15,19 +14,12 @@ import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SearchOrder
 import com.suhel.llamabro.demo.data.settings.SizeFilter
-import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.NumberField
-import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.SectionLabel
-import com.suhel.llamabro.demo.designsystem.components.SectionNote
-import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
-import com.suhel.llamabro.demo.designsystem.effects.Unfold
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.layout.Inline
-import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.components.TextAction
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.NumberRange
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionSections
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsSheet
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -139,57 +131,54 @@ internal sealed interface RangeCheck {
  */
 @Composable
 internal fun FilterSheet(filters: SearchFilters, onFilters: (FiltersChange) -> Unit, onDismiss: () -> Unit) {
-    DemoSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(FILTER_SHEET)) {
-        FilterSheetContent(filters, onFilters)
-    }
+    val options = rememberFilterOptions(filters, onFilters)
+    OptionsSheet(FILTERS_TITLE, onDismiss, options.reset, Modifier.testTag(FILTER_SHEET)) { options.draw(this) }
 }
 
+/** The sheet's contents, without the window. */
+@Composable
+internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (FiltersChange) -> Unit) {
+    val options = rememberFilterOptions(filters, onFilters)
+    OptionsBody(FILTERS_TITLE, options.reset) { options.draw(this) }
+}
+
+private const val FILTERS_TITLE = "Search filters"
+
+/** The sheet's sections, and its reset while a filter isn't at its default. */
+private class FilterOptions(val reset: TextAction?, val draw: OptionSections.() -> Unit)
+
 /**
- * The sheet's contents, without the window. The only state is what the range's fields hold ([RangeDraft]); the chosen
+ * The filters as the sheet's sections. The only state is what the range's fields hold ([RangeDraft]); the chosen
  * size, the check and the line under the fields are read from it and from [filters], and a valid range is applied as
  * it is typed, so an invalid one leaves the last valid range searched and says why.
  */
 @Composable
-internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (FiltersChange) -> Unit) {
+private fun rememberFilterOptions(filters: SearchFilters, onFilters: (FiltersChange) -> Unit): FilterOptions {
     var draft by rememberSaveable(stateSaver = RangeDraft.Saver) { mutableStateOf(RangeDraft.of(filters.size)) }
     val edit: (RangeDraft) -> Unit = { next ->
         draft = next
         (next.check as? RangeCheck.Valid)?.let { valid -> onFilters { it.copy(size = valid.range) } }
     }
-    Stack(DemoSpacing.item) {
-        SheetHeader("Search filters") {
-            QuietButton(
-                "Reset",
-                onClick = {
-                    draft = RangeDraft()
-                    onFilters { SearchFilters() }
-                },
-                enabled = !filters.isDefault,
-            )
+    val reset =
+        TextAction("Reset to defaults") {
+            draft = RangeDraft()
+            onFilters { SearchFilters() }
         }
-        Stack(DemoSpacing.block) {
-            SectionLabel("Sort", inset = false)
-            ChoiceChips(SearchOrder.entries.map { it.words }, filters.sort.ordinal, { index ->
-                onFilters { it.copy(sort = SearchOrder.entries[index]) }
-            })
-        }
-        Stack(DemoSpacing.block) {
-            SectionLabel("Size", inset = false)
-            ChoiceChips(sizeChoices, sizeIndex(filters.size), { index ->
-                when (index) {
-                    0 -> onFilters { it.copy(size = SizeFilter.FitsPhone) }
+    return FilterOptions(reset.takeIf { !filters.isDefault }) {
+        chips("Sort", SearchOrder.entries.map { it.words }, filters.sort.ordinal, { index ->
+            onFilters { it.copy(sort = SearchOrder.entries[index]) }
+        })
+        chips("Size", sizeChoices, sizeIndex(filters.size), { index ->
+            when (index) {
+                0 -> onFilters { it.copy(size = SizeFilter.FitsPhone) }
 
-                    1 -> onFilters { it.copy(size = SizeFilter.Any) }
+                1 -> onFilters { it.copy(size = SizeFilter.Any) }
 
-                    // a range to search at once: the fields' own if they make one, else the usual 1 to 4 billion
-                    else -> edit(draft.takeIf { it.check is RangeCheck.Valid } ?: RangeDraft())
-                }
-            })
-            Unfold((filters.size as? SizeFilter.Range)?.let { it to draft.check }) { (range, check) ->
-                RangeFields(draft, range, check, edit)
+                // a range to search at once: the fields' own if they make one, else the usual 1 to 4 billion
+                else -> edit(draft.takeIf { it.check is RangeCheck.Valid } ?: RangeDraft())
             }
-        }
-        GroupedList {
+        }, (filters.size as? SizeFilter.Range)?.let { numberRange(draft, it, edit) })
+        list {
             row {
                 SwitchRow(
                     "Sees images",
@@ -203,6 +192,18 @@ internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (
     }
 }
 
+/** The custom range: From and To in billions, and while they don't make a range, why, and what is still searched. */
+private fun numberRange(draft: RangeDraft, range: SizeFilter.Range, edit: (RangeDraft) -> Unit) =
+    NumberRange(
+        draft.min,
+        draft.max,
+        onFrom = { edit(draft.copy(min = it)) },
+        onTo = { edit(draft.copy(max = it)) },
+        unit = "B",
+        problem = (draft.check as? RangeCheck.Invalid)?.let { "${it.reason} Still ${rangeWords(range)}." },
+        problemTag = "range_problem",
+    )
+
 /** Which size choice [size] is: Fits this phone, Any size or Custom. */
 private fun sizeIndex(size: SizeFilter): Int =
     when (size) {
@@ -210,17 +211,3 @@ private fun sizeIndex(size: SizeFilter): Int =
         SizeFilter.Any -> 1
         is SizeFilter.Range -> 2
     }
-
-/** The custom range: From and To in billions, and while they don't make a range, why, and what is still searched. */
-@Composable
-private fun RangeFields(draft: RangeDraft, range: SizeFilter.Range, check: RangeCheck, edit: (RangeDraft) -> Unit) {
-    Stack(DemoSpacing.inline) {
-        Inline(DemoSpacing.block, Modifier.fillMaxWidth()) {
-            NumberField(draft.min, { edit(draft.copy(min = it)) }, "From", "B", Modifier.weight(1f))
-            NumberField(draft.max, { edit(draft.copy(max = it)) }, "To", "B", Modifier.weight(1f))
-        }
-        Unfold((check as? RangeCheck.Invalid)?.reason) { reason ->
-            SectionNote("$reason Still ${rangeWords(range)}.", Modifier.testTag("range_problem"))
-        }
-    }
-}

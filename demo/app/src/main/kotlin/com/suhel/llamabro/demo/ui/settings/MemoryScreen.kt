@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
@@ -55,26 +56,20 @@ fun MemoryContent(state: MemoryState, onUnload: () -> Unit, onKeep: (KeepLoaded)
  */
 @Composable
 fun InMemoryList(inMemory: InMemory?, replying: Boolean, onUnload: () -> Unit) {
-    GroupedList(Modifier.testTag("in_memory")) {
-        row {
-            when {
-                inMemory == null -> {
-                    ListRow("Nothing loaded", subtitle = "A model loads when you send a message")
-                }
+    if (inMemory == null) {
+        Notice("Nothing loaded. A model loads when you send a message.", Modifier.testTag("in_memory"))
+    } else {
+        GroupedList(Modifier.testTag("in_memory")) { row { InMemoryRow(inMemory, replying, onUnload) } }
+    }
+}
 
-                replying -> {
-                    ListRow(inMemory.name, subtitle = "${inMemory.detail} · writing a reply")
-                }
-
-                else -> {
-                    ListRow(
-                        inMemory.name,
-                        subtitle = inMemory.detail,
-                        end = { RowAction(TextAction("Unload", onUnload)) },
-                    )
-                }
-            }
-        }
+/** [InMemoryList]'s one row, for a list of a sheet's own. */
+@Composable
+internal fun InMemoryRow(inMemory: InMemory, replying: Boolean, onUnload: () -> Unit) {
+    if (replying) {
+        ListRow(inMemory.name, subtitle = "${inMemory.detail} · writing a reply")
+    } else {
+        ListRow(inMemory.name, subtitle = inMemory.detail, end = { RowAction(TextAction("Unload", onUnload)) })
     }
 }
 

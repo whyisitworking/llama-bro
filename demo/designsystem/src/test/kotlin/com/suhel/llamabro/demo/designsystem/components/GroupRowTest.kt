@@ -1,0 +1,120 @@
+package com.suhel.llamabro.demo.designsystem.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The one list style: one card, its dividers where the rows' text starts, and a question in its row's place. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp")
+class GroupRowTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun show(content: @Composable () -> Unit) =
+        rule.setContent { DemoTheme(ThemeMode.Light) { Column(Modifier.width(360.dp)) { content() } } }
+
+    @Test
+    fun aRowsPlaceSaysWhichEndsItIsAt() {
+        assertEquals(listOf(GroupPlace.Only), listOf(GroupPlace.of(0, 1)))
+        assertEquals(
+            listOf(GroupPlace.First, GroupPlace.Middle, GroupPlace.Last),
+            (0..2).map { GroupPlace.of(it, 3) },
+        )
+    }
+
+    @Test
+    fun rowsDrawnOneByOneMeetWithADividerBetweenThemAndNoneOverTheFirst() {
+        show {
+            for (index in 0..2) {
+                GroupRow(GroupPlace.of(index, 3), Modifier.testTag("row$index")) { ListRow("Row $index") }
+            }
+        }
+        rule.onAllNodesWithTag(DsTags.GROUP_DIVIDER, useUnmergedTree = true).assertCountEquals(2)
+        for (index in 0..1) {
+            val above = rule.onNodeWithTag("row$index").getBoundsInRoot()
+            val below = rule.onNodeWithTag("row${index + 1}").getBoundsInRoot()
+            assertEquals("no gap under row $index", above.bottom.value, below.top.value, 0.5f)
+        }
+    }
+
+    /** Rule 4, for every way a row can start. */
+    @Test
+    fun aDividerStartsWhereItsRowsTextDoes() {
+        var inset by mutableStateOf(DividerInset.Edge)
+        show {
+            GroupedList(dividerInset = inset) {
+                for (name in listOf("First", "Second")) {
+                    row {
+                        when (inset) {
+                            DividerInset.Edge -> ListRow(name)
+                            DividerInset.Text -> ListRow(name, leading = DemoIcons.Document)
+                            DividerInset.Choice -> ChoiceRow(name, selected = false, onClick = {})
+                            DividerInset.Ring -> DownloadRow(name, running, {}, {})
+                        }
+                    }
+                }
+            }
+        }
+        for (each in DividerInset.entries) {
+            inset = each
+            rule.waitForIdle()
+            val divider = rule.onNodeWithTag(DsTags.GROUP_DIVIDER, useUnmergedTree = true).getBoundsInRoot()
+            val text = rule.onNodeWithText("Second", useUnmergedTree = true).getBoundsInRoot()
+            assertEquals("$each", text.left.value, divider.left.value, 0.5f)
+        }
+    }
+
+    @Test
+    fun aQuestionTakesItsRowsPlaceAndItsAnswersAreItsOwn() {
+        var asking by mutableStateOf(true)
+        val answers = mutableListOf<String>()
+        show {
+            val question =
+                RowQuestion(
+                    "Make a new key?",
+                    TextAction("New key") { answers += "confirm" },
+                    onCancel = { answers += "cancel" },
+                    detail = "Computers using this one disconnect.",
+                    danger = false,
+                )
+            AskInPlace(question.takeIf { asking }) { Text("The row") }
+        }
+        rule.onNodeWithText("The row").assertDoesNotExist()
+        rule.onNodeWithText("Computers using this one disconnect.").assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("cancel"), answers)
+        asking = false
+        rule.waitForIdle()
+        rule.onNodeWithText("The row").assertIsDisplayed()
+        rule.onNodeWithText("Make a new key?").assertDoesNotExist()
+    }
+
+    private val running = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "1.0 of 3.4 GB")
+}

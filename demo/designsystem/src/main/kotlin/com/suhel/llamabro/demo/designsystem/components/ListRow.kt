@@ -160,6 +160,22 @@ fun RowCopyAction(label: String, onClick: () -> Unit) {
 }
 
 /**
+ * A row's delete button, for its [ListRow.control]: what it starts asks in the row's place ([AskInPlace]), so the bin
+ * itself is quiet. Its drawing ends on the text edge, as a document's does (D218).
+ */
+@Composable
+fun RowDeleteAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val boxEnd = DemoSpacing.textEdge - (DemoSize.target - DemoSize.icon) / 2 - DemoSize.trailingGlyphInset
+    IconAction(
+        DemoIcons.Delete,
+        label,
+        onClick,
+        modifier.offset(x = DemoSpacing.item - boxEnd),
+        style = IconActionStyle.Muted,
+    )
+}
+
+/**
  * The mark of a row that shows or hides more under it, for its [ListRow.control]: a chevron, pointing up while [open],
  * whose drawing ends on the text edge (D218). The row says which it is to a screen reader.
  */

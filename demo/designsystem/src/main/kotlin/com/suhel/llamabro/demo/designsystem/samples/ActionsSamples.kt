@@ -13,12 +13,13 @@ import com.suhel.llamabro.demo.designsystem.components.DemoFab
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 
 /**
@@ -40,7 +41,7 @@ internal fun ActionsSamples() {
             QuietButton("What's a model?", onClick = {})
             QuietButton("Get more models", onClick = {})
         }
-        QuietButton("Pause", onClick = {}, Modifier.fillMaxWidth(), style = QuietButtonStyle.Outlined)
+        LinkUnder(TextAction("Reset to the model's defaults") {})
         Row {
             IconAction(DemoIcons.Menu, "Chats", onClick = {})
             BackAction(onBack = {})

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +60,8 @@ fun ConfirmInPlace(
     modifier: Modifier = Modifier,
     detail: String? = null,
     questionInset: Dp = DemoSpacing.item,
+    /** Whether the answer removes or deletes something, and is filled in the danger ink. */
+    danger: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalDemoColors.current
@@ -121,6 +125,7 @@ fun ConfirmInPlace(
                     if (detail != null) Text(detail, color = colors.muted, style = DemoType.bodyMedium)
                 }
                 val cancel = stringResource(R.string.ds_cancel)
+                val style = if (danger) PrimaryButtonStyle.Danger else PrimaryButtonStyle.Accent
                 if (isLargeText()) {
                     // at large font the pair stacks, the confirm first, so neither label is broken across lines
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DemoSpacing.block)) {
@@ -128,7 +133,7 @@ fun ConfirmInPlace(
                             confirm.label,
                             confirm.onClick,
                             confirmTouch.fillMaxWidth(),
-                            style = PrimaryButtonStyle.Danger,
+                            style = style,
                         )
                         QuietButton(cancel, onCancel, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
                     }
@@ -138,12 +143,52 @@ fun ConfirmInPlace(
                         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block, Alignment.End),
                     ) {
                         QuietButton(cancel, onCancel, maxLines = Int.MAX_VALUE)
-                        PrimaryButton(confirm.label, confirm.onClick, confirmTouch, style = PrimaryButtonStyle.Danger)
+                        PrimaryButton(confirm.label, confirm.onClick, confirmTouch, style = style)
                     }
                 }
             }
         }
     }
+}
+
+/**
+ * A question a row asks in its own place (docs/design/design-system.md, rule 18): the [title], the [detail] line, the
+ * [confirm] answer, filled in the danger ink when it removes or deletes something ([danger]), and "Cancel".
+ */
+@Immutable
+data class RowQuestion(
+    val title: String,
+    val confirm: TextAction,
+    val onCancel: () -> Unit,
+    val detail: String? = null,
+    val danger: Boolean = true,
+)
+
+/**
+ * [content], or the [question] in its place ([ConfirmInPlace]). The question starts on the row's text ([inset]), and
+ * keeps its words while it fades out.
+ */
+@Composable
+fun AskInPlace(
+    question: RowQuestion?,
+    modifier: Modifier = Modifier,
+    inset: DividerInset = DividerInset.Edge,
+    content: @Composable () -> Unit,
+) {
+    val last = remember { mutableStateOf(question) }
+    SideEffect { if (question != null) last.value = question }
+    val shown = question ?: last.value
+    ConfirmInPlace(
+        asking = question != null,
+        question = shown?.title.orEmpty(),
+        confirm = shown?.confirm ?: TextAction("") {},
+        onCancel = shown?.onCancel ?: {},
+        modifier = modifier,
+        detail = shown?.detail,
+        questionInset = inset.start,
+        danger = shown?.danger ?: true,
+        content = content,
+    )
 }
 
 /** Takes touches away from what is under it while not [takes]. A semantics click, which is no touch, gets through. */

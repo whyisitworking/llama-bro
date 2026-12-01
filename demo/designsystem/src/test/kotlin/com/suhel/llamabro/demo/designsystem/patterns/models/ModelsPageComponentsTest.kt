@@ -14,18 +14,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -366,9 +367,12 @@ class ModelsPageComponentsTest {
                 .layout()
                 .layoutInput.style.fontSize,
         )
-        // the reader row is a fact, not a choice: no card edge around it
-        val cards = rule.onAllNodesWithTag(DsTags.CARD_SURFACE).fetchSemanticsNodes().size
-        assertEquals("only the quant's row is a card", 1, cards)
+        // the reader row is a fact, not a choice: no mark, and nothing to choose, its words under the quants'
+        val choices = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        rule.onAllNodes(choices).assertCountEquals(1)
+        val reader = rule.onNodeWithText("Image reader", useUnmergedTree = true).getBoundsInRoot()
+        val words = rule.onNodeWithText("Q3_K_M", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(words.left.value, reader.left.value, 0.5f)
     }
 
     /** Every row is one height, and its three columns are centred on one line whether or not a note hangs under it. */
@@ -441,8 +445,8 @@ class ModelsPageComponentsTest {
             )
         }
         val card = rule.onNodeWithTag("row").getBoundsInRoot()
-        // a model row's inset is a little more than a card's (D123)
-        val inset = DemoSpacing.item + DemoSpacing.inline / 2
+        // a model row's inset is every row's, where its list's dividers start
+        val inset = DemoSpacing.item
         assertWholeTargetsAndMarksOn(card.left + inset to card.right - inset)
         // the row's text stays on its inset
         assertEquals(

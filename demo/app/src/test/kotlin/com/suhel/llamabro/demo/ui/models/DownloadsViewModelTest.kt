@@ -144,7 +144,14 @@ class DownloadsViewModelTest {
             val vm = viewModel()
             open(vm)
             library.cancels = false
-            vm.remove(vm.shown().needsYou.single())
+            vm.cancel(vm.shown().needsYou.single())
+            assertEquals("it asks, however little has arrived", emptyList<HfModel>(), library.cancelled)
+            assertEquals(
+                "Remove this download?",
+                vm.downloads.question.value
+                    ?.title,
+            )
+            vm.downloads.confirm()
             assertEquals(listOf(deep), library.cancelled)
             assertTrue(
                 vm.problem.value!!

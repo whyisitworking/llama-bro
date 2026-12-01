@@ -23,7 +23,7 @@ enum class LimitAction {
     OpenProcessorSettings,
     OpenAppSettings,
 
-    /** A note with nothing to do about it: the line just goes (voice mode's, D191). */
+    /** Nothing to do about it: a [Limit.note], which its ✕ closes and has no link. */
     Dismiss,
 
     /** Downloads the embedder, which searching a long document needs. */
@@ -44,7 +44,12 @@ data class Limit(
     val second: LimitAction? = null,
     val secondLabel: String? = null,
     val dismissible: Boolean = false,
-)
+) {
+    companion object {
+        /** A [line] with nothing to do about it and nothing waiting on it: only its ✕ closes it. */
+        fun note(line: String) = Limit(line, LimitAction.Dismiss, "", dismissible = true)
+    }
+}
 
 /**
  * The note the person closed (its ✕), so the line under the messages leaves it out. Only a [Limit.dismissible] note
@@ -131,7 +136,7 @@ object Limits {
         )
 
     /** Another app or a call took the microphone from voice mode (D191): a note, nothing to retry. */
-    fun microphoneTaken() = Limit("Another app or a call took the microphone.", LimitAction.Dismiss, "Got it")
+    fun microphoneTaken() = Limit.note("Another app or a call took the microphone.")
 
     /**
      * The microphone permission was refused, for a voice message, dictation or voice mode (D76, D192): Android's own
@@ -211,16 +216,16 @@ object Limits {
                 Limit(
                     "This model's file on Hugging Face is damaged. Try another quantisation.",
                     LimitAction.Retry,
-                    "Got it",
+                    "Try again",
                 )
             }
 
             failure.kind == DownloadFailure.Kind.InsufficientStorage -> {
-                Limit("There isn't enough space on this phone for this model.", LimitAction.Retry, "Retry")
+                Limit("There isn't enough space on this phone for this model.", LimitAction.Retry, "Try again")
             }
 
             else -> {
-                Limit("Hugging Face wouldn't give us this file.", LimitAction.Retry, "Retry")
+                Limit("Hugging Face wouldn't give us this file.", LimitAction.Retry, "Try again")
             }
         }
 
@@ -239,11 +244,8 @@ object DocumentLimits {
 
     /** As [needsEmbedder], with the embedder here and no room for it. */
     fun noMemory() =
-        Limit(
+        Limit.note(
             "This document is too long to send whole, and there isn't enough memory to search it.",
-            LimitAction.Dismiss,
-            "Got it",
-            dismissible = true,
         )
 
     /** As [noMemory], of a sent message, which waits and can be tried again: the line stays while it does. */
@@ -251,11 +253,8 @@ object DocumentLimits {
 
     /** The document was taken and is searched rather than read whole: a note. */
     fun searched() =
-        Limit(
+        Limit.note(
             "This document is too long to send whole. The model will search it instead.",
-            LimitAction.Dismiss,
-            "Got it",
-            dismissible = true,
         )
 
     /** A document couldn't be read or searched, so nothing was answered: the question waits. */

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,24 +45,38 @@ class DownloadsScreenshotsTest : Shots() {
         )
 
     @Composable
-    private fun Page(page: DownloadsPage, height: Dp = 1000.dp, problem: Problem? = null) {
+    private fun Page(
+        page: DownloadsPage,
+        height: Dp = 1000.dp,
+        problem: Problem? = null,
+        question: CancelQuestion? = null,
+    ) {
         Box(Modifier.height(height)) {
-            DownloadsScreen(page, problem, DownloadsNav({}, {}, {}), DownloadsActions())
+            DownloadsScreen(page, problem, DownloadsNav({}, {}, {}), DownloadsActions(), question)
         }
     }
+
+    /** What a stopped download's ✕ asks. */
+    private val question =
+        CancelQuestion(
+            failed.entry.key!!,
+            "The part that has arrived will be deleted.",
+            stopped = true,
+            row = ModelEntry.listKey(failed.entry),
+        )
 
     @Test fun everyGroup() = capture("Downloads-Busy") { Page(busy) }
 
     @Test fun everyGroupLargeFont() = capture("Downloads-Busy-LargeFont", fontScale = 2f) { Page(busy, 1600.dp) }
 
     @Test fun askingToRemove() =
-        capture("Downloads-Asking", act = { rule.onNodeWithText("Remove").performClick() }) {
-            Page(DownloadsPage(needsYou = listOf(failed), storage = storage), 480.dp)
+        capture("Downloads-Asking") {
+            Page(DownloadsPage(needsYou = listOf(failed), storage = storage), 480.dp, question = question)
         }
 
     @Test fun askingToRemoveLargeFont() =
-        capture("Downloads-Asking-LargeFont", 2f, act = { rule.onNodeWithText("Remove").performClick() }) {
-            Page(DownloadsPage(needsYou = listOf(failed), storage = storage), 900.dp)
+        capture("Downloads-Asking-LargeFont", 2f) {
+            Page(DownloadsPage(needsYou = listOf(failed), storage = storage), 900.dp, question = question)
         }
 
     @Test fun nothingArrivingAndACancelThatFailed() =

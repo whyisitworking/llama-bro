@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -139,7 +140,20 @@ class ServerScreenTest {
         }
     }
 
-    @Test fun whatThePageSaysIsInACard() {
+    @Test fun aNewKeyIsAskedForInTheKeysRowWhichIsNoDeletion() {
+        val answers = mutableListOf<String>()
+        val actions = ServerActions(onKeepKey = { answers += "keep" }, onConfirmNewKey = { answers += "new" })
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) { ServerContent(serving, actions, 0, {}, askingNewKey = true) }
+        }
+        val inTheKeysCard = hasAnyAncestor(hasTestTag("server_key"))
+        rule.onNode(hasText(NEW_KEY_TITLE) and inTheKeysCard).assertExists()
+        rule.onNodeWithContentDescription("Copy key").assertDoesNotExist()
+        rule.onNode(hasText("Cancel") and inTheKeysCard).performClick()
+        assertEquals(listOf("keep"), answers)
+    }
+
+    @Test fun whatThePageHasIsInACardAndWhatItLacksIsALine() {
         var shown: ServerPage by mutableStateOf(ServerPage.Starting("Qwen3.5 4B", 0.4f))
         rule.setContent { DemoTheme(ThemeMode.Light) { ServerContent(shown, ServerActions(), 0, {}) } }
 
@@ -147,6 +161,12 @@ class ServerScreenTest {
             rule
                 .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CARD_SURFACE)), useUnmergedTree = true)
                 .assertExists()
+
+        fun aLine(text: String) {
+            val inACard = hasAnyAncestor(hasTestTag(CARD_SURFACE))
+            rule.onNode(hasText(text, substring = true) and !inACard, useUnmergedTree = true).assertExists()
+            rule.onNode(hasText(text, substring = true) and inACard, useUnmergedTree = true).assertDoesNotExist()
+        }
         inACard("Loading Qwen3.5 4B")
         rule
             .onNode(
@@ -155,10 +175,10 @@ class ServerScreenTest {
             ).assertExists()
         shown = ServerPage.Off(emptyList(), null, 1)
         rule.waitForIdle()
-        inACard("No chat models on this phone yet.")
+        aLine("No chat models on this phone yet.")
         shown = serving.copy(asked = false, speed = null, log = emptyList())
         rule.waitForIdle()
-        rule.onNode(hasText("No requests yet") and hasAnyAncestor(hasTestTag("server_log")), true).assertExists()
+        aLine("No requests yet.")
     }
 
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)

@@ -1,12 +1,14 @@
 package com.suhel.llamabro.demo.ui.models
 
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -58,7 +60,7 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(ModelEntry.downloading(deep, null))
             assertEquals(emptyList<Any>(), library.cancelled)
-            assertEquals("0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it.", downloads.question.value?.text)
+            assertEquals("0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it.", downloads.question.value?.detail)
             downloads.keep()
             assertNull(downloads.question.value)
             downloads.cancel(ModelEntry.downloading(deep, null))
@@ -76,8 +78,43 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(ModelEntry.downloading(foo, null))
             assertEquals(emptyList<Any>(), library.cancelled)
-            assertEquals("420\u00A0MB has arrived. Cancelling deletes it.", downloads.question.value?.text)
+            assertEquals("420\u00A0MB has arrived. Cancelling deletes it.", downloads.question.value?.detail)
         }
+
+    @Test fun aStoppedDownloadsCrossAsksToRemoveItHoweverLittleHasArrived() =
+        runTest {
+            library.queue.value = listOf(deep)
+            library.status(deep).value = stopped
+            val downloads = downloads()
+            downloads.cancel(ModelEntry.downloading(deep, null))
+            assertEquals(emptyList<Any>(), library.cancelled)
+            val asked = checkNotNull(downloads.question.value)
+            assertEquals("Remove this download?" to "Remove", asked.title to asked.confirmLabel)
+            downloads.confirm()
+            assertEquals(listOf(deep), library.cancelled)
+        }
+
+    /** It is asked in a row, so one left over would be asked again of the next download of the file. */
+    @Test fun aQuestionGoesWhenItsDownloadEndsAndDoesNotComeBack() =
+        runTest {
+            library.queue.value = listOf(deep)
+            for (ended in listOf(DownloadStatus.Complete, DownloadStatus.Absent)) {
+                library.status(deep).value = stopped
+                val downloads = downloads()
+                downloads.cancel(ModelEntry.downloading(deep, null))
+                runCurrent()
+                assertNotNull(downloads.question.value)
+                library.status(deep).value = ended
+                runCurrent()
+                assertNull("$ended", downloads.question.value)
+                library.status(deep).value = DownloadStatus.Downloading(400_000_000, 3_400_000_000, 10, 90)
+                runCurrent()
+                assertNull("the next download isn't asked about", downloads.question.value)
+            }
+        }
+
+    private val stopped =
+        DownloadStatus.Failed(DownloadFailure(DownloadFailure.Kind.Network, retryable = true), 1_000_000, 3_400_000_000)
 
     @Test fun aCancelThatCantStopTheWorkSaysSo() =
         runTest {

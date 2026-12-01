@@ -15,11 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -37,8 +35,8 @@ fun SwipeToRemove(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    /** The row's own corners, so the swipe's ground matches the card it uncovers (a model row's, D123). */
-    shape: Shape = DemoShapes.card,
+    /** The row's place in its list, so the swipe's ground has the corners of the part of the card it uncovers. */
+    place: GroupPlace = GroupPlace.Only,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalDemoColors.current
@@ -81,7 +79,7 @@ fun SwipeToRemove(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .clip(shape)
+                        .clip(place.shape())
                         .background(colors.canvas)
                         .padding(end = DemoSpacing.item),
                     contentAlignment = Alignment.CenterEnd,

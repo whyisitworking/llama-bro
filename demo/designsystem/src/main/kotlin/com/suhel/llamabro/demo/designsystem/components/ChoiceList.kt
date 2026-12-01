@@ -34,18 +34,23 @@ data class Choice<out T>(val value: T, val title: String, val subtitle: String? 
 @Composable
 fun <T> ChoiceList(choices: List<Choice<T>>, selected: T?, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val info = CollectionInfo(rowCount = choices.size, columnCount = 1)
-    GroupedList(modifier.selectableGroup().semantics { collectionInfo = info }) {
-        choices.forEachIndexed { index, choice ->
-            row(choice.value) {
-                ChoiceRow(
-                    choice.title,
-                    selected = choice.value == selected,
-                    onClick = { onSelect(choice.value) },
-                    modifier = Modifier.semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) },
-                    subtitle = choice.subtitle,
-                    enabled = choice.enabled,
-                )
-            }
+    GroupedList(modifier.selectableGroup().semantics { collectionInfo = info }, DividerInset.Choice) {
+        choices(choices, selected, onSelect)
+    }
+}
+
+/** The rows of [choices], for a list that also holds others or is a sheet's. */
+fun <T> GroupScope.choices(choices: List<Choice<T>>, selected: T?, onSelect: (T) -> Unit) {
+    choices.forEachIndexed { index, choice ->
+        row(choice.value) {
+            ChoiceRow(
+                choice.title,
+                selected = choice.value == selected,
+                onClick = { onSelect(choice.value) },
+                modifier = Modifier.semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) },
+                subtitle = choice.subtitle,
+                enabled = choice.enabled,
+            )
         }
     }
 }

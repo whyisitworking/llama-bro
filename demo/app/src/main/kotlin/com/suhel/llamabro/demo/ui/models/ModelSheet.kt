@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,22 +30,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.BackAction
-import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
-import com.suhel.llamabro.demo.designsystem.components.DemoDialog
+import com.suhel.llamabro.demo.designsystem.components.ChoiceRow
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.DemoSheetState
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
+import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
-import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
-import com.suhel.llamabro.demo.designsystem.components.RadioMark
-import com.suhel.llamabro.demo.designsystem.components.RowCard
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SheetReveal
@@ -74,6 +73,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ModelFactsLine
 import com.suhel.llamabro.demo.designsystem.patterns.models.OnGutter
 import com.suhel.llamabro.demo.designsystem.patterns.models.QuantHeader
 import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ModelDetailsSheet
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LinkTarget
@@ -280,33 +280,22 @@ fun ModelCardSheet(
     onDismiss: () -> Unit,
     state: DemoSheetState = rememberDemoSheetState(),
     problem: Problem? = null,
-    asking: String? = null,
+    asking: CancelQuestion? = null,
     chatWith: Boolean = true,
     opening: String? = null,
     removing: RemoveQuestion? = null,
 ) {
-    DemoSheet(
-        onDismissRequest = onDismiss,
-        expandable = true,
+    ModelDetailsSheet(
+        onDismiss = onDismiss,
         state = state,
-        pinned = { CardFootView(view.foot, actions, chatWith, removing) },
+        foot = { CardFootView(view.foot, actions, chatWith, removing, asking) },
     ) {
         // registered inside the sheet, after its own, so it is asked first
         val back = actions.onBack
         BackHandler(enabled = back != null) { back?.invoke() }
         BackHandler(enabled = removing != null, onBack = actions.onKeepModel)
+        BackHandler(enabled = asking != null, onBack = actions.onKeep)
         CardBody(view, actions, problem, opening)
-    }
-    if (asking != null) {
-        DemoDialog(
-            title = "Cancel the download?",
-            text = asking,
-            confirmLabel = "Cancel download",
-            onConfirm = actions.onConfirmCancel,
-            onDismiss = actions.onKeep,
-            cancellable = true,
-            danger = true,
-        )
     }
 }
 
@@ -333,9 +322,9 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: Problem?
         Notice(
             problem.text,
             Modifier.testTag("sheet_problem"),
-            action = TextAction("OK", actions.onDismissProblem),
             inset = false,
             lead = problem.lead,
+            onClose = actions.onDismissProblem,
         )
     }
     if (opening != null) {
@@ -356,12 +345,13 @@ fun ColumnScope.CardFootView(
     actions: CardActions,
     chatWith: Boolean = true,
     removing: RemoveQuestion? = null,
+    asking: CancelQuestion? = null,
 ) {
     // a foot that changes kind (Get to the ring panel, the ring panel to "Start a chat") fades through; the ring's
     // own ticks within a kind just update
     val through = @Composable {
         FadeThrough(foot, Modifier.fillMaxWidth(), contentKey = { it::class }, sizeEases = true) { shown ->
-            FootOf(shown, actions, chatWith, removing)
+            FootOf(shown, actions, chatWith, removing, asking)
         }
     }
     if (isLargeText()) {
@@ -391,7 +381,13 @@ private val RESERVE_PANEL =
     DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 of 3.4 GB · 4 min left")
 
 @Composable
-private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean = true, removing: RemoveQuestion? = null) {
+private fun FootOf(
+    foot: CardFoot,
+    actions: CardActions,
+    chatWith: Boolean = true,
+    removing: RemoveQuestion? = null,
+    asking: CancelQuestion? = null,
+) {
     when (foot) {
         // the foot bleeds past the gutter for the ring panel's targets (F130); everything else sits on the gutter
         is CardFoot.Get -> {
@@ -410,7 +406,11 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean = tru
         }
 
         is CardFoot.Download -> {
-            DownloadPanel(foot.view, actions.onToggle, actions.onCancel, Modifier.testTag("sheet_download"))
+            AcrossGutter {
+                AskInPlace(asking?.asked(actions.onConfirmCancel, actions.onKeep)) {
+                    DownloadPanel(foot.view, actions.onToggle, actions.onCancel, Modifier.testTag("sheet_download"))
+                }
+            }
         }
 
         is CardFoot.OnPhone -> {
@@ -430,19 +430,12 @@ private fun FootOf(foot: CardFoot, actions: CardActions, chatWith: Boolean = tru
  */
 @Composable
 private fun OnPhoneFoot(foot: CardFoot.OnPhone, actions: CardActions, chatWith: Boolean, removing: RemoveQuestion?) {
-    // the question keeps its words while it fades out
-    val last = remember { mutableStateOf(removing) }
-    SideEffect { if (removing != null) last.value = removing }
-    val question = removing ?: last.value
+    val question =
+        removing?.let {
+            RowQuestion(it.title, TextAction(it.confirmLabel, actions.onConfirmRemove), actions.onKeepModel, it.text)
+        }
     AcrossGutter {
-        ConfirmInPlace(
-            asking = removing != null,
-            question = question?.title.orEmpty(),
-            confirm = TextAction(question?.confirmLabel.orEmpty(), actions.onConfirmRemove),
-            onCancel = actions.onKeepModel,
-            modifier = Modifier.testTag("remove_question"),
-            detail = question?.text,
-        ) {
+        AskInPlace(question, Modifier.testTag("remove_question")) {
             Column(Modifier.fillMaxWidth().padding(horizontal = DemoSpacing.gutter)) {
                 if (foot.chats && chatWith) {
                     PrimaryButton(
@@ -598,10 +591,12 @@ private fun ChoiceSizes(choice: ChoiceView, actions: CardActions, reveal: SheetR
         Stack(DemoSpacing.block, Modifier.fillMaxWidth()) {
             when (shown.mode) {
                 SheetMode.Basic -> {
-                    shown.tiers.forEach {
-                        // a placeholder is never the selected one
-                        val selected = it.quant != null && it.quant == shown.selected
-                        TierOption(it, selected, actions, if (selected) target else Modifier)
+                    GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
+                        shown.tiers.forEach {
+                            // a placeholder is never the selected one
+                            val selected = it.quant != null && it.quant == shown.selected
+                            row(it.tier) { TierOption(it, selected, actions, if (selected) target else Modifier) }
+                        }
                     }
                 }
 
@@ -626,12 +621,12 @@ private fun AlreadyHere(line: String, onDone: () -> Unit) {
             color = LocalDemoColors.current.muted,
             style = DemoType.bodyMedium,
         )
-        QuietButton("Done", onDone, Modifier.testTag("done_choosing"), QuietButtonStyle.Outlined)
+        QuietButton("Done", onDone, Modifier.testTag("done_choosing"), align = QuietButtonAlign.End)
     }
 }
 
 /**
- * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), the fit symbol and a radio mark. A size the
+ * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), a radio mark before them and the fit symbol. A size the
  * upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
  */
 @Composable
@@ -653,22 +648,15 @@ private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, 
                     .joinToString(" · ")
             }
         }
-    RowCard(
-        modifier.testTag("tier_${tier.tier.name}"),
-        selected = selected,
-        onClick = if (enabled) ({ actions.onSelect(checkNotNull(quant)) }) else null,
-        // a size on the phone looks as Advanced's file on the phone does
-        available = !tier.onPhone,
-    ) {
-        ListRow(
-            title = tier.tier.title(),
-            subtitle = line,
-            // Regular, in the card's quiet type: only the chosen segment above carries weight (D123)
-            titleKind = ListRowTitle.Secondary,
-            end = tier.fit?.let { fit -> { FitSymbol(fit.label.level(), fit.label.text()) } },
-            control = { RadioMark(selected, enabled = enabled) },
-        )
-    }
+    ChoiceRow(
+        tier.tier.title(),
+        selected,
+        onClick = { quant?.let(actions.onSelect) },
+        modifier = modifier.testTag("tier_${tier.tier.name}"),
+        subtitle = line,
+        enabled = enabled,
+        end = tier.fit?.let { fit -> { FitSymbol(fit.label.level(), fit.label.text()) } },
+    )
 }
 
 private fun SizeTier.title() =
@@ -686,25 +674,29 @@ private fun SizeTier.title() =
 private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
     val target = reveal?.modifier ?: Modifier
     QuantHeader("Quant", "Size", "Runs here")
-    for (quant in choice.quants) {
-        val selected = quant.quant == choice.selected
-        QuantRow(
-            quant = quant.quant,
-            size = Format.size(quant.bytes),
-            selected = selected,
-            modifier = (if (selected) target else Modifier).testTag("quant_row"),
-            // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
-            included = quant.onPhone,
-            onClick = { if (!quant.onPhone) actions.onSelect(quant.quant) },
-            note =
-                when {
-                    quant.onPhone -> "On phone"
-                    quant.recommended -> "Recommended"
-                    else -> null
-                },
-            notes = true,
-            symbol = { quant.fit?.let { FitSymbol(it.label.level(), it.label.text()) } },
-        )
+    GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
+        for (quant in choice.quants) {
+            val selected = quant.quant == choice.selected
+            row(quant.quant) {
+                QuantRow(
+                    quant = quant.quant,
+                    size = Format.size(quant.bytes),
+                    selected = selected,
+                    modifier = (if (selected) target else Modifier).testTag("quant_row"),
+                    // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
+                    included = quant.onPhone,
+                    onClick = { if (!quant.onPhone) actions.onSelect(quant.quant) },
+                    note =
+                        when {
+                            quant.onPhone -> "On phone"
+                            quant.recommended -> "Recommended"
+                            else -> null
+                        },
+                    notes = true,
+                    symbol = { quant.fit?.let { FitSymbol(it.label.level(), it.label.text()) } },
+                )
+            }
+        }
     }
     // the image reader is a fact under the list, not a choice: flat, no card edge, in words
     choice.readerBytes?.let { bytes ->

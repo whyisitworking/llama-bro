@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -17,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.DemoCard
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
+import com.suhel.llamabro.demo.designsystem.components.RadioMark
 import com.suhel.llamabro.demo.designsystem.foundation.DemoAlpha
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMeasure
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -30,7 +33,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.LARGE_TEXT_SCALE
 
-private val QuantPadding = PaddingValues(horizontal = DemoSpacing.item)
+/** The columns start on a choice's text, after its mark, in the rows, the heads over them and the fact under them. */
+private val QuantPadding = PaddingValues(start = DividerInset.Choice.start, end = DemoSpacing.item)
 
 /**
  * The quant table's grid: the size and fit columns are sized in sp so they grow with the font. At large font
@@ -99,10 +103,11 @@ fun QuantHeader(quant: String, size: String, fit: String, modifier: Modifier = M
 /**
  * One file of a model in the Advanced list, in three aligned columns centred on one line, with or without a note under
  * it: the [quant], its [size] and how it runs here, a [symbol] (a [FitSymbol]). The quant is plain label text, not a
- * pill (a pill is a state's). Every row has the same height, whatever it holds. [selected] outlines it. An [included]
- * row (the image reader, a file already on the phone) can't be picked and is not outlined. [note] ("Recommended", "On
+ * pill (a pill is a state's). Every row has the same height, whatever it holds. It is a row of a list whose dividers
+ * start at [DividerInset.Choice]: a [RadioMark] before the quant, a dot in the one that is [selected], as every choice
+ * has, and no outline. An [included] row (a file already on the phone) can't be picked. [note] ("Recommended", "On
  * phone") is a word under the quant; [notes] reserves its line on every row of a list, so the rows stay one height. A
- * [flat] row has no card edge: a fact under the list (the image reader, "Included"), not a choice.
+ * [flat] row is in no list: a fact under it (the image reader, "Included"), not a choice, with no mark.
  */
 @Composable
 fun QuantRow(
@@ -162,12 +167,18 @@ fun QuantRow(
     if (flat) {
         Box(modifier.fillMaxWidth().padding(QuantPadding)) { body() }
     } else {
-        DemoCard(
-            // a file that can't be picked (on the phone) looks as Basic's size on the phone does
-            modifier = modifier.fillMaxWidth().then(if (included) Modifier.alpha(DemoAlpha.DISABLED) else Modifier),
-            selected = selected,
-            onClick = if (included) null else onClick,
-            contentPadding = QuantPadding,
-        ) { body() }
+        Row(
+            modifier
+                .fillMaxWidth()
+                // a file that can't be picked (on the phone) looks as Basic's size on the phone does
+                .then(if (included) Modifier.alpha(DemoAlpha.DISABLED) else Modifier)
+                .selectable(selected, enabled = !included, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = DemoSpacing.item),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
+        ) {
+            RadioMark(selected, enabled = !included)
+            Box(Modifier.weight(1f)) { body() }
+        }
     }
 }

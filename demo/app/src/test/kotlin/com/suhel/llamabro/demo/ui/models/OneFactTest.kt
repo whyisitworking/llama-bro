@@ -60,13 +60,13 @@ class OneFactTest {
         assertEquals(310f / 739f, view.fraction, 0.001f)
     }
 
-    /** The cancel dialog says the panel's string. */
+    /** The cancel question says the panel's string. */
     @Test fun theCancelQuestionSaysTheProgressStringOfThePanel() {
         val status = DownloadStatus.Downloading(900_000_000, 3_400_000_000, null, null)
         val panel = DownloadViews.of(deep.key, status, 3_400_000_000)!!.detail
-        val question = DownloadViews.cancelQuestion(status, 3_400_000_000)!!
+        val question = DownloadViews.question(deep.key, status, 3_400_000_000, stopped = false)!!
         assertEquals("0.9 of 3.4\u00A0GB", panel)
-        assertEquals("$panel has arrived. Cancelling deletes it.", question)
+        assertEquals("$panel has arrived. Cancelling deletes it.", question.detail)
     }
 
     /** The remove dialog's title never breaks a name from its size. */

@@ -7,6 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
+import com.suhel.llamabro.demo.designsystem.components.GroupPlace
+import com.suhel.llamabro.demo.designsystem.components.GroupRow
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.NavRow
@@ -14,11 +17,9 @@ import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
-import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.StatusPill
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
 import com.suhel.llamabro.demo.designsystem.components.TextAction
-import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
@@ -28,6 +29,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatRow
 import com.suhel.llamabro.demo.designsystem.patterns.chat.SidebarChatRow
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelRow
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ChoiceBody
 
 /**
  * Section labels, notes (one with an action), notices, a status pill, the drawer's places and rows, the chat list and
@@ -86,38 +88,28 @@ internal fun ListsSamples() {
 internal fun ListsSheetSamples() {
     SampleFrame {
         SheetFrame {
-            SheetHeader("Models")
-            Section("On this phone") {
-                // the chat's model says "Current", the one new chats use "Default"; the info action opens its card
-                ModelRow(
-                    "Qwen3.5 0.8B",
-                    FitLevel.Great,
-                    "Runs great",
-                    maker = "Qwen",
-                    size = "0.6 GB",
-                    state = "Current",
-                    capabilities = listOf(DemoIcons.CapabilityThinks to "Thinks"),
-                    fact = null,
-                    onClick = {},
-                    onLongClick = {},
-                    onInfo = {},
-                )
-                ModelRow(
-                    "Gemma 3 4B",
-                    FitLevel.Well,
-                    "Runs well",
-                    maker = "Google",
-                    size = "3.4 GB",
-                    state = "Default",
-                    capabilities = listOf(DemoIcons.CapabilityImages to "Sees images"),
-                    fact = null,
-                    onClick = {},
-                    onLongClick = {},
-                    onInfo = {},
-                )
-            }
-            GroupedList {
-                row { ListRow("Get more models", leading = DemoIcons.Plus, chevron = true, onClick = {}) }
+            ChoiceBody("Models") {
+                list("On this phone", DividerInset.Choice) {
+                    for ((name, state) in listOf("Qwen3.5 0.8B" to null, "Gemma 3 4B" to "Default")) {
+                        row {
+                            ModelRow(
+                                name,
+                                FitLevel.Well,
+                                "Runs well",
+                                maker = "Google",
+                                size = "3.4 GB",
+                                state = state,
+                                capabilities = listOf(DemoIcons.CapabilityImages to "Sees images"),
+                                fact = null,
+                                onClick = {},
+                                onLongClick = {},
+                                onInfo = {},
+                                selected = state == null,
+                            )
+                        }
+                    }
+                }
+                list { row { ListRow("Get more models", leading = DemoIcons.Plus, chevron = true, onClick = {}) } }
             }
         }
     }
@@ -147,18 +139,20 @@ private fun ListsSheetPreview() = DemoTheme { ListsSheetSamples() }
 @Composable
 internal fun RemovalSamples() {
     SampleFrame {
-        SwipeToRemove(label = "Remove", onRemove = {}, shape = DemoShapes.row) {
-            ModelRow(
-                "Qwen3.5 4B",
-                FitLevel.Well,
-                "Runs well",
-                maker = "Qwen",
-                size = "2.8 GB",
-                state = null,
-                capabilities = listOf(DemoIcons.CapabilityThinks to "Thinks"),
-                fact = null,
-                onClick = {},
-            )
+        SwipeToRemove(label = "Remove", onRemove = {}) {
+            GroupRow(GroupPlace.Only) {
+                ModelRow(
+                    "Qwen3.5 4B",
+                    FitLevel.Well,
+                    "Runs well",
+                    maker = "Qwen",
+                    size = "2.8 GB",
+                    state = null,
+                    capabilities = listOf(DemoIcons.CapabilityThinks to "Thinks"),
+                    fact = null,
+                    onClick = {},
+                )
+            }
         }
         DialogCard(
             title = "Remove Qwen3.5 4B?",

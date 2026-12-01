@@ -4,30 +4,33 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.suhel.llamabro.demo.chat.Think
 import com.suhel.llamabro.demo.designsystem.components.Choice
-import com.suhel.llamabro.demo.designsystem.components.ChoiceList
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.SheetHeader
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
+import com.suhel.llamabro.demo.designsystem.components.choices
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ChoiceBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ChoiceSheet
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.SheetSections
 
 /** The four ways to think (demo design §4.4): a sheet of rows, the current one ticked. */
 @Composable
 fun ThinkMenu(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDismiss: () -> Unit) {
-    DemoSheet(onDismissRequest = onDismiss) { ThinkMenuContent(current, onPick, onDismiss) }
+    ChoiceSheet(THINK_TITLE, onDismiss) { thinkLevels(current, onPick, onDismiss) }
 }
 
 /** The sheet's contents, without the window: a row per level, then closes. */
 @Composable
-fun ColumnScope.ThinkMenuContent(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDone: () -> Unit) {
-    SheetHeader("Think before answering")
-    ChoiceList(
-        ThinkLevel.entries.map { Choice(it, it.title(), it.hint()) },
-        selected = current,
-        onSelect = {
+fun ColumnScope.ThinkMenuContent(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDone: () -> Unit) =
+    ChoiceBody(THINK_TITLE) { thinkLevels(current, onPick, onDone) }
+
+private fun SheetSections.thinkLevels(current: ThinkLevel, onPick: (ThinkLevel) -> Unit, onDone: () -> Unit) =
+    list(inset = DividerInset.Choice) {
+        choices(ThinkLevel.entries.map { Choice(it, it.title(), it.hint()) }, current) {
             onPick(it)
             onDone()
-        },
-    )
-}
+        }
+    }
+
+private const val THINK_TITLE = "Think before answering"
 
 private fun ThinkLevel.title() =
     when (this) {

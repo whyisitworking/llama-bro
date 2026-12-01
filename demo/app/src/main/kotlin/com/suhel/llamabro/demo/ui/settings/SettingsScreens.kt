@@ -3,8 +3,6 @@ package com.suhel.llamabro.demo.ui.settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,15 +15,15 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.ChoiceRow
-import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
+import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
-import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
-import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
-import com.suhel.llamabro.demo.designsystem.components.QuietText
+import com.suhel.llamabro.demo.designsystem.components.RowDeleteAction
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SecretField
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -34,10 +32,10 @@ import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.layout.Inline
+import com.suhel.llamabro.demo.designsystem.layout.PageActionBar
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
-import com.suhel.llamabro.demo.designsystem.patterns.models.AcrossGutter
 import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutKind
 import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutPreviewCard
 import com.suhel.llamabro.demo.models.Format
@@ -166,7 +164,11 @@ fun InstructionsContent(
     onSave: () -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsPage("Custom instructions", onBack) {
+    SettingsPage(
+        "Custom instructions",
+        onBack,
+        bottomBar = { PageActionBar("Save", onSave, enabled = changed, tag = "instructions_save") },
+    ) {
         Section("About me") {
             TextArea(
                 about,
@@ -178,7 +180,6 @@ fun InstructionsContent(
         Section("How to answer") {
             TextArea(style, onStyle, "How should replies sound?", Modifier.fillMaxWidth().testTag("instructions_style"))
         }
-        PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("instructions_save"), enabled = changed)
     }
 }
 
@@ -206,7 +207,7 @@ fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onB
     SettingsPage("Default model", onBack) {
         if (state == null) return@SettingsPage
         Section("Automatic") {
-            GroupedList(Modifier.selectableGroup()) {
+            GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
                 row {
                     ChoiceRow(
                         LAST_USED,
@@ -219,7 +220,7 @@ fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onB
         }
         // it is in neither section, so its card has no label over it
         state.missing?.let { missing ->
-            GroupedList(Modifier.selectableGroup()) {
+            GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
                 row {
                     ChoiceRow(
                         Names.of(missing),
@@ -233,7 +234,7 @@ fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onB
         }
         if (state.onPhone.isNotEmpty()) {
             Section("On this phone") {
-                GroupedList(Modifier.selectableGroup()) {
+                GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
                     for (model in state.onPhone) {
                         row {
                             ChoiceRow(
@@ -295,7 +296,7 @@ private fun openTokenPage(uri: UriHandler) {
 
 /**
  * Where the user pastes a Hugging Face token, with the way to get one ([onGetToken]); a saved one is never shown
- * again, only that it exists. While [removing], its line and Remove are the question [onRemove] answers;
+ * again, only that it exists. While [removing], its row is the question [onRemove] answers;
  * [onAskRemove] opens it (true) and cancels it (false).
  */
 @Composable
@@ -310,7 +311,11 @@ fun TokenContent(
     onGetToken: () -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsPage("Hugging Face token", onBack) {
+    SettingsPage(
+        "Hugging Face token",
+        onBack,
+        bottomBar = { PageActionBar("Save", onSave, enabled = text.isNotBlank(), tag = "token_save") },
+    ) {
         Stack(DemoSpacing.item) {
             PageIntro(
                 "Some models on Hugging Face need you to sign in. Paste a read token here. It's saved privately on " +
@@ -319,40 +324,43 @@ fun TokenContent(
             SecretField(
                 text,
                 onText,
-                if (hasToken) "A token is saved" else "Paste your token",
+                "Paste your token",
                 Modifier.fillMaxWidth().testTag("token_field"),
             )
-            PrimaryButton("Save", onSave, Modifier.fillMaxWidth().testTag("token_save"), enabled = text.isNotBlank())
-            // the links' own padding is moved out of the way, so their words start where the text does
-            QuietButton(
-                "Get a token on Hugging Face",
-                onGetToken,
-                Modifier.offset(x = -DemoSpacing.block).testTag("token_get"),
+            LinkUnder(
+                TextAction("Get a token on Hugging Face", onGetToken),
+                Modifier.testTag("token_get"),
+                inset = false,
             )
         }
         if (hasToken) SavedToken(removing, onAskRemove, onRemove)
     }
 }
 
-/** That a token is saved, and Remove, which asks in their place. */
+/** The saved token's row, whose bin asks in its place. */
 @Composable
 private fun SavedToken(removing: Boolean, onAskRemove: (Boolean) -> Unit, onRemove: () -> Unit) {
-    // the question's own inset then lies on the gutter, where the page's text and buttons end
-    AcrossGutter {
-        ConfirmInPlace(
-            asking = removing,
-            question = "Remove your Hugging Face token?",
-            confirm = TextAction("Remove", onRemove),
+    val question =
+        RowQuestion(
+            "Remove your Hugging Face token?",
+            TextAction("Remove", onRemove),
             onCancel = { onAskRemove(false) },
             detail = "You'll need to add one again to download models that need you to sign in.",
-        ) {
-            Stack(DemoSpacing.block, Modifier.padding(horizontal = DemoSpacing.gutter)) {
-                QuietText("Saved privately on this phone", Modifier.testTag("token_saved"))
-                QuietButton(
-                    "Remove",
-                    { onAskRemove(true) },
-                    Modifier.offset(x = -DemoSpacing.block).testTag("token_remove"),
-                    QuietButtonStyle.Danger,
+        )
+    GroupedList {
+        row {
+            AskInPlace(question.takeIf { removing }) {
+                ListRow(
+                    "A token is saved",
+                    Modifier.testTag("token_saved"),
+                    subtitle = "Saved privately on this phone",
+                    control = {
+                        RowDeleteAction(
+                            "Remove your Hugging Face token",
+                            { onAskRemove(true) },
+                            Modifier.testTag("token_remove"),
+                        )
+                    },
                 )
             }
         }

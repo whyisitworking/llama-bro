@@ -19,13 +19,12 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** D184: a quiet button's style: Link and Danger are underlined text, Outlined is a pill; all are a button tall. */
+/** D184: a quiet button's style: Link and Danger are underlined text; both are a button tall. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp")
 class QuietButtonStyleTest {
@@ -47,18 +46,16 @@ class QuietButtonStyleTest {
     }
 
     @Test
-    fun aLinkAndADangerLinkAreUnderlinedAndAnOutlinedButtonIsNot() {
+    fun aLinkAndADangerLinkAreUnderlined() {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 Column {
                     QuietButton("Link", {})
-                    QuietButton("Outlined", {}, style = QuietButtonStyle.Outlined)
                     QuietButton("Danger", {}, style = QuietButtonStyle.Danger)
                 }
             }
         }
         assertEquals(TextDecoration.Underline, decorationOf("Link"))
-        assertNotEquals(TextDecoration.Underline, decorationOf("Outlined"))
         assertEquals(TextDecoration.Underline, decorationOf("Danger"))
         assertEquals(LightDemoColors.danger, styleOf("Danger").color)
     }

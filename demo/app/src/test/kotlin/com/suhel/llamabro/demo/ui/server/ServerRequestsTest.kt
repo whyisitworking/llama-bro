@@ -105,7 +105,7 @@ class ServerRequestsTest {
     @Test fun theFirstRequestCountsOnThePageAsSoonAsItBegins() {
         showPage()
         rule.waitForIdle()
-        rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(2)
+        rule.onAllNodesWithText("No requests yet", substring = true, useUnmergedTree = true).assertCountEquals(2)
         begin(1)
         rule.waitForIdle()
         assertShown("1 of 2 busy")

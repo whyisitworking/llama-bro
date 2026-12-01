@@ -5,10 +5,10 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,17 +30,19 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.RadioMark
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.foldExit
 import com.suhel.llamabro.demo.designsystem.effects.rowSizeSpec
 import com.suhel.llamabro.demo.designsystem.effects.unfoldEnter
-import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -62,6 +64,11 @@ import kotlin.math.min
  * 3. The [download] footer, a compact [DownloadPanel], in every download stage, so a row keeps one height while its
  *    download changes. When the download lands or goes, the footer fades and folds away together, and when one
  *    starts it unfolds, then fades in, on [rowSizeSpec], the spec the list moves the row's neighbours with.
+ *
+ * It is a row of a list ([com.suhel.llamabro.demo.designsystem.components.GroupedList], or a
+ * [com.suhel.llamabro.demo.designsystem.components.GroupRow] in a lazy one). With [selected] it chooses the model
+ * rather than opening it: a [RadioMark] before its words, and a radio button to a screen reader; its list's dividers
+ * then start at [com.suhel.llamabro.demo.designsystem.components.DividerInset.Choice].
  *
  * [onLongClick] is the row's second action (the chat's switcher: "Use for new chats"). [onInfo] adds an info action
  * beside the fit symbol, its own 48 dp tap over the lines, "About [name]" to a screen reader (the switcher opens the
@@ -88,19 +95,37 @@ fun ModelRow(
     onLongClick: (() -> Unit)? = null,
     onInfo: (() -> Unit)? = null,
     download: (@Composable () -> Unit)? = null,
+    selected: Boolean? = null,
 ) {
     val large = isLargeText()
     val still = animationsDisabled()
-    // the card's sides are the row's text inset less RowBleed, so the download footer's 48 dp targets fit inside the
-    // card while their marks meet the text's edges (F130); the lines take the bleed back
+    // the row's sides are its text inset less RowBleed, so the download footer's 48 dp targets fit inside it while
+    // their marks meet the text's edges (F130); the lines take the bleed back
     val side = RowInset - RowBleed
-    DemoCard(
-        modifier = modifier.fillMaxWidth(),
-        onClick = onClick,
-        onLongClick = onLongClick,
-        contentPadding = PaddingValues(start = side, top = RowInset, end = side, bottom = RowInset),
-        shape = DemoShapes.row,
+    val action =
+        when {
+            onClick == null && onLongClick == null -> {
+                Modifier
+            }
+
+            selected == null -> {
+                Modifier.combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick)
+            }
+
+            else -> {
+                Modifier
+                    .combinedClickable(
+                        role = Role.RadioButton,
+                        onClick = onClick ?: {},
+                        onLongClick = onLongClick,
+                    ).semantics { this.selected = selected }
+            }
+        }
+    Row(
+        modifier.fillMaxWidth().then(action).padding(horizontal = side, vertical = RowInset),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selected != null) RadioMark(selected, Modifier.padding(start = RowBleed, end = DemoSpacing.item - RowBleed))
         val lines: @Composable () -> Unit = {
             RowLines(
                 RowContent(name, fit, fitDescription, maker, size, state, capabilities, fact),
@@ -111,10 +136,14 @@ fun ModelRow(
                 Modifier.fillMaxWidth(),
             )
         }
-        if (onInfo == null) {
-            lines()
-        } else {
-            InfoOverLines(lines) { IconAction(DemoIcons.Info, "About $name", onInfo, style = IconActionStyle.Quiet) }
+        Box(Modifier.weight(1f)) {
+            if (onInfo == null) {
+                lines()
+            } else {
+                InfoOverLines(lines) {
+                    IconAction(DemoIcons.Info, "About $name", onInfo, style = IconActionStyle.Quiet)
+                }
+            }
         }
     }
 }
@@ -133,8 +162,8 @@ private class RowContent(
     val makerAndSize: String get() = listOfNotNull(maker, size).joinToString(" · ")
 }
 
-/** The row's inner inset, a little more than a card's (D123). */
-private val RowInset = DemoSpacing.item + DemoSpacing.inline / 2
+/** The row's inner inset, every row's: its text starts where its list's dividers do. */
+private val RowInset = DemoSpacing.item
 
 /** Where the info action's glyph sits, from [InfoSpot]: before the fit symbol, centred on the lines. */
 private val InfoCentreX = VerticalAlignmentLine(::min)

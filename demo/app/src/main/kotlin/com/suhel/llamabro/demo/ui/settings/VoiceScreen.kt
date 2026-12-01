@@ -1,16 +1,19 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.designsystem.components.Choice
+import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import java.util.Locale
@@ -111,22 +114,23 @@ fun VoiceContent(
     }
 }
 
-/** The voices to choose from; until a model that speaks has loaded there are none, and the row says how to get them. */
+/** The voices to choose from; until a model that speaks has loaded there are none, and a line says how to get them. */
 @Composable
 private fun ReplyVoice(state: VoiceSettingsState, onVoice: (String) -> Unit) {
     if (state.voices.isEmpty()) {
-        GroupedList {
-            row {
-                ListRow("No voices yet", subtitle = "Talk with a model that speaks once, and its voices show here")
-            }
-        }
+        Notice("No voices yet. Talk with a model that speaks once, and its voices show here.")
         return
     }
-    val chosen = state.voice?.takeIf { it in state.voices } ?: state.voices.first()
-    ChoiceList(
-        state.voices.map { Choice(it, it.replaceFirstChar { first -> first.uppercase() }) },
-        selected = chosen,
-        onSelect = onVoice,
-    )
+    val names = state.voices.map { it.replaceFirstChar { first -> first.uppercase() } }
+    val chosen = state.voices.indexOf(state.voice).coerceAtLeast(0)
+    val choose = { index: Int -> onVoice(state.voices[index]) }
+    if (names.size in SEGMENTS) {
+        SegmentedButton(names, chosen, choose, Modifier.fillMaxWidth())
+    } else {
+        ChoiceChips(names, chosen, choose)
+    }
     SectionNote("A model without this voice speaks with its own first one.")
 }
+
+/** How many short names one bar holds (docs/design/design-system.md, rule 9). */
+private val SEGMENTS = 2..4

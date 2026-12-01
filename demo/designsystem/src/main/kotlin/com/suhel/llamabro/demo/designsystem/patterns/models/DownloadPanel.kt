@@ -29,15 +29,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.R
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.effects.rememberFadeThrough
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -144,19 +148,106 @@ fun DownloadPanel(
     }
 }
 
+/**
+ * A download as a row of a list of them (Downloads): the panel's ring and its control, the model's [name] over one
+ * line, and the ✕ ([onCancel]). The line is what the [view] says, "1.0 of 2.5 GB · 6 min left", after the stage's word
+ * when the download isn't moving ("Waiting · after Gemma 3 4B"), "Stopped" in the failure's colour. A [question] takes
+ * the row's place, on its text. Its list's dividers start at [DividerInset.Ring].
+ */
+@Composable
+fun DownloadRow(
+    name: String,
+    view: DownloadView,
+    onToggle: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    question: RowQuestion? = null,
+) {
+    val colors = LocalDemoColors.current
+    val fade = tween<Float>(if (animationsDisabled()) 0 else DemoMotion.CROSSFADE_MILLIS)
+    // the targets are wider than what they draw: they reach past it, so the ring and the ✕ meet the row's edges
+    val ringInset = (DemoSize.target - DemoSize.panelRing) / 2
+    val crossEnd = DemoSpacing.textEdge - (DemoSize.target - DemoSize.icon) / 2 - DemoSize.trailingGlyphInset
+    AskInPlace(question, modifier, DividerInset.Ring) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = DemoSize.rowTwoLine)
+                .padding(start = DemoSpacing.item - ringInset, end = crossEnd)
+                .padding(vertical = DemoSpacing.block),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val through = rememberFadeThrough(view) { it.stage }
+            RingControl(view, through.drawn.fraction, onToggle, compact = false, fade)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = DemoSpacing.item - ringInset, end = DemoSpacing.block)
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+            ) {
+                Text(name, color = colors.ink, style = DemoType.title)
+                Text(
+                    stageLine(through.drawn),
+                    Modifier.graphicsLayer { alpha = through.alpha },
+                    color = colors.muted,
+                    style = DemoType.bodyMedium,
+                )
+            }
+            IconAction(
+                DemoIcons.Close,
+                stringResource(R.string.ds_cancel_download, name),
+                onClick = onCancel,
+                style = IconActionStyle.Muted,
+            )
+        }
+    }
+}
+
+/**
+ * One line for [view]: its detail alone while it downloads, after the stage's word otherwise, "Stopped" in the
+ * failure's colour. It is what every row that says a download's state in one line shows.
+ */
+@Composable
+fun stageLine(view: DownloadView): AnnotatedString {
+    val danger = LocalDemoColors.current.danger
+    val word = view.stage.word()
+    return buildAnnotatedString {
+        when (view.stage) {
+            DownloadStage.Downloading -> {
+                append(view.detail)
+            }
+
+            DownloadStage.Waiting, DownloadStage.Paused -> {
+                append(stringResource(R.string.ds_download_line, word, view.detail))
+            }
+
+            DownloadStage.Stopped -> {
+                val line = stringResource(R.string.ds_download_line, word, view.detail)
+                append(line)
+                val at = line.indexOf(word)
+                if (at >= 0) addStyle(SpanStyle(color = danger), at, at + word.length)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadStage.word(): String =
+    stringResource(
+        when (this) {
+            DownloadStage.Waiting -> R.string.ds_download_waiting
+            DownloadStage.Downloading -> R.string.ds_download_downloading
+            DownloadStage.Paused -> R.string.ds_download_paused
+            DownloadStage.Stopped -> R.string.ds_download_stopped
+        },
+    )
+
 /** "Downloading · Q4_K_M" over the detail; only the word "Stopped" is in the failure's colour. */
 @Composable
 private fun StageLines(view: DownloadView) {
     val colors = LocalDemoColors.current
-    val stageWord =
-        stringResource(
-            when (view.stage) {
-                DownloadStage.Waiting -> R.string.ds_download_waiting
-                DownloadStage.Downloading -> R.string.ds_download_downloading
-                DownloadStage.Paused -> R.string.ds_download_paused
-                DownloadStage.Stopped -> R.string.ds_download_stopped
-            },
-        )
+    val stageWord = view.stage.word()
     val line = stringResource(R.string.ds_download_line, stageWord, view.quant)
     // at large font each line keeps two lines and grows past them rather than cut the fact: the panel is one height
     // within a mode, and never ellipsises "Downloading · Q4_K_M" or the bytes

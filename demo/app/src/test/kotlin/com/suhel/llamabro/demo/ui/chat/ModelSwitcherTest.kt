@@ -1,10 +1,15 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,7 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The chat's model switcher on the one model row (models-page design §7): "Current" on the chat's model, the fit as a
+ * The chat's model switcher on the one model row (models-page design §7): a radio mark on the chat's model, the fit as a
  * symbol, a tap switches, a long-press offers "Use for new chats", the info action opens the model's card.
  */
 @RunWith(AndroidJUnit4::class)
@@ -70,11 +75,14 @@ class ModelSwitcherTest {
 
     private fun row(name: String) = rule.onNode(hasText(name) and hasAnyAncestor(hasTestTag("switcher")))
 
-    @Test fun theChatsModelSaysCurrentAndTheDefaultSaysDefault() {
+    @Test fun theChatsModelIsTheOneChosenAndTheDefaultSaysDefault() {
         show()
-        rule.onNodeWithText("Current").assertExists()
+        val choices = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        rule.onAllNodes(choices).assertCountEquals(library.size)
+        rule.onAllNodes(choices and isSelected()).assertCountEquals(1)
+        rule.onNode(choices and isSelected()).assert(hasText("Qwen3.5 0.8B"))
         rule.onNodeWithText("Default").assertExists()
-        rule.onAllNodesWithText("Current").assertCountEquals(1)
+        rule.onNodeWithText("Current").assertDoesNotExist()
     }
 
     @Test fun theFitIsASymbolNotWords() {

@@ -1,5 +1,7 @@
 package com.suhel.llamabro.demo.ui.models
 
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.Names
@@ -8,15 +10,26 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** A row's ✕ past 300 MB arrived: which download, and the line the question says. */
-data class CancelQuestion(val key: HfModel, val text: String)
+/**
+ * What a download's ✕ asks (docs/design/design-system.md, rules 18 and 23), with every word of it: past 300 MB arrived,
+ * whether to cancel it, or, of one that [stopped], whether to remove it. [row] is the row that asks, by its
+ * [ModelEntry.listKey]: a search result's is its repository's, not the file's.
+ */
+data class CancelQuestion(val key: HfModel, val detail: String, val stopped: Boolean, val row: String? = null) {
+    val title: String get() = if (stopped) "Remove this download?" else "Cancel the download?"
+    val confirmLabel: String get() = if (stopped) "Remove" else "Cancel download"
+
+    /** It as a row asks it. */
+    fun asked(onConfirm: () -> Unit, onKeep: () -> Unit) =
+        RowQuestion(title, TextAction(confirmLabel, onConfirm), onKeep, detail)
+}
 
 /**
  * The Models page's rows' download controls (docs/design/models-page.md §3): the ring pauses a download, resumes a
- * paused one and tries a stopped one again; the ✕ cancels, asking first past [CANCEL_ASKS_BYTES] arrived as the card
- * does (§4.5). A row acts on the download of its own file, else the one its repo has under way ([downloading]); a
+ * paused one and tries a stopped one again; the ✕ cancels, asking first as the card does ([DownloadViews.question]). A row acts on the download of its own file, else the one its repo has under way ([downloading]); a
  * cancel that couldn't stop the work is said through [onProblem].
  */
 class RowDownloads(
@@ -28,7 +41,7 @@ class RowDownloads(
     // user input: the ✕ question asked, answered by Keep or Cancel download
     private val questionInput = MutableStateFlow<CancelQuestion?>(null)
 
-    /** The question a ✕ past [CANCEL_ASKS_BYTES] asks; null while none is asked. */
+    /** The question a ✕ asks, in its row; null while none is asked, and once its download has ended. */
     val question: StateFlow<CancelQuestion?> = questionInput.asStateFlow()
 
     fun toggle(entry: ModelEntry) {
@@ -40,15 +53,29 @@ class RowDownloads(
         }
     }
 
-    fun cancel(entry: ModelEntry) {
+    /** Cancels [entry]'s download, or asks first; [stopped] when the row says that it has. */
+    fun cancel(entry: ModelEntry, stopped: Boolean? = null) {
         val key = downloadOf(entry) ?: return
         val status = models.state(key).value
         // the row's own size is the record's total for its download (the one size, §7)
-        val question = DownloadViews.cancelQuestion(status, entry.size?.bytes.takeIf { entry.key == key })
-        if (DownloadViews.arrivedOf(status) > CANCEL_ASKS_BYTES && question != null) {
-            questionInput.value = CancelQuestion(key, question)
-        } else {
+        val question =
+            DownloadViews.question(
+                key,
+                status,
+                entry.size?.bytes.takeIf { entry.key == key },
+                stopped ?: (status is DownloadStatus.Failed),
+            )
+        if (question == null) {
             cancel(key)
+            return
+        }
+        val asked = question.copy(row = ModelEntry.listKey(entry))
+        questionInput.value = asked
+        // it is asked in a row, which outlives its download: one that has ended must not be asked about, nor the next
+        // download of the same file
+        scope.launch {
+            models.state(key).first { it == DownloadStatus.Complete || it == DownloadStatus.Absent }
+            questionInput.compareAndSet(asked, null)
         }
     }
 
@@ -76,10 +103,5 @@ class RowDownloads(
     private fun downloadOf(entry: ModelEntry): HfModel? {
         val now = downloading()
         return entry.key?.takeIf { it in now } ?: now.firstOrNull { it.repo.equals(entry.repo, ignoreCase = true) }
-    }
-
-    private companion object {
-        /** Past this much arrived, a row's ✕ asks first, as the card's Cancel does (models-page design §4.5). */
-        const val CANCEL_ASKS_BYTES = 300_000_000L
     }
 }

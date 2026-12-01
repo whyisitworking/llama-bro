@@ -13,10 +13,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ModelDetailsSheet
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -111,7 +111,7 @@ class ModelCardTopRowTest {
                 val sheet = rememberDemoSheetState()
                 val scope = rememberCoroutineScope()
                 closer = remember { CardCloser(sheet, scope) }
-                DemoSheet(onDismissRequest = {}, state = sheet) { Text(base.header.name) }
+                ModelDetailsSheet(onDismiss = {}, foot = {}, state = sheet) { Text(base.header.name) }
             }
         }
         rule.waitForIdle()

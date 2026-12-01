@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -161,7 +162,7 @@ class ModelsScreenTest {
         show(ModelsActions(onDismissProblem = { closed = true }))
         rule.onNodeWithTag("models_problem").assertIsDisplayed()
         rule.onNode(hasTestTag("models_problem") and hasAnyAncestor(hasTestTag("model_list"))).assertDoesNotExist()
-        rule.onNodeWithText("OK").performClick()
+        rule.onNodeWithContentDescription("Dismiss").performClick()
         assertTrue(closed)
     }
 
@@ -461,13 +462,16 @@ class ModelsScreenTest {
     }
 
     @Test
-    fun theRemoveDialogsConfirmIsTheFilledDangerButtonWithOnAccentText() {
+    fun aSwipesQuestionIsInItsRowAloneAndItsConfirmIsTheFilledDangerButton() {
         val model = LibraryModel(Catalog.suggested[0].key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = false)
-        page = page.copy(removing = RemoveQuestion.Remove(model))
+        page = page.copy(browse = browse(onPhone = listOf(onPhone)), removing = RemoveQuestion.Remove(model))
         show()
+        rule.onNodeWithText("Remove Qwen3.5\u00A00.8B?").assertIsDisplayed()
+        row("Qwen3.5 0.8B").assertDoesNotExist()
+        row("Qwen3.5 4B").assertIsDisplayed()
         val remove = rule.onNodeWithText("Remove", useUnmergedTree = true)
         remove.assertIsDisplayed()
-        // the colour the text is laid out in: the button's ink, read without a pixel copy of the dialog's window; the
+        // the colour the text is laid out in: the button's ink, read without a pixel copy; the
         // danger fill under it is the design system's Removal golden (D216)
         val layouts = mutableListOf<TextLayoutResult>()
         remove
@@ -482,6 +486,35 @@ class ModelsScreenTest {
                 .single()
                 .layoutInput.style.color,
         )
+    }
+
+    /** Two rows of one repository: only the one whose ✕ was tapped asks, and not once its model is on the phone. */
+    @Test
+    fun aDownloadsQuestionIsInTheRowThatAskedAndNotOnceItsModelIsHere() {
+        val asked = ModelEntry.listKey(downloadingDeep)
+        val answers = mutableListOf<String>()
+        page =
+            page.copy(
+                searching = true,
+                search = noSearch.copy(query = "qwen", downloading = listOf(downloadingDeep)),
+                cancelQuestion =
+                    CancelQuestion(deepEntry.key, "The part that has arrived will be deleted.", stopped = true, asked),
+            )
+        show(ModelsActions(onConfirmCancel = { answers += "remove" }, onKeepDownload = { answers += "keep" }))
+        rule.onAllNodesWithText("Remove this download?").assertCountEquals(1)
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("keep"), answers)
+        page = page.copy(cancelQuestion = page.cancelQuestion?.copy(row = "another row"))
+        rule.waitForIdle()
+        rule.onNodeWithText("Remove this download?").assertDoesNotExist()
+        val here = ModelEntry.of(LibraryModel(deepEntry.key, "Qwen3.5 4B", 3_400_000_000, null, isDefault = false))
+        page =
+            page.copy(
+                search = noSearch.copy(query = "qwen", onPhone = listOf(here)),
+                cancelQuestion = page.cancelQuestion?.copy(row = ModelEntry.listKey(here)),
+            )
+        rule.waitForIdle()
+        rule.onNodeWithText("Remove this download?").assertDoesNotExist()
     }
 
     @Test

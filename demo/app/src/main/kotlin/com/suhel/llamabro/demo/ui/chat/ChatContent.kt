@@ -468,6 +468,10 @@ private fun StreamingHost(streaming: () -> StreamingItem?, style: MessageStyle, 
     streaming()?.let { StreamingRow(it, style, actions) } ?: TypingDots(Modifier.testTag("typing"))
 }
 
+/** The line's link, which does what it says through [onAction]; null for a note, which only its ✕ closes. */
+internal fun Limit.link(onAction: (LimitAction) -> Unit): TextAction? =
+    if (action == LimitAction.Dismiss) null else TextAction(actionLabel) { onAction(action) }
+
 /**
  * A limit's line and its button, which does what the limit says (switch, get a model, add a token, retry); a note
  * ([Limit.dismissible]) also has a close button.
@@ -476,7 +480,7 @@ private fun StreamingHost(streaming: () -> StreamingItem?, style: MessageStyle, 
 private fun LimitRow(limit: Limit, onAction: (LimitAction) -> Unit, onDismiss: () -> Unit) {
     LimitLine(
         limit.line,
-        TextAction(limit.actionLabel) { onAction(limit.action) },
+        limit.link(onAction),
         modifier = Modifier.testTag("limit_line"),
         secondAction = limit.secondLabel?.let { label -> TextAction(label) { limit.second?.let(onAction) } },
         onDismiss = onDismiss.takeIf { limit.dismissible },

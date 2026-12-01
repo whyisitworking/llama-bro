@@ -271,7 +271,7 @@ class VoiceConversation(
         }
     }
 
-    /** A line with nothing to retry (a note, "Got it"): it goes, and nothing else changes. */
+    /** A line with nothing to retry (a note): it goes, and nothing else changes. */
     fun dismissLimit() {
         limit.value = null
     }
@@ -441,7 +441,7 @@ class VoiceConversation(
                 throw e
             } catch (expected: LlamaBroException) {
                 lease.release()
-                limit.value = Limit("Voice couldn't start.", LimitAction.Retry, "Retry")
+                limit.value = Limit("Voice couldn't start.", LimitAction.Retry, "Try again")
                 return false
             }
         held = lease
@@ -499,7 +499,7 @@ class VoiceConversation(
     /** The server ended the session: unless voice mode is closing, the microphone mutes and the line says why. */
     private suspend fun stoppedTalking() {
         if (closed) return
-        limit.value = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Retry")
+        limit.value = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Try again")
         mute(MicOff.Problem)
     }
 
@@ -573,7 +573,7 @@ class VoiceConversation(
      * after its audio was appended, and the SDK asks for no reply after a commit with none.)
      */
     private suspend fun onError() {
-        limit.value = Limit("Voice couldn't answer that.", LimitAction.Retry, "Retry")
+        limit.value = Limit("Voice couldn't answer that.", LimitAction.Retry, "Try again")
         awaiting = false
         cancelOnStart = false
         listenAgain()
@@ -735,7 +735,7 @@ class VoiceConversation(
             }
         } catch (expected: IOException) {
             limit.value =
-                Limit("This turn couldn't be kept in the chat. Free some space.", LimitAction.Dismiss, "Got it")
+                Limit.note("This turn couldn't be kept in the chat. Free some space.")
             null
         }
 

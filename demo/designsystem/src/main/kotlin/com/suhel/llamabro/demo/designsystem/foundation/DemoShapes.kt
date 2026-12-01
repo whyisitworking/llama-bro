@@ -20,7 +20,7 @@ object DemoShapes {
     /** A card, a table's frame, a thumbnail. */
     val radiusMedium = 12.dp
 
-    /** A model row, the floating action button. */
+    /** The floating action button. */
     val radiusLarge = 16.dp
 
     /** A message bubble. */
@@ -36,9 +36,6 @@ object DemoShapes {
     val inlineCode = RoundedCornerShape(radiusExtraSmall)
 
     val card = RoundedCornerShape(radiusMedium)
-
-    /** A model row (D123): a step rounder than a card, as the "ultra subtle" design draws it. */
-    val row = RoundedCornerShape(radiusLarge)
 
     /** A sheet's top corners; what draws it without a shape (its glass, D176) uses [radiusExtraLarge]. */
     val sheet = RoundedCornerShape(topStart = radiusExtraLarge, topEnd = radiusExtraLarge)

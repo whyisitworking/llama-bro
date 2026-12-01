@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
-import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.sheetHeld
@@ -329,13 +327,6 @@ class ModelsPageMotionTest {
         val quant = rule.onNodeWithText("Q3_K_M").getBoundsInRoot()
         val middle = (row.top + row.bottom) / 2
         assertTrue("$quant in $row", abs(((quant.top + quant.bottom) / 2 - middle).value) <= 1f)
-    }
-
-    /** A bordered quiet button is the shared button height. */
-    @Test
-    fun aBorderedButtonIsTheButtonHeight() {
-        show { QuietButton("Done", {}, Modifier.testTag("done"), QuietButtonStyle.Outlined) }
-        assertEquals(DemoSize.button, rule.onNodeWithTag("done").getBoundsInRoot().height)
     }
 
     private companion object {

@@ -594,8 +594,10 @@ class ModelSheetViewModelTest {
             models.queue.value = listOf(deepQ4)
             models.status(deepQ4).value = DownloadStatus.Downloading(310_000_000, whole, null, null)
             val vm = viewModel()
-            assertEquals(CancelAsk.Confirm("0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it."), vm.cancel())
-            assertEquals("0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it.", vm.asking.value)
+            val line = "0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it."
+            val question = CancelQuestion(deepQ4, line, stopped = false)
+            assertEquals(CancelAsk.Confirm(question), vm.cancel())
+            assertEquals(question, vm.asking.value)
             assertTrue(models.cancelled.isEmpty())
             vm.keepDownload()
             assertNull(vm.asking.value)
@@ -614,15 +616,31 @@ class ModelSheetViewModelTest {
             models.status(deepQ4).value = DownloadStatus.Downloading(310_000_000, whole, null, null)
             val vm = viewModel()
             assertTrue(vm.cancel() is CancelAsk.Confirm)
-            // while the dialog is open, Q4_K_M lands and Q8_0 of the same repo starts
+            // while it is asked, Q4_K_M lands and Q8_0 of the same repo starts
             models.status(deepQ4).value = DownloadStatus.Complete
             models.queue.value = listOf(deepQ8)
             models.status(deepQ8).value = DownloadStatus.Downloading(400_000_000, q8.bytes, null, null)
             assertEquals("Q8_0", (vm.now.foot as CardFoot.Download).view.quant)
+            assertNull("the question went with its download", vm.asking.value)
             vm.confirmCancel()
             assertTrue(models.cancelled.isEmpty())
             assertNull(vm.asking.value)
         }
+
+    @Test fun aStoppedDownloadAsksToBeRemovedHoweverLittleHasArrived() =
+        runTest {
+            models.queue.value = listOf(deepQ4)
+            models.status(deepQ4).value = stopped(1_000_000)
+            val vm = viewModel()
+            assertTrue(vm.cancel() is CancelAsk.Confirm)
+            assertEquals("Remove this download?", vm.asking.value?.title)
+            assertTrue(models.cancelled.isEmpty())
+            vm.confirmCancel()
+            assertEquals(listOf(deepQ4), models.cancelled)
+        }
+
+    private fun stopped(done: Long) =
+        DownloadStatus.Failed(DownloadFailure(DownloadFailure.Kind.Network, retryable = true), done, whole)
 
     @Test fun cancelUnderThreeHundredMegabytesDoesntAsk() =
         runTest {

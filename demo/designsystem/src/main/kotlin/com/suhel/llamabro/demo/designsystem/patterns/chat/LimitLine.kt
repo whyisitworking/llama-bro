@@ -14,12 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.suhel.llamabro.demo.designsystem.R
+import com.suhel.llamabro.demo.designsystem.components.CloseAction
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
-import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.IconAction
-import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -77,7 +73,7 @@ fun LimitLine(
                         Spacer(Modifier.width(DemoSpacing.block))
                     }
                     QuietButton(text = action.label, onClick = action.onClick, align = QuietButtonAlign.End)
-                    if (onDismiss != null) DismissAction(onDismiss)
+                    if (onDismiss != null) CloseAction(onDismiss)
                 }
             }
         } else {
@@ -87,14 +83,8 @@ fun LimitLine(
                     Spacer(Modifier.width(DemoSpacing.block))
                     QuietButton(text = action.label, onClick = action.onClick, align = QuietButtonAlign.End)
                 }
-                if (onDismiss != null) DismissAction(onDismiss)
+                if (onDismiss != null) CloseAction(onDismiss)
             }
         }
     }
-}
-
-/** The small muted ✕ that closes a [LimitLine] note. */
-@Composable
-private fun DismissAction(onDismiss: () -> Unit) {
-    IconAction(DemoIcons.Close, stringResource(R.string.ds_dismiss), onDismiss, style = IconActionStyle.Quiet)
 }

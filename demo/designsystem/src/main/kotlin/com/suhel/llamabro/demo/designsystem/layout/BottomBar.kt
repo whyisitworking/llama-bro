@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -46,7 +47,16 @@ fun BottomBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
  * a gesture. Disabled, the button is the flat hairline pill with muted text, 4.6:1 in light and 5.4:1 in dark.
  */
 @Composable
-fun PageActionBar(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, blockedBy: String? = null) {
+fun PageActionBar(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    blockedBy: String? = null,
+    /** False where what it needs is plain from the page: an empty field, nothing changed. */
+    enabled: Boolean = true,
+    /** The button's own test tag. */
+    tag: String = "",
+) {
     BottomBar(modifier) {
         if (blockedBy != null) {
             Text(
@@ -57,6 +67,6 @@ fun PageActionBar(label: String, onClick: () -> Unit, modifier: Modifier = Modif
                 textAlign = TextAlign.Center,
             )
         }
-        PrimaryButton(label, onClick, Modifier.fillMaxWidth(), enabled = blockedBy == null)
+        PrimaryButton(label, onClick, Modifier.fillMaxWidth().testTag(tag), enabled = enabled && blockedBy == null)
     }
 }

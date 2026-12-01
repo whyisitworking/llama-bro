@@ -1,24 +1,18 @@
 package com.suhel.llamabro.demo.ui.shell
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
-import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
-import com.suhel.llamabro.demo.designsystem.components.SheetHeader
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.TextAction
-import com.suhel.llamabro.demo.designsystem.components.TextArea
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuField
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuSheet
 
 private enum class ChatActionsStep { Choosing, Renaming, AskingToDelete }
 
@@ -38,21 +32,16 @@ fun ChatActionsSheet(
 ) {
     var step by rememberSaveable(chatId) { mutableStateOf(ChatActionsStep.Choosing) }
     var name by rememberSaveable(chatId) { mutableStateOf(title) }
-    DemoSheet(onDismissRequest = onDismiss) {
-        if (step == ChatActionsStep.Renaming) {
-            RenameContent(title, name, { name = it }, onSave = { onRename(chatId, name).also { onDismiss() } })
-        } else {
-            ActionsContent(
-                title,
-                asking = step == ChatActionsStep.AskingToDelete,
-                onRename = { step = ChatActionsStep.Renaming },
-                onAskDelete = { ask ->
-                    step = if (ask) ChatActionsStep.AskingToDelete else ChatActionsStep.Choosing
-                },
-                onDelete = { onDelete(chatId).also { onDismiss() } },
-            )
-        }
-    }
+    val items =
+        chatActions(
+            title,
+            asking = step == ChatActionsStep.AskingToDelete,
+            onRename = { step = ChatActionsStep.Renaming },
+            onAskDelete = { ask -> step = if (ask) ChatActionsStep.AskingToDelete else ChatActionsStep.Choosing },
+            onDelete = { onDelete(chatId).also { onDismiss() } },
+        )
+    val field = renameField(name, { name = it }, onSave = { onRename(chatId, name).also { onDismiss() } })
+    MenuSheet(title, items, onDismiss, field = field.takeIf { step == ChatActionsStep.Renaming })
 }
 
 /**
@@ -67,34 +56,38 @@ fun ColumnScope.ActionsContent(
     onRename: () -> Unit,
     onAskDelete: (Boolean) -> Unit,
     onDelete: () -> Unit,
-) {
-    SheetHeader(title)
-    GroupedList {
-        row { ListRow("Rename", leading = DemoIcons.Edit, onClick = onRename) }
-        row {
-            ConfirmInPlace(
-                asking = asking,
-                question = "Delete “$title”?",
-                confirm = TextAction("Delete", onDelete),
-                onCancel = { onAskDelete(false) },
-                detail = "Its messages go, with any photos and recordings in them.",
-                questionInset = DemoSpacing.textStart,
-            ) {
-                ListRow(
-                    "Delete",
-                    leading = DemoIcons.Delete,
-                    onClick = { onAskDelete(true) },
-                    titleKind = ListRowTitle.Danger,
-                )
-            }
-        }
-    }
+) = MenuBody(title, chatActions(title, asking, onRename, onAskDelete, onDelete))
+
+private fun chatActions(
+    title: String,
+    asking: Boolean,
+    onRename: () -> Unit,
+    onAskDelete: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+): List<MenuItem> {
+    val question =
+        RowQuestion(
+            "Delete “$title”?",
+            TextAction("Delete", onDelete),
+            onCancel = { onAskDelete(false) },
+            detail = "Its messages go, with any photos and recordings in them.",
+        )
+    return listOf(
+        MenuItem.Action("Rename", DemoIcons.Edit, onRename),
+        MenuItem.Action(
+            "Delete",
+            DemoIcons.Delete,
+            { onAskDelete(true) },
+            danger = true,
+            question = question.takeIf { asking },
+        ),
+    )
 }
 
 /** The new [name] in a field for the chat called [title], and Save (not for a blank name). */
 @Composable
-fun ColumnScope.RenameContent(title: String, name: String, onName: (String) -> Unit, onSave: () -> Unit) {
-    SheetHeader(title)
-    TextArea(name, onName, "Chat name", Modifier.fillMaxWidth(), minLines = 1)
-    PrimaryButton("Save", onClick = onSave, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth())
-}
+fun ColumnScope.RenameContent(title: String, name: String, onName: (String) -> Unit, onSave: () -> Unit) =
+    MenuBody(title, emptyList(), field = renameField(name, onName, onSave))
+
+private fun renameField(name: String, onName: (String) -> Unit, onSave: () -> Unit) =
+    MenuField(name, onName, "Chat name", TextAction("Save", onSave), canSave = name.isNotBlank())

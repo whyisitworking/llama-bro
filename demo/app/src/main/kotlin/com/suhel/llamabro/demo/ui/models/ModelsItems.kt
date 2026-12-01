@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
@@ -139,20 +138,6 @@ internal fun ModelEntry.libraryModel(): LibraryModel? =
 
 internal fun DownloadStatus.Downloading.fraction(): Float = bytesDone.toFloat() / bytesTotal.coerceAtLeast(1)
 
-/** A swipe's [question] as a dialog. Its confirm deletes, so it is in danger (§5, "Buttons"). */
-@Composable
-internal fun RemoveDialog(question: RemoveQuestion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    DemoDialog(
-        title = question.title,
-        text = question.text,
-        confirmLabel = question.confirmLabel,
-        onConfirm = onConfirm,
-        cancellable = true,
-        onDismiss = onDismiss,
-        danger = true,
-    )
-}
-
 /**
  * [name] with a no-break space before its last word, so a title never breaks the name from its size ("Remove
  * Qwen3.5 / 4B?" at 2x): the line breaks before the name instead.
@@ -163,17 +148,3 @@ internal fun keepSizeWithName(name: String): String {
 }
 
 private const val NO_BREAK_SPACE = '\u00A0'
-
-/** A row's ✕ past 300 MB arrived asks first, as the card's Cancel does: the confirm deletes, so it is in danger. */
-@Composable
-internal fun CancelDialog(question: CancelQuestion, onConfirm: () -> Unit, onKeep: () -> Unit) {
-    DemoDialog(
-        title = "Cancel the download?",
-        text = question.text,
-        confirmLabel = "Cancel download",
-        onConfirm = onConfirm,
-        cancellable = true,
-        onDismiss = onKeep,
-        danger = true,
-    )
-}

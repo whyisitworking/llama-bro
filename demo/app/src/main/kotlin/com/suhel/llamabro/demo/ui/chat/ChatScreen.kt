@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,12 +33,13 @@ import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.chat.Thinking
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.DetailsBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.DetailsSheet
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuSheet
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
@@ -542,9 +544,8 @@ private fun MessageMenu(target: MenuTarget, rows: List<ChatItem>, actions: Messa
         LaunchedEffect(target) { onDismiss() } // the message is gone (a regenerate, an edit): close the menu
         return
     }
-    DemoSheet(onDismissRequest = onDismiss) {
-        MessageMenuContent(text, target.position, target.isReply, actions, onDismiss)
-    }
+    val items = messageActions(text, target.position, target.isReply, actions, onDismiss)
+    MenuSheet(messageTitle(target.isReply), items, onDismiss, Modifier.testTag("message_menu"))
 }
 
 /** A reply's details, looked up in [rows] by its position; the sheet closes if the reply is gone. */
@@ -555,18 +556,15 @@ private fun ReplyDetailsSheet(position: Int, rows: List<ChatItem>, onDismiss: ()
         LaunchedEffect(position) { onDismiss() }
         return
     }
-    DemoSheet(onDismissRequest = onDismiss) { ReplyDetailsContent(reply.details) }
+    DetailsSheet(REPLY_DETAILS, reply.details.map { it.label to it.value }, onDismiss, "reply_details")
 }
 
 /** The details of one reply: what ran it and what was measured, one row each. */
 @Composable
-fun ReplyDetailsContent(details: List<ReplyDetail>) {
-    Section("Reply details", Modifier.testTag("reply_details")) {
-        GroupedList {
-            details.forEach { d -> row { ListRow(d.label, trailing = d.value) } }
-        }
-    }
-}
+fun ColumnScope.ReplyDetailsContent(details: List<ReplyDetail>) =
+    DetailsBody(REPLY_DETAILS, details.map { it.label to it.value }, "reply_details")
+
+private const val REPLY_DETAILS = "Reply details"
 
 private fun messageText(item: ChatItem, target: MenuTarget): String? =
     when {
@@ -577,26 +575,35 @@ private fun messageText(item: ChatItem, target: MenuTarget): String? =
 
 /** A reply can be copied, shared and regenerated; a question can be copied and edited. */
 @Composable
-fun MessageMenuContent(
+fun ColumnScope.MessageMenuContent(
     text: String,
     position: Int,
     isReply: Boolean,
     actions: MessageActions,
     onDone: () -> Unit,
-) {
-    GroupedList(Modifier.testTag("message_menu")) {
-        row { ListRow("Copy", leading = DemoIcons.Copy, onClick = { actions.copy(text).also { onDone() } }) }
-        if (isReply) {
-            row { ListRow("Share", leading = DemoIcons.Share, onClick = { actions.share(position).also { onDone() } }) }
-            row {
-                ListRow(
-                    "Regenerate",
-                    leading = DemoIcons.Regenerate,
-                    onClick = { actions.regenerate(position).also { onDone() } },
-                )
-            }
-        } else {
-            row { ListRow("Edit", leading = DemoIcons.Edit, onClick = { actions.edit(position).also { onDone() } }) }
-        }
+) = MenuBody(
+    messageTitle(isReply),
+    messageActions(text, position, isReply, actions, onDone),
+    Modifier.testTag("message_menu"),
+)
+
+private fun messageTitle(isReply: Boolean) = if (isReply) "Reply" else "Message"
+
+private fun messageActions(
+    text: String,
+    position: Int,
+    isReply: Boolean,
+    actions: MessageActions,
+    onDone: () -> Unit,
+): List<MenuItem> {
+    val copy = MenuItem.Action("Copy", DemoIcons.Copy, { actions.copy(text).also { onDone() } })
+    return if (isReply) {
+        listOf(
+            copy,
+            MenuItem.Action("Share", DemoIcons.Share, { actions.share(position).also { onDone() } }),
+            MenuItem.Action("Regenerate", DemoIcons.Regenerate, { actions.regenerate(position).also { onDone() } }),
+        )
+    } else {
+        listOf(copy, MenuItem.Action("Edit", DemoIcons.Edit, { actions.edit(position).also { onDone() } }))
     }
 }

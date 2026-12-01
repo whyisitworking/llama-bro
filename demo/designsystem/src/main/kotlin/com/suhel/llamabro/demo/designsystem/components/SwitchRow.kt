@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -23,11 +24,13 @@ fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    leading: ImageVector? = null,
 ) {
     ListRow(
         title,
         modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         subtitle = subtitle,
+        leading = leading,
         control = { DemoSwitch(checked) },
         wrapSubtitle = true,
     )

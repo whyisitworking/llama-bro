@@ -65,7 +65,6 @@ class SpacingAndShapesTest {
             assertEquals(RoundedCornerShape(radiusSmall), chip)
             assertEquals(RoundedCornerShape(radiusSmall), codeBlock)
             assertEquals(RoundedCornerShape(radiusMedium), card)
-            assertEquals(RoundedCornerShape(radiusLarge), row)
             assertEquals(RoundedCornerShape(radiusLarge), fab)
             assertEquals(RoundedCornerShape(topStart = radiusExtraLarge, topEnd = radiusExtraLarge), sheet)
             assertEquals(RoundedCornerShape(radiusExtraLarge), composer)

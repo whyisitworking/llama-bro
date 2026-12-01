@@ -3,9 +3,7 @@ package com.suhel.llamabro.demo.ui.settings
 import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.RawRes
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,13 +16,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import com.suhel.llamabro.demo.R
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
-import com.suhel.llamabro.demo.designsystem.components.SheetHeader
-import com.suhel.llamabro.demo.designsystem.foundation.DemoType
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ReadingBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ReadingPart
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ReadingSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.suhel.llamabro.demo.designsystem.R as DesignR
@@ -61,7 +58,7 @@ private fun LicenceSheet(licence: Licence, onDismiss: () -> Unit) {
     val text by produceState<String?>(null, licence) {
         value = withContext(Dispatchers.IO) { licenceText(resources, licence) }
     }
-    DemoSheet(onDismissRequest = onDismiss, expandable = true) { text?.let { LicenceContent(licence, it) } }
+    ReadingSheet(licence.of, licence.kind, licenceParts(text), {}, onDismiss, LICENCE)
 }
 
 /**
@@ -86,15 +83,13 @@ private const val FULL_LINE = 60
 
 /** The sheet's contents, without the window: whose licence it is, then its text as written. */
 @Composable
-internal fun ColumnScope.LicenceContent(licence: Licence, text: String) {
-    val colors = LocalDemoColors.current
-    // the header's row is taller than its title, which is gap enough over the line under it
-    Column(Modifier.testTag("licence_sheet")) {
-        SheetHeader(licence.of)
-        Text(licence.kind, color = colors.muted, style = DemoType.bodyMedium)
-    }
-    Text(text, Modifier.testTag("licence_text"), color = colors.ink, style = DemoType.bodyMedium)
-}
+internal fun ColumnScope.LicenceContent(licence: Licence, text: String) =
+    ReadingBody(licence.of, licence.kind, licenceParts(text), {}, LICENCE)
+
+/** A licence's [text] as it is written, once it is read. */
+private fun licenceParts(text: String?): List<ReadingPart> = listOfNotNull(text?.let { ReadingPart.Plain(it) })
+
+private const val LICENCE = "licence"
 
 /** The app's version, the llama.cpp build it carries, and what it is made of, each row opening its licence. */
 @Composable

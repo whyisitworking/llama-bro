@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,13 +35,16 @@ import androidx.paging.compose.itemKey
 import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
+import com.suhel.llamabro.demo.designsystem.components.GroupPlace
+import com.suhel.llamabro.demo.designsystem.components.GroupRow
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.RowFoldMark
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
@@ -49,7 +53,6 @@ import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.effects.listItemMotion
-import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.GapAbove
 import com.suhel.llamabro.demo.designsystem.layout.LazyStack
@@ -337,6 +340,9 @@ fun ModelsScreen(
         actions.onLeaveSearch()
     }
     BackHandler(enabled = page.searching, onBack = leaveSearch)
+    // asked after search's, so Back answers a question before it leaves search
+    BackHandler(enabled = page.removing != null, onBack = actions.onDismissRemove)
+    BackHandler(enabled = page.cancelQuestion != null, onBack = actions.onKeepDownload)
     var explaining by rememberSaveable { mutableStateOf(false) }
     var filtering by rememberSaveable { mutableStateOf(false) }
     var tooBigOpen by rememberSaveable { mutableStateOf(false) }
@@ -385,8 +391,8 @@ fun ModelsScreen(
                 Notice(
                     problem.text,
                     Modifier.testTag("models_problem"),
-                    action = TextAction("OK", actions.onDismissProblem),
                     lead = problem.lead,
+                    onClose = actions.onDismissProblem,
                 )
             }
         },
@@ -397,13 +403,23 @@ fun ModelsScreen(
         // starts and comes back with Back (page 13)
         val intro = page.intro && !page.searching
         val items = modelsItems(page, tooBigOpen)
-        val slots = ModelsSlots(row, pick, strip) { tooBigOpen = it }
+        val slots = ModelsSlots(row, pick, strip, { questionOf(it, page, actions) }) { tooBigOpen = it }
         ModelsList(items, hubRows, page.searching, actions, slots, bars, intro) { explaining = true }
     }
     if (filtering) FilterSheet(page.filters, actions.onFilters, onDismiss = { filtering = false })
-    page.removing?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
-    page.cancelQuestion?.let { CancelDialog(it, actions.onConfirmCancel, actions.onKeepDownload) }
     if (explaining) WhatsAModelDialog(onDismiss = { explaining = false })
+}
+
+/** What [entry]'s row asks: to remove the model that was swiped, or to cancel or remove its download. */
+private fun questionOf(entry: ModelEntry, page: ModelsPage, actions: ModelsActions): RowQuestion? {
+    val removing = page.removing?.takeIf { entry.onPhone && it.model.key == entry.key }
+    if (removing != null) {
+        val confirm = TextAction(removing.confirmLabel, actions.onConfirmRemove)
+        return RowQuestion(removing.title, confirm, actions.onDismissRemove, removing.text)
+    }
+    return page.cancelQuestion
+        ?.takeIf { it.row == ModelEntry.listKey(entry) && !entry.onPhone }
+        ?.asked(actions.onConfirmCancel, actions.onKeepDownload)
 }
 
 /** One item of the page's list, keyed so it keeps its place and motion across both modes. */
@@ -598,7 +614,8 @@ private fun ModelsList(
     // pass, so the frame that lays the new items out lays them from the top
     val mode by rememberUpdatedState(searching)
     LaunchedEffect(state) { snapshotFlow { mode }.drop(1).collect { state.requestScrollToItem(0) } }
-    LazyStack(DemoSpacing.compact, Modifier.fillMaxSize().testTag("model_list"), state = state, padding = bars) {
+    // no gap of the list's own: the rows of a list join into its card, and every other item brings the gap over it
+    LazyStack(DemoSpacing.none, Modifier.fillMaxSize().testTag("model_list"), state = state, padding = bars) {
         if (intro) {
             item(key = INTRO, contentType = INTRO) {
                 Notice(
@@ -608,127 +625,157 @@ private fun ModelsList(
                 )
             }
         }
-        for (entry in items) {
+        items.forEachIndexed { index, entry ->
+            val before = items.getOrNull(index - 1)
+            val gap = if (before == null && !intro) firstGap(entry) else gapBetween(before, entry)
             when (entry) {
                 ModelsItem.HubRows -> {
                     items(
                         hubRows.itemCount,
                         key = hubRows.itemKey { "hub:${it.groupKey}" },
                         contentType = { ModelsItem.Row::class },
-                    ) { index ->
+                    ) { row ->
                         // placeholders are off, so a loaded index always has its row
-                        hubRows[index]?.let { RowItem(it, actions, slots.row, fromHub = true) }
+                        hubRows[row]?.let {
+                            val place = GroupPlace.of(row, hubRows.itemCount)
+                            RowItem(it, actions, slots, place, if (row == 0) gap else DemoSpacing.none, true)
+                        }
                     }
                 }
 
                 is ModelsItem.Single -> {
+                    val place = GroupPlace.of(!joins(before, entry), !joins(entry, items.getOrNull(index + 1)))
                     item(key = entry.key, contentType = entry::class) {
-                        ListItem(entry, actions, slots, hubRows::retry)
+                        ListItem(entry, actions, slots, place, gap, hubRows::retry)
                     }
                 }
             }
         }
     }
 }
+
+/** Whether [item] is the next row of the list [before] is in. */
+private fun joins(before: ModelsItem?, item: ModelsItem?): Boolean =
+    item is ModelsItem.Row && (before is ModelsItem.Row || (before as? ModelsItem.TooBig)?.open == true)
+
+/** The gap over the page's first item: a label keeps clear of the field. */
+private fun firstGap(item: ModelsItem): Dp = if (item is ModelsItem.Label) DemoSpacing.item else DemoSpacing.none
+
+/** The gap between two items: none in a list, a label's over what it names, and a section's between sections. */
+private fun gapBetween(before: ModelsItem?, item: ModelsItem): Dp =
+    when {
+        joins(before, item) -> DemoSpacing.none
+        before is ModelsItem.Label || before is ModelsItem.Filters -> DemoSpacing.block
+        item is ModelsItem.Label || item is ModelsItem.TooBig -> DemoSpacing.section
+        else -> DemoSpacing.compact
+    }
 
 /** What draws the list's models, and what opens or closes the too big ones. */
 private class ModelsSlots(
     val row: RowSlot,
     val pick: PickSlot,
     val strip: @Composable (Modifier) -> Unit,
+    /** What a row asks in its place, if it does. */
+    val question: (ModelEntry) -> RowQuestion?,
     val onTooBig: (Boolean) -> Unit,
 )
 
-/** The fold over the models too big for this phone; a screen reader hears whether it is open. */
+/** The fold over the models too big for this phone, its list's first row; a screen reader hears whether it is open. */
 @Composable
-private fun TooBigFold(item: ModelsItem.TooBig, onOpen: (Boolean) -> Unit, modifier: Modifier) {
-    Column(modifier) {
-        GapAbove(DemoSpacing.item)
-        GroupedList {
-            row {
-                ListRow(
-                    "$TOO_BIG (${item.count})",
-                    onClick = { onOpen(!item.open) },
-                    modifier =
-                        Modifier.testTag(MODELS_TOO_BIG).semantics {
-                            val turn = {
-                                onOpen(!item.open)
-                                true
-                            }
-                            if (item.open) collapse(action = turn) else expand(action = turn)
-                        },
-                    control = { RowFoldMark(item.open) },
-                )
-            }
-        }
+private fun TooBigFold(item: ModelsItem.TooBig, place: GroupPlace, onOpen: (Boolean) -> Unit) {
+    GroupRow(place) {
+        ListRow(
+            "$TOO_BIG (${item.count})",
+            onClick = { onOpen(!item.open) },
+            modifier =
+                Modifier.testTag(MODELS_TOO_BIG).semantics {
+                    val turn = {
+                        onOpen(!item.open)
+                        true
+                    }
+                    if (item.open) collapse(action = turn) else expand(action = turn)
+                },
+            control = { RowFoldMark(item.open) },
+        )
     }
 }
 
-/** One item of the list other than Hugging Face's paged rows. */
+/** One item of the list other than Hugging Face's paged rows, with the [gap] over it and its [place] in its list. */
 @Composable
 private fun LazyItemScope.ListItem(
     item: ModelsItem.Single,
     actions: ModelsActions,
     slots: ModelsSlots,
+    place: GroupPlace,
+    gap: Dp,
     onMore: () -> Unit,
 ) {
-    when (item) {
-        is ModelsItem.Recent -> {
-            StarterChips(item.queries, actions.onRecent, Modifier.listItemMotion(this), centered = false)
-        }
+    if (item is ModelsItem.Row) {
+        RowItem(item.entry, actions, slots, place, gap, item.fromHub)
+        return
+    }
+    Column(Modifier.listItemMotion(this, label = item is ModelsItem.Label)) {
+        GapAbove(gap)
+        when (item) {
+            is ModelsItem.Recent -> {
+                StarterChips(item.queries, actions.onRecent, centered = false)
+            }
 
-        is ModelsItem.Label -> {
-            Column(Modifier.listItemMotion(this, label = true)) {
-                GapAbove(DemoSpacing.item)
+            is ModelsItem.Label -> {
                 SectionLabel(item.text, note = item.note)
             }
-        }
 
-        is ModelsItem.Line -> {
-            Notice(
-                item.text,
-                Modifier.listItemMotion(this).then(
-                    if (item.key == HUB_NOTICE || item.key == HUB_MORE) Modifier.testTag(item.key) else Modifier,
-                ),
-                action =
-                    item.action?.let { label ->
-                        TextAction(
-                            label,
-                            when (item.does) {
-                                LineAction.Retry -> actions.onRetry
-                                LineAction.More -> onMore
-                                LineAction.AnySize -> ({ actions.onFilters { it.copy(size = SizeFilter.Any) } })
-                                LineAction.None -> ({})
-                            },
-                        )
-                    },
-            )
-        }
+            is ModelsItem.Line -> {
+                PlainLine(item, actions, onMore)
+            }
 
-        is ModelsItem.Filters -> {
-            SectionNote(
-                item.text,
-                Modifier.listItemMotion(this).testTag(HUB_FILTERS),
-                action = TextAction("Reset") { actions.onFilters { SearchFilters() } },
-            )
-        }
+            is ModelsItem.Filters -> {
+                SectionNote(
+                    item.text,
+                    Modifier.testTag(HUB_FILTERS),
+                    action = TextAction("Reset") { actions.onFilters { SearchFilters() } },
+                )
+            }
 
-        is ModelsItem.Row -> {
-            RowItem(item.entry, actions, slots.row, item.fromHub)
-        }
+            is ModelsItem.Pick -> {
+                slots.pick(item.entry, Modifier)
+            }
 
-        is ModelsItem.Pick -> {
-            slots.pick(item.entry, Modifier.listItemMotion(this))
-        }
+            ModelsItem.Strip -> {
+                slots.strip(Modifier)
+            }
 
-        ModelsItem.Strip -> {
-            slots.strip(Modifier.listItemMotion(this))
-        }
+            is ModelsItem.TooBig -> {
+                TooBigFold(item, place, slots.onTooBig)
+            }
 
-        is ModelsItem.TooBig -> {
-            TooBigFold(item, slots.onTooBig, Modifier.listItemMotion(this))
+            // drawn above, with its swipe
+            is ModelsItem.Row -> {
+                Unit
+            }
         }
     }
+}
+
+/** A plain line where content would be, with its action. */
+@Composable
+private fun PlainLine(item: ModelsItem.Line, actions: ModelsActions, onMore: () -> Unit) {
+    Notice(
+        item.text,
+        if (item.key == HUB_NOTICE || item.key == HUB_MORE) Modifier.testTag(item.key) else Modifier,
+        action =
+            item.action?.let { label ->
+                TextAction(
+                    label,
+                    when (item.does) {
+                        LineAction.Retry -> actions.onRetry
+                        LineAction.More -> onMore
+                        LineAction.AnySize -> ({ actions.onFilters { it.copy(size = SizeFilter.Any) } })
+                        LineAction.None -> ({})
+                    },
+                )
+            },
+    )
 }
 
 internal const val DOWNLOADING = "Downloading"
@@ -758,8 +805,19 @@ internal fun shortOnMemoryLine(smallest: ModelEntry): String =
     "This phone is short on memory for the suggested models. The smallest is ${smallest.name}" +
         (smallest.size?.let { ", ${it.text()}." } ?: ".")
 
+/**
+ * A model's row: its part of its list's card, which swipes to be removed while it is on the phone and asks nothing, and
+ * asks in its own place.
+ */
 @Composable
-private fun LazyItemScope.RowItem(entry: ModelEntry, actions: ModelsActions, row: RowSlot, fromHub: Boolean) {
+private fun LazyItemScope.RowItem(
+    entry: ModelEntry,
+    actions: ModelsActions,
+    slots: ModelsSlots,
+    place: GroupPlace,
+    gap: Dp,
+    fromHub: Boolean,
+) {
     // one call site for every row: a suggestion, its download and the model it lands as are the same composition, so
     // Get moves the same row, and a landing folds the footer away and fades "Default" in rather than redrawing it
     // only a model on the phone swipes to remove
@@ -769,11 +827,19 @@ private fun LazyItemScope.RowItem(entry: ModelEntry, actions: ModelsActions, row
             entry.key != null -> Modifier.testTag("download_row")
             else -> Modifier
         }
-    SwipeToRemove(
-        "Remove",
-        { actions.onRemove(entry) },
-        Modifier.listItemMotion(this).then(tag),
-        enabled = entry.onPhone,
-        shape = DemoShapes.row,
-    ) { row(entry, fromHub && !entry.onPhone, Modifier) }
+    val question = slots.question(entry)
+    Column(Modifier.listItemMotion(this)) {
+        GapAbove(gap)
+        SwipeToRemove(
+            "Remove",
+            { actions.onRemove(entry) },
+            tag,
+            enabled = entry.onPhone && question == null,
+            place = place,
+        ) {
+            GroupRow(place) {
+                AskInPlace(question) { slots.row(entry, fromHub && !entry.onPhone, Modifier) }
+            }
+        }
+    }
 }

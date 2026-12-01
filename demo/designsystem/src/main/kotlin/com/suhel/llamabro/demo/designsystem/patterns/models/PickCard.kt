@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
-import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -34,7 +33,7 @@ fun PickCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDemoColors.current
-    DemoCard(modifier.fillMaxWidth(), onClick = onClick, shape = DemoShapes.row) {
+    DemoCard(modifier.fillMaxWidth(), onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
             Row(
                 Modifier.fillMaxWidth(),

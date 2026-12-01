@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -30,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.DemoSheetState
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.components.rememberDemoSheetState
@@ -40,11 +41,11 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.ModelDetailsSheet
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -217,13 +218,13 @@ class ModelCardSheetTest {
 
     @Test
     fun theCardsLinesAreQuietUnderItsName() {
-        // D123: the name in the serif, then everything in the quiet body size, Regular
+        // D123: the name in the serif, then where it stands in the quiet body size, Regular
         showCard(base.copy(page = PageView.None))
         assertEquals(DemoType.sheetTitle.fontSize, fontSize(base.header.name))
         assertEquals(DemoType.bodyMedium.fontSize, fontSize("Not on this phone"))
-        assertEquals(DemoType.bodyMedium.fontSize, fontSize("Recommended"))
         assertEquals(FontWeight.Normal, fontWeight("Not on this phone"))
-        assertEquals(FontWeight.Normal, fontWeight("Recommended"))
+        // a size is a choice, as any other is drawn
+        assertEquals(DemoType.title.fontSize, fontSize("Recommended"))
     }
 
     @Test
@@ -286,9 +287,7 @@ class ModelCardSheetTest {
         // card "Open": Basic disabled the tier on the phone; Advanced must too
         val another = state("Another size")
         showCard(another.copy(choice = another.choice!!.copy(mode = SheetMode.Advanced), page = PageView.None))
-        val here = rule.onNode(hasTestTag("quant_row") and hasAnyDescendant(hasText("Q4_K_M")))
-        here.assertExists()
-        assertFalse(here.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
+        rule.onNode(hasTestTag("quant_row") and hasText("Q4_K_M")).assertIsNotEnabled().assertIsNotSelected()
         rule.onNodeWithText("Image reader", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("mmproj", useUnmergedTree = true).assertDoesNotExist()
     }
@@ -316,7 +315,7 @@ class ModelCardSheetTest {
                 sheet = rememberDemoSheetState()
                 scope = rememberCoroutineScope()
                 closer = remember { CardCloser(sheet, scope) }
-                DemoSheet(onDismissRequest = {}, state = sheet) { Text(closer.shown(live)!!.header.name) }
+                ModelDetailsSheet(onDismiss = {}, foot = {}, state = sheet) { Text(closer.shown(live)!!.header.name) }
             }
         }
         rule.waitForIdle()

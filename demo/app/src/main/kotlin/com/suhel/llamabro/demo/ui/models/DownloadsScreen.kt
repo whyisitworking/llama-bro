@@ -1,18 +1,12 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,28 +14,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.DividerInset
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
-import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
+import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.RowAction
-import com.suhel.llamabro.demo.designsystem.components.RowCard
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.foundation.DemoType
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Inline
+import com.suhel.llamabro.demo.designsystem.layout.PageActionBar
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
-import com.suhel.llamabro.demo.designsystem.layout.Stack
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadsCard
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.hub.HfModel
@@ -59,8 +48,10 @@ class DownloadsNav(
 @Immutable
 class DownloadsActions(
     val onToggle: (DownloadItem) -> Unit = {},
-    val onCancel: (ModelEntry) -> Unit = {},
-    val onRemove: (DownloadItem) -> Unit = {},
+    /** The ✕: cancels, or asks first, answered by [onConfirm] or [onKeep]. */
+    val onCancel: (DownloadItem) -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onKeep: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
 )
 
@@ -73,10 +64,15 @@ fun DownloadsRoute(screens: Screens, nav: DownloadsNav) {
     val question by vm.downloads.question.collectAsStateWithLifecycle()
     val actions =
         remember(vm) {
-            DownloadsActions(vm::toggle, vm.downloads::cancel, vm::remove, vm::dismissProblem)
+            DownloadsActions(
+                vm::toggle,
+                vm::cancel,
+                vm.downloads::confirm,
+                vm.downloads::keep,
+                vm::dismissProblem,
+            )
         }
-    DownloadsScreen(page, problem, nav, actions)
-    question?.let { CancelDialog(it, vm.downloads::confirm, vm.downloads::keep) }
+    DownloadsScreen(page, problem, nav, actions, question)
 }
 
 /**
@@ -84,18 +80,25 @@ fun DownloadsRoute(screens: Screens, nav: DownloadsNav) {
  * first three it says what the page is for and offers to find a model. Removing a stopped download asks in its place.
  */
 @Composable
-fun DownloadsScreen(page: DownloadsPage?, problem: Problem?, nav: DownloadsNav, actions: DownloadsActions) {
-    var asking by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = asking != null) { asking = null }
-    Screen(topBar = { TopBar("Downloads", nav.onBack) }, modifier = Modifier.testTag("downloads")) {
-        problem?.let { Notice(it.text, action = TextAction("OK", actions.onDismissProblem), lead = it.lead) }
+fun DownloadsScreen(
+    page: DownloadsPage?,
+    problem: Problem?,
+    nav: DownloadsNav,
+    actions: DownloadsActions,
+    /** What a ✕ asks, in its row. */
+    question: CancelQuestion? = null,
+) {
+    BackHandler(enabled = question != null, onBack = actions.onKeep)
+    Screen(
+        topBar = { TopBar("Downloads", nav.onBack) },
+        modifier = Modifier.testTag("downloads"),
+        bottomBar = { if (page?.isEmpty == true) PageActionBar("Find a model", nav.onModels) },
+    ) {
+        problem?.let { Notice(it.text, lead = it.lead, onClose = actions.onDismissProblem) }
         if (page != null) {
-            if (page.isEmpty) {
-                Notice("Nothing arriving. Models you get show here while they download.")
-                PrimaryButton("Find a model", nav.onModels)
-            }
-            Arriving(page.arriving, actions)
-            NeedsYou(page.needsYou, asking, { asking = it }, actions)
+            if (page.isEmpty) PageIntro("Models you get show here while they download.")
+            Downloads(ARRIVING, page.arriving, actions, question)
+            Downloads(NEEDS_YOU, page.needsYou, actions, question)
             Arrived(page.arrived, nav.onChatWith)
             page.storage?.let { storage ->
                 Section("Storage") {
@@ -108,56 +111,29 @@ fun DownloadsScreen(page: DownloadsPage?, problem: Problem?, nav: DownloadsNav, 
     }
 }
 
+/** One list of downloads, the same rows whether they are arriving or need the person. */
 @Composable
-private fun ColumnScope.Arriving(items: List<DownloadItem>, actions: DownloadsActions) {
-    if (items.isEmpty()) return
-    Section(ARRIVING) {
-        for (item in items) {
-            DownloadCard(item.entry.name) {
-                DownloadPanel(item.view, { actions.onToggle(item) }, { actions.onCancel(item.entry) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.NeedsYou(
+private fun ColumnScope.Downloads(
+    label: String,
     items: List<DownloadItem>,
-    asking: String?,
-    onAsk: (String?) -> Unit,
     actions: DownloadsActions,
+    question: CancelQuestion?,
 ) {
     if (items.isEmpty()) return
-    Section(NEEDS_YOU) {
-        for (item in items) {
-            val key = item.entry.key.toString()
-            RowCard {
-                ConfirmInPlace(
-                    asking = asking == key,
-                    question = "Remove this download?",
-                    confirm =
-                        TextAction("Remove") {
-                            onAsk(null)
-                            actions.onRemove(item)
-                        },
-                    onCancel = { onAsk(null) },
-                    detail = "The part that has arrived will be deleted.",
-                ) {
-                    Stopped(item, { actions.onToggle(item) }, { onAsk(key) })
+    Section(label) {
+        GroupedList(dividerInset = DividerInset.Ring) {
+            for (item in items) {
+                val key = ModelEntry.listKey(item.entry)
+                row(key) {
+                    DownloadRow(
+                        item.entry.name,
+                        item.view,
+                        onToggle = { actions.onToggle(item) },
+                        onCancel = { actions.onCancel(item) },
+                        question = question?.takeIf { it.row == key }?.asked(actions.onConfirm, actions.onKeep),
+                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Stopped(item: DownloadItem, onRetry: () -> Unit, onRemove: () -> Unit) {
-    Stack(DemoSpacing.inline, Modifier.padding(DemoSpacing.item)) {
-        Text(item.entry.name, color = LocalDemoColors.current.ink, style = DemoType.title)
-        Text(item.view.detail, color = LocalDemoColors.current.muted, style = DemoType.bodySmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item)) {
-            RowAction(TextAction("Try again", onRetry))
-            RowAction(TextAction("Remove", onRemove))
         }
     }
 }
@@ -168,18 +144,14 @@ private fun ColumnScope.Arrived(models: List<ArrivedModel>, onChatWith: (HfModel
     Section("Arrived") {
         GroupedList {
             for (model in models) {
-                row { ListRow(model.name, subtitle = "Start a chat", onClick = { onChatWith(model.key) }) }
+                row(model.key) {
+                    ListRow(
+                        model.name,
+                        subtitle = "On this phone",
+                        end = { RowAction(TextAction("Start a chat") { onChatWith(model.key) }) },
+                    )
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun DownloadCard(name: String, content: @Composable () -> Unit) {
-    RowCard {
-        Stack(DemoSpacing.inline, Modifier.padding(DemoSpacing.item)) {
-            Text(name, color = LocalDemoColors.current.ink, style = DemoType.title)
-            content()
         }
     }
 }
@@ -193,28 +165,13 @@ internal fun DownloadsStrip(items: List<DownloadItem>, onOpen: () -> Unit, modif
     if (items.isEmpty()) return
     // what needs the person is never the one left out
     val ordered = items.sortedByDescending { it.needsYou }
-    RowCard(modifier.testTag(MODELS_STRIP), onClick = onOpen) {
-        Stack(DemoSpacing.block, Modifier.padding(DemoSpacing.item)) {
-            for (item in ordered.take(STRIP_ROWS)) StripRow(item)
-            val more = items.size - STRIP_ROWS
-            if (more > 0) {
-                Text("and $more more", color = LocalDemoColors.current.muted, style = DemoType.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StripRow(item: DownloadItem) {
-    val colors = LocalDemoColors.current
-    Inline(DemoSpacing.block) {
-        DownloadRing(item.view.fraction, frozen = item.view.stage != DownloadStage.Downloading)
-        Stack(DemoSpacing.none) {
-            Text(item.entry.name, color = colors.ink, style = DemoType.bodyMedium)
-            val ink = if (item.needsYou) colors.danger else colors.muted
-            Text(item.view.detail, color = ink, style = DemoType.bodySmall)
-        }
-    }
+    val more = items.size - STRIP_ROWS
+    DownloadsCard(
+        ordered.take(STRIP_ROWS).map { it.entry.name to it.view },
+        "and $more more".takeIf { more > 0 },
+        onOpen,
+        modifier.testTag(MODELS_STRIP),
+    )
 }
 
 /** The way to Downloads from the Models bar: ringed while one downloads, with a dot while one needs the person. */

@@ -272,11 +272,11 @@ class LargeTextAndNoticeTest {
         show {
             androidx.compose.foundation.layout.Column {
                 PrimaryButton("Start a chat", onClick = {}, Modifier.testTag("primary"))
-                QuietButton("Cancel", onClick = {}, Modifier.testTag("bordered"), QuietButtonStyle.Outlined)
+                QuietButton("Remove", onClick = {}, Modifier.testTag("danger"), QuietButtonStyle.Danger)
                 QuietButton("Unload", onClick = {}, Modifier.testTag("quiet"))
             }
         }
-        for (tag in listOf("primary", "bordered", "quiet")) {
+        for (tag in listOf("primary", "danger", "quiet")) {
             assertEquals(tag, DemoSize.button, rule.onNodeWithTag(tag).getBoundsInRoot().height)
         }
     }

@@ -13,11 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -33,7 +35,8 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
  * the gutter, where a sheet's own lines start. A notice for something lost starts with a [lead], a complete short
  * sentence in the danger ink ("Couldn't add Scan 0412.pdf."), then a space and the [text] in the muted one; a condition
  * that may pass (Hugging Face being unreachable) has no lead. Never the hero serif and never centred in empty space. At
- * large font the action moves under the line, so the words keep the width.
+ * large font the action moves under the line, so the words keep the width. A message that only needs closing has
+ * [onClose] instead of an action: one ✕, at every font size.
  */
 @Composable
 fun Notice(
@@ -42,6 +45,7 @@ fun Notice(
     action: TextAction? = null,
     inset: Boolean = true,
     lead: String? = null,
+    onClose: (() -> Unit)? = null,
 ) {
     val colors = LocalDemoColors.current
     val line = @Composable { textModifier: Modifier ->
@@ -60,6 +64,17 @@ fun Notice(
     }
     val edge = modifier.fillMaxWidth().padding(start = if (inset) DemoSpacing.item else 0.dp)
     when {
+        onClose != null -> {
+            Row(
+                edge.heightIn(min = DemoSize.button),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
+            ) {
+                line(Modifier.weight(1f))
+                CloseAction(onClose)
+            }
+        }
+
         action == null -> {
             // without an action the line is a button's height too, so a notice that gains one doesn't move the content
             Row(edge.heightIn(min = DemoSize.button), verticalAlignment = Alignment.CenterVertically) {
@@ -90,6 +105,12 @@ fun Notice(
             }
         }
     }
+}
+
+/** The one way a message is closed (docs/design/design-system.md, rule 25): a small ✕ whose drawing ends on the edge. */
+@Composable
+fun CloseAction(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    IconAction(DemoIcons.Close, stringResource(R.string.ds_dismiss), onClose, modifier, style = IconActionStyle.Quiet)
 }
 
 /**

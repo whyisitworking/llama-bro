@@ -6,9 +6,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,20 +21,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
-import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
+import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
-import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
-import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.RowCopyAction
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.RowValue
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
@@ -41,8 +42,8 @@ import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.WakeHairline
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.layout.BottomBar
 import com.suhel.llamabro.demo.designsystem.layout.Inline
+import com.suhel.llamabro.demo.designsystem.layout.PageActionBar
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -62,6 +63,9 @@ class ServerActions(
     val onReveal: (Boolean) -> Unit = {},
     /** Asks first: a new key drops the computers connected with the old one. */
     val onNewKey: () -> Unit = {},
+    /** What the key's row asks: to make a new one ([onConfirmNewKey]), or not. */
+    val onKeepKey: () -> Unit = {},
+    val onConfirmNewKey: () -> Unit = {},
     /** Puts the text on the clipboard, marked sensitive: most of what the page copies holds the key. */
     val onCopy: (String) -> Unit = {},
     val onGetModels: () -> Unit = {},
@@ -90,23 +94,22 @@ fun ServerScreen(screens: Screens, onBack: (() -> Unit)?, onGetModels: () -> Uni
                 onRetry = vm::retry,
                 onReveal = vm::reveal,
                 onNewKey = { askingNewKey = true },
+                onKeepKey = { askingNewKey = false },
+                onConfirmNewKey = {
+                    askingNewKey = false
+                    vm.renewKey()
+                },
                 onCopy = { copySecret(context, it) },
                 onGetModels = onGetModels,
                 onDock = onDock,
                 onBack = onBack,
             )
         }
-    ServerContent(page, actions, tab, { tab = it })
+    // a page that stopped serving meanwhile has no key to ask about
+    LaunchedEffect(page is ServerPage.Serving) { if (page !is ServerPage.Serving) askingNewKey = false }
+    BackHandler(enabled = askingNewKey, onBack = actions.onKeepKey)
+    ServerContent(page, actions, tab, { tab = it }, askingNewKey = askingNewKey)
     PairingQuestion(vm)
-    if (askingNewKey) {
-        NewKeyDialog(
-            onConfirm = {
-                askingNewKey = false
-                vm.renewKey()
-            },
-            onDismiss = { askingNewKey = false },
-        )
-    }
 }
 
 /** The pairing a computer asks for, over whichever page shows: the Server page or the docked view. */
@@ -116,19 +119,6 @@ internal fun PairingQuestion(vm: ServerViewModel) {
     approval?.let { asked ->
         PairingDialog(asked, { vm.approvePairing(asked.request) }, { vm.denyPairing(asked.request) })
     }
-}
-
-/** "Make a new key?": renewing drops every computer connected with the current key, so it asks first. */
-@Composable
-fun NewKeyDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    DemoDialog(
-        NEW_KEY_TITLE,
-        NEW_KEY_TEXT,
-        confirmLabel = "New key",
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-        cancellable = true,
-    )
 }
 
 internal const val NEW_KEY_TITLE = "Make a new key?"
@@ -147,6 +137,8 @@ fun ServerContent(
     tab: Int,
     onTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Renewing the key drops every computer connected with it, so its row asks first. */
+    askingNewKey: Boolean = false,
 ) {
     Screen(
         topBar = {
@@ -158,7 +150,7 @@ fun ServerContent(
         when (page) {
             is ServerPage.Off -> OffPage(page, actions)
             is ServerPage.Starting -> StartingPage(page)
-            is ServerPage.Serving -> ServingPage(page, actions, tab, onTab)
+            is ServerPage.Serving -> ServingPage(page, actions, tab, onTab, askingNewKey)
             is ServerPage.Failed -> FailedPage(page, actions)
             null -> Unit
         }
@@ -170,20 +162,16 @@ fun ServerContent(
 private fun Foot(page: ServerPage, actions: ServerActions) {
     when (page) {
         is ServerPage.Off -> {
-            BottomBar {
-                PrimaryButton(
-                    "Start serving",
-                    actions.onStart,
-                    Modifier.fillMaxWidth().testTag("server_start"),
-                    enabled = page.chosen != null,
-                )
-            }
+            PageActionBar(
+                "Start serving",
+                actions.onStart,
+                enabled = page.chosen != null,
+                tag = "server_start",
+            )
         }
 
         is ServerPage.Starting, is ServerPage.Serving -> {
-            BottomBar {
-                PrimaryButton("Stop serving", actions.onStop, Modifier.fillMaxWidth().testTag("server_stop"))
-            }
+            PageActionBar("Stop serving", actions.onStop, tag = "server_stop")
         }
 
         is ServerPage.Failed -> {
@@ -199,14 +187,7 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
     }
     Section("Model") {
         if (page.models.isEmpty()) {
-            GroupedList {
-                row {
-                    ListRow(
-                        NO_CHAT_MODELS,
-                        end = { RowAction(TextAction("Get a model", actions.onGetModels)) },
-                    )
-                }
-            }
+            Notice(NO_CHAT_MODELS, action = TextAction("Get a model", actions.onGetModels))
         } else {
             ChoiceList(
                 page.models.map { Choice(it.key, it.name, it.detail) },
@@ -251,13 +232,7 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
             action = TextAction("Try again", actions.onRetry),
             lead = "Couldn't start serving.",
         )
-        QuietButton(
-            "Choose another model",
-            actions.onStop,
-            // with its own padding, the words start where the notice's do
-            Modifier.padding(start = DemoSpacing.block),
-            align = QuietButtonAlign.Start,
-        )
+        LinkUnder(TextAction("Choose another model", actions.onStop))
     }
 }
 
@@ -287,7 +262,13 @@ private val ServingFailure.text: String
         }
 
 @Composable
-private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: Int, onTab: (Int) -> Unit) {
+private fun ServingPage(
+    page: ServerPage.Serving,
+    actions: ServerActions,
+    tab: Int,
+    onTab: (Int) -> Unit,
+    askingNewKey: Boolean,
+) {
     if (page.urls.isEmpty()) {
         Notice(
             "No Wi-Fi address found. Guest networks often block devices from reaching each other.",
@@ -298,7 +279,7 @@ private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: I
         Notice("Put the phone on a charger to serve for long.", Modifier.testTag("server_not_charging"))
     }
     if (page.urls.isNotEmpty()) Address(page, actions)
-    Key(page.key, actions)
+    Key(page.key, actions, askingNewKey)
     Now(page, actions)
     if (page.snippets.isNotEmpty()) Connect(page.snippets, tab, onTab, actions)
     Log(page)
@@ -323,24 +304,34 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
 }
 
 @Composable
-private fun Key(key: KeyView, actions: ServerActions) {
+private fun Key(key: KeyView, actions: ServerActions, asking: Boolean) {
     Section("Key") {
+        val question =
+            RowQuestion(
+                NEW_KEY_TITLE,
+                TextAction("New key", actions.onConfirmNewKey),
+                actions.onKeepKey,
+                detail = NEW_KEY_TEXT,
+                danger = false,
+            )
         GroupedList(Modifier.testTag("server_key")) {
             row {
-                ListRow(
-                    key.shown,
-                    titleKind = ListRowTitle.Code,
-                    control = {
-                        Inline(DemoSpacing.inline) {
-                            QuietButton(
-                                if (key.revealed) "Hide" else "Show",
-                                { actions.onReveal(!key.revealed) },
-                                align = QuietButtonAlign.End,
-                            )
-                            RowCopyAction("Copy key", { actions.onCopy(key.copy) })
-                        }
-                    },
-                )
+                AskInPlace(question.takeIf { asking }) {
+                    ListRow(
+                        key.shown,
+                        titleKind = ListRowTitle.Code,
+                        control = {
+                            Inline(DemoSpacing.inline) {
+                                QuietButton(
+                                    if (key.revealed) "Hide" else "Show",
+                                    { actions.onReveal(!key.revealed) },
+                                    align = QuietButtonAlign.End,
+                                )
+                                RowCopyAction("Copy key", { actions.onCopy(key.copy) })
+                            }
+                        },
+                    )
+                }
             }
         }
         SectionNote(NEW_KEY_NOTE, Modifier.testTag("server_new_key"), TextAction("New key", actions.onNewKey))
@@ -397,9 +388,14 @@ private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit,
 private fun Log(page: ServerPage.Serving) {
     if (page.asked && page.log.isEmpty()) return
     Section("Requests") {
-        GroupedList(Modifier.testTag("server_log")) {
-            if (page.log.isEmpty()) row { ListRow(ServerFormat.NO_REQUESTS) }
-            for (line in page.log) row { ListRow(line.title, subtitle = line.line, end = { RowValue(line.status) }) }
+        if (page.log.isEmpty()) {
+            Notice("${ServerFormat.NO_REQUESTS}.", Modifier.testTag("server_log"))
+        } else {
+            GroupedList(Modifier.testTag("server_log")) {
+                for (line in page.log) {
+                    row { ListRow(line.title, subtitle = line.line, end = { RowValue(line.status) }) }
+                }
+            }
         }
     }
 }

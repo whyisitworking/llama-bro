@@ -88,7 +88,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DemoSheet(
+internal fun DemoSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     expandable: Boolean = false,

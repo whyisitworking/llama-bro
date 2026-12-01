@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DividerInset
 import com.suhel.llamabro.demo.designsystem.components.GroupScope
@@ -22,8 +22,9 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
-import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RowAction
+import com.suhel.llamabro.demo.designsystem.components.RowDeleteAction
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
@@ -169,7 +170,7 @@ private fun Bar(bar: LibraryBar, actions: LibraryActions) {
 @Composable
 private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Asking, query: String) {
     page.notice?.let {
-        Notice(it.text, Modifier.testTag("library_notice"), TextAction("OK", actions.onDismissNotice), lead = it.lead)
+        Notice(it.text, Modifier.testTag("library_notice"), lead = it.lead, onClose = actions.onDismissNotice)
     }
     val search = page.search
     if (search != null) {
@@ -351,22 +352,18 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
     }
 }
 
-// Remove is a text action on the one embedder model, and asks in place
 @Composable
 private fun ReadyRow(card: EmbedderCard.Ready, asking: Boolean, actions: LibraryActions) {
-    ConfirmInPlace(
-        asking = asking,
-        question = "Remove ${card.name}?",
-        confirm = TextAction("Remove", actions.onRemoveEmbedder),
-        onCancel = { actions.onAskRemoveEmbedder(false) },
-        detail = "Your documents stay, but you can't search or add to them until you get ${card.name} again.",
-        questionInset = DemoSpacing.textStart,
-    ) {
-        val remove = TextAction("Remove") { actions.onAskRemoveEmbedder(true) }
-        EmbedderRow(
-            card,
-            end = if (card.removable) ({ RowAction(remove, style = QuietButtonStyle.Danger) }) else null,
+    val question =
+        RowQuestion(
+            "Remove ${card.name}?",
+            TextAction("Remove", actions.onRemoveEmbedder),
+            onCancel = { actions.onAskRemoveEmbedder(false) },
+            detail = "Your documents stay, but you can't search or add to them until you get ${card.name} again.",
         )
+    AskInPlace(question.takeIf { asking }, inset = DividerInset.Text) {
+        val bin = @Composable { RowDeleteAction("Remove ${card.name}", { actions.onAskRemoveEmbedder(true) }) }
+        EmbedderRow(card, control = bin.takeIf { card.removable })
     }
 }
 
@@ -398,6 +395,6 @@ private fun RemedyRow(remedy: Remedy, actions: LibraryActions) {
 }
 
 @Composable
-private fun EmbedderRow(card: EmbedderCard, end: (@Composable () -> Unit)? = null) {
-    ListRow(card.name, subtitle = card.detail, leading = DemoIcons.Embeddings, end = end, wrapSubtitle = true)
+private fun EmbedderRow(card: EmbedderCard, control: (@Composable () -> Unit)? = null) {
+    ListRow(card.name, subtitle = card.detail, leading = DemoIcons.Embeddings, control = control, wrapSubtitle = true)
 }

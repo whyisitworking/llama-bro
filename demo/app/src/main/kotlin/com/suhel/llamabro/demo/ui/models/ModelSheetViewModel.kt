@@ -176,9 +176,9 @@ data class CardView(
     val foot: CardFoot,
 )
 
-/** What a tap on Cancel did: it asked first ([Confirm], with the dialog's line), or it cancelled. */
+/** What a tap on Cancel did: it asked first ([Confirm]), or it cancelled. */
 sealed interface CancelAsk {
-    data class Confirm(val text: String) : CancelAsk
+    data class Confirm(val question: CancelQuestion) : CancelAsk
 
     data object Done : CancelAsk
 }
@@ -332,11 +332,15 @@ class ModelSheetViewModel(
      */
     val removing: StateFlow<RemoveQuestion?> = removal.question
 
-    /** The question a Cancel past [CANCEL_ASKS_BYTES] asks ("0.9 GB has arrived. Cancelling deletes it."). */
-    val asking: StateFlow<String?> =
-        askingInput.map { it?.text }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** The question a Cancel asks ("0.9 GB has arrived. Cancelling deletes it."). */
+    val asking: StateFlow<CancelQuestion?> = askingInput.asStateFlow()
 
     init {
+        // asked in the foot, so it goes with the download it is about
+        viewModelScope.launch {
+            combine(askingInput.filterNotNull(), local) { asked, now -> asked to now?.download?.key }
+                .collect { (asked, key) -> if (key != asked.key) askingInput.compareAndSet(asked, null) }
+        }
         viewModelScope.launch {
             combine(removal.question.filterNotNull(), view) { asked, shown -> asked.model.key to shown?.foot }
                 .collect { (asked, foot) -> if ((foot as? CardFoot.OnPhone)?.model?.key != asked) removal.dismiss() }
@@ -436,21 +440,23 @@ class ModelSheetViewModel(
         }
     }
 
-    /** Cancels the download, or asks first when more than [CANCEL_ASKS_BYTES] have arrived ([asking]). */
+    /** Cancels the download, or asks first ([asking]). */
     fun cancel(): CancelAsk {
         val download = local.value?.download ?: return CancelAsk.Done
-        val text = DownloadViews.cancelQuestion(download.status, download.record?.totalBytes ?: row.size?.bytes)
-        if (DownloadViews.arrivedOf(download.status) > CANCEL_ASKS_BYTES && text != null) {
-            askingInput.value = CancelQuestion(download.key, text)
-            return CancelAsk.Confirm(text)
+        val status = download.status
+        val total = download.record?.totalBytes ?: row.size?.bytes
+        val question = DownloadViews.question(download.key, status, total, status is DownloadStatus.Failed)
+        if (question != null) {
+            askingInput.value = question
+            return CancelAsk.Confirm(question)
         }
         cancelNow(download.key)
         return CancelAsk.Done
     }
 
     /**
-     * Cancels the download the question named, by its key: if that one has since landed or gone while the dialog was
-     * open, there is nothing to cancel, even when another quant of the repo has started.
+     * Cancels the download the question named, by its key: if that one has since landed or gone while it was
+     * asked, there is nothing to cancel, even when another quant of the repo has started.
      */
     fun confirmCancel() {
         val asked = askingInput.value ?: return
@@ -529,9 +535,4 @@ class ModelSheetViewModel(
             val ahead = if (status == DownloadStatus.Absent) models.aheadOf(key) else flowOf(null)
             ahead.map { RepoDownload(key, status, record, it) }
         }
-
-    private companion object {
-        /** Past this much arrived, Cancel asks first (models-page design §4.5). */
-        const val CANCEL_ASKS_BYTES = 300_000_000L
-    }
 }

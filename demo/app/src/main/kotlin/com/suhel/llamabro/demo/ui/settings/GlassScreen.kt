@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.BuildConfig
 import com.suhel.llamabro.demo.designsystem.components.GroupScope
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
+import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.RowFoldMark
@@ -122,9 +123,9 @@ internal fun GlassContent(
                 }
             }
         }
-        Section("All values") {
-            GroupedList {
-                if (onCopy != null) {
+        if (onCopy != null) {
+            Section("All values") {
+                GroupedList {
                     row {
                         ListRow(
                             "Copy values",
@@ -133,9 +134,9 @@ internal fun GlassContent(
                         )
                     }
                 }
-                row { ListRow("Reset to defaults", onClick = { onChange(null) }) }
             }
         }
+        LinkUnder(TextAction("Reset to defaults") { onChange(null) })
     }
 }
 

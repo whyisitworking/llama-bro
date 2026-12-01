@@ -1,21 +1,14 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import com.suhel.llamabro.demo.chat.KnobSource
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.settings.Knob
-import com.suhel.llamabro.demo.designsystem.components.DemoSheet
-import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.QuietButton
-import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
-import com.suhel.llamabro.demo.designsystem.components.SectionNote
-import com.suhel.llamabro.demo.designsystem.components.SheetHeader
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.components.TextAction
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionSections
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsSheet
 import com.suhel.llamabro.demo.ui.settings.knobRows
 import com.suhel.llamabro.demo.ui.settings.unchangedNote
 
@@ -28,13 +21,15 @@ fun ChatSamplingSheet(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    DemoSheet(onDismissRequest = onDismiss) { ChatSamplingContent(layers, thinks, onChange, onReset) }
+    OptionsSheet(SAMPLING_TITLE, onDismiss, samplingReset(layers, onReset)) {
+        samplingValues(layers, thinks, onChange)
+    }
 }
 
 /**
  * The sheet's contents, without the window: a row for each value ([knobRows]), with Reset on those this chat
- * changed, then whose values the rest are; the values shown are those of the chat's Think level. "Use the model's
- * values" resets them all.
+ * changed, then whose values the rest are; the values shown are those of the chat's Think level. The sheet's reset puts
+ * them all back to the model's.
  */
 @Composable
 fun ColumnScope.ChatSamplingContent(
@@ -42,24 +37,18 @@ fun ColumnScope.ChatSamplingContent(
     thinks: Boolean,
     onChange: (Knob, Float?) -> Unit,
     onReset: () -> Unit,
-) {
+) = OptionsBody(SAMPLING_TITLE, samplingReset(layers, onReset)) { samplingValues(layers, thinks, onChange) }
+
+private fun samplingReset(layers: SamplingLayers, onReset: () -> Unit) =
+    TextAction("Reset to the model's defaults", onReset).takeIf { !layers.chat.isEmpty }
+
+private fun OptionSections.samplingValues(layers: SamplingLayers, thinks: Boolean, onChange: (Knob, Float?) -> Unit) {
     val values = layers.resolve(thinks)
-    SheetHeader("Inference for this chat")
-    Stack(DemoSpacing.block, Modifier.testTag("chat_sampling")) {
-        GroupedList { knobRows(values, KnobSource.Chat, ::chatNote, onChange) }
-        unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it) }
-    }
-    if (!layers.chat.isEmpty) {
-        QuietButton(
-            "Use the model's values",
-            onReset,
-            // with its own padding, the words start where the note's do
-            Modifier.padding(start = DemoSpacing.block),
-            maxLines = 2,
-            align = QuietButtonAlign.Start,
-        )
-    }
+    val note = unchangedNote(values.values.map { it.source }.toSet())
+    list(note = note, tag = "chat_sampling") { knobRows(values, KnobSource.Chat, ::chatNote, onChange) }
 }
+
+private const val SAMPLING_TITLE = "Inference for this chat"
 
 /** In a chat: only a value changed for it, or set for the model in Settings, says so. */
 fun chatNote(source: KnobSource): String? =

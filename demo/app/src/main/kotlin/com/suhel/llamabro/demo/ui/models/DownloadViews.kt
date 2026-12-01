@@ -96,14 +96,16 @@ object DownloadViews {
         }.takeIf { it > 0 }
 
     /**
-     * What a Cancel past 300 MB asks, on a row and on the card: "0.9 of 3.4 GB has arrived. Cancelling deletes it.",
-     * in the one progress string ([Format.arrived]); with no total known, what arrived alone ("420 MB has arrived."),
-     * so the question is never skipped. Null when nothing has arrived.
+     * What a ✕ on [key]'s download asks, on a row and on the card; null when it cancels at once. One that [stopped]
+     * always asks, as its ✕ removes it. Any other asks past [CANCEL_ASKS_BYTES] arrived: "0.9 of 3.4 GB has arrived.
+     * Cancelling deletes it.", in the one progress string ([Format.arrived]), or, with no total known, what arrived
+     * alone ("420 MB has arrived."), so the question is never skipped.
      */
-    fun cancelQuestion(status: DownloadStatus, recordBytes: Long?): String? {
-        val done = arrivedOf(status).takeIf { it > 0 } ?: return null
+    fun question(key: HfModel, status: DownloadStatus, recordBytes: Long?, stopped: Boolean): CancelQuestion? {
+        if (stopped) return CancelQuestion(key, "The part that has arrived will be deleted.", stopped = true)
+        val done = arrivedOf(status).takeIf { it > CANCEL_ASKS_BYTES } ?: return null
         val arrived = totalOf(status, recordBytes)?.let { Format.arrived(done, it) } ?: Format.size(done)
-        return "$arrived has arrived. Cancelling deletes it."
+        return CancelQuestion(key, "$arrived has arrived. Cancelling deletes it.", stopped = false)
     }
 
     /** The bytes a download has on the phone, in any state. */
@@ -117,4 +119,7 @@ object DownloadViews {
 
     private fun fraction(done: Long, total: Long?): Float =
         if (total == null) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
+
+    /** How much may arrive before a ✕ asks. */
+    private const val CANCEL_ASKS_BYTES = 300_000_000L
 }
