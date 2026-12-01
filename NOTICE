@@ -34,6 +34,7 @@ AndroidX (Compose, Lifecycle, Navigation, Room, WorkManager, DataStore and other
 Kotlin Symbol Processing API (llamabro-typed-ksp): Apache License 2.0
 Ktor server (core, CIO and CORS; llamabro-server): Apache License 2.0
 Okio (llamabro-rag): Apache License 2.0
+Highlights (dev.snipme:highlights; the demo app): Apache License 2.0
 commonmark-java and its extensions (the demo app): BSD 2-Clause License. Copyright (c) 2015, Atlassian Pty Ltd
 
 Licence texts bundled in the demo app

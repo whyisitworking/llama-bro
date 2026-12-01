@@ -176,7 +176,7 @@ its amendments to know what holds now.
 | [D69](#d69-the-demo-goes-neutral-near-black-on-amoled-with-the-new-icons-warmth-only-in-the-orb) The demo goes neutral, near-black on AMOLED, with the new icon's warmth only in the orb | 2026-11-15 | [D73](#d73-indigo-smaller-send-and-think-circles), [D117](#d117-the-demos-shared-components-take-the-models-pages-visual-system-colour-roles-notices-large-text-one-button-height), [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline), [D161](#d161-the-logo-replaces-the-orb) |
 | [D72](#d72-the-demo-offers-a-choice-of-chip-in-settings--memory) The demo offers a choice of chip in Settings › Memory | 2026-11-15 | [D223](#d223) |
 | [D73](#d73-indigo-smaller-send-and-think-circles) Indigo, smaller send and Think circles | 2026-11-15 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) |
-| [D74](#d74-the-demo-parses-markdown-with-commonmark-java-and-its-gfm-extensions) The demo parses markdown with commonmark-java and its GFM extensions | 2026-11-15 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) |
+| [D74](#d74-the-demo-parses-markdown-with-commonmark-java-and-its-gfm-extensions) The demo parses markdown with commonmark-java and its GFM extensions | 2026-11-15 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row), [D227](#d227) |
 | [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message), [D192](#d192) |
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
@@ -200,7 +200,7 @@ its amendments to know what holds now.
 | [D127](#d127-hugging-face-search-is-paged-with-paging-3-over-room-in-the-hubs-order-shaped-by-the-hubs-own-criteria) Hugging Face search is paged with Paging 3 over Room, in the Hub's order, shaped by the Hub's own criteria | 2026-11-21 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) |
 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) The search's filters are a plain sheet whose choices apply at once; a dot and one named line say when they aren't the defaults | 2026-11-21 | [D222](#d222) |
 | [D129](#d129-the-demos-state-is-derived-a-mutable-holder-is-only-a-source) The demo's state is derived; a mutable holder is only a source | 2026-11-21 | |
-| [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | |
+| [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | [D226](#d226) |
 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies) A softer neutral palette: cool-grey light, dimmed dark replies | 2026-11-21 | |
 | [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | |
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
@@ -243,13 +243,16 @@ its amendments to know what holds now.
 | [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | [D223](#d223) |
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
-| [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
+| [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | [D225](#d225) |
 | [D220](#d220) A chat exists from its first message, and the model titles it | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 | [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
-| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | |
+| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226) |
 | [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | |
+| [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | |
+| [D226](#d226) Models offers one pick and each model by what it is best for, and Downloads is a page of its own | 2026-12-01 | |
+| [D227](#d227) Replies have task lists, footnotes and coloured code; maths stays text | 2026-12-01 | |
 
 **Repository and process**
 
@@ -4027,3 +4030,77 @@ is unmeasured. A message sent during a title cancels it and doesn't wait for it 
 0.37-0.44 s on the NPU while a prompt is read (F9), and up to about 1 s for the cancel to be noticed (F23). The phone
 measurement must accept that wait, and its limit is recorded with it. A model that thinks even when asked not to may
 use up the 32 tokens and leave the first words.
+
+<a id="d225"></a>
+### D225. A message can hold a document, sent whole or searched, whose private copies go with it
+
+Status: Decided (2026-12-01). Builds on D194.
+
+Context: D194 chose the PDF reader and said a document that doesn't fit a chat is searched. It left open what "fits"
+means, where the copies live and what happens when nothing on the phone can search.
+Decision:
+
+- **Attach:** the **+** always opens "Add to your message". A message takes one PDF, text or Markdown file, and a new one
+  replaces the one in the bar. Send waits until it is read. The Library reads PDFs too; each page is under its own "Page
+  N" heading, which a source names. A line of the PDF's own that would read as a heading or a fence is escaped.
+- **Whole:** when the document takes at most half the context, and the chat with it leaves room for the reply: the
+  chosen reply length, up to a quarter of the context. Both are the model's own counts (`/tokenize` and
+  `input_tokens`). A picture or recording counts as 1,536 tokens, a guess that hasn't been measured. A prompt that turns out
+  too long gets the existing line. The text goes after the words in upstream's format. A PDF's keeps its "Page N"
+  headings, which upstream's doesn't have.
+- **Searched:** any longer one. The best passages for each question, for as long as the document is in the chat, go into
+  the prompt. A question without words searches for the document's name. With the library on, its passages join the
+  same numbered list and its tool isn't offered: the tool counts from [1] (D172), so a number could mean two passages.
+- **When:** with the model on the phone, before the message is taken, so the draft stays when nothing can search it.
+  Otherwise before it is answered. The choice is stored, and an edit keeps it. A document that can't be read or searched
+  answers nothing: the message waits.
+- **Copies:** the text is a file outside backups, since a long one could be too big for a database row to be read back. Each
+  long document has its own index folder: taking a document out of a shared index needs the embedder in memory, so on a
+  phone without room its copy would outlive its message. Both go with their message, and the next start clears what a
+  crash left, whatever its age, except what was sent in that process. The picked file isn't kept. A draft's document
+  belongs to a send from its start, also while a recording is finished.
+
+Consequences: Searching needs the embedder and room for it. The first question about a long document waits for its
+index. An index is opened for each question, so none of it stays in memory between them.
+
+<a id="d226"></a>
+### D226. Models offers one pick and each model by what it is best for, and Downloads is a page of its own
+
+Status: Decided (2026-12-01). Amends D130 and D222.
+
+Context: Models listed only models that run well, under one label. Downloads were rows among them, and a download
+notification only opened the app.
+Decision:
+
+- **Offers:** a phone with no model has one pick: the first model that runs great or well, else the smallest, with the
+  low-memory line. Its card has its purpose, size, time and Get. The rest follow, best first, including those that are
+  slow here, and those too big are in a fold. Each is in one place. A catalog model that isn't here says its purpose
+  before its name, in search too, so its row reads the same in both. Search, the card and the fit symbols stay as D222
+  has them.
+- **Downloads:** Arriving, Needs you, Arrived and Storage. It opens from a strip that replaces browse's Downloading
+  section (search keeps its rows), an icon in the Models bar, the sidebar and the download notifications. The strip and
+  the sidebar put a failure first. Removing a stopped download asks in its place.
+- **Arrived:** a finished download goes from pending to arrived in one settings write. The page on screen marks it seen
+  and keeps it until it is left.
+
+Consequences: All of them read one list of downloads. The strip and icon read it on their own, so a tick doesn't redraw
+Models. Get no longer moves a browse row into a Downloading section; in search it still does.
+
+<a id="d227"></a>
+### D227. Replies have task lists, footnotes and coloured code; maths stays text
+
+Status: Decided (2026-12-01). Amends D74.
+
+Context: Replies showed a task's brackets, a footnote's label and one ink for all code. Upstream's client shows all of
+these, and maths.
+Decision: Task lists and footnotes use commonmark-java's own extensions. A task's box takes its marker's place and can't
+be tapped. Footnotes are numbered in the order the text names them and listed at its end; one never named isn't shown.
+A note can come long after its number, so a reply with one is parsed whole, as with a link definition. Code is coloured
+from where dev.snipme:highlights 1.2.0 (Apache 2.0) finds keywords, text, numbers and comments in its 17 languages. The
+theme has two quiet colours of its own for code, checked for contrast on its block. Parts that overlap are settled from
+the start of the code: whichever of a text and a comment begins first holds the rest. One version is marked at a time
+off the main thread, and only the latest that came meanwhile is marked next. Code over 20,000 characters is plain. Maths stays
+text: neither library that was checked meets the licence rule (F205).
+Consequences: A streaming reply with a footnote is parsed whole on each append once its note has begun. Marking about
+20,000 characters took 17 to 25 ms on the development Mac. The time on a phone and the release APK's growth aren't
+measured.

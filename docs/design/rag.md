@@ -248,5 +248,7 @@ record the choices. Where it differs from the text above, the code is right:
   and passages go with it, and it opens again on the next use. The import or rebuild under way is the repository's
   (`LibraryRepository.work`, app-wide): a page opened meanwhile shows its progress, and one import or rebuild runs at
   a time.
-- **Still pending:** the PDF text spike (needs the phone), the phone run (step 11) and
+- **PDFs** are read with the platform's reader (D194, F196), each page under its heading (D225). A chat's own long
+  documents have indexes of their own, apart from the library (D225).
+- **Still pending:** the phone run (step 11) and
   the phone measurements.

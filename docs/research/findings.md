@@ -2655,10 +2655,25 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   monkey when it lets the device go. Before this, F110's "a failure now means a crash or an ANR" was wrong: another
   app's crash could fail the step, and a freeze could pass.
 
+## Maths libraries (F205)
+
+<a id="f205"></a>
+### F205. The two Compose maths libraries checked bundle KaTeX's fonts, which are under the SIL Open Font License
+
+- **Finding:** huarangmeng/latex 1.8.1 and RaTeX 0.1.16 are MIT by their Maven POMs, but the font files inside each say
+  SIL Open Font License 1.1. RaTeX also has a 3.2 MB arm64 native library before compression.
+- **Evidence:** The published POMs and AARs, read on 2026-12-01 and not run. The licence is each font's own name record
+  (name ID 13). huarangmeng's AARs are 662 KB (parser), 571 KB (renderer) and 317 KB (fonts); RaTeX's is 5.3 MB with four
+  ABIs. A search of the renderer's and RaTeX's classes found no `android/webkit`. Both need Kotlin 2.4.21, and the
+  project is on 2.3.10. Not tested: release APK growth, and bad or half-written maths.
+- **Means:** Neither meets the rule of an Apache or MIT licence with fonts included, so maths stays text.
+- **Feeds:** D227.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F205 | The two Compose maths libraries checked bundle KaTeX's fonts, which are under the SIL Open Font License | D227 |
 | F204 | Monkey stops when any app crashes, and its output doesn't report a freeze of the app under test | `MonkeyTest`, F110 |
 | F203 | `Access-Control-Allow-Headers: *` never allows `Authorization` | D215 |
 | F202 | The JNI log listener is touched only by Kotlin's one runtime, one call at a time | lb_jni.cpp |

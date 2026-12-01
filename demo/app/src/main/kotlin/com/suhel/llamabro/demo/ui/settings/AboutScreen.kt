@@ -51,6 +51,7 @@ enum class Licence(
     Figtree("Figtree", "SIL Open Font Licence 1.1", DesignR.raw.figtree_ofl),
     SourceSerif("Source Serif 4", "SIL Open Font Licence 1.1", DesignR.raw.source_serif_4_ofl),
     CommonMark("commonmark-java", "BSD 2-Clause licence", R.raw.commonmark_java_bsd),
+    Highlights("Highlights", "Apache licence 2.0", R.raw.apache_2_0),
     Jetpack("Jetpack Compose, Room, WorkManager", "Apache licence 2.0", R.raw.apache_2_0),
 }
 

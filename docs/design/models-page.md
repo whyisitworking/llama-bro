@@ -21,6 +21,9 @@ Where the text below differs from what was built, these decisions hold, each a d
 - D126: the sidebar is a quiet list, its Models a labelled row at the foot.
 - D127, D128: search is paged with Paging 3 over Room in the Hub's order and has filters, so the non-goal "no paging,
   filters or sorting" and §2's ranking (M27) are void.
+- D226: browse offers one pick on a phone with no model, then the rest by purpose and the too big ones in a fold; a
+  strip opens the Downloads page in place of its Downloading section. §2's items 4 and 5 and §7's move from Suggested
+  to Downloading are void in browse; search keeps its Downloading rows.
 - D129: the page's and card's state is derived from sources with operators, a mutable holder only for a source.
 
 ## Why

@@ -19,6 +19,13 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   reply, the model writes the chat's title in the background; a title you set always stays.
 - **Demo: an edit or a regenerate can no longer lose a message.** The old messages go and what replaces them is stored
   in one step, so closing the app or leaving the chat in between changes nothing.
+- **Demo: attach a PDF, text or Markdown file to a message** (D225). It goes whole when it fits, and is searched when it
+  doesn't, which needs BGE Small. Its copies on the phone go with its message. The Library reads PDFs too, and its
+  sources name the page. PDFs need Android 12 with a recent system update.
+- **Demo: Models offers one pick, then each model by what it is best for** (D226), with those too big for the phone in a
+  fold.
+- **Demo: downloads have a page of their own** (D226), opened from Models, the sidebar or a download's notification.
+- **Demo: replies show task lists, footnotes and coloured code** (D227).
 - **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
   bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
   that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,
