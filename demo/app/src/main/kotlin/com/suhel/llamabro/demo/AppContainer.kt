@@ -546,7 +546,7 @@ class AppContainer(
     override fun settingsViewModel() = SettingsViewModel(settings, tokenStore, models, memory, sampling, ::deviceFacts)
 
     override fun downloadsViewModel() =
-        DownloadsViewModel(models, settings.arrivedDownloads, settings::seeArrived, connection(app)) {
+        DownloadsViewModel(models, settings.arrivedDownloads, settings::seeArrived, connection(app), Dispatchers.IO) {
             StatFs(app.filesDir.path).availableBytes
         }
 

@@ -7,8 +7,10 @@ import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -24,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.Executors
 
 /** The Downloads page, and the glance of it the sidebar and the Models bar show. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,7 +44,7 @@ class DownloadsViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        DownloadsViewModel(library, arrived, { seen -> arrived.update { it - seen } }, online) { FREE }
+        DownloadsViewModel(library, arrived, { seen -> arrived.update { it - seen } }, online, main) { FREE }
 
     private fun queue(vararg downloads: Pair<HfModel, DownloadStatus>) {
         library.recorded.value = downloads.associate { (key, _) -> key to DownloadRecord(key, "$key", null, GB) }
@@ -70,6 +73,22 @@ class DownloadsViewModelTest {
             assertEquals("a paused one is still arriving", DownloadStage.Paused, page.arriving[1].view.stage)
             assertEquals(listOf(deep), page.needsYou.map { it.entry.key })
             assertFalse(page.isEmpty)
+        }
+
+    @Test fun theFreeSpaceIsReadOffTheMainThread() =
+        runTest(main) {
+            val disk = Executors.newSingleThreadExecutor { Thread(it, "disk") }.asCoroutineDispatcher()
+            disk.use {
+                val readOn = CompletableDeferred<String>()
+                val vm =
+                    DownloadsViewModel(library, arrived, {}, online, disk) {
+                        readOn.complete(Thread.currentThread().name)
+                        FREE
+                    }
+                open(vm)
+                // the name has the coroutine's after it while assertions are on
+                assertEquals("disk", readOn.await().substringBefore(" @"))
+            }
         }
 
     @Test fun withoutANetworkWhatWouldMoveWaitsForOneAndAPausedOneStaysPaused() =

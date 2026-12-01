@@ -139,7 +139,8 @@ class FirstRunTest {
         // the Get names the quant and the whole download, Qwen3.5 0.8B's weights and its image encoder (D101), from
         // the catalog's sizes: no listing here (the fake Hub has none), as on a phone offline
         waitForModels()
-        compose.onNode(hasTestTag("model_row") and hasText("Qwen3.5 0.8B", substring = true)).performClick()
+        val offered = hasTestTag("model_row") or hasTestTag("models_pick")
+        compose.onNode(offered and hasText("Qwen3.5 0.8B", substring = true)).performClick()
         compose.waitUntilAtLeastOneExists(
             hasTestTag("get_button") and hasText("Get · 739\u00A0MB", substring = true),
             15_000,

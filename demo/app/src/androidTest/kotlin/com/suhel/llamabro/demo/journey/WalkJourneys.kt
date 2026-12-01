@@ -134,7 +134,7 @@ class WalkJourneys : Journey() {
             closeSheet()
             arrive("drawer", theme, gutter = false) { tapDescription("Chats") }
             arrive("models", theme) { tapDrawerModels() }
-            arrive("model-sheet", theme) { tap(Catalog.suggested[3].realName) }
+            arrive("model-sheet", theme) { openOffer(Catalog.suggested[3].realName) }
             closeSheet()
             back() // Models → chat
             arrive("drawer-again", theme, gutter = false) { tapDescription("Chats") }

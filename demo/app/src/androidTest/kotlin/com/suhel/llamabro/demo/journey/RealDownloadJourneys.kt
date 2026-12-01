@@ -50,9 +50,10 @@ class RealDownloadJourneys : Journey(seenFirstRun = false, asksForNotifications 
         assertTrue("the shade shows the download", robot.shadeShows("Downloading Qwen3.5 0.8B"))
         robot.tapInShade("Downloading Qwen3.5 0.8B")
 
-        // the notification brings the app back to the chat, still downloading
-        seeTag("chat_screen")
-        seeDescription("Arriving")
+        // the notification opens Downloads (D226), where it is still arriving
+        seeTag("downloads")
+        see("Arriving")
+        see("Qwen3.5 0.8B")
         shot("2-back-from-the-notification")
     }
 

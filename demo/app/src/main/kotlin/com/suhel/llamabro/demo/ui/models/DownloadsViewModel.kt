@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlin.coroutines.CoroutineContext
 
 /** A model whose download finished since the page was last opened. */
 @Immutable
@@ -42,6 +44,8 @@ class DownloadsViewModel(
     arrived: Flow<Set<String>>,
     private val seen: suspend (Set<String>) -> Unit,
     online: Flow<Boolean>,
+    /** Where the page is built: [freeBytes] reads the disk. */
+    io: CoroutineContext,
     private val freeBytes: () -> Long,
 ) : ViewModel() {
     // what the page has shown since it was opened: its own, as the settings forget each one once it is seen
@@ -69,7 +73,8 @@ class DownloadsViewModel(
                 onPhone.filter { it.key.toString() in keys }.map { ArrivedModel(it.key, Names.of(it.key)) },
                 StorageInfo(onPhone.sumOf { it.totalBytes }, freeBytes()),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+        }.flowOn(io)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     // user input: a cancel that didn't happen, until its line is closed
     private val _problem = MutableStateFlow<Problem?>(null)

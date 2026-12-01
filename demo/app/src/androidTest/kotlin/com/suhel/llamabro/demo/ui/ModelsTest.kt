@@ -459,7 +459,8 @@ class ModelsTest {
         discovery.repoFiles["unsloth/Qwen3.5-0.8B-GGUF"] = listOf(q3, q4, q8)
         showModels()
         waitFor("Qwen3.5 0.8B")
-        compose.onNode(hasTestTag("model_row") and hasText("Qwen3.5 0.8B", substring = true)).performClick()
+        val offered = hasTestTag("model_row") or hasTestTag("models_pick")
+        compose.onNode(offered and hasText("Qwen3.5 0.8B", substring = true)).performClick()
         waitFor("Small and quick.")
         compose.onNodeWithTag("get_button").assertIsDisplayed() // pinned under the page, whatever its length
         shots.capture("page")
