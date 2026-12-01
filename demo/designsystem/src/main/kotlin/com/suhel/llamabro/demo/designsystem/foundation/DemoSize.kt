@@ -90,6 +90,9 @@ object DemoSize {
 
     /** A picture in a message: 4:3. */
     val messageImageWidth = 168.dp
+
+    /** The widest a document's chip is, in a bar that scrolls sideways and so gives it no width of its own. */
+    val documentChipWidth = 280.dp
     val messageImageHeight = 126.dp
 
     /** The brand mark in an empty state. */

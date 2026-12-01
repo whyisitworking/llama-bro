@@ -526,7 +526,9 @@ private fun AttachedRow(
     thumbnail: suspend (String) -> ImageBitmap?,
     actions: ChatScreenActions,
 ) {
-    Inline(DemoSpacing.block, Modifier.testTag("attachments")) {
+    // the text field under it takes touches from 48 dp round its one line, which would cover the bottom of the chip's ✕
+    val clear = if (document == null) DemoSpacing.none else DemoSpacing.block
+    Inline(DemoSpacing.block, Modifier.padding(bottom = clear).testTag("attachments")) {
         if (library) EdgeChip("Library", Modifier.testTag("library_on"))
         document?.let { DocumentChip(it.label, Modifier.testTag("draft_document"), actions.onRemoveDocument) }
         for (name in names) PhotoThumb(name, thumbnail, actions.onRemovePhoto)

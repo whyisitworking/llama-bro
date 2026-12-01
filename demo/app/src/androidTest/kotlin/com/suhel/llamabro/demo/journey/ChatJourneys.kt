@@ -153,11 +153,18 @@ class ChatJourneys : Journey() {
         seeTag("composer") // and the chat is as it was
     }
 
+    private fun addAPhoto() {
+        tapDescription("Add to your message")
+        seeTag("attach_menu")
+        Thread.sleep(SHEET_SETTLE)
+        tap("Photo")
+    }
+
     @Test fun aPhoneWithNoPhotoPickerSaysSoInsteadOfCrashing() {
         assumeFalse("this phone has a photo picker: sendAnImage runs instead", robot.hasPhotoPicker())
         onPhone(swift)
         see("What's on your mind?")
-        tapDescription("Add a photo")
+        addAPhoto()
         see("This phone has no photo picker.")
         seeTag("composer")
     }
@@ -173,7 +180,7 @@ class ChatJourneys : Journey() {
         see("What's on your mind?")
 
         // a model that sees: the picture is chosen in the system's picker, shows as a thumbnail, and is sent
-        tapDescription("Add a photo")
+        addAPhoto()
         robot.pickFirstPhoto()
         seeDescription("Attached photo")
         shot("1-attached")
@@ -186,7 +193,7 @@ class ChatJourneys : Journey() {
         openSwitcher()
         tap(Names.of(llama))
         see("Switched to ${Names.of(llama)}")
-        tapDescription("Add a photo")
+        addAPhoto()
         robot.pickFirstPhoto()
         seeDescription("Attached photo")
         send("and this one?")

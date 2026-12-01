@@ -783,10 +783,57 @@ class ChatScreenTest {
         return file
     }
 
+    /** Picks [what] from the **+**'s sheet, "Add to your message". */
+    private fun add(what: String) {
+        compose.onNodeWithContentDescription("Add to your message").performClick()
+        waitFor(what)
+        compose.onNodeWithText(what).performClick()
+    }
+
+    /** A PDF with one line of text on each page. */
+    private fun testPdf(vararg pages: String): File {
+        val file = File(compose.activity.cacheDir, "Lease.pdf")
+        val pdf = android.graphics.pdf.PdfDocument()
+        try {
+            pages.forEachIndexed { index, text ->
+                val info =
+                    android.graphics.pdf.PdfDocument.PageInfo
+                        .Builder(400, 600, index + 1)
+                        .create()
+                val page = pdf.startPage(info)
+                page.canvas.drawText(text, 40f, 80f, android.graphics.Paint().apply { textSize = 18f })
+                pdf.finishPage(page)
+            }
+            file.outputStream().use(pdf::writeTo)
+        } finally {
+            pdf.close()
+        }
+        return file
+    }
+
+    @Test fun aPdfIsReadByThePhonesOwnReaderAndItsTextGoesWithItsChip() {
+        onPhone(swift)
+        show(registry = pickerReturning(testPdf("Rent is due monthly.", "Pets are allowed.")))
+        add("Document")
+        waitFor("2\u00A0pages", substring = true)
+        compose.onNodeWithText("Lease.pdf", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("2\u00A0pages", substring = true).assertIsDisplayed()
+        val drafts =
+            app.container.documents
+                .draftFile("x")
+                .parentFile!!
+        val text = drafts.listFiles()!!.single().readText()
+        assertTrue(text, text.startsWith("# Page 1\n\nRent is due monthly."))
+        assertTrue(text, text.contains("# Page 2\n\nPets are allowed."))
+        compose.onNodeWithContentDescription("Remove Lease.pdf").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("draft_document")).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { drafts.listFiles()!!.isEmpty() }
+    }
+
     @Test fun photoPickerAttachesAndShowsThumbnail() {
         onPhone(swift)
         show(registry = pickerReturning(testPicture()))
-        compose.onNodeWithContentDescription("Add a photo").performClick()
+        add("Photo")
         compose.waitUntilAtLeastOneExists(hasTestTag("attachments"), 10_000)
         compose.waitUntilAtLeastOneExists(
             androidx.compose.ui.test
@@ -799,7 +846,7 @@ class ChatScreenTest {
     @Test fun aPictureSentToAModelThatCantSeeSaysSo() {
         onPhone(plain)
         show(registry = pickerReturning(testPicture()))
-        compose.onNodeWithContentDescription("Add a photo").performClick()
+        add("Photo")
         compose.waitUntilAtLeastOneExists(hasTestTag("attachments"), 10_000)
         type("what is this?")
         send()
@@ -812,7 +859,7 @@ class ChatScreenTest {
         val bad = File(compose.activity.cacheDir, "bad.jpg").apply { writeText("this is not an image") }
         onPhone(swift)
         show(registry = pickerReturning(bad))
-        compose.onNodeWithContentDescription("Add a photo").performClick()
+        add("Photo")
         waitFor("That photo couldn't be opened.")
         compose.onAllNodes(hasTestTag("attachments")).assertCountEquals(0)
     }
@@ -820,7 +867,7 @@ class ChatScreenTest {
     @Test fun removeAttachedImageBeforeSending() {
         onPhone(swift)
         show(registry = pickerReturning(testPicture()))
-        compose.onNodeWithContentDescription("Add a photo").performClick()
+        add("Photo")
         compose.waitUntilAtLeastOneExists(hasTestTag("attachments"), 10_000)
         compose.onNodeWithContentDescription("Remove photo").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("attachments")).fetchSemanticsNodes().isEmpty() }

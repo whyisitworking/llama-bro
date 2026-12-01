@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /** A document as its chip says it: its [name], and a [detail] ("12 pages", "Reading page 3 of 12"). */
 @Immutable
@@ -34,14 +36,19 @@ data class DocumentLabel(val name: String, val detail: String? = null)
 
 /**
  * A document attached to a message: its glyph, its name and its detail, "Lease agreement.pdf · 12 pages". A long name is
- * cut in its middle, so its type and the whole detail always show. With an [onRemove] (in the message bar) it ends with
+ * cut in its middle, so its type and the whole detail always show; at a large font the detail goes under the name. With an [onRemove] (in the message bar) it ends with
  * a ✕ of its own, a 48 dp target named for the document; on a sent message it has none.
  */
 @Composable
 fun DocumentChip(document: DocumentLabel, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null) {
     val colors = LocalDemoColors.current
     Row(
-        modifier.heightIn(min = DemoSize.target).clip(DemoShapes.card).background(colors.bubble),
+        modifier
+            .widthIn(
+                max = DemoSize.documentChipWidth,
+            ).heightIn(min = DemoSize.target)
+            .clip(DemoShapes.card)
+            .background(colors.bubble),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -53,17 +60,15 @@ fun DocumentChip(document: DocumentLabel, modifier: Modifier = Modifier, onRemov
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(DemoIcons.Document, null, Modifier.size(DemoSize.iconSmall), tint = colors.muted)
-            Row(Modifier.weight(1f, fill = false)) {
-                Text(
-                    document.name,
-                    Modifier.weight(1f, fill = false).widthIn(max = DemoSize.messageImageWidth),
-                    color = colors.ink,
-                    style = DemoType.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis,
-                )
-                document.detail?.let {
-                    Text(" · $it", color = colors.muted, style = DemoType.bodyMedium, maxLines = 1)
+            if (isLargeText()) {
+                Column(Modifier.weight(1f, fill = false)) {
+                    Name(document.name)
+                    document.detail?.let { Detail(it) }
+                }
+            } else {
+                Row(Modifier.weight(1f, fill = false)) {
+                    Name(document.name, Modifier.weight(1f, fill = false))
+                    document.detail?.let { Detail(" · $it") }
                 }
             }
         }
@@ -82,3 +87,17 @@ fun DocumentChip(document: DocumentLabel, modifier: Modifier = Modifier, onRemov
         }
     }
 }
+
+@Composable
+private fun Name(name: String, modifier: Modifier = Modifier) =
+    Text(
+        name,
+        modifier,
+        color = LocalDemoColors.current.ink,
+        style = DemoType.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.MiddleEllipsis,
+    )
+
+@Composable
+private fun Detail(detail: String) = Text(detail, color = LocalDemoColors.current.muted, style = DemoType.bodyMedium)

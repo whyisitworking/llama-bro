@@ -14,8 +14,6 @@ import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.hub.HfModel
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -26,6 +24,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
 
 /** Back while a message is being sent: the send goes on without its screen, with its pictures and its recording. */
 @RunWith(RobolectricTestRunner::class)
