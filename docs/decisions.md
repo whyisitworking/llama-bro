@@ -3655,7 +3655,9 @@ One edge for trailing controls. Text items end on the text edge, 24 dp from the 
 text action, a label's note, a label's or a notice's link. Filled shapes, pill buttons, end on the 16 dp inset. An icon
 button is a text item: its drawing sits 5 dp inside its box (`DemoSize.trailingGlyphInset`), so the icon button's box
 ends 7 dp from the card while a text action's ends 16 dp from it. A text action in a row is the row's `end`, which
-moves under the words at large font; a `control` (a switch, an icon) stays at the end.
+moves under the words at large font; a `control` (a switch, an icon) stays at the end. On the Server page and Glass,
+values end there too, like the copy buttons and the chevrons (`RowValue`, `RowCopyAction` and `RowFoldMark`, and a
+slider's value whether or not it can be typed).
 
 `DemoIcons.Document` and `Delete` are Material's `Outlined.Description` (material-icons-extended 1.7.8) and
 `Outlined.Delete` (material-icons-core 1.7.8, where the outlined bin lives). `PageActionBar(blockedBy)` is a page's one
@@ -3760,8 +3762,9 @@ or followed by another.
 Decision:
 
 - **Page:** a section label and a card of rows, in a fixed order: the search field, Documents or "How it works", Search
-  index, one note, and the bar's one primary, which is the next step. Each state is a `LibraryPage` value that holds
-  every word, so tests check the words and the screen chooses none. No exception's text reaches the screen.
+  index with one note 8 dp under its card, and the bar's one primary, which is the next step. Each state is a
+  `LibraryPage` value that holds every word, so tests check the words and the screen chooses none. No exception's text
+  reaches the screen.
 - **Download:** read as the Models panel reads it (`DownloadViews`). Arriving, waiting, paused and stopped each have
   their row, and Get is offered only when nothing has started.
 - **Fit:** asked again when the chat model in memory, the default model, the embedder in memory or the chip changes,

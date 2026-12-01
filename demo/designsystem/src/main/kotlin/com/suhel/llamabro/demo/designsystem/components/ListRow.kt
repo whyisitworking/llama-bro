@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
@@ -136,6 +137,47 @@ fun RowAction(action: TextAction, modifier: Modifier = Modifier, style: QuietBut
     )
 }
 
+/**
+ * A row's value, for its [ListRow.end], in a card whose other rows end in an icon or an action: its words end on the
+ * text edge ([DemoSpacing.textEdge]), where their drawings do (D218). At large font it is under the title.
+ */
+@Composable
+fun RowValue(text: String) {
+    TrailingText(text, if (isLargeText()) Modifier else Modifier.padding(end = DemoSpacing.block))
+}
+
+/** A row's copy button, for its [ListRow.control]: the glyph's drawing ends on the text edge (D218). */
+@Composable
+fun RowCopyAction(label: String, onClick: () -> Unit) {
+    val boxEnd = DemoSpacing.textEdge - (DemoSize.target - DemoSize.icon) / 2 - DemoSize.copyGlyphInset
+    IconAction(
+        DemoIcons.Copy,
+        label,
+        onClick,
+        Modifier.offset(x = DemoSpacing.item - boxEnd),
+        style = IconActionStyle.Muted,
+    )
+}
+
+/**
+ * The mark of a row that shows or hides more under it, for its [ListRow.control]: a chevron, pointing up while [open],
+ * whose drawing ends on the text edge (D218). The row says which it is to a screen reader.
+ */
+@Composable
+fun RowFoldMark(open: Boolean) {
+    Icon(
+        DemoIcons.ChevronDown,
+        contentDescription = null,
+        Modifier
+            .padding(end = DemoSpacing.textEdge - DemoSpacing.item - DemoSize.foldGlyphInset)
+            .size(DemoSize.icon)
+            .rotate(if (open) HALF_TURN else 0f),
+        tint = LocalDemoColors.current.muted,
+    )
+}
+
+private const val HALF_TURN = 180f
+
 /** A row's words: the [title] over its [subtitle] with the [trailing] part beside or, at large font, under them. */
 @Composable
 internal fun RowText(
@@ -202,19 +244,22 @@ internal fun RowTrailing(trailing: String?, end: (@Composable () -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
-        if (trailing != null) {
-            Text(
-                trailing,
-                Modifier.weight(1f, fill = false),
-                color = LocalDemoColors.current.muted,
-                style = DemoType.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-            )
-        }
+        if (trailing != null) TrailingText(trailing, Modifier.weight(1f, fill = false))
         if (end != null) end()
     }
+}
+
+@Composable
+private fun TrailingText(text: String, modifier: Modifier) {
+    Text(
+        text,
+        modifier,
+        color = LocalDemoColors.current.muted,
+        style = DemoType.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.End,
+    )
 }
 
 /**

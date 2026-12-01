@@ -23,6 +23,12 @@ object DemoSize {
      */
     val trailingGlyphInset = 5.dp
 
+    /** As [trailingGlyphInset], for the copy glyph, whose drawing spans 2 to 21 of 24. */
+    val copyGlyphInset = 3.dp
+
+    /** As [trailingGlyphInset], for the fold's chevron, whose drawing spans 6 to 18 of 24, pointing up or down. */
+    val foldGlyphInset = 6.dp
+
     /** The progress ring in a row's [icon]-sized leading slot, centred in it (D218). */
     val rowRing = 20.dp
 

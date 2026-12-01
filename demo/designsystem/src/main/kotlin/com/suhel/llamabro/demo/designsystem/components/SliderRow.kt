@@ -123,7 +123,14 @@ fun SliderRow(
                 overflow = TextOverflow.Ellipsis,
             )
             if (entry == null) {
-                Text(valueText(shown), color = colors.ink, style = DemoType.title, maxLines = 1)
+                // it ends on the text edge, where a value that can be typed does (D218)
+                Text(
+                    valueText(shown),
+                    Modifier.padding(end = DemoSpacing.block),
+                    color = colors.ink,
+                    style = DemoType.title,
+                    maxLines = 1,
+                )
             } else {
                 // it stays a button while its field is open, so nothing in the row moves: a tap then closes the field
                 ValueAction(title, valueText(shown)) { typed = if (typed == null) "" else null }

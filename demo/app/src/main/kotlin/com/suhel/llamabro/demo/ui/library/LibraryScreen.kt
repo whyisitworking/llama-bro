@@ -33,6 +33,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.PageActionBar
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRemoval
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRow
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentState
@@ -175,7 +176,8 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
         SearchField(
             query,
             actions.onSearch,
-            "Search your documents",
+            // the whole hint is cut at large text
+            if (isLargeText()) "Search" else "Search your documents",
             Modifier.testTag("library_search"),
             loading = search is SearchOutcome.Searching,
         )
@@ -206,18 +208,11 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
         GroupedList(Modifier.testTag("library_embedder"), DividerInset.Text) {
             embedderRows(page.embedder, asking, actions)
         }
-        // what the rebuild does, close under the card it is about
-        (page.embedder as? EmbedderCard.Mismatch)?.let {
-            SectionNote(
-                it.note,
-                Modifier.padding(top = DemoSpacing.inline),
-            )
-        }
+        // the page's one note, as far under its card as any other page's: what a rebuild does, or where it is all kept
+        val note = (page.embedder as? EmbedderCard.Mismatch)?.note ?: KEPT_ON_PHONE.takeIf { !page.empty }
+        note?.let { SectionNote(it, Modifier.padding(top = DemoSpacing.inline)) }
     }
-    when {
-        page.empty -> Group("How it works") { HowItWorks() }
-        page.embedder !is EmbedderCard.Mismatch -> SectionNote(KEPT_ON_PHONE)
-    }
+    if (page.empty) Group("How it works") { HowItWorks() }
 }
 
 @Composable

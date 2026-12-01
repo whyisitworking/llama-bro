@@ -4,8 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -13,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.collapse
@@ -22,11 +19,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.BuildConfig
-import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.GroupScope
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
+import com.suhel.llamabro.demo.designsystem.components.RowFoldMark
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
@@ -36,13 +33,11 @@ import com.suhel.llamabro.demo.designsystem.effects.glass.BarsVeilInstead
 import com.suhel.llamabro.demo.designsystem.effects.glass.GlassFillsInstead
 import com.suhel.llamabro.demo.designsystem.effects.glass.GlassPreview
 import com.suhel.llamabro.demo.designsystem.foundation.BarGlass
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.GlassPress
 import com.suhel.llamabro.demo.designsystem.foundation.GlassStyle
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
@@ -192,14 +187,7 @@ private fun AdvancedFold(open: Boolean, onOpen: (Boolean) -> Unit) {
                             }
                         }
                     },
-                control = {
-                    Icon(
-                        DemoIcons.ChevronDown,
-                        contentDescription = null,
-                        Modifier.size(DemoSize.icon).rotate(if (open) HALF_TURN else 0f),
-                        tint = LocalDemoColors.current.muted,
-                    )
-                },
+                control = { RowFoldMark(open) },
             )
         }
     }
@@ -373,6 +361,5 @@ private const val MAX_STRETCH = 0.3f
 private const val MAX_REACH = 96f
 private const val MAX_PRESS_BEND = 2f
 private const val HALF = 0.5f
-private const val HALF_TURN = 180f
 private const val PERCENT = 100
 private const val HUNDREDTH = 0.01f

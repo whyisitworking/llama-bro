@@ -24,10 +24,7 @@ import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
-import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
-import com.suhel.llamabro.demo.designsystem.components.IconAction
-import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
 import com.suhel.llamabro.demo.designsystem.components.Notice
@@ -36,6 +33,8 @@ import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.RowAction
+import com.suhel.llamabro.demo.designsystem.components.RowCopyAction
+import com.suhel.llamabro.demo.designsystem.components.RowValue
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -315,14 +314,7 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
                     ListRow(
                         url,
                         titleKind = ListRowTitle.Code,
-                        control = {
-                            IconAction(
-                                DemoIcons.Copy,
-                                "Copy $url",
-                                { actions.onCopy(url) },
-                                style = IconActionStyle.Muted,
-                            )
-                        },
+                        control = { RowCopyAction("Copy $url", { actions.onCopy(url) }) },
                     )
                 }
             }
@@ -345,12 +337,7 @@ private fun Key(key: KeyView, actions: ServerActions) {
                                 { actions.onReveal(!key.revealed) },
                                 align = QuietButtonAlign.End,
                             )
-                            IconAction(
-                                DemoIcons.Copy,
-                                "Copy key",
-                                { actions.onCopy(key.copy) },
-                                style = IconActionStyle.Muted,
-                            )
+                            RowCopyAction("Copy key", { actions.onCopy(key.copy) })
                         }
                     },
                 )
@@ -367,16 +354,16 @@ private const val NEW_KEY_NOTE = "A new key disconnects the computers using this
 private fun Now(page: ServerPage.Serving, actions: ServerActions) {
     Section("Now") {
         GroupedList(Modifier.testTag("server_now")) {
-            row { ListRow("Serving", trailing = page.name) }
-            row { ListRow("Active requests", trailing = ServerFormat.busy(page.busy, page.slots)) }
+            row { ListRow("Serving", end = { RowValue(page.name) }) }
+            row { ListRow("Active requests", end = { RowValue(ServerFormat.busy(page.busy, page.slots)) }) }
             row {
                 if (page.asked) {
-                    ListRow("Last reply speed", trailing = page.speed ?: ServerFormat.NO_SPEED)
+                    ListRow("Last reply speed", end = { RowValue(page.speed ?: ServerFormat.NO_SPEED) })
                 } else {
-                    ListRow(ServerFormat.STATUS, trailing = ServerFormat.NO_REQUESTS)
+                    ListRow(ServerFormat.STATUS, end = { RowValue(ServerFormat.NO_REQUESTS) })
                 }
             }
-            page.heat?.let { heat -> row { ListRow("Throttling", trailing = heat) } }
+            page.heat?.let { heat -> row { ListRow("Throttling", end = { RowValue(heat) }) } }
             row {
                 ListRow(
                     "Docked view",
@@ -412,7 +399,7 @@ private fun Log(page: ServerPage.Serving) {
     Section("Requests") {
         GroupedList(Modifier.testTag("server_log")) {
             if (page.log.isEmpty()) row { ListRow(ServerFormat.NO_REQUESTS) }
-            for (line in page.log) row { ListRow(line.title, subtitle = line.line, trailing = line.status) }
+            for (line in page.log) row { ListRow(line.title, subtitle = line.line, end = { RowValue(line.status) }) }
         }
     }
 }

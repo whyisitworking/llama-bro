@@ -187,6 +187,13 @@ class SettingsScreenshotsTest {
             ServerContent(ServerStates().values.first { it.name == "Serving, key masked" }.page, ServerActions(), 0, {})
         }
 
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h2200dp-xhdpi")
+    fun serverLargeFont() =
+        capture("Server-LargeFont-Serving", fontScale = 2f) {
+            ServerContent(ServerStates().values.first { it.name == "Serving, key masked" }.page, ServerActions(), 0, {})
+        }
+
     @Test fun serverOffWithNoModels() =
         capture("Server-Off-NoModels") {
             ServerContent(ServerStates().values.first { it.name == "Off, no models" }.page, ServerActions(), 0, {})

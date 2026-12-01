@@ -41,6 +41,9 @@ import com.suhel.llamabro.demo.designsystem.components.DsTags
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.RowAction
+import com.suhel.llamabro.demo.designsystem.components.RowCopyAction
+import com.suhel.llamabro.demo.designsystem.components.RowFoldMark
+import com.suhel.llamabro.demo.designsystem.components.RowValue
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DarkDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -464,6 +467,34 @@ class LibraryPartsTest {
                 image.width - 1 - right
             }
         assertTrue("drawn ${edges.map { it / 2f }} dp from the edge", edges.all { abs(it - edges.first()) <= 1 })
+    }
+
+    @Test
+    fun valuesAndIconsInRowsEndWhereATextActionsWordsDo() {
+        val rows: List<@Composable () -> Unit> =
+            listOf(
+                { ListRow("Throttling", end = { RowValue("Light") }) },
+                { ListRow("Key", control = { RowCopyAction("Copy key", {}) }) },
+                { ListRow("Advanced", onClick = {}, control = { RowFoldMark(open = true) }) },
+                { ListRow("Docked view", onClick = {}, chevron = true) },
+                { ListRow("BGE Small", end = { RowAction(TextAction("Remove") {}) }) },
+            )
+        show { Column { rows.forEachIndexed { i, row -> GroupedList(Modifier.testTag("row$i")) { row { row() } } } } }
+        val surface = LightDemoColors.surface.toArgb()
+        val edges =
+            rows.indices.map { i ->
+                val file = File("build/measure/row-edge-$i.png")
+                val record = RoborazziOptions(taskType = RoborazziTaskType.Record)
+                rule.onNodeWithTag("row$i").captureRoboImage(file.path, record)
+                val image = ImageIO.read(file)
+                // the middle of the row, clear of the card's corners
+                val lines = image.height / 4 until image.height * 3 / 4
+                val right =
+                    (0 until image.width)
+                        .last { x -> lines.any { y -> differs(image.getRGB(x, y), surface) } }
+                (image.width - 1 - right) / 2f
+            }
+        assertTrue("drawn $edges dp from the edge", edges.all { abs(it - DemoSpacing.textEdge.value) <= 1f })
     }
 
     private fun differs(pixel: Int, surface: Int): Boolean =
