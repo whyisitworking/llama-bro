@@ -35,13 +35,14 @@ object BenchmarkSeed {
                 .isEmpty()
         ) {
             for (n in 1..CHATS) {
-                val id = container.chats.createChat(MODEL)
-                container.chats.append(id, NewMessage(MessageKind.User, "Question number $n about the weather"))
+                val question = NewMessage(MessageKind.User, "Question number $n about the weather")
+                val id = container.chats.createChat(MODEL, question).chatId
                 container.chats.append(id, NewMessage(MessageKind.Assistant, replyText(40), modelKey = MODEL))
             }
-            val big = container.chats.createChat(MODEL)
+            val example = { n: Int -> NewMessage(MessageKind.User, "Show me example $n of a loop") }
+            val big = container.chats.createChat(MODEL, example(1)).chatId
             for (n in 1..BIG_CHAT_MESSAGES / 2) {
-                container.chats.append(big, NewMessage(MessageKind.User, "Show me example $n of a loop"))
+                if (n > 1) container.chats.append(big, example(n))
                 container.chats.append(big, NewMessage(MessageKind.Assistant, replyText(160), modelKey = MODEL))
             }
             container.chats.rename(big, BIG_CHAT_TITLE)

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.clear
 import kotlinx.coroutines.CompletableDeferred
@@ -19,6 +20,8 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** A draft's pictures: attached, sent, restored and deleted when nothing holds them any more. */
 class ChatViewModelPicturesTest : ChatViewModelFixture() {
@@ -28,29 +31,17 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
         return name
     }
 
-    /**
-     * A view model on a model that sees, with [picture] in the bar and a send of it under way, held where the new chat
-     * is created (before its pictures are moved) until [release]; and the send's stored row once released.
-     */
-    private inner class HeldSend(val vm: ChatViewModel, private val picture: String) {
-        private val creating = CompletableDeferred<Unit>()
-        private val create = CompletableDeferred<Unit>()
+    // opened as each test ends, before the view models shut down, so a failed assertion can't leave a send paused
+    private val pauses = mutableListOf<() -> Unit>()
 
-        suspend fun start() {
-            dao.beforeInsertChat = {
-                creating.complete(Unit)
-                create.await()
-            }
-            vm.attachWith { staged(picture) }
-            vm.onText("what is this?")
-            vm.send()
-            eventually("the send is under way") { creating.isCompleted }
-        }
+    @After fun goOn() = pauses.forEach { it() }
 
-        fun letGo() = create.complete(Unit)
-
+    /** A send under way and paused; [release] lets it go on and answers with its stored row's pictures. */
+    private inner class HeldSend(val vm: ChatViewModel, private val goOn: () -> Unit) {
         suspend fun release(): List<File> {
-            letGo()
+            // what a wrong deletion would take, it takes while the send waits
+            letAWrongActionLand()
+            goOn()
             // read from the database: a cleared view model's handle observes it no more
             val user =
                 suspend {
@@ -59,34 +50,98 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             eventually("stored") { vm.handle.chatId.value != 0L && user() != null }
             return user()!!.images
         }
+
+        fun fail() = goOn()
     }
 
-    private val sends = mutableListOf<HeldSend>()
+    private fun ChatViewModel.sendWith(picture: String) {
+        attachWith { staged(picture) }
+        onText("what is this?")
+        send()
+    }
 
-    /** Before the fixture's teardown, which waits for the send: a failed test doesn't leave it held. */
-    @After fun letGo() = sends.forEach { it.letGo() }
-
-    private suspend fun heldSend(picture: String): HeldSend =
-        HeldSend(viewModel(Catalog.suggested.first { it.sees }.key), picture).also {
-            sends += it
-            it.start()
+    /** On a model that sees: a send whose [picture] is still the draft's, behind its handle's busy thread. */
+    private suspend fun heldBeforeTheMove(picture: String): HeldSend {
+        val busy = CompletableDeferred<Unit>()
+        val free = CountDownLatch(1)
+        pauses += { free.countDown() }
+        // the header is read on the handle's one thread, where a send runs too: blocked, not suspended, it keeps it
+        readSenses = {
+            busy.complete(Unit)
+            free.await(PAUSE_SECONDS, TimeUnit.SECONDS)
+            null
         }
+        val vm = viewModel(Catalog.suggested.first { it.sees }.key)
+        eventually("the handle's thread is busy") { busy.isCompleted }
+        vm.sendWith(picture)
+        letAWrongActionLand()
+        assertTrue("not moved yet", images.draftFile(picture).exists() && !images.file(picture).exists())
+        return HeldSend(vm) { free.countDown() }
+    }
+
+    /** As [heldBeforeTheMove], once the [picture] has been moved, where its row is stored; [store] then runs. */
+    private suspend fun heldBeforeTheRow(picture: String, store: () -> Unit = {}): HeldSend {
+        val storing = CompletableDeferred<Unit>()
+        val goOn = CompletableDeferred<Unit>()
+        pauses += { goOn.complete(Unit) }
+        dao.beforeInsertChat = {
+            storing.complete(Unit)
+            goOn.await()
+            store()
+        }
+        val vm = viewModel(Catalog.suggested.first { it.sees }.key)
+        vm.sendWith(picture)
+        eventually("the row is about to be stored") { storing.isCompleted }
+        assertTrue("moved", images.file(picture).exists() && !images.draftFile(picture).exists())
+        return HeldSend(vm) { goOn.complete(Unit) }
+    }
+
+    /** Back: the view model is cleared, as the app clears it, while its send goes on. */
+    private fun back(vm: ChatViewModel) = vm.clear()
+
+    private suspend fun assertKeepsItsPicture(send: HeldSend) {
+        assertEquals(listOf(images.file("p.jpg")), send.release())
+        assertTrue("the row's picture is there", images.file("p.jpg").exists())
+    }
 
     @Test fun backDuringASendKeepsTheStoredRowsPicture() =
         runBlocking {
-            val send = heldSend("p.jpg")
-            // Back: the view model is cleared while its send goes on
-            send.vm.clear()
-            assertEquals(listOf(images.file("p.jpg")), send.release())
-            assertTrue("the row's picture is there", images.file("p.jpg").exists())
+            val send = heldBeforeTheMove("p.jpg")
+            back(send.vm)
+            assertKeepsItsPicture(send)
         }
 
     @Test fun aStarterDuringASendDoesntDeleteTheSentPictures() =
         runBlocking {
-            val send = heldSend("p.jpg")
+            val send = heldBeforeTheMove("p.jpg")
             send.vm.sendStarter("What is rain?")
-            assertEquals(listOf(images.file("p.jpg")), send.release())
-            assertTrue("the row's picture is there", images.file("p.jpg").exists())
+            assertKeepsItsPicture(send)
+        }
+
+    @Test fun backOnceThePicturesHaveMovedKeepsTheStoredRowsPicture() =
+        runBlocking {
+            val send = heldBeforeTheRow("p.jpg")
+            back(send.vm)
+            assertKeepsItsPicture(send)
+        }
+
+    @Test fun aStarterOnceThePicturesHaveMovedKeepsTheStoredRowsPicture() =
+        runBlocking {
+            val send = heldBeforeTheRow("p.jpg")
+            send.vm.sendStarter("What is rain?")
+            assertKeepsItsPicture(send)
+        }
+
+    @Test fun aRowThatCantBeStoredGivesTheDraftItsPictureBack() =
+        runBlocking {
+            val send = heldBeforeTheRow("p.jpg") { error("disk full") }
+            send.fail()
+            eventually("the line") { send.vm.problem.shown.value != null }
+            assertEquals(ChatProblem("That message couldn't be sent."), send.vm.problem.shown.value)
+            assertEquals(ComposerDraft("what is this?", listOf("p.jpg")), send.vm.composer.value)
+            letAWrongActionLand()
+            assertTrue("in the draft", images.draftFile("p.jpg").exists() && !images.file("p.jpg").exists())
+            assertTrue("and no chat", chats.chats().first().isEmpty())
         }
 
     @Test fun aStarterOrAnEditThatReplacesTheDraftDeletesItsPictures() =
@@ -262,4 +317,9 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             vm.clear()
             eventually("deleted") { deleted == listOf("draft.jpg") }
         }
+
+    private companion object {
+        /** A pause opens by itself long after any test: it bounds a blocked thread, and no test waits for it. */
+        const val PAUSE_SECONDS = 60L
+    }
 }

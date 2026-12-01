@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.audio.SpeechOutput
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.Streamer
+import com.suhel.llamabro.demo.chat.TitleAsker
 import com.suhel.llamabro.demo.models.DownloadScheduler
 import com.suhel.llamabro.demo.models.ModelDiscovery
 import com.suhel.llamabro.hub.LlamaBroHub
@@ -40,6 +41,8 @@ data class TestConfig(
     val speech: (rate: Int) -> SpeechOutput = { SilentSpeech() },
     /** The library a chat answers from, over passages the test chooses; null uses the app's own. */
     val chatLibrary: ChatLibrary? = null,
+    /** Titles chats (D220); null by default: the fake's scripted replies are the chat's. */
+    val askTitle: TitleAsker? = null,
 ) {
     companion object {
         fun fresh(

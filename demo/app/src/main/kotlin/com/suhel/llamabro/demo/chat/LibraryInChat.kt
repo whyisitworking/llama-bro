@@ -70,9 +70,11 @@ internal class ChatLibraryUse(
     private val chats: ChatRepository,
     private val library: ChatLibrary?,
     private val callsTools: (ModelInfo) -> Boolean,
+    /** A new chat's "Use my library" as it was before the process died. */
+    restored: Boolean = false,
 ) {
     // user input: a new chat's "Use my library", until its first message creates the chat with it
-    val pending = MutableStateFlow(false)
+    val pending = MutableStateFlow(restored)
 
     /** The passages the turn under way showed the model: its reply's sources. */
     val found = TurnSources()

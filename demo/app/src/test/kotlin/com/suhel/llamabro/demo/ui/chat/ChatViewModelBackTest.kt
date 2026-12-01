@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.ModelSenses
+import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
@@ -245,23 +246,22 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
 
     @Test fun backDuringASendThatIsRefusedDeletesItsPicture() =
         runBlocking {
-            val vm = viewModel(seer)
+            // the chat's model can't see
+            val id = chats.createChat(plain.toString(), NewMessage(MessageKind.User, "Hi")).chatId
+            val lookup = held()
+            dao.beforeChat = { lookup.hold() }
+            val vm = viewModel(plain, chatId = id)
             attach(vm, "p.jpg")
             vm.onText("what is this?")
-            val create = held()
-            dao.beforeInsertChat = { create.hold() }
             vm.send()
-            eventually("the send is under way") { create.reached }
-            // the model that will answer it can't see
-            vm.handle.switchModel(plain)
-            eventually("the switch") { vm.handle.current.value == plain }
+            eventually("its model is being looked up") { lookup.reached }
 
             vm.clear()
             letAWrongActionLand()
             assertFalse("the send still holds its picture", "p.jpg" in discarded)
-            create.release()
+            lookup.release()
             eventually("its picture is deleted") { "p.jpg" in discarded }
             assertFalse("no draft is left", images.draftFile("p.jpg").exists())
-            assertTrue("nothing is stored", userMessages(vm).isEmpty())
+            assertEquals("nothing is stored", listOf("Hi"), userMessages(vm).map { it.text })
         }
 }

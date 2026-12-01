@@ -31,11 +31,11 @@ class OrphanFilesTest {
 
     @Test fun cuttingTheChatDeletesTheRemovedRowsPicturesButNotThoseKept() =
         runBlocking {
-            val id = chats.createChat("org/model:Q4_K_M")
             val survivor = picture("survivor.jpg")
             val gone = picture("gone.jpg")
             val reused = picture("reused.jpg")
-            chats.append(id, NewMessage(MessageKind.User, "first", listOf("survivor.jpg")))
+            val first = NewMessage(MessageKind.User, "first", listOf("survivor.jpg"))
+            val id = chats.createChat("org/model:Q4_K_M", first).chatId
             chats.append(id, NewMessage(MessageKind.Assistant, "reply"))
             chats.append(id, NewMessage(MessageKind.User, "second", listOf("gone.jpg", "reused.jpg")))
             chats.truncateFrom(id, 2, keepImages = setOf("reused.jpg"))
@@ -46,13 +46,13 @@ class OrphanFilesTest {
 
     @Test fun aSweepDeletesOldFilesNoRowNamesAndLeavesTheDraftsPictures() =
         runBlocking {
-            val id = chats.createChat("org/model:Q4_K_M")
             val oldStray = picture("old.jpg", ageMillis = 5 * DAY)
             val freshStray = picture("fresh.jpg", ageMillis = DAY / 2)
             val named = picture("named.jpg", ageMillis = 5 * DAY)
             val draft = images.draftFile("draft.jpg").apply { parentFile!!.mkdirs() }.written(5 * DAY)
             val abandoned = images.draftFile("abandoned.jpg").written(15 * DAY)
-            chats.append(id, NewMessage(MessageKind.User, "look", listOf("named.jpg")))
+            val first = NewMessage(MessageKind.User, "look", listOf("named.jpg"))
+            val id = chats.createChat("org/model:Q4_K_M", first).chatId
             val freshRecording = audio.file("fresh.wav").written(DAY / 2)
             val recording = audio.file("kept.wav").written(5 * DAY)
             val strayRecording = audio.file("stray.wav").written(2 * DAY)

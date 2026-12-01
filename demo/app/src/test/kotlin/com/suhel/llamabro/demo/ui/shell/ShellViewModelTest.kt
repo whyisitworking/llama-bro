@@ -94,20 +94,13 @@ class ShellViewModelTest {
 
     private suspend fun chatAt(title: String, age: Long, last: String = "hi", fromUser: Boolean = true): Long {
         clockNow = now - age
-        val id = chats.createChat(swift)
-        chats
-            .append(
-                id,
-                NewMessage(
-                    if (fromUser) MessageKind.User else MessageKind.Assistant,
-                    last,
-                    modelKey =
-                        swift
-                            .takeIf {
-                                !fromUser
-                            },
-                ),
+        val first =
+            NewMessage(
+                if (fromUser) MessageKind.User else MessageKind.Assistant,
+                last,
+                modelKey = swift.takeIf { !fromUser },
             )
+        val id = chats.createChat(swift, first).chatId
         chats.rename(id, title)
         return id
     }

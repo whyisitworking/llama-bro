@@ -30,6 +30,8 @@ import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
+import com.suhel.llamabro.demo.data.MessageKind
+import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.models.DeviceFacts
@@ -151,13 +153,16 @@ class OpenChatDeleteTest {
             ): Nothing = error("not shown")
         }
 
+    private suspend fun storedChat(title: String): Long =
+        chats.createChat(MODEL, NewMessage(MessageKind.User, "a question")).chatId.also { chats.rename(it, title) }
+
     private fun start(layout: AppLayout, others: Int = 0): Long {
         val id =
             runBlocking {
                 settings.markFirstRunSeen()
                 settings.setLayout(layout)
-                val id = chats.createChat(MODEL).also { chats.rename(it, "Trip plan") }
-                for (n in 1..others) chats.rename(chats.createChat(MODEL), "Chat $n")
+                val id = storedChat("Trip plan")
+                for (n in 1..others) storedChat("Chat $n")
                 id
             }
         rule.setContent {

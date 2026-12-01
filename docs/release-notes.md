@@ -14,6 +14,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   isn't sent. A tap still dictates.
 - **Demo: dictation ends when you pause** (D193), after 1.5 s of quiet, and writes the words into the bar. With nothing
   said, it ends after 10 s.
+- **Demo: a chat exists from its first message, and the model titles it** (D220). An unused new chat leaves nothing in
+  the history, and empty "New chat" entries from earlier versions are cleared out unless you changed them. After a
+  reply, the model writes the chat's title in the background; a title you set always stays.
 - **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
   bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
   that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,

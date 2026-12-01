@@ -168,7 +168,7 @@ its amendments to know what holds now.
 | [D48](#d48-the-demo-app-follows-one-design-system) The demo app follows one design system | 2026-11-12 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps), [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app), [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree), [D179](#d179) |
 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps) Where Material is silent, follow the leading chat apps | 2026-11-12 | |
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
-| [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D221](#d221) |
+| [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D220](#d220), [D221](#d221) |
 | [D224](#d224) Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring | 2026-11-30 | |
 | [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
@@ -180,7 +180,7 @@ its amendments to know what holds now.
 | [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message), [D192](#d192) |
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
-| [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190), [D191](#d191) |
+| [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190), [D191](#d191), [D220](#d220) |
 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | [D192](#d192), [D193](#d193) |
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
@@ -244,6 +244,7 @@ its amendments to know what holds now.
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | |
+| [D220](#d220) A chat exists from its first message, and the model titles it | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 | [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
@@ -3983,3 +3984,46 @@ Decision:
 Consequences: Each long press on a chat has a visible twin, and nothing is deleted by one tap. On a 360 dp phone the
 menu takes 56 dp from the title of a stored chat in Sidebar, and 48 dp in Chat list. `ChatTopBarTest` checks that every
 catalog model's name is whole in both layouts, at the usual font and at twice it, with and without the ring.
+
+<a id="d220"></a>
+### D220. A chat exists from its first message, and the model titles it
+
+Status: Decided (2026-11-30); released only once the phone measurement below passes. Amends D56 and D100.
+
+Context: A typed message already created its chat, but the first Get on a fresh install, choosing a model in a new chat
+and opening voice mode each made one before anything was said, and a first message that couldn't be stored left one too.
+Each stayed in the history as an empty "New chat". A chat's title was its first line, cut at 40 characters, and nothing
+recorded whether a person had renamed it. At b12653, llama.cpp's own web client can write titles: after a new chat's
+first reply it sends one message with the question and the answer, thinking off, with no history or system prompt. The
+option is experimental and off by default (`ui/apps/chat/src/lib/`: `constants/title-generation.constants.ts`,
+`services/chat.service.ts` `generateTitle`, `stores/chat/index.svelte.ts` `generateTitleWithLLM`).
+Decision:
+- **Creation.** A chat and its first message are stored in one transaction. Until then, the model and "Use my library"
+  chosen for a new chat are in the screen's saved state. The first Get on a fresh install opens a new chat on its model.
+  Voice mode's first stored row creates its chat, even when that is the reply because the disk was too full for the
+  person's recording; the chat is then called "Voice message". A restored screen whose chat is gone opens as a new chat.
+- **The title** starts as the first message's words, "Voice message" or "Image", and follows an edit of that message
+  while it is open. Once a reply finishes, the model that wrote it is asked with upstream's prompt, word for word, about
+  the chat's first finished reply and the question before it. The answer is cleaned as upstream cleans it. It must fit
+  in 32 tokens (small models can loop, F113), and its first non-empty line must be 3 to 80 characters. An answer that
+  doesn't, or a request that fails, settles the chat on the words it has. It is always on, with no setting.
+- **A title is background work, not a turn.** It isn't counted as a reply, so the bar keeps Send, no "Writing a reply…"
+  shows, and the model can be unloaded. It runs only while no turn, audio hold, rewrite or queue of held messages needs
+  the model and nothing is served. Otherwise it is cancelled, and may start again when the model is free. It goes on
+  when its chat is left, unlike a reply (D56). `ModelHost.borrow` gives it the loaded model and never loads one. Its
+  block is cancelled as soon as that model stops being the one in use, so an unload or another load waits only for that
+  cancellation (F195).
+- **A person's title wins.** `chats.titleOpen` (database version 9) says the model may still title the chat. A rename
+  closes it, even when the words stay the same. The title is written by one conditional update, which leaves
+  `updatedAt` alone. A delete, an edit and a regenerate end the chat's title request before they touch its rows.
+- **Upgrade.** Existing chats keep their titles, closed. A chat with nothing but dividers is deleted only if it is still
+  called "New chat" and has no sampling of its own. One kept because of its sampling takes its first message's words.
+Departures from upstream: titles are on by default; a message that is waiting is answered before the title, not after;
+a rename is never overwritten; a question without words, for which upstream asks for no title, is "Voice message" or
+"Image" in the prompt, since those chats would otherwise all look alike; and the limits above.
+Consequences: The history holds only chats somebody wrote in. With one slot (D17), the title's prompt takes the chat's
+place in it. By the server's code the chat is saved to the RAM cache and loaded back for the next turn; its cost there
+is unmeasured. A message sent during a title cancels it and doesn't wait for it to finish, but does wait for the slot:
+0.37-0.44 s on the NPU while a prompt is read (F9), and up to about 1 s for the cancel to be noticed (F23). The phone
+measurement must accept that wait, and its limit is recorded with it. A model that thinks even when asked not to may
+use up the 32 tokens and leave the first words.

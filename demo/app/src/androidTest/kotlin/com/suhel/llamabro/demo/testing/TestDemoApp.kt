@@ -89,6 +89,7 @@ class TestDemoApp : DemoApp() {
             voiceSpeech = { rate, _ -> PacedSpeech(rate) },
             voiceFocus = { SessionFocus.None },
             chatLibraryOverride = c.chatLibrary,
+            askTitle = c.askTitle,
         )
 
     private fun deleteFiles(c: TestConfig) {

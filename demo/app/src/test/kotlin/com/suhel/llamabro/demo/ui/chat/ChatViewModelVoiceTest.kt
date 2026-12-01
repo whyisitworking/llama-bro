@@ -47,10 +47,10 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             )
             val chat = started.single()
             assertEquals(omni, chat.key)
-            assertTrue("the new chat was made", chat.chatId != 0L)
-            assertEquals(chat.chatId, talking.handle.chatId.value)
             talking.voiceMode.close()
             assertNull(talking.voiceMode.open.value)
+            assertEquals("nothing was said, so there is no chat", 0L, talking.handle.chatId.value)
+            assertTrue(chats.chats().first().isEmpty())
 
             val quiet = viewModel(voiceMode = voiceModeFor(started))
             eventually("the model is known") {

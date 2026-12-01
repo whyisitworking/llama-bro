@@ -395,12 +395,12 @@ class ChatEngineTest {
     @Test fun chatWithMissingModelIsReadOnly() =
         runBlocking {
             // a stored chat whose model is not in the library
-            val id = chats.createChat(deep.toString())
+            val id = chats.createChat(deep.toString(), NewMessage(MessageKind.User, "hi")).chatId
             val chat = engine.open(id)
             eventually("missing") { chat.model.value is ChatModelState.Missing }
             assertEquals("Qwen3.5 4B", (chat.model.value as ChatModelState.Missing).name)
             chat.send("hello?", emptyList())
-            eventually("held") { rows(chat).size == 1 }
+            eventually("held") { rows(chat).size == 2 }
             assertEquals(0, fake.chatRequests.size) // nothing is sent to a model that isn't there
         }
 
@@ -458,12 +458,7 @@ class ChatEngineTest {
         runBlocking {
             reply("fine")
             onPhone(swift)
-            val id = chats.createChat(swift.toString())
-            chats.append(
-                id,
-                com.suhel.llamabro.demo.data
-                    .NewMessage(MessageKind.User, "earlier question"),
-            )
+            val id = chats.createChat(swift.toString(), NewMessage(MessageKind.User, "earlier question")).chatId
             chats.append(
                 id,
                 NewMessage(

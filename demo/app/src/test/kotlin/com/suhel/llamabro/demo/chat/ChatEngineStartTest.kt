@@ -130,14 +130,15 @@ class ChatEngineStartTest {
             eventually("looked up") { chat.name.value == NO_MODEL_TITLE }
             chat.switchModel(swift)
             eventually("the chat's model is the one chosen") { chat.current.value == swift }
-            eventually("the chat row exists with that model") {
-                chat.chatId.value != 0L && chats.modelKey(chat.chatId.value) == swift.toString()
-            }
             eventually("the model wakes") {
                 chat.model.value.let { it is ChatModelState.Waking || it is ChatModelState.Ready }
             }
             eventually("remembered for the next new chat") { settings.settings.first().lastModel == swift.toString() }
             assertEquals("Qwen3.5 0.8B", chat.name.value)
+            assertTrue("no chat until its first message (D220)", chats.chats().first().isEmpty())
+            assertTrue(chat.send("hello"))
+            assertEquals("which creates one", listOf("hello"), chats.chats().first().map { it.title })
+            assertEquals("on the model chosen", swift.toString(), chats.modelKey(chat.chatId.value))
             assertTrue("no switch divider", chat.messages.value.none { it.kind == MessageKind.Switch })
             chat.close()
         }

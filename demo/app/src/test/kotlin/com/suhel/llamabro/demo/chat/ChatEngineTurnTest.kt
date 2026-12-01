@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
+import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.eventually
@@ -158,7 +159,13 @@ class ChatEngineTurnTest {
             val gate = CompletableDeferred<Unit>()
             slowLoad(gate)
             reply("never")
-            val chat = newChat()
+            settings.setLastModel(swift.toString())
+            onPhone(swift)
+            // a chat that exists, so its id is known while the send is paused: a new chat's is known only once its
+            // first message is stored (ChatEngineCreationTest pauses that one)
+            val earlier = NewMessage(MessageKind.User, "earlier")
+            val chat = engine.open(chats.createChat(swift.toString(), earlier).chatId)
+            eventually("open") { chat.current.value == swift && rows(chat).map { it.text } == listOf("earlier") }
             val stored = CompletableDeferred<Unit>()
             val sendGoesOn = CompletableDeferred<Unit>()
             dao.afterInsertMessage = {
@@ -180,8 +187,13 @@ class ChatEngineTurnTest {
                 // turn again, waking the model for good
                 letAWrongActionLand()
                 assertFalse(chat.busy.value)
-                assertEquals(MessageState.Held, rows(chat).single().state)
+                assertEquals(
+                    listOf("earlier" to MessageState.Done, "go" to MessageState.Held),
+                    rows(chat).map { it.text to it.state },
+                )
             } finally {
+                // before runBlocking waits for the send, which can't be cancelled while it stores its row
+                sendGoesOn.complete(Unit)
                 gate.complete(Unit)
             }
         }

@@ -16,6 +16,7 @@ import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.ClosedNotes
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.Limits
+import com.suhel.llamabro.demo.chat.NewChatChoices
 import com.suhel.llamabro.demo.chat.StreamingReply
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
@@ -26,6 +27,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.ui.shell.ChatListFormat
 import com.suhel.llamabro.demo.voice.ReadAloud
 import com.suhel.llamabro.demo.voice.Transcripts
+import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,8 +99,9 @@ class ChatViewModel(
     /** The stored title of a chat (the chat list layout's header); empty until the chat exists. */
     titles: (Long) -> Flow<String?> = { emptyFlow() },
     /**
-     * What outlives the process: the draft, and the id a new chat gets with its first message, so the screen restored
-     * after process death reopens that chat with the draft in the bar ([chatIdToOpen]).
+     * What outlives the process: the draft, what was chosen for a new chat ([newChatChoices]), and the id it gets with
+     * its first message, so the screen restored after process death reopens that chat with the draft in the bar
+     * ([chatIdToOpen]).
      */
     private val savedState: SavedStateHandle,
     /** The app's scope: work that must finish after this view model is gone (deleting a draft's pictures). */
@@ -395,6 +398,13 @@ class ChatViewModel(
         }
         // a new chat's id, once its first message made it: the restored screen reopens it instead of a blank chat
         viewModelScope.launch { handle.chatId.collect { if (it != 0L) savedState[CHAT_ID_KEY] = it } }
+        // until then, only the saved state holds what was chosen for it
+        viewModelScope.launch {
+            handle.newChatChoices.collect {
+                savedState[NEW_CHAT_MODEL_KEY] = it.model?.toString()
+                savedState[NEW_CHAT_LIBRARY_KEY] = it.useLibrary
+            }
+        }
     }
 
     val busy: StateFlow<Boolean> get() = handle.busy
@@ -607,6 +617,8 @@ class ChatViewModel(
 
         /** The chat route's own argument name, so in a back-stack entry the saved id overrides the route's 0. */
         const val CHAT_ID_KEY = "chatId"
+        private const val NEW_CHAT_MODEL_KEY = "newChat.model"
+        private const val NEW_CHAT_LIBRARY_KEY = "newChat.library"
         private const val DRAFT_TEXT_KEY = "draft.text"
         private const val DRAFT_IMAGES_KEY = "draft.images"
         private const val DRAFT_EDITING_KEY = "draft.editing"
@@ -614,5 +626,15 @@ class ChatViewModel(
         /** The chat to open: the one a new chat became before the process died, else the route's [routeId]. */
         fun chatIdToOpen(savedState: SavedStateHandle, routeId: Long): Long =
             savedState.get<Long>(CHAT_ID_KEY)?.takeIf { it != 0L } ?: routeId
+
+        /** What a new chat starts with: what was chosen before the process died, else the route's [startModel]. */
+        fun newChatChoices(savedState: SavedStateHandle, startModel: HfModel?): NewChatChoices =
+            NewChatChoices(
+                savedState
+                    .get<String>(NEW_CHAT_MODEL_KEY)
+                    ?.let { runCatching { HfModel.parse(it) }.getOrNull() }
+                    ?: startModel,
+                savedState.get<Boolean>(NEW_CHAT_LIBRARY_KEY) == true,
+            )
     }
 }

@@ -12,6 +12,7 @@ import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.StoredMessage
+import com.suhel.llamabro.demo.data.db.ChatEntity
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -90,10 +91,11 @@ abstract class VoiceConversationFixture {
     ): Pair<Long, VoiceConversation> {
         testHub.install(omni)
         models.changed()
-        val chatId = chats.createChat(omni.toString())
+        // a chat that exists: its handle creates a new one with the first turn (ChatEngineCreationTest)
+        val chatId = dao.insertChat(ChatEntity(title = "Voice", createdAt = 0, updatedAt = 0, modelKey = "$omni"))
         val voice =
             VoiceConversation(
-                chatId,
+                { chats.append(chatId, it) },
                 omni,
                 "LFM3 Omni 2B",
                 { slots, limit ->

@@ -407,8 +407,10 @@ private fun Graph(
                 entry.arguments?.getString(Routes.QUERY_ARG).orEmpty(),
                 onBack = if (under) back else null,
                 onChatWith = chatWith,
-                // the first Get on a fresh install opens its chat in the page's place, as first run's did
-                onOpenChat = { id -> nav.navigate(Routes.chat(id)) { popUpTo(Routes.MODELS) { inclusive = true } } },
+                // the first Get on a fresh install opens a new chat on its model in the page's place
+                onFirstGet = { key ->
+                    nav.navigate(Routes.newChatWith(key)) { popUpTo(Routes.MODELS) { inclusive = true } }
+                },
                 // Chat list has a Settings tab; Sidebar's drawer opens from a chat alone, so first run's page offers it
                 onSettings =
                     if (!under && layout == AppLayout.Sidebar) {

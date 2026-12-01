@@ -149,7 +149,7 @@ class ModelsTest {
                 query,
                 onBack = {},
                 onChatWith = { chattedWith += it },
-                onOpenChat = {},
+                onFirstGet = {},
                 onSettings = {},
             )
         }

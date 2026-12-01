@@ -85,4 +85,27 @@ class ChatDaoTest {
             assertEquals(false, row.lastFromUser)
             assertEquals("r/other:Q4", row.modelKey)
         }
+
+    @Test fun aChatAndItsFirstMessageAreStoredTogetherOrNotAtAll() =
+        runBlocking<Unit> {
+            val new = ChatEntity(title = "Hi", createdAt = 1, updatedAt = 1, modelKey = "r/m:Q4")
+            val made = dao.create(new, message(0))
+            assertEquals(made.messageId, dao.messagesOf(made.chatId).single().id)
+            assertThrows(SQLiteConstraintException::class.java) {
+                runBlocking { dao.create(new, message(0).copy(id = made.messageId)) }
+            }
+            assertEquals(1, dao.summaries("").first().size)
+        }
+
+    @Test fun aTitleIsWrittenOnlyWhileItIsOpenAndDoesntMoveTheChat() =
+        runBlocking<Unit> {
+            val id = chat("Hi", 5)
+            assertEquals("closed", 0, dao.writeTitle(id, "A greeting"))
+            dao.modifyChat(id) { it.copy(titleOpen = true) }
+            assertEquals(1, dao.writeTitle(id, "A greeting"))
+            val stored = dao.chat(id)!!
+            assertEquals("A greeting" to 5L, stored.title to stored.updatedAt)
+            assertEquals("once", 0, dao.writeTitle(id, "Another"))
+            assertEquals("no such chat", 0, dao.writeTitle(id + 1, "A greeting"))
+        }
 }

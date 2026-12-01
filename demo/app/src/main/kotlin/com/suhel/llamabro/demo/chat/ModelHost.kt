@@ -12,12 +12,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -238,6 +242,33 @@ class ModelHost(
             return lease
         } finally {
             if (!leased) load.holders.update { it - 1 }
+        }
+    }
+
+    /**
+     * Runs [block] on [key]'s model for as long as it stays the one in use; never loads it. Null, with [block] not run
+     * or cancelled, when the model isn't loaded or leaves: a [release], a [close] and a load that replaces it each
+     * change [state] before they wait for the leases, so a borrower never keeps them waiting beyond its own
+     * cancellation, as a [Lease] would (F195). A closed model's object never comes back, so a reload isn't mistaken
+     * for it.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun <T> borrow(key: HfModel, block: suspend (Model) -> T): T? {
+        val load =
+            lock.withLock {
+                current
+                    ?.takeIf { it.key == key && it.model != null }
+                    ?.also { it.holders.update { n -> n + 1 } }
+            } ?: return null
+        try {
+            return state
+                .map { (it as? HostState.Ready)?.model }
+                .distinctUntilChanged()
+                .map { it === load.model }
+                .transformLatest { inUse -> emit(if (inUse) load.model?.let { block(it) } else null) }
+                .first()
+        } finally {
+            load.holders.update { it - 1 }
         }
     }
 

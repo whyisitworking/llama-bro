@@ -449,16 +449,11 @@ class ChatScreenTest {
         val now = System.currentTimeMillis()
         val id =
             runBlocking {
-                val chat = app.container.chats.createChat(swift.toString())
-                app.container.chats.append(
-                    chat,
-                    NewMessage(
-                        MessageKind.User,
-                        "from yesterday",
-                        sentAt =
-                            now - 24 * 3_600_000,
-                    ),
-                )
+                val first = NewMessage(MessageKind.User, "from yesterday", sentAt = now - 24 * 3_600_000)
+                val chat =
+                    app.container.chats
+                        .createChat(swift.toString(), first)
+                        .chatId
                 app.container.chats.append(chat, NewMessage(MessageKind.User, "from today", sentAt = now))
                 chat
             }
@@ -634,9 +629,9 @@ class ChatScreenTest {
         runBlocking { app.container.settings.pinDefault(deep.toString()) }
         val id =
             runBlocking {
-                app.container.chats.createChat(swift.toString()).also {
-                    app.container.chats.append(it, NewMessage(MessageKind.User, "a question"))
-                }
+                app.container.chats
+                    .createChat(swift.toString(), NewMessage(MessageKind.User, "a question"))
+                    .chatId
             }
         show(chatId = id)
         compose.onNodeWithTag("model_title").performClick()
@@ -727,9 +722,9 @@ class ChatScreenTest {
         // a chat whose model was removed from the phone: one plain line and one button
         val id =
             runBlocking {
-                app.container.chats.createChat(deep.toString()).also {
-                    app.container.chats.append(it, NewMessage(MessageKind.User, "an old question"))
-                }
+                app.container.chats
+                    .createChat(deep.toString(), NewMessage(MessageKind.User, "an old question"))
+                    .chatId
             }
         onPhone(swift)
         show(chatId = id)
@@ -742,9 +737,9 @@ class ChatScreenTest {
     @Test fun readOnlyChatHidesTheComposer() {
         val id =
             runBlocking {
-                app.container.chats.createChat(deep.toString()).also {
-                    app.container.chats.append(it, NewMessage(MessageKind.User, "an old question"))
-                }
+                app.container.chats
+                    .createChat(deep.toString(), NewMessage(MessageKind.User, "an old question"))
+                    .chatId
             }
         onPhone(swift)
         show(chatId = id)
@@ -845,9 +840,10 @@ class ChatScreenTest {
                     }
                     name
                 }
-            val chat = app.container.chats.createChat(swift.toString())
-            app.container.chats.append(chat, NewMessage(MessageKind.User, "which one?", images = names))
-            chat
+            val first = NewMessage(MessageKind.User, "which one?", images = names)
+            app.container.chats
+                .createChat(swift.toString(), first)
+                .chatId
         }
 
     private fun closeButtons() = compose.onAllNodesWithContentDescription("Close photo").fetchSemanticsNodes()
@@ -882,9 +878,13 @@ class ChatScreenTest {
      */
     private fun seedLongChat(pairs: Int = 5): Long =
         runBlocking {
-            val chat = app.container.chats.createChat(swift.toString())
+            val first = NewMessage(MessageKind.User, "question 0")
+            val chat =
+                app.container.chats
+                    .createChat(swift.toString(), first)
+                    .chatId
             repeat(pairs) {
-                app.container.chats.append(chat, NewMessage(MessageKind.User, "question $it"))
+                if (it > 0) app.container.chats.append(chat, NewMessage(MessageKind.User, "question $it"))
                 app.container.chats.append(
                     chat,
                     NewMessage(MessageKind.Assistant, "answer $it", modelKey = swift.toString()),

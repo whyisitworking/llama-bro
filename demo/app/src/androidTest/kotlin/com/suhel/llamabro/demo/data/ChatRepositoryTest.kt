@@ -20,11 +20,8 @@ class ChatRepositoryTest {
     @get:Rule val rules = demoRules(app)
     private val chats: ChatRepository get() = app.container.chats
 
-    private suspend fun chatWith(firstMessage: String, images: List<String> = emptyList()): Long {
-        val id = chats.createChat("r/m:Q4")
-        chats.append(id, NewMessage(MessageKind.User, firstMessage, images))
-        return id
-    }
+    private suspend fun chatWith(firstMessage: String, images: List<String> = emptyList()): Long =
+        chats.createChat("r/m:Q4", NewMessage(MessageKind.User, firstMessage, images)).chatId
 
     private suspend fun titleOf(id: Long) =
         chats
@@ -33,11 +30,9 @@ class ChatRepositoryTest {
             .first { it.id == id }
             .title
 
-    @Test fun newChatHasAPlaceholderTitleUntilTheFirstUserMessage() =
+    @Test fun aChatIsTitledFromItsFirstMessage() =
         runBlocking<Unit> {
-            val id = chats.createChat("r/m:Q4")
-            assertEquals("New chat", titleOf(id))
-            chats.append(id, NewMessage(MessageKind.User, "Plan my week"))
+            val id = chatWith("Plan my week")
             chats.append(id, NewMessage(MessageKind.User, "second message"))
             assertEquals("Plan my week", titleOf(id))
         }

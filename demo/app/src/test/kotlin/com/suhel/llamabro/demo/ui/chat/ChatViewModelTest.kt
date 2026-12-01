@@ -3,9 +3,11 @@ package com.suhel.llamabro.demo.ui.chat
 import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.demo.chat.LimitAction
+import com.suhel.llamabro.demo.chat.NewChatChoices
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.ModelSenses
+import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.hub.HfModel
@@ -37,7 +39,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
     @Test fun aSendThatFailsKeepsTheDraftAndSaysSoInsteadOfCrashing() =
         runBlocking {
             // the chat's rows go behind the handle's back: the database refuses the message (a foreign key)
-            val id = chats.createChat(swift.toString())
+            val id = chats.createChat(swift.toString(), NewMessage(MessageKind.User, "Hi")).chatId
             val vm = viewModel(chatId = id)
             // the handle looks its chat's model up as it opens: deleted first, it finds none and the send just stops
             eventually("the chat's model") { vm.handle.current.value == swift }
@@ -92,6 +94,44 @@ class ChatViewModelTest : ChatViewModelFixture() {
             eventually("the restored screen shows the chat") {
                 reopened.rows.value.any { it is UserItem && it.text == "Hi there" }
             }
+        }
+
+    @Test fun whatWasChosenForANewChatSurvivesProcessDeath() =
+        runBlocking {
+            val saved = SavedStateHandle()
+            val vm = viewModel(saved = saved)
+            testHub.install(plain)
+            models.changed()
+            settings.pinDefault(swift.toString()) // the default wins over the last model used, not over a choice
+            vm.handle.switchModel(plain)
+            vm.handle.setUseLibrary(true)
+            val chosen = NewChatChoices(plain, useLibrary = true)
+            eventually("saved") { ChatViewModel.newChatChoices(saved, startModel = null) == chosen }
+            assertTrue("and no chat was made", chats.chats().first().isEmpty())
+
+            val after = restored(saved)
+            assertEquals("over the route's", chosen, ChatViewModel.newChatChoices(after, startModel = swift))
+            val again = viewModel(saved = after)
+            eventually("the restored screen has the model") { again.handle.current.value == plain }
+        }
+
+    @Test fun aNewChatWithNothingChosenStartsOnTheRoutesModel() {
+        assertEquals(NewChatChoices(plain), ChatViewModel.newChatChoices(SavedStateHandle(), startModel = plain))
+        assertEquals(NewChatChoices(), ChatViewModel.newChatChoices(SavedStateHandle(), startModel = null))
+    }
+
+    @Test fun aChatThatIsGoneOpensAsANewOneWithItsDraft() =
+        runBlocking {
+            reply("hello")
+            // the restored screen of an empty chat the upgrade cleared out
+            val saved = SavedStateHandle(mapOf(ChatViewModel.CHAT_ID_KEY to 42L, "draft.text" to "Hi there"))
+            val vm = viewModel(saved = saved, chatId = ChatViewModel.chatIdToOpen(saved, 0))
+            assertEquals("Hi there", vm.composer.value.text)
+            vm.send()
+            eventually("sent in a new chat") { vm.rows.value.any { it is UserItem && it.text == "Hi there" } }
+            val id = vm.handle.chatId.value
+            eventually("and that chat is saved") { saved.get<Long>(ChatViewModel.CHAT_ID_KEY) == id }
+            assertNull(vm.problem.shown.value)
         }
 
     @Test fun sendingNothingDoesNothing() =

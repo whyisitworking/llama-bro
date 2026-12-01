@@ -35,6 +35,8 @@ class BenchmarkContainerSource : ContainerSource {
             discoveryOverride = BenchmarkDiscovery(hub.hub),
             asksForNotifications = false,
             streamer = { _, _, _, _ -> stream() },
+            // the UI alone is measured: no title is asked for after a reply
+            askTitle = null,
         )
 
     /**

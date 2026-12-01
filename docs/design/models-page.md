@@ -159,7 +159,8 @@ page has two modes on one surface.
 - Ranking: Hub rows whose own name contains the query come before rows that matched only through a grouped upload
   (M27); within each, most downloaded first.
 
-**First Get on a fresh install** (no chats yet): the download starts and a new chat opens on that model, showing the
+**First Get on a fresh install** (no chats yet): the download starts and a new chat opens on that model (stored with
+its first message, D220), showing the
 download and letting the person type when it lands (today's first-run behaviour). Every later Get stays on the page.
 
 ### 3. One model row
@@ -355,7 +356,7 @@ The dialog adds the five fit symbols with their words, so the symbols are taught
   No call per row. *(Answered by an earlier decision; the "about" marking is a design choice.)*
 - **Fresh install** keeps today's rule: Models is the start screen while first run hasn't been seen and no chat model is
   on the phone (`seenFirstRun`, kept). The intro line shows while `seenFirstRun` is false. The first Get of a chat model
-  while it is false opens the waiting chat and marks it seen; searching no longer marks it seen. With models but no chats, the app starts as it
+  while it is false opens a new chat on that model and marks it seen; searching no longer marks it seen. With models but no chats, the app starts as it
   does today. *(My call: the doc's "no chats" was loose.)*
 - **A row moves with its state, animated.** Browse keeps Downloading, On this phone and Suggested; rows are keyed by
   repo, so Get moves the row from Suggested to Downloading as one animated item move, and a landing moves it to On this

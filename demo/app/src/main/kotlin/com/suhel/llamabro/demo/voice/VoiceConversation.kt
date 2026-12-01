@@ -93,8 +93,8 @@ data class VoiceUi(
 /**
  * One chat's voice mode (D100, D191): a spoken conversation with [key]'s model through the SDK's voice session (D98),
  * with one microphone. While it is on, voice mode listens by itself (D147): a pause sends the turn, and talking over a
- * reply stops it. Each turn is saved to chat [chatId] as an ordinary message: the person's as a voice message whose
- * text is its caption (D99), the reply as its text with its speech. The session opens on [open] and again on coming
+ * reply stops it. Each turn is saved to its chat with [append] as an ordinary message: the person's as a voice
+ * message whose text is its caption (D99), the reply as its text with its speech. The session opens on [open] and again on coming
  * back after [pause] (leaving the screen) when the microphone is on; [close] ends it for good.
  *
  * An actor ([Steps]): every change of state is a step on one thread of [dispatcher], run to its end one at a time and
@@ -106,7 +106,8 @@ data class VoiceUi(
  */
 @Suppress("LongParameterList", "TooManyFunctions") // seams the tests replace, passed in; an actor: one function a step
 class VoiceConversation(
-    private val chatId: Long,
+    /** Stores a row in the chat and returns its id; the first one creates a new chat (D220). */
+    private val append: suspend (NewMessage) -> Long,
     private val key: HfModel,
     private val name: String,
     private val hold: suspend (slots: Int, limit: MutableStateFlow<Limit?>) -> ModelHold?,
@@ -357,7 +358,7 @@ class VoiceConversation(
         awaiting = true
         // a turn whose recording can't be kept (the disk is full) still goes to the model; the chat says so
         saveClip(samples, listener.rate)?.let { voice ->
-            val row = chats.append(chatId, NewMessage(MessageKind.User, "", sentAt = clock(), voice = voice))
+            val row = append(NewMessage(MessageKind.User, "", sentAt = clock(), voice = voice))
             captions?.add(row, audio.file(voice.name))
         }
         _ui.update {
@@ -654,8 +655,7 @@ class VoiceConversation(
         r.saved = true
         val rate = session?.outputSampleRate ?: OUT_RATE
         val voice = if (r.pcm.size > 0) saveClip(r.pcm, rate) else null
-        chats.append(
-            chatId,
+        append(
             NewMessage(
                 MessageKind.Assistant,
                 r.text.toString().trim(),

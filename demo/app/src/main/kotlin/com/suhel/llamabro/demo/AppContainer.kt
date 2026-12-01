@@ -36,11 +36,13 @@ import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.chat.Streamer
+import com.suhel.llamabro.demo.chat.TitleAsker
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.chat.fitKey
 import com.suhel.llamabro.demo.chat.loaded
 import com.suhel.llamabro.demo.chat.recommendedCard
 import com.suhel.llamabro.demo.chat.sdkStream
+import com.suhel.llamabro.demo.chat.sdkTitle
 import com.suhel.llamabro.demo.chat.senses
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
@@ -180,6 +182,8 @@ class AppContainer(
     val voiceFocus: () -> SessionFocus = { VoiceFocus(app) },
     /** The library as a chat uses it (docs/design/rag.md); the phone tests pass one over passages they choose. */
     chatLibraryOverride: ChatLibrary? = null,
+    /** Writes chats' titles with the model (D220); the phone tests leave it out, or script it. */
+    askTitle: TitleAsker? = ::sdkTitle,
 ) : Screens {
     /** The app's own scope: work that outlives a screen or a view model runs here, never in an ad-hoc scope. */
     val appScope: CoroutineScope get() = scope
@@ -435,8 +439,9 @@ class AppContainer(
             beforeTurn = recovery::await,
             card = { sampling.card(it) },
             readSenses = { key -> hub.capabilities(key)?.senses(Catalog.byRepo(key.repo)) },
-            served = { server.served.value },
+            served = server.served,
             chatLibrary = chatLibrary,
+            askTitle = askTitle,
         )
 
     /** The loaded model as Settings › Memory and the model sheet show it, with Unload (D59). */
@@ -512,10 +517,9 @@ class AppContainer(
             freeBytes = { StatFs(app.filesDir.path).availableBytes },
             firstRunSeen = settings.settings.map { it.seenFirstRun },
             markFirstRunSeen = settings::markFirstRunSeen,
-            startChat = { key ->
-                // as first run's Get did: new chats use the model, and this one is made on it
+            useForNewChats = { key ->
+                // as first run's Get did: new chats use the model, and one opens on it
                 settings.setLastModel(key.toString())
-                chats.createChat(key.toString())
             },
             initialQuery = initialQuery,
             initialIntro = initialIntro,
@@ -598,7 +602,7 @@ class AppContainer(
         styles: Flow<MessageStyle>?,
         saved: SavedStateHandle,
     ) = ChatViewModel(
-        engine.open(chatId, startModel),
+        engine.open(chatId, ChatViewModel.newChatChoices(saved, startModel)),
         styles ?: settings.settings.map { it.layout.messageStyle() },
         saveImage = { images.save(it, app.contentResolver) },
         draftThumbnail = { draftThumbnail(images.draftFile(it)) },
@@ -643,7 +647,7 @@ class AppContainer(
     private fun voiceConversation(chat: VoiceChat): VoiceConversation {
         val focus = voiceFocus()
         return VoiceConversation(
-            chat.chatId,
+            chat.append,
             chat.key,
             chat.name,
             { slots, limit -> engine.holdModel(chat.key, chat.name, slots, limit) },

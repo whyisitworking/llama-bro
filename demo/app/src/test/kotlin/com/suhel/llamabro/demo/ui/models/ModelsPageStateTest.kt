@@ -68,7 +68,7 @@ class ModelsPageStateTest {
         )
     }
     private val firstRun = MutableStateFlow(false)
-    private val chatsMade = mutableListOf<HfModel>()
+    private val forNewChats = mutableListOf<HfModel>()
     private val swift = Catalog.suggested[0].key
     private val deep = Catalog.suggested[2].key
 
@@ -91,10 +91,7 @@ class ModelsPageStateTest {
             firstRunSeen = firstRun,
             initialIntro = initialIntro,
             markFirstRunSeen = { firstRun.value = true },
-            startChat = { key ->
-                chatsMade += key
-                CHAT_ID
-            },
+            useForNewChats = { forNewChats += it },
             clock = { 0L },
             zone = ZoneOffset.UTC,
             io = EmptyCoroutineContext,
@@ -114,32 +111,32 @@ class ModelsPageStateTest {
     @Test fun theFirstGetOnAFreshInstallOpensAChatOnThatModelAndLaterGetsStay() =
         runTest {
             val vm = viewModel()
-            val opened = mutableListOf<Long>()
-            backgroundScope.launch { vm.chatOpened.collect { opened += it } }
+            val opened = mutableListOf<HfModel>()
+            backgroundScope.launch { vm.newChat.collect { opened += it } }
             assertTrue("the intro shows on a fresh install", vm.browse.arrives { it != null }!!.intro)
             vm.started(deep)
             runCurrent()
-            assertEquals("the chat is made on the model that was got", listOf(deep), chatsMade)
-            assertEquals("and opened", listOf(CHAT_ID), opened)
+            assertEquals("new chats use the model that was got", listOf(deep), forNewChats)
+            assertEquals("and one opens on it", listOf(deep), opened)
             assertTrue("first run is seen", firstRun.value)
             assertFalse("the intro goes", vm.browse.arrives { it != null && !it.intro }!!.intro)
             vm.started(swift)
             runCurrent()
-            assertEquals("a later Get stays on the page", listOf(deep), chatsMade)
-            assertEquals(listOf(CHAT_ID), opened)
+            assertEquals("a later Get stays on the page", listOf(deep), forNewChats)
+            assertEquals(listOf(deep), opened)
         }
 
-    @Test fun gettingAModelThatCantChatKeepsFirstRunAndMakesNoChat() =
+    @Test fun gettingAModelThatCantChatKeepsFirstRunAndOpensNoChat() =
         runTest {
             val vm = viewModel()
             vm.browse.arrives { it != null }
             vm.started(HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"))
             runCurrent()
             assertFalse(firstRun.value)
-            assertEquals(emptyList<HfModel>(), chatsMade)
+            assertEquals(emptyList<HfModel>(), forNewChats)
             vm.started(deep)
             runCurrent()
-            assertEquals("the first Get of a chat model opens its chat", listOf(deep), chatsMade)
+            assertEquals("the first Get of a chat model opens a chat on it", listOf(deep), forNewChats)
             assertTrue(firstRun.value)
         }
 
@@ -150,7 +147,7 @@ class ModelsPageStateTest {
             vm.started(deep)
             vm.started(swift)
             runCurrent()
-            assertEquals(listOf(deep), chatsMade)
+            assertEquals(listOf(deep), forNewChats)
         }
 
     @Test fun aGetAfterFirstRunMakesNoChat() =
@@ -160,7 +157,7 @@ class ModelsPageStateTest {
             vm.browse.arrives { it != null }
             vm.started(deep)
             runCurrent()
-            assertEquals(emptyList<HfModel>(), chatsMade)
+            assertEquals(emptyList<HfModel>(), forNewChats)
         }
 
     @Test fun searchingNoLongerMarksFirstRunSeen() =
@@ -221,6 +218,5 @@ class ModelsPageStateTest {
         }
 
     private companion object {
-        const val CHAT_ID = 7L
     }
 }

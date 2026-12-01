@@ -105,7 +105,7 @@ abstract class ChatViewModelFixture {
             System::currentTimeMillis,
             scope,
             readSenses = { readSenses(it) },
-            served = { served.value },
+            served = served,
             chatLibrary = chatLibrary,
         )
     }
@@ -145,7 +145,7 @@ abstract class ChatViewModelFixture {
         models.changed()
         settings.setLastModel(model.toString())
         return ChatViewModel(
-            engine.open(chatId),
+            engine.open(chatId, ChatViewModel.newChatChoices(saved, startModel = null)),
             styles,
             saveImage = { "pic.jpg" },
             discardImages = {
@@ -226,7 +226,7 @@ abstract class ChatViewModelFixture {
         { chat ->
             started += chat
             VoiceConversation(
-                chat.chatId,
+                chat.append,
                 chat.key,
                 chat.name,
                 { _, _ -> null },

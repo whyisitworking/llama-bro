@@ -77,8 +77,8 @@ internal const val FILTERS_CHANGED = "Changed"
  * The Models page: the stateful end. It owns the view model and the open row's card; each row asks the view model for
  * its own fit, size and state, so a late estimate or a progress tick recomposes that row alone. [onBack] is null when
  * nothing is under the page (a fresh install starts here); [onSettings] is null where Settings has another way in;
- * [onChatWith] opens a new chat on a model on the phone (the card's "Start a chat"); [onOpenChat] opens the chat the
- * first Get on a fresh install made.
+ * [onChatWith] opens a new chat on a model on the phone (the card's "Start a chat"); [onFirstGet] opens a new chat on
+ * the model the first Get on a fresh install started.
  */
 @Composable
 fun ModelsRoute(
@@ -86,14 +86,14 @@ fun ModelsRoute(
     initialQuery: String,
     onBack: (() -> Unit)?,
     onChatWith: (HfModel) -> Unit,
-    onOpenChat: (Long) -> Unit,
+    onFirstGet: (HfModel) -> Unit,
     onSettings: (() -> Unit)?,
     /** Whether the intro shows, from the settings the shell has read; null when not known. */
     initialIntro: Boolean? = null,
 ) {
     val viewModel =
         viewModel(key = "models") { screens.modelsViewModel(initialQuery, initialIntro, createSavedStateHandle()) }
-    ModelsHost(viewModel, onBack, onOpenChat, onSettings) { row ->
+    ModelsHost(viewModel, onBack, onFirstGet, onSettings) { row ->
         ModelCardStack(
             screens,
             row,
@@ -110,7 +110,7 @@ fun ModelsRoute(
 internal fun ModelsHost(
     viewModel: ModelsViewModel,
     onBack: (() -> Unit)?,
-    onOpenChat: (Long) -> Unit = {},
+    onFirstGet: (HfModel) -> Unit = {},
     onSettings: (() -> Unit)? = null,
     card: @Composable (ModelEntry) -> Unit = {},
 ) {
@@ -137,8 +137,8 @@ internal fun ModelsHost(
     val cancelQuestion by viewModel.downloads.question.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val opened by viewModel.opened.collectAsStateWithLifecycle()
-    val openChat by rememberUpdatedState(onOpenChat)
-    LaunchedEffect(viewModel) { viewModel.chatOpened.collect { openChat(it) } }
+    val firstGet by rememberUpdatedState(onFirstGet)
+    LaunchedEffect(viewModel) { viewModel.newChat.collect { firstGet(it) } }
 
     val actions =
         remember(viewModel) {

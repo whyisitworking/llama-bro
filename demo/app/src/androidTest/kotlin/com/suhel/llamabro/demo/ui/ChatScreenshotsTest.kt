@@ -150,11 +150,9 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
             runBlocking {
                 val chats = app.container.chats
                 val now = System.currentTimeMillis()
-                val chat = chats.createChat(swift.toString())
-                chats.append(
-                    chat,
-                    NewMessage(MessageKind.User, "Plan a quiet weekend for me", sentAt = now - 26 * 3_600_000),
-                )
+                val question =
+                    NewMessage(MessageKind.User, "Plan a quiet weekend for me", sentAt = now - 26 * 3_600_000)
+                val chat = chats.createChat(swift.toString(), question).chatId
                 val first =
                     chats.append(
                         chat,
@@ -274,9 +272,9 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
     @Test fun limitLine() {
         val id =
             runBlocking {
-                app.container.chats.createChat(deep.toString()).also {
-                    app.container.chats.append(it, NewMessage(MessageKind.User, "an old question"))
-                }
+                app.container.chats
+                    .createChat(deep.toString(), NewMessage(MessageKind.User, "an old question"))
+                    .chatId
             }
         onPhone(swift)
         show(id)

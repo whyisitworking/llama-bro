@@ -213,4 +213,41 @@ class ChatDatabaseMigrationTest {
             context.deleteDatabase(name)
         }
     }
+
+    /**
+     * Version 9 says whether the model may still title a chat (D220), and clears out the chats nobody wrote in: only
+     * those still called "New chat" with no sampling of their own. Every other chat keeps its rows and its title.
+     */
+    @Test fun version8ChatsOpenInVersion9WithoutTheUntouchedEmptyOnes() {
+        helper.createDatabase(name, 8).apply {
+            val chat = "INSERT INTO chats (id, title, createdAt, updatedAt, modelKey, sampling) VALUES "
+            execSQL("$chat (1, 'New chat', 1, 2, 'r/m:Q4', NULL)")
+            execSQL("$chat (2, 'New chat', 1, 2, 'r/m:Q4', NULL)")
+            execSQL("$chat (3, 'My notes', 1, 2, 'r/m:Q4', NULL)")
+            execSQL("$chat (4, 'New chat', 1, 2, 'r/m:Q4', 'temperature=0.2')")
+            execSQL("$chat (5, 'Hi', 1, 2, 'r/m:Q4', NULL)")
+            val message = "INSERT INTO messages (chatId, position, kind, text, images, sentAt, state) VALUES "
+            execSQL("$message (2, 0, 'switch', 'Switched to Qwen3.5 4B', '', 2, 'done')")
+            execSQL("$message (5, 0, 'user', 'Hi', '', 2, 'done')")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 9, true)
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, ChatDatabase::class.java, name).build()
+        try {
+            runBlocking {
+                val dao = db.chatDao()
+                val titles = dao.summaries("").first().associate { it.id to it.title }
+                assertEquals(mapOf(3L to "My notes", 4L to "New chat", 5L to "Hi"), titles)
+                assertEquals("its divider went with it", 0, dao.messagesOf(2).size)
+                assertEquals("Hi", dao.messagesOf(5).single().text)
+                val open = listOf(3L, 4L, 5L).filter { dao.chat(it)!!.titleOpen }
+                assertEquals("only the kept empty New chat can still be named", listOf(4L), open)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
 }

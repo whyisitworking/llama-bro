@@ -28,9 +28,8 @@ class VoiceMessagesTest {
 
     @Test fun aVoiceMessageKeepsItsRecordingLengthAndLevels() =
         runBlocking {
-            val id = chats.createChat("org/model:Q4_K_M")
             val voice = recording()
-            chats.append(id, NewMessage(MessageKind.User, "", voice = voice))
+            val id = chats.createChat("org/model:Q4_K_M", NewMessage(MessageKind.User, "", voice = voice)).chatId
             val stored =
                 chats
                     .messages(id)
@@ -49,19 +48,17 @@ class VoiceMessagesTest {
 
     @Test fun deletingTheChatDeletesItsRecordings() =
         runBlocking {
-            val id = chats.createChat("org/model:Q4_K_M")
             val voice = recording()
-            chats.append(id, NewMessage(MessageKind.User, "", voice = voice))
+            val id = chats.createChat("org/model:Q4_K_M", NewMessage(MessageKind.User, "", voice = voice)).chatId
             chats.delete(id)
             assertFalse(audio.file(voice.name).exists())
         }
 
     @Test fun cuttingTheChatDeletesOnlyTheRecordingsItRemoves() =
         runBlocking {
-            val id = chats.createChat("org/model:Q4_K_M")
             val kept = recording()
             val cut = recording()
-            chats.append(id, NewMessage(MessageKind.User, "", voice = kept))
+            val id = chats.createChat("org/model:Q4_K_M", NewMessage(MessageKind.User, "", voice = kept)).chatId
             chats.append(id, NewMessage(MessageKind.Assistant, "heard you"))
             chats.append(id, NewMessage(MessageKind.User, "", voice = cut))
             chats.truncateFrom(id, 2)

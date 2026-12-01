@@ -156,6 +156,14 @@ class FirstRunTest {
         get("Qwen3.5 0.8B")
         compose.waitUntilAtLeastOneExists(hasTestTag("chat_screen"), 15_000)
         compose.waitUntil(10_000) { scheduler.enqueued == listOf(swift.key) } // the download was started
+        assertTrue(
+            "no chat until something is said (D220)",
+            runBlocking {
+                app.container.chats
+                    .chats()
+                    .first()
+            }.isEmpty(),
+        )
         hub.downloading(swift.key) // and the worker, here the fake hub, has it under way
 
         // type during the download: the message is held, with the wait line

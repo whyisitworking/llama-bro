@@ -149,8 +149,8 @@ data class StorageInfo(val usedBytes: Long, val freeBytes: Long)
  * flows of their own, so either changing recomposes that row alone.
  *
  * First run is the page's empty state (§2, §7): while it isn't seen the intro shows, and the first Get of a chat
- * model ([started]) makes a chat on it with [startChat], marks first run seen and announces the chat on [chatOpened];
- * later Gets stay on the page.
+ * model ([started]) makes that model the one for new chats ([useForNewChats]), marks first run seen and asks on
+ * [newChat] for a new chat on it, which its first message creates (D220); later Gets stay on the page.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModelsViewModel(
@@ -161,8 +161,8 @@ class ModelsViewModel(
     /** Whether the first run has been seen (settings): the intro shows until it has. */
     firstRunSeen: Flow<Boolean>,
     private val markFirstRunSeen: suspend () -> Unit = {},
-    /** Makes a chat on a model and returns its id (the first Get on a fresh install opens it); null makes none. */
-    private val startChat: (suspend (HfModel) -> Long)? = null,
+    /** New chats use this model from now on (the first Get on a fresh install). */
+    private val useForNewChats: suspend (HfModel) -> Unit = {},
     /** Whether the intro shows, as the shell already knows it from the settings; null when it doesn't. */
     initialIntro: Boolean? = null,
     initialQuery: String = "",
@@ -185,8 +185,8 @@ class ModelsViewModel(
     // user input: the row whose card was opened
     private val openInput = MutableStateFlow<ModelEntry?>(null)
     private val firstRunSeenNow = firstRunSeen.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    private var firstChatMade = false
-    private val chatEvents = Channel<Long>(Channel.BUFFERED)
+    private var firstChatOpened = false
+    private val newChatEvents = Channel<HfModel>(Channel.BUFFERED)
 
     /**
      * The intro over the field while first run isn't seen: from the settings alone, known from the first frame (the
@@ -197,8 +197,8 @@ class ModelsViewModel(
             .map<Boolean, Boolean?> { !it }
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialIntro)
 
-    /** The chat the first Get on a fresh install made, once: the page opens it. */
-    val chatOpened: Flow<Long> = chatEvents.receiveAsFlow()
+    /** The model the first Get on a fresh install opens a new chat on, once. */
+    val newChat: Flow<HfModel> = newChatEvents.receiveAsFlow()
 
     /** The row whose card is open; kept here so a rotation keeps the card. */
     val opened: StateFlow<ModelEntry?> = openInput.asStateFlow()
@@ -420,8 +420,8 @@ class ModelsViewModel(
     }
 
     /**
-     * A card's Get started [key]'s download. The first of a chat model while first run isn't seen makes a chat on it
-     * and opens it (models-page design §2, "First Get on a fresh install"); any other stays here. A model named as one
+     * A card's Get started [key]'s download. The first of a chat model while first run isn't seen opens a new
+     * chat on it (models-page design §2, "First Get on a fresh install"); any other stays here. A model named as one
      * that can't chat ([isChatModel]) leaves first run as it is.
      */
     fun started(key: HfModel) {
@@ -429,11 +429,11 @@ class ModelsViewModel(
         viewModelScope.launch {
             val seen = firstRunSeenNow.filterNotNull().first()
             // the view model's scope runs on the main thread: the check and the mark can't interleave with another Get
-            if (seen || firstChatMade) return@launch
-            firstChatMade = true
-            val id = startChat?.invoke(key)
+            if (seen || firstChatOpened) return@launch
+            firstChatOpened = true
+            useForNewChats(key)
             markFirstRunSeen()
-            if (id != null) chatEvents.send(id)
+            newChatEvents.send(key)
         }
     }
 

@@ -73,20 +73,16 @@ class ShellTest {
 
     private fun seedChat(title: String, last: String = "hello", fromUser: Boolean = true): Long =
         runBlocking {
-            val id = app.container.chats.createChat(swift)
-            app.container.chats
-                .append(
-                    id,
-                    NewMessage(
-                        if (fromUser) MessageKind.User else MessageKind.Assistant,
-                        last,
-                        modelKey =
-                            swift
-                                .takeIf {
-                                    !fromUser
-                                },
-                    ),
+            val first =
+                NewMessage(
+                    if (fromUser) MessageKind.User else MessageKind.Assistant,
+                    last,
+                    modelKey = swift.takeIf { !fromUser },
                 )
+            val id =
+                app.container.chats
+                    .createChat(swift, first)
+                    .chatId
             app.container.chats.rename(id, title)
             id
         }

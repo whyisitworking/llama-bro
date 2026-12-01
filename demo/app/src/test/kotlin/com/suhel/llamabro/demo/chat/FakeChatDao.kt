@@ -3,19 +3,33 @@ package com.suhel.llamabro.demo.chat
 import com.suhel.llamabro.demo.data.db.ChatDao
 import com.suhel.llamabro.demo.data.db.ChatEntity
 import com.suhel.llamabro.demo.data.db.ChatSummaryRow
+import com.suhel.llamabro.demo.data.db.FirstRow
 import com.suhel.llamabro.demo.data.db.MessageEntity
 import com.suhel.llamabro.demo.data.db.ModelUseRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Room's DAO in memory, for the engine's JVM tests. Counts message updates so tests can bound database writes. */
 class FakeChatDao : ChatDao() {
-    private val chats = MutableStateFlow<List<ChatEntity>>(emptyList())
-    private val messages = MutableStateFlow<List<MessageEntity>>(emptyList())
+    /** Both tables in one value, as a transaction's readers see them: never one without the other's change. */
+    private data class Tables(
+        val chats: List<ChatEntity> = emptyList(),
+        val messages: List<MessageEntity> = emptyList(),
+    )
+
+    private val tables = MutableStateFlow(Tables())
+    private val chats = tables.map { it.chats }
+    private val messages = tables.map { it.messages }
+
+    private fun updateChats(change: (List<ChatEntity>) -> List<ChatEntity>) =
+        tables.update { it.copy(chats = change(it.chats)) }
+
+    private fun updateMessages(change: (List<MessageEntity>) -> List<MessageEntity>) =
+        tables.update { it.copy(messages = change(it.messages)) }
+
     private val chatIds =
         java.util.concurrent.atomic
             .AtomicLong()
@@ -30,12 +44,26 @@ class FakeChatDao : ChatDao() {
     override suspend fun insertChat(chat: ChatEntity): Long {
         beforeInsertChat()
         val id = chatIds.incrementAndGet()
-        chats.update { it + chat.copy(id = id) }
+        updateChats { it + chat.copy(id = id) }
         return id
     }
 
-    override suspend fun updateChat(chat: ChatEntity) {
-        chats.update { list -> list.map { if (it.id == chat.id) chat else it } }
+    /**
+     * As Room's transaction: nothing of it is seen until both rows are stored, a failure before then stores neither,
+     * and [afterInsertMessage] comes once they are. The bookkeeping is `append`'s for a chat's first row.
+     */
+    override suspend fun create(chat: ChatEntity, first: MessageEntity): FirstRow {
+        beforeInsertChat()
+        beforeInsertMessage()
+        val made = FirstRow(chatIds.incrementAndGet(), messageIds.incrementAndGet())
+        tables.update {
+            Tables(
+                it.chats + chat.copy(id = made.chatId, modelKey = first.modelKey ?: chat.modelKey),
+                it.messages + first.copy(id = made.messageId, chatId = made.chatId, position = 0),
+            )
+        }
+        afterInsertMessage()
+        return made
     }
 
     /** Awaited before a chat is read: a test holds the lookup of a chat's model. */
@@ -43,7 +71,27 @@ class FakeChatDao : ChatDao() {
 
     override suspend fun chat(id: Long): ChatEntity? {
         beforeChat()
-        return chats.value.firstOrNull { it.id == id }
+        return tables.value.chats.firstOrNull { it.id == id }
+    }
+
+    /** Awaited before a written title is stored: a test renames or deletes the chat first. */
+    var beforeWriteTitle: suspend () -> Unit = {}
+
+    override suspend fun writeTitle(id: Long, title: String): Int {
+        beforeWriteTitle()
+        val open = tables.value.chats.count { it.id == id && it.titleOpen }
+        updateChats { list ->
+            list.map { if (it.id == id && it.titleOpen) it.copy(title = title, titleOpen = false) else it }
+        }
+        return open
+    }
+
+    override suspend fun closeTitle(id: Long) {
+        updateChats { list -> list.map { if (it.id == id) it.copy(titleOpen = false) else it } }
+    }
+
+    override suspend fun updateChat(chat: ChatEntity) {
+        updateChats { list -> list.map { if (it.id == chat.id) chat else it } }
     }
 
     override fun sampling(id: Long): Flow<String?> = chats.map { list -> list.firstOrNull { it.id == id }?.sampling }
@@ -60,7 +108,7 @@ class FakeChatDao : ChatDao() {
         }
 
     override fun summaries(pattern: String): Flow<List<ChatSummaryRow>> =
-        combine(chats, messages) { list, all ->
+        tables.map { (list, all) ->
             val needle =
                 pattern
                     .replace(
@@ -93,9 +141,11 @@ class FakeChatDao : ChatDao() {
         messages.map { all -> all.filter { it.chatId == chatId }.sortedBy { it.position } }
 
     override suspend fun messagesOf(chatId: Long): List<MessageEntity> =
-        messages.value.filter { it.chatId == chatId }.sortedBy { it.position }
+        tables.value.messages
+            .filter { it.chatId == chatId }
+            .sortedBy { it.position }
 
-    override suspend fun message(id: Long): MessageEntity? = messages.value.firstOrNull { it.id == id }
+    override suspend fun message(id: Long): MessageEntity? = tables.value.messages.firstOrNull { it.id == id }
 
     /** Awaited before and after each message is inserted: a test fails an insert, or holds one that is stored. */
     var beforeInsertMessage: suspend () -> Unit = {}
@@ -104,9 +154,11 @@ class FakeChatDao : ChatDao() {
     override suspend fun insertMessage(message: MessageEntity): Long {
         beforeInsertMessage()
         // Room's foreign key: a message for a chat that is gone (deleted meanwhile) is refused, as SQLite refuses it
-        check(chats.value.any { it.id == message.chatId }) { "FOREIGN KEY constraint failed: chat ${message.chatId}" }
+        check(
+            tables.value.chats.any { it.id == message.chatId },
+        ) { "FOREIGN KEY constraint failed: chat ${message.chatId}" }
         val id = messageIds.incrementAndGet()
-        messages.update { it + message.copy(id = id) }
+        updateMessages { it + message.copy(id = id) }
         afterInsertMessage()
         return id
     }
@@ -117,50 +169,64 @@ class FakeChatDao : ChatDao() {
     override suspend fun updateMessage(message: MessageEntity) {
         beforeUpdateMessage(message)
         messageUpdates.incrementAndGet()
-        messages.update { list -> list.map { if (it.id == message.id) message else it } }
+        updateMessages { list -> list.map { if (it.id == message.id) message else it } }
     }
 
     override suspend fun nextPosition(chatId: Long): Int =
-        (messages.value.filter { it.chatId == chatId }.maxOfOrNull { it.position } ?: -1) + 1
+        (
+            tables.value.messages
+                .filter { it.chatId == chatId }
+                .maxOfOrNull { it.position } ?: -1
+        ) + 1
 
     override suspend fun userMessageCount(chatId: Long): Int =
-        messages.value.count { it.chatId == chatId && it.kind == "user" }
+        tables.value.messages.count { it.chatId == chatId && it.kind == "user" }
 
     override suspend fun imagesOf(chatId: Long): List<String> =
-        messages.value.filter { it.chatId == chatId && it.images.isNotEmpty() }.map { it.images }
+        tables.value.messages
+            .filter { it.chatId == chatId && it.images.isNotEmpty() }
+            .map { it.images }
 
     override suspend fun audioOf(chatId: Long): List<String> =
-        messages.value.filter { it.chatId == chatId }.mapNotNull { it.audio }
+        tables.value.messages
+            .filter { it.chatId == chatId }
+            .mapNotNull { it.audio }
 
     override suspend fun audioFrom(chatId: Long, position: Int): List<String> =
-        messages.value.filter { it.chatId == chatId && it.position >= position }.mapNotNull { it.audio }
+        tables.value.messages
+            .filter { it.chatId == chatId && it.position >= position }
+            .mapNotNull { it.audio }
 
     override suspend fun imagesFrom(chatId: Long, position: Int): List<String> =
-        messages.value
+        tables.value.messages
             .filter {
                 it.chatId == chatId && it.position >= position && it.images.isNotEmpty()
             }.map { it.images }
 
-    override suspend fun allAudio(): List<String> = messages.value.mapNotNull { it.audio }
+    override suspend fun allAudio(): List<String> = tables.value.messages.mapNotNull { it.audio }
 
-    override suspend fun allImages(): List<String> = messages.value.map { it.images }.filter { it.isNotEmpty() }
+    override suspend fun allImages(): List<String> =
+        tables.value.messages
+            .map { it.images }
+            .filter { it.isNotEmpty() }
 
     /** Awaited before a chat is cut from a position: a test holds an edit's or a regenerate's cut open. */
     var beforeDeleteFrom: suspend () -> Unit = {}
 
     override suspend fun deleteFrom(chatId: Long, position: Int) {
         beforeDeleteFrom()
-        messages.update { list -> list.filterNot { it.chatId == chatId && it.position >= position } }
+        updateMessages { list -> list.filterNot { it.chatId == chatId && it.position >= position } }
     }
 
     override suspend fun deleteChat(chatId: Long) {
-        chats.update { list -> list.filterNot { it.id == chatId } }
-        messages.update { list -> list.filterNot { it.chatId == chatId } }
+        tables.update { t ->
+            Tables(t.chats.filterNot { it.id == chatId }, t.messages.filterNot { it.chatId == chatId })
+        }
     }
 
     override suspend fun stopStreaming(): Int {
-        val n = messages.value.count { it.state == "streaming" }
-        messages.update { list -> list.map { if (it.state == "streaming") it.copy(state = "stopped") else it } }
+        val n = tables.value.messages.count { it.state == "streaming" }
+        updateMessages { list -> list.map { if (it.state == "streaming") it.copy(state = "stopped") else it } }
         return n
     }
 }

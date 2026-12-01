@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.data
 
 import com.suhel.llamabro.demo.data.db.ChatDao
 import com.suhel.llamabro.demo.data.db.ChatEntity
+import com.suhel.llamabro.demo.data.db.FirstRow
 import com.suhel.llamabro.demo.data.db.MessageEntity
 import com.suhel.llamabro.demo.data.db.NEW_CHAT_TITLE
 import com.suhel.llamabro.demo.data.db.ReplyStats
@@ -87,6 +88,9 @@ data class MessageChange(
     val passages: String? = null,
 )
 
+/** What a chat is titled from (D220): the [question] as the model's prompt gives it, and its [reply]. */
+data class Exchange(val question: String, val reply: String)
+
 /** Room is the source of truth for chats (demo design §3). Every call runs on Room's own threads. */
 class ChatRepository(
     private val dao: ChatDao,
@@ -127,46 +131,76 @@ class ChatRepository(
     fun lastUsed(): Flow<Map<String, Long>> =
         dao.lastUseByModel().map { rows -> rows.associate { it.modelKey to it.lastUsed } }
 
-    /** A new chat on [modelKey]; [useLibrary] is its "Use my library", chosen before its first message. */
-    suspend fun createChat(modelKey: String, useLibrary: Boolean = false): Long {
+    /**
+     * A new chat on [modelKey] with its [first] message, both or neither (D220), titled from it until the model titles
+     * it. [useLibrary] is its "Use my library", chosen before that message.
+     */
+    suspend fun createChat(modelKey: String, first: NewMessage, useLibrary: Boolean = false): FirstRow {
         val now = clock()
-        return dao.insertChat(
+        return dao.create(
             ChatEntity(
-                title = NEW_CHAT_TITLE,
+                // only voice mode can start with a reply, when the disk is too full for the person's recording
+                title = first.title() ?: VOICE_TITLE,
                 createdAt = now,
                 updatedAt = now,
                 modelKey = modelKey,
                 useLibrary = useLibrary,
+                titleOpen = true,
             ),
+            first.toEntity(chatId = 0, now),
         )
     }
 
-    /** Appends at the end; the first user message becomes the chat's title (see [titleFrom]). */
+    /** Appends at the end; the first user message titles the chat (see [titleFrom]) while its title is open. */
     suspend fun append(chatId: Long, message: NewMessage): Long {
         val now = clock()
-        val entity =
-            MessageEntity(
-                chatId = chatId,
-                position = 0,
-                kind = message.kind.key,
-                text = message.text,
-                reasoning = message.reasoning,
-                images = message.images.joinToString("\n"),
-                modelKey = message.modelKey,
-                sentAt = message.sentAt ?: now,
-                state = message.state.key,
-                audio = message.voice?.name,
-                audioMillis = message.voice?.millis,
-                audioLevels = message.voice?.levels?.let(Levels::encode),
-            )
-        val title =
-            if (message.kind == MessageKind.User) {
-                titleFrom(message.text, message.images.isNotEmpty(), message.voice != null)
-            } else {
-                null
-            }
-        return dao.append(entity, now, title)
+        return dao.append(message.toEntity(chatId, now), now, message.title())
     }
+
+    /** A user message's words as a title; null for any other row. */
+    private fun NewMessage.title(): String? =
+        if (kind == MessageKind.User) titleFrom(text, images.isNotEmpty(), voice != null) else null
+
+    private fun NewMessage.toEntity(chatId: Long, now: Long) =
+        MessageEntity(
+            chatId = chatId,
+            position = 0,
+            kind = kind.key,
+            text = text,
+            reasoning = reasoning,
+            images = images.joinToString("\n"),
+            modelKey = modelKey,
+            sentAt = sentAt ?: now,
+            state = state.key,
+            audio = voice?.name,
+            audioMillis = voice?.millis,
+            audioLevels = voice?.levels?.let(Levels::encode),
+        )
+
+    /**
+     * What the model titles the chat from: its first finished reply and the question it answers, whose words are
+     * "Voice message" or "Image" when it has none. Null once the title is closed, and while no reply has finished with
+     * text. Messages held together are stored before their replies, and answered in order: a reply answers the
+     * question with its own place among them, not the one stored just before it.
+     */
+    suspend fun exchangeToTitle(chatId: Long): Exchange? {
+        if (dao.chat(chatId)?.titleOpen != true) return null
+        val rows = dao.messagesOf(chatId)
+        val replies = rows.filter { it.kind == MessageKind.Assistant.key }
+        val reply = replies.firstOrNull { it.state in FINISHED && it.text.isNotBlank() } ?: return null
+        val asked = rows.filter { it.kind == MessageKind.User.key && it.position < reply.position }
+        val question = asked.getOrNull(replies.indexOf(reply)) ?: asked.lastOrNull()
+        val words = question?.run { text.ifBlank { titleFrom("", images.isNotEmpty(), audio != null) } }
+        return Exchange(words ?: VOICE_TITLE, reply.text)
+    }
+
+    /** Writes the model's [title], unless the person renamed the chat meanwhile or it is gone (D220). */
+    suspend fun writeTitle(chatId: Long, title: String) {
+        dao.writeTitle(chatId, title)
+    }
+
+    /** The chat keeps the title it has; the model isn't asked again. */
+    suspend fun closeTitle(chatId: Long) = dao.closeTitle(chatId)
 
     /** Only a change of [MessageChange.state] counts as activity (streaming text does not reorder the Chat list). */
     suspend fun update(id: Long, change: MessageChange) {
@@ -219,10 +253,13 @@ class ChatRepository(
     /** Turns the chat's "Use my library" on or off. */
     suspend fun setUseLibrary(chatId: Long, on: Boolean) = dao.modifyChat(chatId) { it.copy(useLibrary = on) }
 
-    /** Titles are never empty: a blank [title] is rejected. */
+    /**
+     * The person's own title, which the model never replaces, even when its words are the ones the chat had (D220).
+     * Titles are never empty: a blank [title] is rejected.
+     */
     suspend fun rename(chatId: Long, title: String) {
         require(title.isNotBlank()) { "a chat title cannot be blank" }
-        dao.modifyChat(chatId) { it.copy(title = title.trim()) }
+        dao.modifyChat(chatId) { it.copy(title = title.trim(), titleOpen = false) }
     }
 
     /** Deletes the chat, its messages (cascade) and the images and recordings they hold. */
@@ -289,6 +326,9 @@ class ChatRepository(
         )
 
     private companion object {
+        /** A reply that ended by itself: complete, or cut at its length limit. */
+        val FINISHED = setOf(MessageState.Done.key, MessageState.Cut.key)
+
         const val ORPHAN_AGE_MILLIS = 24 * 60 * 60 * 1000L
 
         /**
@@ -303,17 +343,19 @@ class ChatRepository(
 private val MessageKind.key get() = name.lowercase()
 private val MessageState.key get() = name.lowercase()
 
-/**
- * The title of a chat: the first line of its first message, cut at 40 characters on a word boundary with an
- * ellipsis; a voice message is "Voice message" and a message of only images "Image". Never generated by the model.
- */
 private const val TITLE_MAX_CHARS = 40
+private const val VOICE_TITLE = "Voice message"
 
+/**
+ * A chat's title until the model writes one, and for good when it can't (D220): the first line of its first message,
+ * cut at 40 characters on a word boundary with an ellipsis; a voice message is "Voice message" and a message of only
+ * images "Image".
+ */
 internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = false): String {
     val line =
         text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
             ?: return when {
-                isVoice -> "Voice message"
+                isVoice -> VOICE_TITLE
                 hasImages -> "Image"
                 else -> NEW_CHAT_TITLE
             }

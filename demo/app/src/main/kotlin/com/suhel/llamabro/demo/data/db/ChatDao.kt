@@ -19,6 +19,9 @@ data class ChatSummaryRow(
     val lastState: String,
 )
 
+/** A new chat's id and its first message's. */
+data class FirstRow(val chatId: Long, val messageId: Long)
+
 /** When a model last answered in any chat. */
 data class ModelUseRow(val modelKey: String, val lastUsed: Long)
 
@@ -118,29 +121,41 @@ abstract class ChatDao {
 
     /**
      * Appends [message] at the next position and returns its id, in one transaction with the chat's bookkeeping:
-     * `updatedAt` moves to [now]; a model-carrying row sets the chat's `modelKey`; the first user message replaces the
-     * placeholder title with [title].
+     * `updatedAt` moves to [now]; a model-carrying row sets the chat's `modelKey`; the first user message names the
+     * chat with [title] while its title is open, also when an edit replaces that message.
      */
     @Transaction
     open suspend fun append(message: MessageEntity, now: Long, title: String?): Long {
+        val first = message.kind == "user" && userMessageCount(message.chatId) == 0
         val id = insertMessage(message.copy(position = nextPosition(message.chatId)))
         val chat = chat(message.chatId) ?: return id
         updateChat(
             chat.copy(
                 updatedAt = now,
-                title =
-                    if (message.kind == "user" && title != null &&
-                        chat.title == NEW_CHAT_TITLE
-                    ) {
-                        title
-                    } else {
-                        chat.title
-                    },
+                title = title?.takeIf { first && chat.titleOpen } ?: chat.title,
                 modelKey = message.modelKey ?: chat.modelKey,
             ),
         )
         return id
     }
+
+    /** Inserts [chat] with its [first] message, both or neither: a chat never exists without one (D220). */
+    @Transaction
+    open suspend fun create(chat: ChatEntity, first: MessageEntity): FirstRow {
+        val chatId = insertChat(chat)
+        return FirstRow(chatId, append(first.copy(chatId = chatId), chat.updatedAt, title = null))
+    }
+
+    /**
+     * Writes the model's [title] and closes it, unless it was closed meanwhile (a rename) or the chat is gone, in one
+     * statement. `updatedAt` stays, so the chat doesn't move in the list.
+     */
+    @Query("UPDATE chats SET title = :title, titleOpen = 0 WHERE id = :id AND titleOpen = 1")
+    abstract suspend fun writeTitle(id: Long, title: String): Int
+
+    /** The chat keeps the title it has: the model isn't asked for one again. */
+    @Query("UPDATE chats SET titleOpen = 0 WHERE id = :id")
+    abstract suspend fun closeTitle(id: Long)
 
     /**
      * Reads chat [id], applies [change] and writes it back in one transaction, so two changes to one chat at once
@@ -164,5 +179,5 @@ abstract class ChatDao {
     }
 }
 
-/** The placeholder title of a chat that has no user message yet. */
+/** What a chat with no message was called before version 9; no chat is made without one since (D220). */
 const val NEW_CHAT_TITLE = "New chat"

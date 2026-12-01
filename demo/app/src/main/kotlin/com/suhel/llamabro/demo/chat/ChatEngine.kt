@@ -111,8 +111,17 @@ data class StreamingReply(
 
 private fun StoredMessage.isUserBefore(position: Int) = this.position < position && kind == MessageKind.User
 
-/** The chat voice mode talks in (D100): its id, its model and the model's name. */
-data class VoiceChat(val chatId: Long, val key: HfModel, val name: String)
+/**
+ * The chat voice mode talks in (D100): its model, the model's name, and [append], which stores a row and returns its
+ * id. A new chat is created with the first row (D220), so voice mode closed with nothing said leaves none.
+ */
+class VoiceChat(val key: HfModel, val name: String, val append: suspend (NewMessage) -> Long)
+
+/**
+ * What the person chose in a new chat before its first message: its [model] (null: the one for new chats) and "Use my
+ * library". The screen saves it, since the chat that would keep it doesn't exist yet (D220).
+ */
+data class NewChatChoices(val model: HfModel? = null, val useLibrary: Boolean = false)
 
 /**
  * Drives chats through the SDK's `Conversation`. Room is the source of truth: a conversation is rebuilt from stored
@@ -149,17 +158,22 @@ class ChatEngine(
      * The model server mode serves, if any (docs/design/server.md §3): a turn on it shares the load whatever its
      * config, and the model is not freed while it is served.
      */
-    private val served: () -> HfModel? = { null },
+    private val served: StateFlow<HfModel?> = MutableStateFlow(null),
     /** The person's library, which a chat answers from when its "Use my library" is on; null in apps without one. */
     private val chatLibrary: ChatLibrary? = null,
     /** Whether a loaded model calls tools: the search tool then, else the passages in the turn. Tests answer for it. */
     private val callsTools: (ModelInfo) -> Boolean = { callsTools(it.templateCaps) },
+    /**
+     * Asks the model for a chat's title (D220); null writes none, as in tests whose scripted replies are the chat's.
+     */
+    askTitle: TitleAsker? = null,
 ) {
-    private val leases = ModelLeases(host, settings, served)
+    private val leases = ModelLeases(host, settings) { served.value }
 
     /** Stores each model's header senses once it is on the phone, for every chat (D155). */
     private val sensesReader = SensesReader(settings, readSenses)
     private val activeTurns get() = leases.activeTurns
+    private val titles = ChatTitles(chats, host, askTitle, activeTurns, served, scope)
 
     /**
      * A reply is being loaded for or written, in any chat: the model can't be unloaded now, and a reply that goes on
@@ -181,7 +195,7 @@ class ChatEngine(
      * Releases the loaded model unless a turn is loading it or streaming from it, or it is served (the app went to the
      * background); the next send loads it again. True when it was released.
      */
-    suspend fun releaseModelIfIdle(): Boolean = host.release { activeTurns.value > 0 || served() != null }
+    suspend fun releaseModelIfIdle(): Boolean = host.release { activeTurns.value > 0 || served.value != null }
 
     /** The system prompt from Settings › Instructions as it is now, or null when there are none. */
     private suspend fun systemPrompt(): String? =
@@ -204,11 +218,16 @@ class ChatEngine(
     private val open: MutableSet<ChatHandle> = ConcurrentHashMap.newKeySet()
 
     /**
-     * [chatId] 0 is a new chat: it is created with the first message, on [startModel] when one is given (a model card's
-     * "Chat with"), else on the model for new chats. [startModel] is only held in memory until then, so a new chat
-     * left without a message leaves no chat behind; it is ignored for a chat that exists.
+     * [chatId] 0 is a new chat, and so is a [chatId] whose chat is gone (a restored screen can name one): it is created
+     * with its first message, with what [choices] says (a model card's "Chat with", or what the screen saved). Until
+     * then nothing is stored, so a new chat left without a message leaves none behind. A chat that exists ignores
+     * [choices].
      */
-    fun open(chatId: Long, startModel: HfModel? = null): ChatHandle = ChatHandle(chatId, startModel).also { open += it }
+    fun open(chatId: Long, choices: NewChatChoices = NewChatChoices()): ChatHandle =
+        ChatHandle(chatId, choices).also { open += it }
+
+    /** As above, for a new chat on [startModel]. */
+    fun open(chatId: Long, startModel: HfModel): ChatHandle = open(chatId, NewChatChoices(startModel))
 
     /**
      * The handle that answers a message [sender] stored in [chatId]: itself, or, once its screen is left, the chat's
@@ -226,18 +245,19 @@ class ChatEngine(
     /**
      * Deletes [chatId] from outside its screen (the drawer), on the app's scope so leaving the screen doesn't stop it:
      * a reply streaming into it is stopped first, and no other held message of it is answered after, since a reply
-     * reads the chat's pictures and recordings from their files until it ends (D87).
+     * reads the chat's pictures and recordings from their files until it ends (D87). Its title is stopped too.
      */
     fun delete(chatId: Long): Job =
         scope.launch {
             open.filter { it.chatId.value == chatId }.forEach { it.stopAndWait(forDelete = true) }
+            titles.forget(chatId)
             chats.delete(chatId)
         }
 
     // the chat's facade, as Conversation is the SDK's: each public function is one thing the chat screen does
     @Suppress("TooManyFunctions")
     @OptIn(ExperimentalCoroutinesApi::class)
-    inner class ChatHandle internal constructor(initialChatId: Long, private val startModel: HfModel? = null) {
+    inner class ChatHandle internal constructor(initialChatId: Long, choices: NewChatChoices) {
         /**
          * One thread at a time for everything this handle runs: [running], [conversation] and [conversationKey] are
          * plain fields, read and written only on it, so a turn, a stop and an edit never see each other half done.
@@ -259,7 +279,7 @@ class ChatEngine(
             hs.cancel()
         }
 
-        // engine's own source: a new chat gets its id with its first message
+        // engine's own source: a new chat gets its id with its first message; a chat that is gone loses its own
         private val _chatId = MutableStateFlow(initialChatId)
         val chatId: StateFlow<Long> = _chatId.asStateFlow()
 
@@ -363,7 +383,13 @@ class ChatEngine(
             }.stateIn(hs, SharingStarted.Eagerly, ChatModelState.Waking())
 
         /** The chat's use of the library: its "Use my library", and what a turn gets from it. */
-        private val libraryUse = ChatLibraryUse(chats, chatLibrary, callsTools)
+        private val libraryUse = ChatLibraryUse(chats, chatLibrary, callsTools, choices.useLibrary)
+
+        // user input: the model a new chat was opened on or switched to; null while it is the one for new chats
+        private val newChatModel = MutableStateFlow(choices.model)
+
+        /** What was chosen for a new chat so far, for the screen to save. */
+        val newChatChoices: Flow<NewChatChoices> = combine(newChatModel, libraryUse.pending, ::NewChatChoices)
 
         /**
          * "Use my library" (docs/design/rag.md): on or off, saved per chat; null while it isn't offered, with no
@@ -390,8 +416,7 @@ class ChatEngine(
          * line says so). The caller keeps the draft when this is false.
          * A taken message is stored as held and answered as soon as its model is on the phone. One sent while an edit,
          * a regenerate or a switch is under way waits for it ([rewrites]), so an edit's cut never takes it away and a
-         * switch's model answers it after its divider. Runs on [confined], as a switch does, so the two never both
-         * create the chat.
+         * switch's model answers it after its divider.
          */
         suspend fun send(text: String, images: List<String> = emptyList(), voice: NewVoice? = null): Boolean =
             withContext(confined) { take(text, images, voice) }
@@ -405,27 +430,32 @@ class ChatEngine(
             }
             val names = images.take(MAX_IMAGES)
             val empty = text.isBlank() && names.isEmpty() && voice == null
-            val id = if (empty || !canTake()) null else chatFor(names.isNotEmpty(), voice != null)
-            if (id == null) return false
+            if (empty || !canTake() || !hasModelFor(names.isNotEmpty(), voice != null)) return false
             _limit.value = null
             stopped = null
-            store(id, text.trim(), names, voice)
+            store(text.trim(), names, voice)
             return true
         }
 
         /**
-         * The chat a message with [pictures] or a [voice] message goes to, created now if it is new; null when it
-         * can't be taken: the chat has no model, or the model that will answer it can't see or hear it (the limit line
-         * says so).
+         * Whether a model will answer a message with [pictures] or a [voice] message: false when the chat has none, or
+         * when it can't see or hear it (the limit line says so). A switch while the answer is looked up is asked too:
+         * its model is the one that answers.
          */
-        private suspend fun chatFor(pictures: Boolean, voice: Boolean): Long? {
-            val key = modelKey() ?: return null
-            if (refuses(key, pictures, voice)) return null
-            val id = ensureChat() ?: return null
-            // creating the chat suspends: a switch may have run meanwhile, and its model is the one that answers
-            val answering = choice.value.key
-            val refused = answering == null || (answering != key && refuses(answering, pictures, voice))
-            return id.takeUnless { refused }
+        private suspend fun hasModelFor(pictures: Boolean, voice: Boolean): Boolean {
+            var key = modelKey() ?: return false
+            while (!refuses(key, pictures, voice)) {
+                val answering = modelKey()
+                if (answering == key) return true
+                key = answering ?: return false
+            }
+            return false
+        }
+
+        /** The chat's model, looked up again when none was chosen: one may have been got meanwhile. */
+        private suspend fun modelKey(): HfModel? {
+            lookup.join()
+            return choice.value.key ?: initialModelKey()?.also { choice.value = ModelChoice.Chosen(it) }
         }
 
         /**
@@ -453,14 +483,13 @@ class ChatEngine(
          * Stores a taken message as held, its pictures moved out of the draft, and answers what is held. A picture no
          * longer in the draft fails the send, storing nothing: the row would name a file that is gone or another's.
          */
-        private suspend fun store(id: Long, text: String, names: List<String>, voice: NewVoice?) {
+        private suspend fun store(text: String, names: List<String>, voice: NewVoice?) {
             // one unit, whatever happens to the caller: a stored row may resume as cancelled, and its pictures must
             // then stay where the row names them
             withContext(NonCancellable) {
                 val moved = checkNotNull(chats.commitDraftImages(names)) { "a picture of the message is gone" }
                 try {
-                    chats.append(
-                        id,
+                    append(
                         NewMessage(
                             MessageKind.User,
                             text,
@@ -479,7 +508,7 @@ class ChatEngine(
                     chats.returnDraftImages(moved)
                     throw e
                 }
-                answererOf(id, this@ChatHandle)?.pump()
+                answererOf(_chatId.value, this@ChatHandle)?.pump()
             }
         }
 
@@ -537,17 +566,23 @@ class ChatEngine(
 
         fun switchModel(key: HfModel) {
             rewriting {
+                lookup.join()
                 if (deleting) return@rewriting false
-                // an empty chat has no model to switch from: choosing one just sets it, with no divider
+                // an empty chat has no model to switch from: choosing one just sets it, with no divider, and a new one
+                // is still not created (D220)
                 val switching = isSwitch(messages.value)
-                // the in-memory model changes first, so a message sent right after is answered by the new one, and a
-                // new chat with no model yet is created on the one chosen
+                // the in-memory model changes first, so a message sent right after is answered by the new one, and
+                // creates a new chat on it
                 invalidate()
                 _limit.value = null
                 choice.value = ModelChoice.Chosen(key)
-                val id = ensureChat() ?: return@rewriting false
-                if (switching) chats.append(id, switchNotice(key, Names.of(key), clock()))
-                chats.setModel(id, key.toString())
+                newChatModel.value = key
+                // a first message being stored finishes first: the chat it makes is then moved to this model
+                val id = creating.withLock { _chatId.value }
+                if (id != 0L) {
+                    if (switching) chats.append(id, switchNotice(key, Names.of(key), clock()))
+                    chats.setModel(id, key.toString())
+                }
                 settings.setLastModel(key.toString())
                 true
             }
@@ -561,7 +596,11 @@ class ChatEngine(
          * Turns "Use my library" on or off: saved with the chat, or, for a new chat, kept until its first message
          * creates it with the choice. Under [creating], so a choice made while the chat is created isn't lost.
          */
-        fun setUseLibrary(on: Boolean): Job = hs.launch { creating.withLock { libraryUse.set(_chatId.value, on) } }
+        fun setUseLibrary(on: Boolean): Job =
+            hs.launch {
+                lookup.join()
+                creating.withLock { libraryUse.set(_chatId.value, on) }
+            }
 
         // ---- the engine ----------------------------------------------------------------------------------
 
@@ -583,6 +622,8 @@ class ChatEngine(
                 val id = _chatId.value.takeIf { it != 0L } ?: return@rewriting false
                 val before = messages.value
                 val kept = keep(before) ?: return@rewriting false
+                // a title made from the rows about to go must not be written after they are gone
+                titles.forget(id)
                 chats.truncateFrom(id, position, keepImages = kept)
                 invalidate()
                 modelToRestate(before, position, choice.value.key)?.let {
@@ -612,8 +653,10 @@ class ChatEngine(
                 rewrites.value++
                 var changed = false
                 try {
-                    stopAndWait()
-                    changed = turn.withLock { block() }
+                    titles.holdBack {
+                        stopAndWait()
+                        changed = turn.withLock { block() }
+                    }
                 } finally {
                     // the pump is queued before the count falls, so it takes the turn ahead of a send that waited
                     // for the count: that send then waits for the pump's turn ([take], F188)
@@ -650,34 +693,38 @@ class ChatEngine(
 
         /** Answers every held user message in order, once, as soon as its model is on the phone. */
         private fun pump() {
-            hs.launch {
-                turn.withLock {
-                    while (!deleting && rewrites.value == 0) {
-                        val id = _chatId.value.takeIf { it != 0L } ?: return@withLock
-                        val key = choice.value.key ?: return@withLock
-                        val lib = library.value ?: return@withLock
-                        if (lib.none { it.key == key }) return@withLock
-                        val held =
-                            chats.messages(id).first().firstOrNull {
-                                it.kind == MessageKind.User &&
-                                    it.state == MessageState.Held &&
-                                    it.id != stopped
-                            }
-                                ?: return@withLock
-                        // the turn, load and reply both, is the one job [stop] cancels: it is [running]
-                        // before the load starts, so a Stop while the model wakes ends the turn (the message
-                        // stays held, no reply row is made), and an edit, a regenerate or a switch waits for
-                        // the load as it waits for a reply
-                        // the chat may have started going, or a rewrite may have begun, while its rows were read;
-                        // nothing suspends from here until the turn is [running], where a rewrite's stop finds it
-                        if (deleting || rewrites.value > 0 || held.id == stopped) return@withLock
-                        var replied = false
-                        answering = held.id
-                        runAsCurrent { answer(id, key, held) { replied = true } }
-                        answering = null
-                        if (!replied) return@withLock
-                    }
-                }
+            hs.launch { turn.withLock { nextHeld()?.let { first -> titles.holdBack { answerHeld(first) } } } }
+        }
+
+        /** The next message to answer; null when there is none or it can't be answered now. */
+        private suspend fun nextHeld(): Held? {
+            if (deleting || rewrites.value > 0) return null
+            val id = _chatId.value.takeIf { it != 0L } ?: return null
+            val key = choice.value.key?.takeIf { key -> library.value?.any { it.key == key } == true } ?: return null
+            return chats
+                .messages(id)
+                .first()
+                .firstOrNull { it.kind == MessageKind.User && it.state == MessageState.Held && it.id != stopped }
+                ?.let { Held(id, key, it) }
+        }
+
+        /** Answers the held messages one after another from [first], under [turn]. */
+        private suspend fun answerHeld(first: Held) {
+            var next: Held? = first
+            while (next != null) {
+                val held = next
+                // the turn, load and reply both, is the one job [stop] cancels: it is [running] before the load starts,
+                // so a Stop while the model wakes ends the turn (the message stays held, no reply row is made), and an
+                // edit, a regenerate or a switch waits for the load as it waits for a reply
+                // the chat may have started going, or a rewrite may have begun, while its rows were read;
+                // nothing suspends from here until the turn is [running], where a rewrite's stop finds it
+                if (deleting || rewrites.value > 0 || held.message.id == stopped) return
+                var replied = false
+                answering = held.message.id
+                runAsCurrent { answer(held.chatId, held.key, held.message) { replied = true } }
+                answering = null
+                if (!replied) return
+                next = nextHeld()
             }
         }
 
@@ -870,6 +917,8 @@ class ChatEngine(
                     invalidate()
                 } else {
                     finish(replyId, user, draft.ended(MessageState.Done))
+                    // still this turn's model: a switch changes it only once the turn has ended
+                    choice.value.key?.let { titles.want(user.chatId, it) }
                 }
             } catch (e: CancellationException) {
                 ticker.cancel()
@@ -913,13 +962,9 @@ class ChatEngine(
 
         // ---- helpers -------------------------------------------------------------------------------------
 
-        /** The chat's model, looked up again when none was chosen: one may have been got meanwhile. */
-        private suspend fun modelKey(): HfModel? =
-            choice.value.key ?: initialModelKey()?.also { choice.value = ModelChoice.Chosen(it) }
-
         private suspend fun initialModelKey(): HfModel? {
             val id = _chatId.value
-            if (id == 0L && startModel != null) return startModel
+            if (id == 0L) newChatModel.value?.let { return it }
             val stored = if (id != 0L) chats.modelKey(id) else settings.settings.first().modelForNewChat()
             return stored?.let { runCatching { HfModel.parse(it) }.getOrNull() }
         }
@@ -935,28 +980,47 @@ class ChatEngine(
         }
 
         /**
-         * Voice mode's chat (D100): this one, created now if it is new, with its model and the model's name; null when
-         * no model is known yet.
+         * Voice mode's chat (D100): its model, the model's name, and where its turns are stored; null when no model is
+         * known yet. A reply it finishes is titled as a written one's is.
          */
         suspend fun voiceChat(): VoiceChat? =
             withContext(confined) {
-                val id = ensureChat() ?: return@withContext null
-                val key = choice.value.key ?: return@withContext null
-                VoiceChat(id, key, Names.of(key))
+                val key = modelKey() ?: return@withContext null
+                VoiceChat(key, Names.of(key)) { row ->
+                    append(row).also {
+                        if (row.kind == MessageKind.Assistant && row.state == MessageState.Done) {
+                            titles.want(_chatId.value, key)
+                        }
+                    }
+                }
             }
 
         /**
-         * Held while the chat is created: a send and a switch both on [confined] still meet at the creation's
-         * suspension, and the second must find the chat the first made rather than make another.
+         * Held while a row is stored: two on [confined] still meet at the database's suspension, and the second must
+         * find the chat the first made rather than make another.
          */
         private val creating = Mutex()
 
-        /** Creates the chat on the first message; null when no model is known yet. */
-        private suspend fun ensureChat(): Long? =
-            creating.withLock {
-                _chatId.value.takeIf { it != 0L }?.let { return@withLock it }
-                val key = modelKey() ?: return@withLock null
-                chats.createChat(key.toString(), useLibrary = libraryUse.pending.value).also { _chatId.value = it }
+        /**
+         * Stores [message] and returns its id, creating the chat with it when it is the first (D220): the one place a
+         * chat is created. Not in the handle's scope, so voice mode can store the reply it stopped after [close]; and
+         * one unit whatever happens to the caller, so a chat made is never made again. It fails on a chat being
+         * deleted rather than write to one that is gone.
+         */
+        private suspend fun append(message: NewMessage): Long =
+            withContext(confined + NonCancellable) {
+                creating.withLock {
+                    check(!deleting) { "the chat is being deleted" }
+                    val id = _chatId.value
+                    if (id != 0L) {
+                        chats.append(id, message)
+                    } else {
+                        val key = checkNotNull(choice.value.key) { "a new chat has no model" }
+                        val made = chats.createChat(key.toString(), message, libraryUse.pending.value)
+                        _chatId.value = made.chatId
+                        made.messageId
+                    }
+                }
             }
 
         /**
@@ -985,15 +1049,26 @@ class ChatEngine(
                 ?.firstOrNull { sensesOf(it.key, host.state.value, known[it.key.toString()], emptySet()).sees }
                 ?.name
 
-        // last in the class: every field above is set before these coroutines start on the handle's other threads,
-        // so none of them reads a field before its initialiser runs, or has its write undone by one
-        init {
-            hs.launch {
+        /**
+         * Looks up the chat and its model: a chat that is gone (the restored screen of one the upgrade to version 9
+         * cleared out) becomes a new one, and keeps its draft. What stores a row waits for it, also once [close] has
+         * ended this handle's scope, so it runs on the engine's: a send goes on after Back.
+         *
+         * This and the init block are last in the class: every field above is set before their coroutines start on the
+         * handle's other threads, so none of them reads a field before its initialiser runs, or has its write undone
+         * by one.
+         */
+        private val lookup: Job =
+            scope.launch(confined) {
+                val id = _chatId.value
+                if (id != 0L && chats.modelKey(id) == null) _chatId.compareAndSet(id, 0L)
                 val found = initialModelKey()
                 choice.update { it.lookedUp(found) }
                 // the library may have come first, and its pump found no model to answer with
                 pump()
             }
+
+        init {
             // a model that arrives (a download finishes) answers what was held
             hs.launch { library.collect { if (it != null) pump() } }
             // the hub's values for a model the catalog lacks are looked up once the chat's model is on the phone, so
@@ -1025,6 +1100,9 @@ class ChatEngine(
      * open, so a changed setting applies at the next turn); and whether it has the library's search [tools].
      */
     private data class MadeFor(val key: HfModel, val loaded: Model, val system: String?, val tools: Boolean)
+
+    /** A held message, with the chat and the model that answers it. */
+    private class Held(val chatId: Long, val key: HfModel, val message: StoredMessage)
 
     companion object {
         /** Builder's call, settled here: at most four images per message. */

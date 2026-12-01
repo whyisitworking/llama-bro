@@ -50,7 +50,7 @@ class VoiceModeHolderTest {
     private fun conversation(chat: VoiceChat): VoiceConversation {
         started += chat
         return VoiceConversation(
-            chat.chatId,
+            chat.append,
             chat.key,
             chat.name,
             { _, _ -> null },
@@ -64,7 +64,7 @@ class VoiceModeHolderTest {
         )
     }
 
-    private fun holder(hasMessages: Boolean, chat: VoiceChat? = VoiceChat(7, key, "LFM3 Omni 2B")) =
+    private fun holder(hasMessages: Boolean, chat: VoiceChat? = VoiceChat(key, "LFM3 Omni 2B") { 1 }) =
         VoiceModeHolder(holderScope, ::conversation, { chat }) { hasMessages }
 
     @Test fun aChatWithMessagesSaysVoiceStartsFresh() =
@@ -73,7 +73,7 @@ class VoiceModeHolderTest {
             h.open()
             holderRuns.advanceUntilIdle()
             assertTrue(h.open.value!!.startsFresh)
-            assertEquals(7L, started.single().chatId)
+            assertEquals(key, started.single().key)
             h.open() // already open: nothing new
             holderRuns.advanceUntilIdle()
             assertEquals(1, started.size)
@@ -95,7 +95,7 @@ class VoiceModeHolderTest {
             noChat.open()
             holderRuns.advanceUntilIdle()
             assertNull(noChat.open.value)
-            val none = VoiceModeHolder(holderScope, null, { VoiceChat(1, key, "x") }) { false }
+            val none = VoiceModeHolder(holderScope, null, { VoiceChat(key, "x") { 1 } }) { false }
             assertFalse(none.available)
             none.open()
             holderRuns.advanceUntilIdle()

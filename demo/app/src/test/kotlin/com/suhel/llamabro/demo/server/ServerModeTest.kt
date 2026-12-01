@@ -318,7 +318,7 @@ class ServerModeTest {
     private fun engine(hub: TestHub): ChatEngine {
         val chats = ChatRepository(FakeChatDao(), ImageStore(File(folder.root, "images")), { 0L })
         val models = ModelRepository(hub.hub, settings, FakeScheduler(), scope, host)
-        return ChatEngine(chats, host, models, settings, { 0L }, scope, served = { server.served.value })
+        return ChatEngine(chats, host, models, settings, { 0L }, scope, served = server.served)
     }
 
     @Test fun portInUseFallsBackToAFreeOne() =
