@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,9 +35,12 @@ import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
+import com.suhel.llamabro.demo.designsystem.components.RowFoldMark
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
@@ -49,6 +55,8 @@ import com.suhel.llamabro.demo.designsystem.layout.GapAbove
 import com.suhel.llamabro.demo.designsystem.layout.LazyStack
 import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
+import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
+import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.hub.HfModel
@@ -174,6 +182,7 @@ internal fun ModelsHost(
         onBack,
         onSettings = onSettings,
         hubRows = hubRows,
+        pick = { entry, modifier -> PagePick(viewModel, entry, modifier) },
     ) { entry, fromHub, modifier -> PageRow(viewModel, entry, fromHub, modifier) }
     opened?.let { card(it) }
 }
@@ -209,6 +218,38 @@ private fun PageRow(viewModel: ModelsViewModel, entry: ModelEntry, fromHub: Bool
         modifier = modifier,
     )
 }
+
+/** The pick over the view model: the card's own Get, with the notification permission a download asks for. */
+@Composable
+private fun PagePick(viewModel: ModelsViewModel, entry: ModelEntry, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    val fit by remember(ModelEntry.listKey(entry)) { viewModel.fit(entry, scope) }.collectAsStateWithLifecycle()
+    val get =
+        rememberAskNotificationsThen(
+            viewModel.asksForNotifications,
+        ) { viewModel.getPick(entry)?.let(viewModel::started) }
+    EntryPick(entry, fit, get, { viewModel.open(entry) }, modifier)
+}
+
+/** [entry] as the pick's card. */
+@Composable
+internal fun EntryPick(
+    entry: ModelEntry,
+    fit: FitView?,
+    onGet: () -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) = PickCard(
+    entry.name,
+    entry.catalog?.purpose.orEmpty(),
+    entry.size?.let { Format.dotted(it.text(), Format.downloadTime(it.bytes)) }.orEmpty(),
+    fit?.label?.level(),
+    fit?.label?.text().orEmpty(),
+    "Get",
+    onGet,
+    onOpen,
+    modifier.testTag(MODELS_PICK),
+)
 
 /** What the page draws, read from the view model's flows. */
 @Immutable
@@ -250,6 +291,9 @@ class ModelsActions(
 /** Draws one model's row; `fromHub` for a Hugging Face result, whose opening keeps the query. */
 typealias RowSlot = @Composable (entry: ModelEntry, fromHub: Boolean, modifier: Modifier) -> Unit
 
+/** Draws the pick's card. */
+typealias PickSlot = @Composable (entry: ModelEntry, modifier: Modifier) -> Unit
+
 /**
  * The page, stateless (docs/design/models-page.md §2): the top bar, the intro on a fresh install, the field, then one
  * list across both modes ([modelsItems]): browse's groups, or search's recent searches, the same groups narrowed to the
@@ -268,6 +312,8 @@ fun ModelsScreen(
     onSettings: (() -> Unit)? = null,
     /** Hugging Face's rows, a page at a time; the search's answer says how many and what to say beside them. */
     hubRows: LazyPagingItems<ModelEntry> = rememberHubRows(emptyList()),
+    /** Draws the pick's card. */
+    pick: PickSlot = { _, _ -> },
     row: RowSlot,
 ) {
     val focus = LocalFocusManager.current
@@ -278,6 +324,7 @@ fun ModelsScreen(
     BackHandler(enabled = page.searching, onBack = leaveSearch)
     var explaining by rememberSaveable { mutableStateOf(false) }
     var filtering by rememberSaveable { mutableStateOf(false) }
+    var tooBigOpen by rememberSaveable { mutableStateOf(false) }
     ListHomeScreen(
         topBar = {
             TopBar(
@@ -332,7 +379,9 @@ fun ModelsScreen(
         // the intro is browse's (§2): the list's first item, so it scrolls away with the rows; it goes as search mode
         // starts and comes back with Back (page 13)
         val intro = page.intro && !page.searching
-        ModelsList(modelsItems(page), hubRows, page.searching, actions, row, bars, intro) { explaining = true }
+        val items = modelsItems(page, tooBigOpen)
+        val slots = ModelsSlots(row, pick) { tooBigOpen = it }
+        ModelsList(items, hubRows, page.searching, actions, slots, bars, intro) { explaining = true }
     }
     if (filtering) FilterSheet(page.filters, actions.onFilters, onDismiss = { filtering = false })
     page.removing?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
@@ -358,6 +407,16 @@ internal sealed interface ModelsItem {
 
     data class Row(val entry: ModelEntry, val fromHub: Boolean = false) : Single {
         override val key get() = (if (fromHub) "hub:" else "") + ModelEntry.listKey(entry)
+    }
+
+    /** The one model a phone with none is offered first. */
+    data class Pick(val entry: ModelEntry) : Single {
+        override val key get() = ModelEntry.listKey(entry)
+    }
+
+    /** "Too big for this phone (2)", which opens and closes the rows under it. */
+    data class TooBig(val count: Int, val open: Boolean) : Single {
+        override val key get() = MODELS_TOO_BIG
     }
 
     /** Where Hugging Face's paged rows go, each drawn lazily as the list nears it (models-search design §1). */
@@ -395,11 +454,11 @@ internal enum class LineAction {
 
 /**
  * The page's list in order, a pure function of [page]: in browse the downloads, the models on the phone with what they
- * take, and the suggestions; in search the recent searches before typing, the downloads and the models on the phone
+ * take, and the models the catalog offers, those too big for this phone folded unless [tooBigOpen]; in search the recent searches before typing, the downloads and the models on the phone
  * narrowed to the query under the same labels, the catalog's other matches, and Hugging Face's part. A model listed
  * twice by overlapping data keeps its first place, so the list never has one key twice (A8).
  */
-internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
+internal fun modelsItems(page: ModelsPage, tooBigOpen: Boolean = false): List<ModelsItem> {
     val items = mutableListOf<ModelsItem>()
     val browse = page.browse
     if (page.searching) {
@@ -416,22 +475,28 @@ internal fun modelsItems(page: ModelsPage): List<ModelsItem> {
         }
         items.group(DOWNLOADING, null, browse.downloading)
         items.group(ON_THIS_PHONE, browse.storage?.let(::storageNote), browse.onPhone)
-        val short = browse.shortOnMemory
-        if (browse.suggested.isEmpty() && short != null) {
-            // the model named here doesn't run well on this phone, so it isn't suggested for it
-            items += ModelsItem.Label(FROM_CATALOG)
-            items += ModelsItem.Line("short", shortOnMemoryLine(short))
-            // the model it names, as a row to open, under the line
-            items += ModelsItem.Row(short)
-        } else if (browse.suggestionsOnPhone) {
-            // an interim line until the suggestions are redesigned: the group must not vanish without a word
-            items += ModelsItem.Label(SUGGESTED)
-            items += ModelsItem.Line("suggestions-on-phone", ALL_SUGGESTED_TAKEN)
-        } else {
-            items.group(SUGGESTED, null, browse.suggested)
-        }
+        items.offered(browse, tooBigOpen)
     }
     return items.distinctBy { it.key }
+}
+
+/** The catalog's models the phone doesn't have: the pick for a phone with none, the rest, and the too big ones. */
+private fun MutableList<ModelsItem>.offered(browse: Browse, tooBigOpen: Boolean) {
+    browse.pick?.let {
+        add(ModelsItem.Label(PICK))
+        browse.shortOnMemory?.let { short -> add(ModelsItem.Line("short", shortOnMemoryLine(short))) }
+        add(ModelsItem.Pick(it))
+    }
+    if (browse.suggestionsOnPhone) {
+        add(ModelsItem.Label(ADD_ONE))
+        add(ModelsItem.Line("suggestions-on-phone", HAVE_EVERY))
+    } else {
+        group(if (browse.pick != null) OR_PICK else ADD_ONE, null, browse.suggested)
+    }
+    if (browse.tooBig.isNotEmpty()) {
+        add(ModelsItem.TooBig(browse.tooBig.size, tooBigOpen))
+        if (tooBigOpen) browse.tooBig.forEach { add(ModelsItem.Row(it)) }
+    }
 }
 
 private fun MutableList<ModelsItem>.group(label: String, note: String?, entries: List<ModelEntry>) {
@@ -498,7 +563,7 @@ private fun ModelsList(
     hubRows: LazyPagingItems<ModelEntry>,
     searching: Boolean,
     actions: ModelsActions,
-    row: RowSlot,
+    slots: ModelsSlots,
     bars: PaddingValues,
     intro: Boolean,
     onWhatsAModel: () -> Unit,
@@ -529,13 +594,13 @@ private fun ModelsList(
                         contentType = { ModelsItem.Row::class },
                     ) { index ->
                         // placeholders are off, so a loaded index always has its row
-                        hubRows[index]?.let { RowItem(it, actions, row, fromHub = true) }
+                        hubRows[index]?.let { RowItem(it, actions, slots.row, fromHub = true) }
                     }
                 }
 
                 is ModelsItem.Single -> {
                     item(key = entry.key, contentType = entry::class) {
-                        ListItem(entry, actions, row, hubRows::retry)
+                        ListItem(entry, actions, slots, hubRows::retry)
                     }
                 }
             }
@@ -543,9 +608,42 @@ private fun ModelsList(
     }
 }
 
+/** What draws the list's models, and what opens or closes the too big ones. */
+private class ModelsSlots(val row: RowSlot, val pick: PickSlot, val onTooBig: (Boolean) -> Unit)
+
+/** The fold over the models too big for this phone; a screen reader hears whether it is open. */
+@Composable
+private fun TooBigFold(item: ModelsItem.TooBig, onOpen: (Boolean) -> Unit, modifier: Modifier) {
+    Column(modifier) {
+        GapAbove(DemoSpacing.item)
+        GroupedList {
+            row {
+                ListRow(
+                    "$TOO_BIG (${item.count})",
+                    onClick = { onOpen(!item.open) },
+                    modifier =
+                        Modifier.testTag(MODELS_TOO_BIG).semantics {
+                            val turn = {
+                                onOpen(!item.open)
+                                true
+                            }
+                            if (item.open) collapse(action = turn) else expand(action = turn)
+                        },
+                    control = { RowFoldMark(item.open) },
+                )
+            }
+        }
+    }
+}
+
 /** One item of the list other than Hugging Face's paged rows. */
 @Composable
-private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActions, row: RowSlot, onMore: () -> Unit) {
+private fun LazyItemScope.ListItem(
+    item: ModelsItem.Single,
+    actions: ModelsActions,
+    slots: ModelsSlots,
+    onMore: () -> Unit,
+) {
     when (item) {
         is ModelsItem.Recent -> {
             StarterChips(item.queries, actions.onRecent, Modifier.listItemMotion(this), centered = false)
@@ -588,7 +686,15 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
         }
 
         is ModelsItem.Row -> {
-            RowItem(item.entry, actions, row, item.fromHub)
+            RowItem(item.entry, actions, slots.row, item.fromHub)
+        }
+
+        is ModelsItem.Pick -> {
+            slots.pick(item.entry, Modifier.listItemMotion(this))
+        }
+
+        is ModelsItem.TooBig -> {
+            TooBigFold(item, slots.onTooBig, Modifier.listItemMotion(this))
         }
     }
 }
@@ -596,11 +702,16 @@ private fun LazyItemScope.ListItem(item: ModelsItem.Single, actions: ModelsActio
 internal const val DOWNLOADING = "Downloading"
 internal const val ON_THIS_PHONE = "On this phone"
 
-/** Only over models that run great or well here; any other group of the catalog's is [FROM_CATALOG]. */
-internal const val SUGGESTED = "Suggested for this phone"
+internal const val PICK = "Pick for this phone"
+internal const val OR_PICK = "Or pick by what you want"
+internal const val ADD_ONE = "Add one for…"
+internal const val TOO_BIG = "Too big for this phone"
+internal const val MODELS_PICK = "models_pick"
+internal const val MODELS_TOO_BIG = "models_too_big"
+
+/** Search's catalog matches, whatever their fit here. */
 internal const val FROM_CATALOG = "From the catalog"
-internal const val ALL_SUGGESTED_TAKEN =
-    "Every suggestion that runs well here is on this phone or downloading. Search for more."
+internal const val HAVE_EVERY = "You have every suggestion. Search Hugging Face for more."
 internal const val FROM_HUB = "From Hugging Face"
 private const val HUB_NOTICE = "hub_notice"
 internal const val HUB_MORE = "hub_more"

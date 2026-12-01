@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Fits
@@ -62,6 +63,10 @@ data class Browse(
     val shortOnMemory: ModelEntry?,
     /** Every suggestion that runs well here is already on the phone (the facts are read, so this is not just early). */
     val suggestionsOnPhone: Boolean = false,
+    /** The one model a phone with none is offered first; null once it has one. */
+    val pick: ModelEntry? = null,
+    /** The catalog's models too big for this phone, under their own fold. */
+    val tooBig: List<ModelEntry> = emptyList(),
 )
 
 /**
@@ -178,6 +183,8 @@ class ModelsViewModel(
     private val saveSearchFilters: suspend (FiltersChange) -> Unit = {},
     /** Removes a model, in the app's scope; removing the one server mode serves asks to stop serving first. */
     private val remover: ModelRemover = ModelRemover(models),
+    /** Whether the pick's Get asks for the notification permission, as a card's does. */
+    val asksForNotifications: Boolean = true,
 ) : ViewModel() {
     // user input: the field gaining or losing focus
     private val focusInput = MutableStateFlow(false)
@@ -285,8 +292,8 @@ class ModelsViewModel(
      */
     val browse: StateFlow<Browse?> =
         combine(local, deviceFacts, firstRunSeenNow.filterNotNull()) { now, phone, seen ->
-            val anyRunsWell = phone == null || Catalog.suggested.any { Fits.quick(it, phone).label in GOOD }
-            val suggested = bestFirst(now.catalog, phone).filter { label(it, phone) in GOOD }
+            val offered =
+                suggestionsOf(now.catalog, phone, first = now.onPhone.isEmpty() && now.downloading.isEmpty())
             Browse(
                 intro = !seen,
                 downloading = now.downloading,
@@ -295,14 +302,11 @@ class ModelsViewModel(
                     now.library
                         .takeIf { it.isNotEmpty() }
                         ?.let { StorageInfo(it.sumOf { m -> m.totalBytes }, freeBytes()) },
-                suggested = suggested,
-                shortOnMemory =
-                    if (anyRunsWell) {
-                        null
-                    } else {
-                        catalogWithFacts(now).minByOrNull { it.size?.bytes ?: Long.MAX_VALUE }
-                    },
-                suggestionsOnPhone = phone != null && anyRunsWell && suggested.isEmpty(),
+                suggested = offered.rest,
+                shortOnMemory = offered.pick.takeIf { offered.short },
+                suggestionsOnPhone = now.catalog.isEmpty(),
+                pick = offered.pick,
+                tooBig = offered.tooBig,
             )
         }.flowOn(io)
             .distinctUntilChanged()
@@ -420,6 +424,17 @@ class ModelsViewModel(
     }
 
     /**
+     * The pick's Get: downloads the catalog's own file, recorded as a card's Get records it, and returns its key; null
+     * when [entry] isn't the catalog's.
+     */
+    fun getPick(entry: ModelEntry): HfModel? {
+        val catalog = entry.catalog ?: return null
+        val bytes = catalog.modelBytes + catalog.mmprojBytes
+        models.get(catalog.key, DownloadRecord(catalog.key, entry.name, entry.maker, bytes, catalog.modelBytes))
+        return catalog.key
+    }
+
+    /**
      * A card's Get started [key]'s download. The first of a chat model while first run isn't seen opens a new
      * chat on it (models-page design §2, "First Get on a fresh install"); any other stays here. A model named as one
      * that can't chat ([isChatModel]) leaves first run as it is.
@@ -475,12 +490,6 @@ internal fun label(entry: ModelEntry, phone: DeviceFacts?): FitLabel? =
  */
 internal fun bestFirst(catalog: List<ModelEntry>, phone: DeviceFacts?): List<ModelEntry> =
     catalog.sortedBy { label(it, phone)?.ordinal ?: Int.MAX_VALUE }
-
-/** The catalog's every model, the taken ones too: the smallest is named even when it is already here. */
-private fun catalogWithFacts(now: Local): List<ModelEntry> {
-    val byRepo = now.catalog.associateBy { it.repo }
-    return Catalog.suggested.map { byRepo[it.key.repo] ?: ModelEntry.of(it) }
-}
 
 /** Everything known locally: the downloads with their records, the models on the phone, the catalog's not taken. */
 internal class Local(

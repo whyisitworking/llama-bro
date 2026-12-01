@@ -70,25 +70,24 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             assertNotNull(vm.browse.arrives { it != null })
         }
 
-    @Test fun suggestedIsTheCatalogsModelsThatRunGreatOrWellBestFirst() =
+    @Test fun thePickAndTheSuggestionsAreTheCatalogsModelsThatFitBestFirst() =
         runTest {
             val browse = viewModel().ready()
-            val good = setOf(FitLabel.RunsGreat, FitLabel.RunsWell)
-            val labels = browse.suggested.map { Fits.quick(it.catalog!!, phone).label }
-            assertTrue("$labels", labels.isNotEmpty() && labels.all { it in good })
+            val labels = (listOf(browse.pick!!) + browse.suggested).map { Fits.quick(it.catalog!!, phone).label }
+            assertTrue("$labels", FitLabel.TooBig !in labels)
             assertEquals("best first", labels.sortedBy { it.ordinal }, labels)
             assertEquals(
-                Catalog.suggested.count { Fits.quick(it, phone).label in good },
-                browse.suggested.size,
+                Catalog.suggested.count { Fits.quick(it, phone).label != FitLabel.TooBig },
+                labels.size,
             )
             assertNull("something runs well: no short-on-memory line", browse.shortOnMemory)
         }
 
-    @Test fun aPhoneWhereNothingRunsWellSuggestsNothingAndNamesTheSmallestModel() =
+    @Test fun aPhoneWhereNothingRunsWellPicksTheSmallestModelAndSaysSo() =
         runTest {
             val browse = viewModel(facts = tiny).ready()
-            assertEquals("never a kneeling pick", emptyList<ModelEntry>(), browse.suggested)
-            assertEquals("Qwen3.5 0.8B", browse.shortOnMemory?.name)
+            assertEquals("Qwen3.5 0.8B", browse.pick?.name)
+            assertEquals(browse.pick, browse.shortOnMemory)
         }
 
     @Test fun downloadsAndModelsOnThePhoneLeaveTheSuggestions() =
@@ -150,7 +149,7 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
     @Test fun suggestionsCarryTheHubsFactsOnceStoredAndAreRefreshedOnOpen() =
         runTest {
             val vm = viewModel()
-            val before = vm.ready().suggested.first()
+            val before = vm.ready().pick!!
             assertEquals("the catalog's own facts until then", Catalog.suggested[0].maker, before.maker)
             assertNotNull(before.size)
             assertNull(before.downloads)
@@ -169,8 +168,7 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             runCurrent()
             val after =
                 vm.browse.value!!
-                    .suggested
-                    .first()
+                    .pick!!
             assertEquals(812_000L, after.downloads)
             assertEquals("the catalog's name stays", before.name, after.name)
         }
@@ -207,9 +205,9 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
                 runCurrent()
                 val matches = vm.search.arrives { it.suggested.isNotEmpty() }
                 for (items in listOf(modelsItems(page), modelsItems(page.copy(search = matches, searching = true)))) {
-                    val under = items.dropWhile { it != ModelsItem.Label(SUGGESTED) }.drop(1)
+                    val under = items.dropWhile { it != ModelsItem.Label(OR_PICK) }.drop(1)
                     for (row in under.takeWhile { it !is ModelsItem.Label }.filterIsInstance<ModelsItem.Row>()) {
-                        assertTrue("${row.entry.name} on $facts", label(row.entry, facts) in GOOD)
+                        assertTrue("${row.entry.name} on $facts", label(row.entry, facts) != FitLabel.TooBig)
                     }
                 }
             }
@@ -219,7 +217,8 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
     @Test fun focusingTheEmptyFieldKeepsBrowsesSuggestionsInTheirOrder() =
         runTest {
             val vm = viewModel()
-            val browse = vm.browse.arrives { it != null && it.suggested.isNotEmpty() }!!.suggested
+            val read = vm.browse.arrives { it != null && it.suggested.isNotEmpty() }!!
+            val browse = listOf(read.pick!!) + read.suggested
             vm.setFocused(true)
             runCurrent()
             val search = vm.search.arrives { it.suggested.size >= browse.size }.suggested

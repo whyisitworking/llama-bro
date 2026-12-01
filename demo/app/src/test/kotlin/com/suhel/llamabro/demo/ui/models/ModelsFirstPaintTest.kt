@@ -207,7 +207,7 @@ class ModelsFirstPaintTest {
             runCurrent()
             assertTrue(seen.isNotEmpty())
             for (browse in seen) {
-                val row = browse.suggested.first { it.repo == first.key.repo }
+                val row = (listOfNotNull(browse.pick) + browse.suggested).first { it.repo == first.key.repo }
                 // the counts popped in after the first paint, one row at a time
                 assertEquals(812_000L, row.downloads)
             }
@@ -232,11 +232,12 @@ class ModelsFirstPaintTest {
 
     // search finds a catalog model by name whatever its fit; browse suggests only what runs well
 
-    @Test fun searchListsEveryMatchingCatalogModelButBrowseOnlyTheOnesThatRunWell() =
+    @Test fun searchListsEveryMatchingCatalogModelAndBrowseFoldsTheOnesTooBig() =
         runTest {
             val vm = viewModel(facts = tiny)
             val browse = vm.ready()
-            assertTrue("nothing runs well on this phone", browse.suggested.isEmpty())
+            assertTrue("what doesn't fit is only in the fold", browse.suggested.none { it in browse.tooBig })
+            assertTrue(browse.tooBig.isNotEmpty())
             vm.setFocused(true)
             vm.setQuery("qwen")
             runCurrent()

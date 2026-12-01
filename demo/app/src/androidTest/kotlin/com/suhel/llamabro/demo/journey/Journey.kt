@@ -101,8 +101,10 @@ abstract class Journey(
      * first Get on a fresh install opens a chat on it; a later one stays on the page.
      */
     fun getFromModels(name: String) {
-        compose.waitUntilAtLeastOneExists(hasTestTag("model_row") and hasText(name, substring = true), WAIT)
-        compose.onNode(hasTestTag("model_row") and hasText(name, substring = true)).performClick()
+        // a suggestion is a row, or, on a phone with no model, the pick's card
+        val offered = (hasTestTag("model_row") or hasTestTag("models_pick")) and hasText(name, substring = true)
+        compose.waitUntilAtLeastOneExists(offered, WAIT)
+        compose.onNode(offered).performClick()
         tapTag("get_button")
     }
 

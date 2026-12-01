@@ -21,6 +21,8 @@ data class CatalogEntry(
     /** The original the upload was quantized from (the Hub's `base_model`): its page is the model's page. */
     val baseModel: String,
     val about: String,
+    /** What it is best for, in a word or three: how the Models page offers it. */
+    val purpose: String,
     val thinks: Boolean,
     val sees: Boolean,
     /** The Hub's parameter count for the repo's GGUF (`gguf.total`, F175). */
@@ -62,6 +64,7 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"),
             realName = "Qwen3.5 0.8B",
+            purpose = "Quick answers",
             maker = "Alibaba Qwen",
             baseModel = "Qwen/Qwen3.5-0.8B",
             about =
@@ -82,6 +85,7 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/gemma-3-4b-it-qat-GGUF:Q4_K_M"),
             realName = "Gemma 3 4B",
+            purpose = "Writing",
             maker = "Google",
             baseModel = "google/gemma-3-4b-it-qat-q4_0-unquantized",
             about =
@@ -98,6 +102,7 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"),
             realName = "Qwen3.5 4B",
+            purpose = "Thinks it through",
             maker = "Alibaba Qwen",
             baseModel = "Qwen/Qwen3.5-4B",
             about =
@@ -114,6 +119,7 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Llama-3.2-3B-Instruct-GGUF:Q4_K_M"),
             realName = "Llama 3.2 3B",
+            purpose = "Everyday chat",
             maker = "Meta",
             baseModel = "meta-llama/Llama-3.2-3B-Instruct",
             about =
@@ -130,6 +136,7 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Qwen3.5-9B-GGUF:Q4_K_M"),
             realName = "Qwen3.5 9B",
+            purpose = "Deepest answers",
             maker = "Alibaba Qwen",
             baseModel = "Qwen/Qwen3.5-9B",
             about =
@@ -147,6 +154,7 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("ggml-org/LFM3-Omni-2B-GGUF:Q4_K_M"),
             realName = "LFM3 Omni 2B",
+            purpose = "Talk out loud",
             maker = "Liquid AI",
             baseModel = "LiquidAI/LFM3-Omni-2B",
             about =

@@ -66,6 +66,7 @@ class ModelsPageListTest {
     private val swiftEntry = Catalog.suggested[0]
     private val deep = ModelEntry.of(Catalog.suggested[2])
     private val onPhone = ModelEntry.of(LibraryModel(swiftEntry.key, "Qwen3.5 0.8B", 700_000_000, null, false))
+    private val tooBig = ModelsPreviewData.nine
     private val browse = Browse(false, emptyList(), listOf(onPhone), null, listOf(deep), null)
     private val noSearch = SearchView("", emptyList(), emptyList(), HubAnswer.Idle)
     private var page by mutableStateOf(ModelsPage(browse, noSearch, searching = false, fetching = false))
@@ -107,24 +108,52 @@ class ModelsPageListTest {
         assertEquals(1, rows("Qwen3.5 0.8B"))
     }
 
-    // every suggestion that runs well is on the phone or downloading: the group says so instead of vanishing
+    // every suggestion is on the phone or downloading: the group says so instead of vanishing
 
     @Test
-    fun suggestionsAllOnThePhoneLeaveTheLabelAndOneLine() {
+    fun everySuggestionHereLeavesTheLabelAndOneLine() {
         val taken = Browse(false, emptyList(), listOf(onPhone), null, emptyList(), null, suggestionsOnPhone = true)
         val items = modelsItems(ModelsPage(taken, noSearch, searching = false, fetching = false))
-        val at = items.indexOfFirst { it is ModelsItem.Label && it.text == SUGGESTED }
+        val at = items.indexOf(ModelsItem.Label(ADD_ONE))
         assertTrue("the label stays: $items", at >= 0)
-        val line = items[at + 1] as ModelsItem.Line
         assertEquals(
-            "Every suggestion that runs well here is on this phone or downloading. Search for more.",
-            line.text,
+            "You have every suggestion. Search Hugging Face for more.",
+            (items[at + 1] as ModelsItem.Line).text,
         )
-        assertEquals(items.size, items.map { it.key }.toSet().size)
         assertEquals(at + 2, items.size)
     }
 
-    // "Suggested for this phone" is only over models that run well here
+    // a phone with no model: the pick, then the rest, then the too big ones in a fold of their own
+
+    @Test
+    fun aPhoneWithNoModelHasAPickThenTheRestThenTheTooBigOnesFolded() {
+        val none =
+            Browse(true, emptyList(), emptyList(), null, listOf(deep), null, pick = onPhone, tooBig = listOf(tooBig))
+        val page = ModelsPage(none, noSearch, searching = false, fetching = false)
+        val closed =
+            listOf(
+                ModelsItem.Label(PICK),
+                ModelsItem.Pick(onPhone),
+                ModelsItem.Label(OR_PICK),
+                ModelsItem.Row(deep),
+                ModelsItem.TooBig(1, open = false),
+            )
+        assertEquals(closed, modelsItems(page))
+        val open = closed.dropLast(1) + ModelsItem.TooBig(1, open = true) + ModelsItem.Row(tooBig)
+        assertEquals(open, modelsItems(page, tooBigOpen = true))
+    }
+
+    @Test
+    fun withEverythingElseTooBigThereIsNoOrPick() {
+        val none =
+            Browse(true, emptyList(), emptyList(), null, emptyList(), onPhone, pick = onPhone, tooBig = listOf(deep))
+        val items = modelsItems(ModelsPage(none, noSearch, searching = false, fetching = false))
+        assertEquals(listOf(PICK), items.filterIsInstance<ModelsItem.Label>().map { it.text })
+        assertEquals("the low-memory line", shortOnMemoryLine(onPhone), (items[1] as ModelsItem.Line).text)
+        assertEquals(ModelsItem.Pick(onPhone), items[2])
+    }
+
+    // search names its catalog matches as such, whatever their fit
 
     @Test
     fun searchNamesTheCatalogsMatchesAsSuchWhateverTheirFit() {
@@ -134,15 +163,8 @@ class ModelsPageListTest {
                 .filterIsInstance<ModelsItem.Label>()
                 .map { it.text }
         }
-        assertEquals(listOf(ON_THIS_PHONE, SUGGESTED), labels(false))
+        assertEquals(listOf(ON_THIS_PHONE, ADD_ONE), labels(false))
         assertEquals(listOf(ON_THIS_PHONE, FROM_CATALOG), labels(true))
-    }
-
-    @Test
-    fun theSmallestModelOfAPhoneShortOnMemoryIsNotSuggested() {
-        val short = Browse(false, emptyList(), emptyList(), null, emptyList(), shortOnMemory = onPhone)
-        val items = modelsItems(ModelsPage(short, noSearch, searching = false, fetching = false))
-        assertEquals(listOf(FROM_CATALOG), items.filterIsInstance<ModelsItem.Label>().map { it.text })
     }
 
     // the same rows stay one item as the mode changes; nothing is drawn twice
@@ -235,6 +257,7 @@ class ModelsPageListTest {
         val embedder =
             deep.copy(
                 name = "Qwen3 Embedding 0.6B",
+                catalog = null,
                 canChat = false,
                 capabilities = listOf(Capability.Embeddings),
             )
@@ -278,7 +301,7 @@ class ModelsPageListTest {
             val top = rule.onNode(hasTestTag(MODEL_ROW) and hasText("Qwen3.5 0.8B", substring = true)).getBoundsInRoot()
             facts.complete(DeviceFacts(budgetBytes = 8L shl 30, chip = DeviceKind.Gpu))
             rule.waitUntil(WAIT_MILLIS) {
-                rule.onAllNodesWithText(SUGGESTED).fetchSemanticsNodes().isNotEmpty()
+                rule.onAllNodesWithText(ADD_ONE).fetchSemanticsNodes().isNotEmpty()
             }
             val after =
                 rule

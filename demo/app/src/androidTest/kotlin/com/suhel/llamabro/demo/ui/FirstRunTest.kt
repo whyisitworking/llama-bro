@@ -82,7 +82,8 @@ class FirstRunTest {
         compose.waitUntilAtLeastOneExists(hasText(text, substring = substring), 15_000)
 
     private fun get(name: String) {
-        compose.onNode(hasTestTag("model_row") and hasText(name, substring = true)).performClick()
+        val offered = hasTestTag("model_row") or hasTestTag("models_pick")
+        compose.onNode(offered and hasText(name, substring = true)).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("get_button"), 15_000)
         compose.onNodeWithTag("get_button").performClick()
     }
@@ -91,7 +92,7 @@ class FirstRunTest {
         waitForModels()
         compose.onNodeWithTag("models").assertIsDisplayed()
         compose.onNodeWithText(MODELS_INTRO).assertIsDisplayed()
-        compose.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        compose.onNodeWithText("Pick for this phone").assertIsDisplayed()
         compose.onNodeWithText("Qwen3.5 0.8B", substring = true).assertIsDisplayed()
         // nothing is under the page, so there is no Back
         compose.onAllNodes(hasContentDescription("Back")).assertCountEquals(0)

@@ -45,7 +45,7 @@ internal fun EntryRow(
     CountRecompositions("model-${entry.groupKey}")
     val download = state?.download
     ModelRow(
-        name = entry.name,
+        name = offeredName(entry, state),
         fit = if (entry.canChat) fit?.label?.level() else FitLevel.CantChat,
         fitDescription = if (entry.canChat) fit?.label?.text().orEmpty() else CANT_CHAT,
         // line 2 never renders empty: with no maker and no size known, the repo's owner,
@@ -60,6 +60,14 @@ internal fun EntryRow(
         download = download?.let { view -> { DownloadPanel(view, onToggle, onCancel, compact = true) } },
     )
 }
+
+/** A model the catalog offers says what it is best for, "Writing · Gemma 3 4B"; one here or arriving, its name. */
+internal fun offeredName(entry: ModelEntry, state: RowState?): String =
+    if (entry.onPhone || entry.key != null || state?.download != null || state?.badge == RowBadge.OnPhone) {
+        entry.name
+    } else {
+        Format.dotted(entry.catalog?.purpose, entry.name)
+    }
 
 /** "3.4 GB", or "about 3.4 GB" for a size guessed from the parameter count (models-page design §7). */
 internal fun SizeText.text(): String =

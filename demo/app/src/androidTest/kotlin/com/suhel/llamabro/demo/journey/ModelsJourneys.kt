@@ -31,7 +31,7 @@ class ModelsJourneys : Journey() {
     private fun openModels() {
         tapDescription("Chats")
         tapDrawerModels()
-        see("Suggested for this phone")
+        seeTag("model_list")
     }
 
     /** On the Models page: a suggestion by its name, its card's Get. The card closes and the page stays. */

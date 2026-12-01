@@ -104,7 +104,13 @@ class ModelsScreenTest {
     private fun show(actions: ModelsActions = ModelsActions(), onBack: (() -> Unit)? = null) {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
-                ModelsScreen(page, actions, onBack, hubRows = rememberHubRows(hubRows)) { entry, _, modifier ->
+                ModelsScreen(
+                    page,
+                    actions,
+                    onBack,
+                    hubRows = rememberHubRows(hubRows),
+                    pick = { entry, modifier -> EntryPick(entry, null, {}, {}, modifier) },
+                ) { entry, _, modifier ->
                     EntryRow(
                         entry,
                         fit = null,
@@ -183,14 +189,14 @@ class ModelsScreenTest {
         val recent = SearchView("", listOf("gemma", "phi coder"), listOf(swift, deep), HubAnswer.Idle)
         page = page.copy(search = recent)
         show(ModelsActions(onFocus = { page = page.copy(searching = page.searching || it) }))
-        rule.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        rule.onNodeWithText("Add one for…").assertIsDisplayed()
         field().requestFocus()
         rule.waitForIdle()
         rule.onNodeWithText("gemma").assertIsDisplayed()
         rule.onNodeWithText("phi coder").assertIsDisplayed()
-        // search lists every catalog model, whatever its fit, so its group isn't "for this phone"
+        // search lists every catalog model, whatever its fit, so its group is the catalog's
         rule.onNodeWithText("From the catalog").assertIsDisplayed()
-        rule.onNodeWithText("Suggested for this phone").assertDoesNotExist()
+        rule.onNodeWithText("Add one for…").assertDoesNotExist()
         rule.onNodeWithText("Suggestions").assertDoesNotExist()
         rule.onNodeWithText("Your models").assertDoesNotExist()
         row("Qwen3.5 0.8B").assertExists()
@@ -277,12 +283,13 @@ class ModelsScreenTest {
     }
 
     @Test
-    fun aPhoneShortOnMemoryGetsOneLineNamingTheSmallestModelAndItsRow() {
-        page = page.copy(browse = browse(suggested = emptyList(), shortOnMemory = swift))
+    fun aPhoneShortOnMemoryGetsOneLineNamingTheSmallestModelAndItsPick() {
+        page = page.copy(browse = browse(suggested = emptyList(), shortOnMemory = swift).copy(pick = swift))
         show()
         rule.onNodeWithText("This phone is short on memory", substring = true).assertIsDisplayed()
-        // the model it names is a row to open under the line, never a kneeling pick above it
-        row("Qwen3.5 0.8B").assertIsDisplayed()
+        // the model it names is the pick, under the line, with its purpose, its cost and Get
+        rule.onNodeWithText("Quick answers").assertIsDisplayed()
+        rule.onNodeWithText("Get").assertIsDisplayed()
     }
 
     /** Hugging Face's paged rows are drawn in the one list, under their label and below the person's own matches. */
@@ -485,7 +492,7 @@ class ModelsScreenTest {
         val field = rule.onNodeWithTag(MODELS_SEARCH).getBoundsInRoot()
         page = page.copy(browse = browse(intro = true))
         rule.waitForIdle()
-        rule.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        rule.onNodeWithText("Add one for…").assertIsDisplayed()
         assertEquals("the list arriving moved the field", field, rule.onNodeWithTag(MODELS_SEARCH).getBoundsInRoot())
     }
 

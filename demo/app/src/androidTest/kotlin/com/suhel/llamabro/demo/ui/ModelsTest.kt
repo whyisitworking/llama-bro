@@ -200,16 +200,16 @@ class ModelsTest {
 
     @Test fun modelsSuggestsTheCatalogModelsThatRunWellHere() {
         showModels()
-        compose.onNodeWithText("Suggested for this phone").assertIsDisplayed()
-        // Suggested lists only the catalog's models that run great or well on this phone (models-page design §2):
-        // the test phone's own facts say which; every one is called by its own name, the later ones a scroll away
+        compose.onNodeWithText("Pick for this phone").assertIsDisplayed()
+        // the pick and the rows are the catalog's models this phone has room for, by its own facts; the others are in
+        // the fold, which starts closed
         val facts = runBlocking { app.container.deviceFacts() }
-        val good = setOf(FitLabel.RunsGreat, FitLabel.RunsWell)
-        val (runWell, dont) = Catalog.suggested.partition { Fits.quick(it, facts).label in good }
-        assertTrue("this phone runs some of the catalog well", runWell.isNotEmpty())
-        for (entry in runWell) {
+        val (dont, fits) = Catalog.suggested.partition { Fits.quick(it, facts).label == FitLabel.TooBig }
+        assertTrue("this phone has room for some of the catalog", fits.isNotEmpty())
+        val offered = hasTestTag("model_row") or hasTestTag("models_pick")
+        for (entry in fits) {
             compose.onNodeWithTag("model_list").performScrollToNode(hasText(entry.realName, substring = true))
-            compose.onNode(hasTestTag("model_row") and hasText(entry.realName, substring = true)).assertIsDisplayed()
+            compose.onNode(offered and hasText(entry.realName, substring = true)).assertIsDisplayed()
         }
         for (entry in dont) {
             compose
@@ -223,7 +223,7 @@ class ModelsTest {
     @Test fun emptyPhoneSaysNoModelsYet() {
         showModels()
         waitFor("No chat models on this phone yet.")
-        compose.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        compose.onNodeWithText("Pick for this phone").assertIsDisplayed()
         compose.onAllNodesWithText("On this phone").assertCountEquals(0)
         compose.onAllNodesWithText("Downloading").assertCountEquals(0)
     }
@@ -257,8 +257,8 @@ class ModelsTest {
         val note = compose.onNodeWithText(" free", substring = true).fetchSemanticsNode().boundsInRoot
         val label = compose.onNodeWithText("On this phone").fetchSemanticsNode().boundsInRoot
         assertTrue("the storage note shares the label's line", note.top < label.bottom && note.left > label.left)
-        compose.onNodeWithTag("model_list").performScrollToNode(hasText("Suggested for this phone"))
-        compose.onNodeWithText("Suggested for this phone").assertIsDisplayed()
+        compose.onNodeWithTag("model_list").performScrollToNode(hasText("Add one for…"))
+        compose.onNodeWithText("Add one for…").assertIsDisplayed()
         // what is taken is not suggested again: Qwen3.5 0.8B (on the phone) and Gemma 3 4B (downloading)
         compose.onNode(hasTestTag("model_row") and hasAnyDescendant(hasText("Gemma 3 4B"))).assertDoesNotExist()
         shots.capture("groups")

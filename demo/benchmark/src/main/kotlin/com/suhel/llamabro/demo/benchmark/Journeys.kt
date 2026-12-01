@@ -120,7 +120,7 @@ fun MacrobenchmarkScope.openTheSuggestedModel() {
     device.waitForIdle()
 }
 
-private const val SUGGESTED = "Suggested for this phone"
+private const val SUGGESTED = "Add one for…"
 private const val STREAM_MILLIS = 20_000L
 private const val MAX_FLINGS_TO_TOP = 8
 private const val MAX_BACKS = 3

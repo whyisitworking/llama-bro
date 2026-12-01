@@ -544,6 +544,7 @@ class AppContainer(
             clock = clock,
             zone = ZoneId.systemDefault(),
             io = Dispatchers.IO,
+            asksForNotifications = asksForNotifications,
             savedState = saved,
             searchFilters = settings.settings.map { it.searchFilters }.distinctUntilChanged(),
             saveSearchFilters = settings::updateSearchFilters,
