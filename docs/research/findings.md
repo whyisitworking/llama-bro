@@ -2669,10 +2669,43 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
 - **Means:** Neither meets the rule of an Apache or MIT licence with fonts included, so maths stays text.
 - **Feeds:** D227.
 
+<a id="f206"></a>
+### F206. A title barely slows the next reply, interrupting one costs up to 1.4 s on a 4B, and a 0.8B's titles are often poor
+
+- **Finding:** On Qwen3.5 Q4_K_M, a finished title moved the next reply's first text by -13 to 71 ms. A message sent
+  0.3 s into a title started later than without one, most on the 4B after a long question: 2,280 ms against 917 ms. By
+  our reading, the 0.8B wrote about three useful titles of eight, and the 4B about six.
+- **Evidence:** `TitleDeviceTest` on a Snapdragon 8 Elite phone (2026-12-01), on the NPU. It used b12653, the demo's
+  title request, the image reader, thinking off and greedy turns. Each case ran once, in its own process: the
+  [0.8B's log](../../research/titles/qwen3.5-0.8b.log) and the [4B's](../../research/titles/qwen3.5-4b.log). First text
+  of the next reply, in ms:
+
+  | Model, question | No title | After a title | During a title | Title's own time |
+  |---|---|---|---|---|
+  | 0.8B, short | 279 | 277 | 297 | 364 |
+  | 0.8B, long | 291 | 302 | 590 | 953 |
+  | 4B, short | 838 | 825 | 1,371 | 1,195 |
+  | 4B, long | 917 | 988 | 2,280 | 3,150 |
+
+  The long question is 1,238 prompt tokens, and every first reply reached its 400-token limit. After a long one, each
+  next reply still had 1,234 tokens cached. The process's peak memory (VmHWM) rose by about 260 MB for the 0.8B's short
+  case. Elsewhere it moved by at most 35 MB, not counting the 4B's short case, whose runs had different contexts: 4,096
+  tokens with no title, and 16,384 for the rest. Judging memory by the phone's available memory isn't exact: what was
+  free before the 0.8B runs varied by up to 189 MiB.
+  The 0.8B copied the reply or the question, or was wrong ("Kotlin requires null types"). The 4B's weak ones were "hi"
+  and, less so, the long notes.
+- **Not measured:** variation between runs; other cancel times; which part of the wait is the prompt pass, the cancel
+  or the cache; chats longer than about 1,700 tokens, such as one with a whole document; other models; a CPU or GPU;
+  and the app's own queue. The 4B file and its image reader aren't the uploads the demo downloads (2,834,975,040 bytes
+  against 2,740,937,888), so its titles may differ.
+- **Means:** The slow case is a message sent during a title, within the wait D220 expected from F9 and F23.
+- **Feeds:** D220.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F206 | A title barely slows the next reply, interrupting one costs up to 1.4 s on a 4B, and a 0.8B's titles are often poor | D220 |
 | F205 | The two Compose maths libraries checked bundle KaTeX's fonts, which are under the SIL Open Font License | D227 |
 | F204 | Monkey stops when any app crashes, and its output doesn't report a freeze of the app under test | `MonkeyTest`, F110 |
 | F203 | `Access-Control-Allow-Headers: *` never allows `Authorization` | D215 |

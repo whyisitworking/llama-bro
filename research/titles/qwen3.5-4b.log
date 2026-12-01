@@ -1,0 +1,42 @@
+without Qwen3.5-4B-Q4_K_M.gguf short: on Npu, context 4096
+without Qwen3.5-4B-Q4_K_M.gguf short: first reply: first text 260ms, whole 26450ms, 23 prompt tokens (0 cached) at 93.09856304391823 t/s, 400 written at 15.234035446736947 t/s, Length
+without Qwen3.5-4B-Q4_K_M.gguf short: next reply: first text 838ms, whole 1947ms, 422 prompt tokens (19 cached) at 533.8447447918512 t/s, 18 written at 15.381246821962975 t/s, Stop
+without Qwen3.5-4B-Q4_K_M.gguf short: VmHWM: 850412 kB, available MiB: 6825 before, 2784 lowest
+with Qwen3.5-4B-Q4_K_M.gguf short: on Npu, context 16384
+with Qwen3.5-4B-Q4_K_M.gguf short: first reply: first text 249ms, whole 26309ms, 23 prompt tokens (0 cached) at 96.89759188419472 t/s, 400 written at 15.31571268905261 t/s, Length
+with Qwen3.5-4B-Q4_K_M.gguf short: title: first text 710ms, whole 1195ms, 471 prompt tokens (0 cached) at 731.4868596383876 t/s, 8 written at 14.56197576887232 t/s, Stop
+with Qwen3.5-4B-Q4_K_M.gguf short: title "Essential packing list for mountain weekend"
+with Qwen3.5-4B-Q4_K_M.gguf short: next reply: first text 825ms, whole 1975ms, 441 prompt tokens (0 cached) at 559.9139687743217 t/s, 18 written at 14.836859996770801 t/s, Stop
+with Qwen3.5-4B-Q4_K_M.gguf short: VmHWM: 858348 kB, available MiB: 7351 before, 2809 lowest
+during Qwen3.5-4B-Q4_K_M.gguf short: on Npu, context 16384
+during Qwen3.5-4B-Q4_K_M.gguf short: first reply: first text 261ms, whole 26546ms, 23 prompt tokens (0 cached) at 93.24160521504352 t/s, 400 written at 15.184085921071981 t/s, Length
+during Qwen3.5-4B-Q4_K_M.gguf short: next reply: first text 1371ms, whole 2492ms, 441 prompt tokens (0 cached) at 510.26370567156374 t/s, 18 written at 15.217430223606708 t/s, Stop
+during Qwen3.5-4B-Q4_K_M.gguf short: VmHWM: 841632 kB, available MiB: 7698 before, 2788 lowest
+without Qwen3.5-4B-Q4_K_M.gguf long: on Npu, context 16384
+without Qwen3.5-4B-Q4_K_M.gguf long: first reply: first text 1521ms, whole 28703ms, 1238 prompt tokens (0 cached) at 825.2293544346745 t/s, 400 written at 14.681601866528345 t/s, Length
+without Qwen3.5-4B-Q4_K_M.gguf long: next reply: first text 917ms, whole 2919ms, 422 prompt tokens (1234 cached) at 475.17492517683934 t/s, 30 written at 14.523629945922014 t/s, Stop
+without Qwen3.5-4B-Q4_K_M.gguf long: VmHWM: 869380 kB, available MiB: 7700 before, 2887 lowest
+with Qwen3.5-4B-Q4_K_M.gguf long: on Npu, context 16384
+with Qwen3.5-4B-Q4_K_M.gguf long: first reply: first text 1524ms, whole 28741ms, 1238 prompt tokens (0 cached) at 825.8343394992962 t/s, 400 written at 14.66326959012817 t/s, Length
+with Qwen3.5-4B-Q4_K_M.gguf long: title: first text 2520ms, whole 3150ms, 1687 prompt tokens (0 cached) at 697.3255683699406 t/s, 10 written at 14.361350732907598 t/s, Stop
+with Qwen3.5-4B-Q4_K_M.gguf long: title "Identical pump test logs with no progress."
+with Qwen3.5-4B-Q4_K_M.gguf long: next reply: first text 988ms, whole 2981ms, 422 prompt tokens (1234 cached) at 483.28265736748375 t/s, 30 written at 14.586791408882853 t/s, Stop
+with Qwen3.5-4B-Q4_K_M.gguf long: VmHWM: 853328 kB, available MiB: 7696 before, 2676 lowest
+during Qwen3.5-4B-Q4_K_M.gguf long: on Npu, context 16384
+during Qwen3.5-4B-Q4_K_M.gguf long: first reply: first text 1527ms, whole 28816ms, 1238 prompt tokens (0 cached) at 828.3972988091956 t/s, 400 written at 14.624679054270754 t/s, Length
+during Qwen3.5-4B-Q4_K_M.gguf long: next reply: first text 2280ms, whole 4274ms, 422 prompt tokens (1234 cached) at 484.5161497728974 t/s, 30 written at 14.583754502105593 t/s, Stop
+during Qwen3.5-4B-Q4_K_M.gguf long: VmHWM: 835264 kB, available MiB: 7664 before, 2749 lowest
+quality Qwen3.5-4B-Q4_K_M.gguf short: on Npu, context 16384
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 1: first text 275ms, whole 609ms, 90 prompt tokens (0 cached) at 344.7905971773143 t/s, 6 written at 15.073816479299127 t/s, Stop
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 1 "Essential Mountain Packing Checklist" for "What should I pack for a weekend in the "
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 2: first text 326ms, whole 826ms, 96 prompt tokens (0 cached) at 333.2130064143504 t/s, 8 written at 14.037001536049026 t/s, Stop
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 2 "Kotlin Int cannot hold null values" for "Why does this fail? `val x: Int = null`"
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 3: first text 344ms, whole 943ms, 101 prompt tokens (0 cached) at 338.2360820875529 t/s, 10 written at 15.05915738994684 t/s, Stop
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 3 "Cómo se prepara una tortilla de patatas" for "¿Cómo se prepara una tortilla de patatas"
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 4: first text 350ms, whole 1107ms, 118 prompt tokens (0 cached) at 379.660493429943 t/s, 12 written at 14.564867949610854 t/s, Stop
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 4 "Landlord deposit dispute: write to them and use scheme" for "I moved to a new flat last month and the"
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 5: first text 336ms, whole 883ms, 72 prompt tokens (0 cached) at 247.6464983816989 t/s, 9 written at 14.672303276508725 t/s, Stop
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 5 "Greeting the User to Start a Conversation" for "hi"
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 6: first text 273ms, whole 689ms, 83 prompt tokens (0 cached) at 310.1354507239608 t/s, 7 written at 14.473001821186061 t/s, Stop
+quality Qwen3.5-4B-Q4_K_M.gguf short: title 6 "Three names for a grey cat" for "Give me three names for a grey cat"
+quality Qwen3.5-4B-Q4_K_M.gguf short: VmHWM: 863128 kB, available MiB: 7624 before, 2764 lowest

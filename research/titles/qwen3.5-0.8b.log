@@ -1,0 +1,42 @@
+without Qwen3.5-0.8B-Q4_K_M.gguf short: on Npu, context 16384
+without Qwen3.5-0.8B-Q4_K_M.gguf short: first reply: first text 68ms, whole 7388ms, 23 prompt tokens (0 cached) at 385.95137012736393 t/s, 400 written at 54.57375978737297 t/s, Length
+without Qwen3.5-0.8B-Q4_K_M.gguf short: next reply: first text 279ms, whole 864ms, 422 prompt tokens (19 cached) at 1768.1095054740165 t/s, 33 written at 55.19725255675399 t/s, Stop
+without Qwen3.5-0.8B-Q4_K_M.gguf short: VmHWM: 565152 kB, available MiB: 5684 before, 4665 lowest
+with Qwen3.5-0.8B-Q4_K_M.gguf short: on Npu, context 16384
+with Qwen3.5-0.8B-Q4_K_M.gguf short: first reply: first text 74ms, whole 7276ms, 23 prompt tokens (0 cached) at 383.2822290361285 t/s, 400 written at 55.415373641281704 t/s, Length
+with Qwen3.5-0.8B-Q4_K_M.gguf short: title: first text 200ms, whole 364ms, 471 prompt tokens (0 cached) at 2639.4687438706605 t/s, 10 written at 55.57476658598034 t/s, Stop
+with Qwen3.5-0.8B-Q4_K_M.gguf short: title "Packaging essentials for a weekend in the mountains"
+with Qwen3.5-0.8B-Q4_K_M.gguf short: next reply: first text 277ms, whole 881ms, 441 prompt tokens (0 cached) at 1804.145853532812 t/s, 33 written at 53.361792956243335 t/s, Stop
+with Qwen3.5-0.8B-Q4_K_M.gguf short: VmHWM: 825160 kB, available MiB: 5793 before, 4256 lowest
+during Qwen3.5-0.8B-Q4_K_M.gguf short: on Npu, context 16384
+during Qwen3.5-0.8B-Q4_K_M.gguf short: first reply: first text 74ms, whole 7451ms, 23 prompt tokens (0 cached) at 381.8441411827207 t/s, 400 written at 54.1077182965046 t/s, Length
+during Qwen3.5-0.8B-Q4_K_M.gguf short: next reply: first text 297ms, whole 887ms, 441 prompt tokens (0 cached) at 1750.2639286876595 t/s, 33 written at 54.1933823106026 t/s, Stop
+during Qwen3.5-0.8B-Q4_K_M.gguf short: VmHWM: 824276 kB, available MiB: 5799 before, 4275 lowest
+without Qwen3.5-0.8B-Q4_K_M.gguf long: on Npu, context 16384
+without Qwen3.5-0.8B-Q4_K_M.gguf long: first reply: first text 453ms, whole 8002ms, 1238 prompt tokens (0 cached) at 2838.78542175913 t/s, 400 written at 52.90508588921913 t/s, Length
+without Qwen3.5-0.8B-Q4_K_M.gguf long: next reply: first text 291ms, whole 1081ms, 422 prompt tokens (1234 cached) at 1618.5760366365837 t/s, 42 written at 52.221183459385934 t/s, Stop
+without Qwen3.5-0.8B-Q4_K_M.gguf long: VmHWM: 823420 kB, available MiB: 5873 before, 4377 lowest
+with Qwen3.5-0.8B-Q4_K_M.gguf long: on Npu, context 16384
+with Qwen3.5-0.8B-Q4_K_M.gguf long: first reply: first text 459ms, whole 8219ms, 1238 prompt tokens (0 cached) at 2784.030727783412 t/s, 400 written at 51.47190292012103 t/s, Length
+with Qwen3.5-0.8B-Q4_K_M.gguf long: title: first text 652ms, whole 953ms, 1687 prompt tokens (0 cached) at 2751.1998786667036 t/s, 16 written at 50.554243017616464 t/s, Stop
+with Qwen3.5-0.8B-Q4_K_M.gguf long: title "Critical finding: Consistent pattern vs. outlier (Day 24)."
+with Qwen3.5-0.8B-Q4_K_M.gguf long: next reply: first text 302ms, whole 1079ms, 422 prompt tokens (1234 cached) at 1978.7309863645742 t/s, 42 written at 53.16114309423785 t/s, Stop
+with Qwen3.5-0.8B-Q4_K_M.gguf long: VmHWM: 854812 kB, available MiB: 5865 before, 4271 lowest
+during Qwen3.5-0.8B-Q4_K_M.gguf long: on Npu, context 16384
+during Qwen3.5-0.8B-Q4_K_M.gguf long: first reply: first text 456ms, whole 8132ms, 1238 prompt tokens (0 cached) at 2822.2892458925203 t/s, 400 written at 52.00868897044303 t/s, Length
+during Qwen3.5-0.8B-Q4_K_M.gguf long: next reply: first text 590ms, whole 1390ms, 422 prompt tokens (1234 cached) at 1844.0106795310446 t/s, 42 written at 51.48399475616678 t/s, Stop
+during Qwen3.5-0.8B-Q4_K_M.gguf long: VmHWM: 834536 kB, available MiB: 5839 before, 4293 lowest
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: on Npu, context 16384
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 1: first text 81ms, whole 319ms, 90 prompt tokens (0 cached) at 1251.9474738482083 t/s, 15 written at 59.264778095738016 t/s, Stop
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 1 "Pack warm layers, rain jacket, boots, map, water and snacks" for "What should I pack for a weekend in the "
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 2: first text 90ms, whole 187ms, 96 prompt tokens (0 cached) at 1142.1500975586541 t/s, 6 written at 56.455073052864535 t/s, Stop
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 2 "Kotlin requires null types" for "Why does this fail? `val x: Int = null`"
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 3: first text 108ms, whole 324ms, 101 prompt tokens (0 cached) at 1083.0866898297088 t/s, 13 written at 56.322162771050415 t/s, Stop
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 3 "Fríe patatas y cebolla con huevo batido" for "¿Cómo se prepara una tortilla de patatas"
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 4: first text 118ms, whole 233ms, 118 prompt tokens (0 cached) at 1259.7819936583855 t/s, 7 written at 54.189772583587725 t/s, Stop
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 4 "Landlord dispute with deposit refund" for "I moved to a new flat last month and the"
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 5: first text 122ms, whole 253ms, 72 prompt tokens (0 cached) at 892.6025563145432 t/s, 8 written at 53.91333815986075 t/s, Stop
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 5 "Hello, how can I help?" for "hi"
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 6: first text 90ms, whole 240ms, 83 prompt tokens (0 cached) at 994.9413823691592 t/s, 9 written at 55.011930712473266 t/s, Stop
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: title 6 "Give me three names for a grey cat" for "Give me three names for a grey cat"
+quality Qwen3.5-0.8B-Q4_K_M.gguf short: VmHWM: 882868 kB, available MiB: 5863 before, 4315 lowest
