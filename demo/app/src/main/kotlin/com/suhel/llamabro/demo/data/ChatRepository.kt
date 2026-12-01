@@ -58,6 +58,8 @@ data class StoredMessage(
     val passages: String? = null,
     /** The document attached to the message; null for none. */
     val document: MessageDocument? = null,
+    /** [document]'s text, read only where a model is about to read it whole; null everywhere else. */
+    val documentText: String? = null,
 )
 
 /** A row to append; [images] are file names in the [ImageStore]; [sentAt] defaults to the repository's clock. */

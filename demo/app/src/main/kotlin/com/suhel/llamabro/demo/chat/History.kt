@@ -67,6 +67,7 @@ object History {
                                 p.images + next.images,
                                 p.voices + next.voices,
                                 joinText(p.passages, next.passages),
+                                p.documents + next.documents,
                             )
                         }
                 }
@@ -97,12 +98,16 @@ object History {
     /** A recording and its caption, empty when it has none. */
     private class Spoken(val file: File, val caption: String)
 
-    /** A user turn: its text, pictures and voice messages, and the library [passages] it was asked with, read first. */
+    /**
+     * A user turn: its text, pictures and voice messages, and the library [passages] it was asked with, read first.
+     * [documents] are what it attaches whole, after its words.
+     */
     private class PendingUser(
         val text: String,
         val images: List<File>,
         val voices: List<Spoken>,
         val passages: String = "",
+        val documents: String = "",
     ) {
         fun toMessage(hears: Boolean): Message {
             val said =
@@ -113,7 +118,7 @@ object History {
                 }
             // the passages before the words: the same in the turn and in every history after it, so the prompt cache
             // keeps the chat's prefix (rag.md)
-            val words = joinText(passages, said)
+            val words = (joinText(passages, said) + documents).trimStart('\n')
             if (images.isEmpty() && (voices.isEmpty() || !hears)) return Message.user(words)
             val content =
                 buildList<Content> {
@@ -128,7 +133,10 @@ object History {
             /** [m]'s parts: a voice message's text is its caption (D100), kept with its recording. */
             fun of(m: StoredMessage): PendingUser {
                 val passages = m.passages.orEmpty()
-                val voice = m.voice ?: return PendingUser(m.text, m.images, emptyList(), passages)
+                val document = m.document
+                val text = m.documentText
+                val documents = if (document != null && text != null) attachment(document, text) else ""
+                val voice = m.voice ?: return PendingUser(m.text, m.images, emptyList(), passages, documents)
                 return PendingUser("", m.images, listOf(Spoken(voice.file, m.text)), passages)
             }
         }

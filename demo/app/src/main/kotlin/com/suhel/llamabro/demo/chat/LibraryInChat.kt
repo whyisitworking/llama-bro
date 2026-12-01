@@ -96,19 +96,27 @@ internal class ChatLibraryUse(
      * Runs chat [id]'s turn, [turn], on a model whose load says [info], answering [question]: with nothing while "Use
      * my library" is off or the library is empty; on a model that calls tools, with the SDK's search tool, the
      * embedder held until the turn ends; else with the best passages for [question]. A library that can't be opened
-     * or searched is left out, the turn goes on, and [onFailure] says so. Starts the turn's [found] afresh.
+     * or searched is left out, the turn goes on, and [onFailure] says so. [documents] are the passages of the chat's
+     * own long documents: with any, the library gives passages too, after them in one numbered list, and never its
+     * tool, whose numbers start at [1] again (D172): a citation could then mean two passages. Starts the turn's
+     * [found] afresh.
      */
     suspend fun <T> forTurn(
         id: Long,
         info: ModelInfo,
         question: String,
+        documents: List<Hit>,
         onFailure: (Exception) -> Unit,
         turn: suspend (TurnLibrary) -> T,
     ): T {
         found.clear()
-        val library =
-            library?.takeIf { chats.useLibrary(id).first() && it.hasDocuments.first() } ?: return turn(TurnLibrary.None)
-        if (!callsTools(info)) return turn(TurnLibrary(null, passages(library, question, onFailure)))
+        val library = library?.takeIf { chats.useLibrary(id).first() && it.hasDocuments.first() }
+        if (documents.isNotEmpty() || (library != null && !callsTools(info))) {
+            val hits = (documents + library?.let { searched(it, question, onFailure) }.orEmpty()).numbered()
+            found.add(hits)
+            return turn(TurnLibrary(null, hits.takeIf { it.isNotEmpty() }?.let(::passagesPrompt)))
+        }
+        if (library == null) return turn(TurnLibrary.None)
         var opened = false
         return try {
             library.use { open ->
@@ -137,22 +145,18 @@ internal class ChatLibraryUse(
         return user.copy(passages = passages.ifEmpty { null })
     }
 
-    private suspend fun passages(library: ChatLibrary, question: String, onFailure: (Exception) -> Unit): String? {
-        if (question.isBlank()) return null
-        val hits =
-            try {
-                library.use { it.search(question) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                onFailure(e)
-                return null
-            }
-        if (hits.isEmpty()) return null
-        found.add(hits)
-        return passagesPrompt(hits)
+    private suspend fun searched(library: ChatLibrary, question: String, onFailure: (Exception) -> Unit): List<Hit> {
+        if (question.isBlank()) return emptyList()
+        return try {
+            library.use { it.search(question) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            onFailure(e)
+            emptyList()
+        }
     }
 }
 

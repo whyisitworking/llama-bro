@@ -28,6 +28,7 @@ import com.suhel.llamabro.demo.audio.SpeechOutput
 import com.suhel.llamabro.demo.audio.TrackSpeech
 import com.suhel.llamabro.demo.audio.VoiceFocus
 import com.suhel.llamabro.demo.audio.VoiceRecorder
+import com.suhel.llamabro.demo.chat.ChatDocuments
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
@@ -56,6 +57,7 @@ import com.suhel.llamabro.demo.library.EmbedderEstimate
 import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.EmbedderHost
 import com.suhel.llamabro.demo.library.LibraryRepository
+import com.suhel.llamabro.demo.library.LongDocuments
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
@@ -430,6 +432,14 @@ class AppContainer(
             override suspend fun documentText(id: String, limit: Int?) = library.documentText(id, limit)
         }
 
+    private val chatDocuments =
+        ChatDocuments(
+            documents,
+            LongDocuments(FileSystem.SYSTEM, documents, embedders, Catalog.embedder.key, onPhone = {
+                models.library.first().any { it.key == Catalog.embedder.key }
+            }),
+        )
+
     /** Runs every chat (one handle per open chat); the chat screens read it. */
     val engine: ChatEngine =
         ChatEngine(
@@ -445,6 +455,7 @@ class AppContainer(
             readSenses = { key -> hub.capabilities(key)?.senses(Catalog.byRepo(key.repo)) },
             served = server.served,
             chatLibrary = chatLibrary,
+            documents = chatDocuments,
             askTitle = askTitle,
         )
 

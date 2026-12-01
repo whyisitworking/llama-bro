@@ -1,6 +1,8 @@
 package com.suhel.llamabro.demo.chat
 
+import android.util.Log
 import androidx.tracing.trace
+import com.suhel.llamabro.MediaSource
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelInfo
 import com.suhel.llamabro.chat.ChatEvent
@@ -19,14 +21,17 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.NewVoice
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.StoredMessage
+import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.data.modelForNewChat
 import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
+import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.SearchArgs
 import com.suhel.llamabro.typed.TypedTool
 import com.suhel.llamabro.typed.tool
@@ -164,6 +169,8 @@ class ChatEngine(
     private val served: StateFlow<HfModel?> = MutableStateFlow(null),
     /** The person's library, which a chat answers from when its "Use my library" is on; null in apps without one. */
     private val chatLibrary: ChatLibrary? = null,
+    /** The chats' attached documents; null where none can be attached (most tests). */
+    private val documents: ChatDocuments? = null,
     /** Whether a loaded model calls tools: the search tool then, else the passages in the turn. Tests answer for it. */
     private val callsTools: (ModelInfo) -> Boolean = { callsTools(it.templateCaps) },
     /**
@@ -421,23 +428,113 @@ class ChatEngine(
          * a regenerate or a switch is under way waits for it ([rewrites]), so an edit's cut never takes it away and a
          * switch's model answers it after its divider.
          */
-        suspend fun send(text: String, images: List<String> = emptyList(), voice: NewVoice? = null): Boolean =
-            withContext(confined) { take(text, images, voice) }
+        suspend fun send(
+            text: String,
+            images: List<String> = emptyList(),
+            voice: NewVoice? = null,
+            document: MessageDocument? = null,
+        ): Boolean = withContext(confined) { take(text, images, voice, document) }
 
-        private suspend fun take(text: String, images: List<String>, voice: NewVoice?): Boolean {
-            if (rewrites.value > 0) {
-                rewrites.first { it == 0 }
-                // the rewrite's pump took the turn before the count fell ([rewriting]): what the rewrite left held is
-                // answered first, so this message lands after its reply, not between the two (F188)
-                turn.withLock { }
-            }
+        private suspend fun take(
+            text: String,
+            images: List<String>,
+            voice: NewVoice?,
+            document: MessageDocument?,
+        ): Boolean {
             val names = images.take(MAX_IMAGES)
-            val empty = text.isBlank() && names.isEmpty() && voice == null
-            if (empty || !canTake() || !hasModelFor(names.isNotEmpty(), voice != null)) return false
-            _limit.value = null
+            val empty = text.isBlank() && names.isEmpty() && voice == null && document == null
+            var sent = document
+            var decidedFor: HfModel?
+            do {
+                afterRewrites()
+                if (empty || !canTake() || !hasModelFor(names.isNotEmpty(), voice != null)) return false
+                decidedFor = choice.value.key
+                // deciding loads the model: a switch or a rewrite meanwhile has it decided again
+                if (document != null) sent = decided(document, text, names, decidedFor) ?: return false
+            } while (rewrites.value > 0 || choice.value.key != decidedFor)
+            if (!canTake()) return false
+            _limit.value = if (sent?.whole == false) Limits.documentSearched() else null
             stopped = null
-            store(text.trim(), names, voice)
+            store(text.trim(), names, voice, sent)
             return true
+        }
+
+        private suspend fun afterRewrites() {
+            if (rewrites.value == 0) return
+            rewrites.first { it == 0 }
+            // the rewrite's pump took the turn before the count fell ([rewriting]): what the rewrite left held is
+            // answered first, so this message lands after its reply, not between the two (F188)
+            turn.withLock { }
+        }
+
+        /**
+         * The draft's [document] with whether [key]'s model reads it whole, which loads the model; as it is while the
+         * model isn't on the phone, to be decided before it is answered. Null when it can't be sent, the limit line
+         * saying why.
+         */
+        private suspend fun decided(
+            document: MessageDocument,
+            text: String,
+            images: List<String>,
+            key: HfModel?,
+        ): MessageDocument? {
+            val documents = checkNotNull(documents) { "no documents here" }
+            if (key == null || models.library.first().none { it.key == key }) return document
+            _limit.value = null
+            val hold = holdUncancelled { holdModel(key, Names.of(key), 1, _limit) } ?: return null
+            try {
+                val content = documents.text(document, draft = true)
+                // only counted, never read
+                val media = images.map { Content.Image(MediaSource.file(it), "image/jpeg") }
+                val message = Message.user(*media.toTypedArray(), Content.Text(text + attachment(document, content)))
+                return decide(documents, document, content, hold.model, key, rows(), message)
+            } finally {
+                hold.release()
+            }
+        }
+
+        private suspend fun rows(): List<StoredMessage> =
+            _chatId.value
+                .takeIf { it != 0L }
+                ?.let { chats.messages(it).first() }
+                .orEmpty()
+
+        /** [document] decided on [model], asked after [before] with [message]; null when it can't be read or searched. */
+        @Suppress("LongParameterList") // the document, and the whole prompt it has to fit in
+        private suspend fun decide(
+            documents: ChatDocuments,
+            document: MessageDocument,
+            text: String,
+            model: Model,
+            key: HfModel,
+            before: List<StoredMessage>,
+            message: Message,
+        ): MessageDocument? {
+            val history = History.forModel(documents.withTexts(before), hears = model.info.supportsAudio)
+            val prompt = listOfNotNull(systemPrompt()?.let(Message::system)) + history + message
+            val length = settings.settings.first().replyLength
+            val level = levelFor(key, model.info)
+            val reply = Thinking.replyTokens(level, length) ?: Thinking.replyTokens(level)
+            return when (documents.fit(model, text, prompt, reply)) {
+                DocumentFit.Whole -> {
+                    document.copy(whole = true)
+                }
+
+                DocumentFit.Searched -> {
+                    document.copy(whole = false)
+                }
+
+                DocumentFit.NeedsEmbedder -> {
+                    val embedder = Catalog.embedder
+                    _limit.value = Limits.documentNeedsEmbedder(embedder.realName, Format.size(embedder.modelBytes))
+                    null
+                }
+
+                DocumentFit.NoMemory -> {
+                    _limit.value = Limits.documentNoMemory()
+                    null
+                }
+            }
         }
 
         /**
@@ -486,12 +583,17 @@ class ChatEngine(
          * Stores a taken message as held, its pictures moved out of the draft, and answers what is held. A picture no
          * longer in the draft fails the send, storing nothing: the row would name a file that is gone or another's.
          */
-        private suspend fun store(text: String, names: List<String>, voice: NewVoice?) {
+        private suspend fun store(text: String, names: List<String>, voice: NewVoice?, document: MessageDocument?) {
             // one unit, whatever happens to the caller: a stored row may resume as cancelled, and its pictures must
             // then stay where the row names them
             withContext(NonCancellable) {
                 val moved = checkNotNull(chats.commitDraftImages(names)) { "a picture of the message is gone" }
+                var documentMoved = false
                 try {
+                    if (document != null) {
+                        documentMoved = chats.commitDraftDocument(document.file)
+                        check(documentMoved) { "the document of the message is gone" }
+                    }
                     append(
                         NewMessage(
                             MessageKind.User,
@@ -500,6 +602,7 @@ class ChatEngine(
                             state = MessageState.Held,
                             sentAt = clock(),
                             voice = voice,
+                            document = document,
                         ),
                     )
                 } catch (e: CancellationException) {
@@ -507,8 +610,9 @@ class ChatEngine(
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
-                    // not stored: the draft gets back the pictures this send moved, never one a sent message holds
+                    // not stored: the draft gets back what this send moved, never a file a sent message holds
                     chats.returnDraftImages(moved)
+                    if (document != null && documentMoved) chats.returnDraftDocument(document.file)
                     throw e
                 }
                 answererOf(_chatId.value, this@ChatHandle)?.pump()
@@ -553,6 +657,8 @@ class ChatEngine(
                                 old.images.map { it.name },
                                 state = MessageState.Held,
                                 sentAt = clock(),
+                                // its text is read again in full, and whether it goes whole stays as decided
+                                document = old.document,
                             ),
                     )
                 }
@@ -721,11 +827,12 @@ class ChatEngine(
             leasedTurn(key) { loaded ->
                 val hears = loaded.info.supportsAudio
                 rememberSenses(settings, key, loaded.info)
-                val rows = chats.messages(id).first()
+                val attached = attached(loaded, key, chats.messages(id).first(), user) ?: return@leasedTurn
+                val rows = attached.rows
                 // the library: the search tool on a model that calls tools, else the passages in the turn
                 val notSearched: (Exception) -> Unit = { _limit.value = Limits.libraryNotSearched() }
-                libraryUse.forTurn(id, loaded.info, user.text, notSearched) { library ->
-                    val asked = libraryUse.ask(user, library)
+                libraryUse.forTurn(id, loaded.info, user.text, attached.hits, notSearched) { library ->
+                    val asked = libraryUse.ask(rows.first { it.id == user.id }, library)
                     val convo = conversationFor(loaded, key, rows, asked, hears, systemPrompt(), library.tool)
                     val replyId =
                         chats.append(
@@ -759,6 +866,50 @@ class ChatEngine(
                     )
                 }
             }
+
+        /** What [user]'s turn reads: the chat's rows, and the passages its searched documents gave. */
+        private inner class Attached(val rows: List<StoredMessage>, val hits: List<Hit> = emptyList())
+
+        /**
+         * [rows] with the documents that go whole, and the passages of those that are searched; [user]'s own document
+         * is decided first if it wasn't when it was sent. Null when one can't be read or searched: the limit line says
+         * so, [user] stays held, and nothing is answered without it.
+         */
+        private suspend fun attached(
+            loaded: Model,
+            key: HfModel,
+            rows: List<StoredMessage>,
+            user: StoredMessage,
+        ): Attached? {
+            val documents = documents ?: return Attached(rows)
+            return try {
+                val asked = user.document
+                var now = rows
+                if (asked != null && asked.whole == null) {
+                    val before = rows.filter { it.position < user.position }
+                    val text = documents.text(asked)
+                    val message =
+                        History.userMessage(
+                            user.copy(documentText = text),
+                            hears = loaded.info.supportsAudio,
+                        )
+                    val decided = decide(documents, asked, text, loaded, key, before, message) ?: return null
+                    chats.update(user.id, MessageChange(documentWhole = decided.whole))
+                    if (decided.whole == false) _limit.value = Limits.documentSearched()
+                    now = rows.map { if (it.id == user.id) it.copy(document = decided) else it }
+                }
+                val hits = documents.search(now.filter { it.position <= user.position }, user.text)
+                Attached(documents.withTexts(now), hits)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                Log.w("ChatEngine", "a document wasn't searched: ${e.javaClass.simpleName}")
+                _limit.value = Limits.documentNotSearched()
+                null
+            }
+        }
 
         /**
          * One turn's frame, for an answer and a continue: counted and busy from before the load to its end, with
@@ -856,8 +1007,9 @@ class ChatEngine(
             user: StoredMessage,
         ) = leasedTurn(key) { loaded ->
             // the chat before the reply, then the reply as far as it got, its thinking with it
+            val read = documents?.withTexts(rows) ?: rows
             val history =
-                History.forModel(rows, upTo = reply.position, hears = loaded.info.supportsAudio) +
+                History.forModel(read, upTo = reply.position, hears = loaded.info.supportsAudio) +
                     Message.Assistant(content = reply.text, reasoning = reply.reasoning)
             // a one-off: kept, this conversation would hold the reply twice once the next message is sent
             invalidate()
@@ -1029,6 +1181,11 @@ class ChatEngine(
         /** Starts the model's download again after a failure; what had arrived is kept. */
         fun retryDownload() {
             choice.value.key?.let(models::get)
+        }
+
+        /** Starts the download of the embedder, which searching a long document needs. */
+        fun getEmbedder() {
+            models.get(Catalog.embedder.key)
         }
 
         /** A model on the phone that sees, by what is [known] of each (D155), else the catalog. */

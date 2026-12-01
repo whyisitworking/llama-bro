@@ -24,6 +24,9 @@ enum class LimitAction {
     /** A note with nothing to do about it: the line just goes (voice mode's, D191). */
     Dismiss,
 
+    /** Downloads the embedder, which searching a long document needs. */
+    GetEmbedder,
+
     /** Server mode holds another model: stop serving it, then the chat's turn goes on (docs/design/server.md §3). */
     StopServing,
 }
@@ -165,6 +168,35 @@ object Limits {
             "Try again",
             dismissible = true,
         )
+
+    /** The document is too long to send whole, and nothing on the phone can search it yet: the draft stays. */
+    fun documentNeedsEmbedder(embedder: String, size: String) =
+        Limit(
+            "This document is too long to send whole. Get $embedder to search it.",
+            LimitAction.GetEmbedder,
+            "Get $embedder · $size",
+        )
+
+    /** As [documentNeedsEmbedder], with the embedder here and no room for it. */
+    fun documentNoMemory() =
+        Limit(
+            "This document is too long to send whole, and there isn't enough memory to search it.",
+            LimitAction.Dismiss,
+            "Got it",
+            dismissible = true,
+        )
+
+    /** The document was taken and is searched rather than read whole: a note. */
+    fun documentSearched() =
+        Limit(
+            "This document is too long to send whole. The model will search it instead.",
+            LimitAction.Dismiss,
+            "Got it",
+            dismissible = true,
+        )
+
+    /** A document couldn't be read or searched, so nothing was answered: the question waits. */
+    fun documentNotSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
 
     fun modelGone(name: String) = Limit("$name isn't on this phone any more.", LimitAction.SwitchModel, "Switch model")
 
