@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.library.ImportFailure
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
+import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.rag.DocumentInfo
@@ -33,7 +34,13 @@ internal class Conditions(
 }
 
 /** What the page is built from: the embedder's card, the documents, and what the imports are doing. */
-internal data class Snapshot(val card: EmbedderCard, val documents: List<DocumentInfo>, val activity: LibraryActivity) {
+internal data class Snapshot(
+    val card: EmbedderCard,
+    val documents: List<DocumentInfo>,
+    val activity: LibraryActivity,
+    /** How many pages each PDF has, by its document's id. */
+    val pages: Map<String, Int> = emptyMap(),
+) {
     /** What a search runs over; null while there is nothing to search, and the field is not drawn. */
     val searched: Searched? =
         if (documents.isEmpty() || !card.searchable) {
@@ -55,12 +62,12 @@ internal data class Searched(val documents: List<DocumentInfo>, val noRoom: Stri
  */
 internal class LibraryCopy(private val embedderName: String, private val embedderBytes: Long) {
     fun page(snapshot: Snapshot, notice: PageNotice?, search: SearchOutcome): LibraryPage {
-        val (card, documents, activity) = snapshot
+        val (card, documents, activity, pages) = snapshot
         val work = activity.work
         // a write needs the embedder on hand and the folder whole: a rebuild owns it, another embedder's can't open
         val removable = card is EmbedderCard.Ready || card is EmbedderCard.Checking
         val items =
-            documents.map { document(it, removable) } +
+            documents.map { document(it, removable, pages[it.id]) } +
                 listOfNotNull((work as? LibraryWork.Import)?.let(::adding)) +
                 activity.waiting.map {
                     LibraryItem.Adding(it.id, title(it.name), "Waiting", 0f, waiting = true)
@@ -223,7 +230,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
     private fun adding(work: LibraryWork.Import): LibraryItem.Adding {
         val (detail, progress) =
             when (val step = work.step) {
-                null -> "Reading" to 0f
+                null -> reading(work.reading)
                 IngestProgress.Saved -> "Saving" to 1f
                 else -> passages("Indexing", step)
             }
@@ -244,10 +251,14 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
 
     private fun reason(reason: ImportFailure.Reason): String =
         when (reason) {
-            ImportFailure.Reason.Unsupported -> "Only text and Markdown."
+            ImportFailure.Reason.Unsupported -> "Only text, Markdown and PDF."
             ImportFailure.Reason.TooLarge -> "It's larger than $MAX_SIZE."
             ImportFailure.Reason.NoText -> "It has no text."
             ImportFailure.Reason.Unreadable -> "It couldn't be opened."
+            ImportFailure.Reason.PdfTooLarge -> "Its text is larger than $MAX_SIZE."
+            ImportFailure.Reason.PdfNoText -> "It has no text. It may be a scan."
+            ImportFailure.Reason.PdfProtected -> "It's password-protected or uses security this phone can't read."
+            ImportFailure.Reason.NoPdfReader -> "Reading PDFs needs Android 12 with a recent system update."
             ImportFailure.Reason.RebuildRunning -> "The library is being rebuilt."
             ImportFailure.Reason.NeedsRebuild -> "Rebuild the index first."
             ImportFailure.Reason.NoMemory -> noMemory()
@@ -260,6 +271,14 @@ private const val SNIPPET_LINES = 2
 private const val FAILED_LEAD = "Couldn't add."
 private const val REPLY_HOLDS_IT = "A reply is using it."
 private val MAX_SIZE = "${TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB}\u00A0MB"
+
+// "Reading page 3 of 12" and its ring, for a PDF; any other file is read at once
+internal fun reading(pages: PagesRead?): Pair<String, Float> =
+    if (pages == null) {
+        "Reading" to 0f
+    } else {
+        "Reading page ${pages.done} of ${pages.of}" to pages.done.toFloat() / pages.of
+    }
 
 // "Indexing · 16 of 40 passages" and its ring; a step that isn't counting yet is the bare verb
 internal fun passages(verb: String, step: IngestProgress?): Pair<String, Float> =
@@ -286,11 +305,11 @@ internal fun searchHit(hit: Hit) =
         Source(hit.rank, hit.documentId, hit.title, hit.start, hit.end, hit.headings, hit.text),
     )
 
-internal fun document(info: DocumentInfo, removable: Boolean) =
+internal fun document(info: DocumentInfo, removable: Boolean, pages: Int? = null) =
     LibraryItem.Document(
         info.id,
         info.title,
-        Format.dotted(kind(info.source), count(info.chunks, "passage")),
+        Format.dotted(kind(info.source), pages?.let { count(it, "page") }, count(info.chunks, "passage")),
         removable,
     )
 
@@ -299,6 +318,7 @@ private fun kind(source: String?): String? =
     when (source?.substringAfterLast('.', "")?.lowercase()) {
         "md", "markdown" -> "Markdown"
         "txt", "text" -> "Text"
+        "pdf" -> "PDF"
         else -> null
     }
 

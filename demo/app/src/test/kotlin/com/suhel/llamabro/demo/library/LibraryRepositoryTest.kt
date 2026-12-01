@@ -73,7 +73,7 @@ class LibraryRepositoryTest {
 
     @Volatile private var whenChunking: () -> Unit = {}
     private val repository =
-        LibraryRepository(fs, dir, host, bge, scope, read = ::read, chunker = {
+        LibraryRepository(fs, dir, host, bge, scope, read = { uri, _ -> ReadDocument(read(uri), pages) }, chunker = {
             whenChunking()
             chunker
         })
@@ -89,6 +89,9 @@ class LibraryRepositoryTest {
 
     /** While set, a file's read waits for it. */
     @Volatile private var holding: CompletableDeferred<Unit>? = null
+
+    /** What a read says of its file's pages: none, unless a test imports a PDF. */
+    private var pages: Int? = null
 
     private suspend fun read(uri: Uri): Document {
         reads.update { it + 1 }
@@ -169,7 +172,7 @@ class LibraryRepositoryTest {
                     host,
                     bge,
                     scope,
-                    read = ::read,
+                    read = { uri, _ -> ReadDocument(read(uri), pages) },
                     chunker = { chunker },
                     texts = texts,
                 )
@@ -192,7 +195,7 @@ class LibraryRepositoryTest {
 
     /** The repository keeping texts in [texts], over [files]. */
     private fun keeping(files: FileSystem, scope: CoroutineScope = this.scope) =
-        LibraryRepository(files, dir, host, bge, scope, read = ::read, chunker = { chunker }, texts = texts)
+        LibraryRepository(files, dir, host, bge, scope, read = { uri, _ -> ReadDocument(read(uri), pages) }, chunker = { chunker }, texts = texts)
 
     private val texts = "/data/no_backup/library-texts".toPath()
 
@@ -217,6 +220,25 @@ class LibraryRepositoryTest {
             repository.add(file("a.md", "Para 00 text."))
             checkNotNull(removal).join()
             assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
+            assertEquals("nothing is left behind", emptyList<Path>(), fs.list(texts))
+        }
+
+    @Test fun aPdfsPageCountIsKeptWithItsTextAndGoesWithIt() =
+        runBlocking {
+            val repository = keeping(fs)
+            pages = 12
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(1))
+            repository.add(file("a.pdf", "Para 00 text."))
+            assertEquals(mapOf("a" to 12), repository.pages.first())
+            // the app's next start clears only what no document owns, before its first import
+            val next = keeping(fs)
+            pages = null
+            fake.embeddings(unit(0))
+            next.add(file("b.md", "Para 01 text."))
+            assertEquals(mapOf("a" to 12), next.pages.first())
+            next.remove("b")
+            next.remove("a")
             assertEquals("nothing is left behind", emptyList<Path>(), fs.list(texts))
         }
 
@@ -477,7 +499,7 @@ class LibraryRepositoryTest {
                     idleMillis = 50,
                 )
             val idling =
-                LibraryRepository(fs, dir, quick, bge, scope, read = ::read, chunker = { chunker })
+                LibraryRepository(fs, dir, quick, bge, scope, read = { uri, _ -> ReadDocument(read(uri), pages) }, chunker = { chunker })
             try {
                 fake.embeddings(unit(0))
                 fake.embeddings(unit(1))

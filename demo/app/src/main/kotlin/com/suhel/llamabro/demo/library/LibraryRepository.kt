@@ -74,7 +74,7 @@ class LibraryRepository(
     private val embedders: EmbedderHost,
     private val embedder: HfModel,
     scope: CoroutineScope,
-    private val read: suspend (Uri) -> Document,
+    private val read: suspend (Uri, onPage: suspend (PagesRead) -> Unit) -> ReadDocument,
     private val chunker: (Model) -> Chunker = { Chunker(counter = TokenCounter.Model(it)) },
     private val texts: Path? = null,
 ) {
@@ -95,6 +95,14 @@ class LibraryRepository(
     /** The documents, in the order they were added (a replaced one moves to the end). */
     val documents: Flow<List<DocumentInfo>> = contents.map { it?.documents.orEmpty() }
 
+    /** How many pages each PDF has, by its document's id; the SDK's index has no place for it. */
+    val pages: Flow<Map<String, Int>> =
+        documents.map { list ->
+            withContext(Dispatchers.IO) {
+                list.mapNotNull { document -> pagesOf(document.id)?.let { document.id to it } }.toMap()
+            }
+        }
+
     // the repository's own source: set when opening the folder fails with IndexMismatch, cleared by a rebuild
     private val _mismatch = MutableStateFlow<Mismatch?>(null)
 
@@ -107,7 +115,7 @@ class LibraryRepository(
     /** The library open on a loaded embedder; opened again when the host has loaded the embedder again. */
     private var open: Pair<Model, Library>? = null
 
-    private val worker = LibraryWorker(scope) { addition(it.id.toUri()) }
+    private val worker = LibraryWorker(scope) { file, onPage -> addition(file.id.toUri(), onPage) }
 
     /** The imports and the rebuild: what runs, what waits and what failed. App-wide, so any page can act on it. */
     val activity: StateFlow<LibraryActivity> = worker.activity
@@ -143,14 +151,15 @@ class LibraryRepository(
     /** Takes a failure off the list. */
     fun dismissFailure(id: String) = worker.dismiss(id)
 
-    private fun addition(uri: Uri): Flow<IngestProgress> =
+    private fun addition(uri: Uri, onPage: suspend (PagesRead) -> Unit): Flow<IngestProgress> =
         flow {
             leftovers.join()
-            val document = read(uri)
+            val file = read(uri, onPage)
+            val document = file.document
             writing { library ->
                 emitAll(library.add(document))
                 // the document is in: its text is kept whatever happens to this coroutine now
-                withContext(NonCancellable) { keepText(document) }
+                withContext(NonCancellable) { keepText(document, file.pages) }
             }
         }
 
@@ -198,7 +207,7 @@ class LibraryRepository(
     private suspend fun isIn(id: String): Boolean = documents.first().any { it.id == id }
 
     // a text that fails to save only loses the passage's surroundings
-    private suspend fun keepText(document: Document) =
+    private suspend fun keepText(document: Document, pages: Int?) =
         changingTexts("kept") { folder ->
             if (isIn(document.id)) {
                 fs.createDirectories(folder)
@@ -206,12 +215,31 @@ class LibraryRepository(
                 val partial = folder / (textName(document.id) + PARTIAL)
                 fs.write(partial) { writeUtf8(document.text) }
                 fs.atomicMove(partial, file)
+                // a replaced PDF's count goes when the file is one no more
+                val count = folder / pagesName(document.id)
+                if (pages == null) fs.delete(count) else fs.write(count) { writeUtf8(pages.toString()) }
             }
         }
 
+    // a count that can't be read is only not shown
+    private fun pagesOf(id: String): Int? {
+        val file = texts?.div(pagesName(id)) ?: return null
+        return try {
+            if (fs.exists(file)) fs.read(file) { readUtf8() }.toIntOrNull() else null
+        } catch (e: IOException) {
+            Log.w("LibraryRepository", "a document's pages can't be read: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
     // the document is out of the library, whether or not its text can be deleted
     private suspend fun deleteText(id: String) =
-        changingTexts("deleted") { folder -> if (!isIn(id)) fs.delete(folder / textName(id)) }
+        changingTexts("deleted") { folder ->
+            if (!isIn(id)) {
+                fs.delete(folder / textName(id))
+                fs.delete(folder / pagesName(id))
+            }
+        }
 
     private suspend fun changingTexts(what: String, change: suspend (Path) -> Unit) {
         val folder = texts ?: return
@@ -249,7 +277,7 @@ class LibraryRepository(
                     Log.w("LibraryRepository", "the library can't be read: ${e.javaClass.simpleName}")
                     null
                 } ?: return@changingTexts
-            val kept = library.documents.map { textName(it.id) }.toSet()
+            val kept = library.documents.flatMap { listOf(textName(it.id), pagesName(it.id)) }.toSet()
             for (file in fs.listOrNull(folder).orEmpty()) {
                 // each on its own: one that can't be deleted doesn't keep the rest
                 if (file.name.removeSuffix(PARTIAL) !in kept) loggingFailure("deleted") { fs.delete(file) }
@@ -265,6 +293,8 @@ class LibraryRepository(
 
     // a document id is a content URI: its hash names the file
     private fun textName(id: String) = id.encodeUtf8().sha256().hex() + ".txt"
+
+    private fun pagesName(id: String) = id.encodeUtf8().sha256().hex() + ".pages"
 
     /**
      * Runs [block] with the library open on the embedder, which stays leased until [block] ends: a chat's turn, whose

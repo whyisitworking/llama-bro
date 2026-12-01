@@ -91,6 +91,7 @@ abstract class LibraryViewModelFixture {
             const val SEARCH_MILLIS = 50L
         }
 
+        override val pages = MutableStateFlow<Map<String, Int>>(emptyMap())
         override val documents = MutableStateFlow<List<DocumentInfo>?>(emptyList())
         override val mismatch = MutableStateFlow<Mismatch?>(null)
         override val activity = MutableStateFlow(LibraryActivity())

@@ -322,7 +322,7 @@ class AppContainer(
             embedders,
             Catalog.embedder.key,
             scope,
-            read = importer::read,
+            read = importer::document,
             texts = File(app.noBackupFilesDir, "library-texts").toOkioPath(),
         )
 
@@ -405,6 +405,7 @@ class AppContainer(
     /** The library as the Library page drives it. */
     private val libraryControl =
         object : LibraryControl {
+            override val pages = library.pages
             override val documents = library.documents
             override val mismatch = library.mismatch
             override val activity = library.activity

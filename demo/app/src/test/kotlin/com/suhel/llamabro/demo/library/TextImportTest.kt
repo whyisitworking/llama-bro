@@ -23,8 +23,30 @@ import java.io.File
 /** A picked file read through the ContentResolver: text and Markdown come in, anything else is refused with why. */
 @RunWith(AndroidJUnit4::class)
 class TextImportTest {
-    private val import =
-        TextImport(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver)
+    private val resolver = ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver
+
+    /** What opening a PDF gives: its pages, or what the platform throws. */
+    private var openPdf: () -> List<String> = { error("no PDF here") }
+    private var closed = false
+
+    private fun importOn(path: PdfReadPath) =
+        TextImport(
+            resolver,
+            PdfText(path) {
+                val pages = openPdf()
+                object : PageSource {
+                    override val pageCount = pages.size
+
+                    override fun textOf(index: Int) = listOf(pages[index])
+
+                    override fun close() {
+                        closed = true
+                    }
+                }
+            },
+        )
+
+    private val import = importOn(PdfReadPath.Renderer)
 
     @Before fun provide() {
         Files.entries.clear()
@@ -38,7 +60,7 @@ class TextImportTest {
         return uri
     }
 
-    private fun read(uri: Uri) = runBlocking { import.read(uri) }
+    private fun read(uri: Uri) = runBlocking { import.document(uri) }.document
 
     private fun refusal(uri: Uri): ImportRefused.Reason =
         try {
@@ -83,14 +105,51 @@ class TextImportTest {
     }
 
     @Test fun unsupportedTypeIsRefusedWithReason() {
-        val pdf = file("Lease.pdf", "application/pdf", "%PDF-1.7".toByteArray())
         val photo = file("cat.jpg", "image/jpeg", byteArrayOf(1, 2, 3))
         val empty = file("blank.txt", "text/plain", " \n ".toByteArray())
 
-        // PDF is not read yet, so it is a type the import doesn't take
-        assertEquals(ImportRefused.Reason.Unsupported, refusal(pdf))
         assertEquals(ImportRefused.Reason.Unsupported, refusal(photo))
         assertEquals(ImportRefused.Reason.NoText, refusal(empty))
+    }
+
+    private fun pdf(name: String = "Lease.pdf", type: String = "application/pdf") =
+        file(name, type, "%PDF-1.7".toByteArray())
+
+    @Test fun aPdfsPagesEachComeUnderTheirHeadingAndAreCounted() {
+        openPdf = { listOf("Rent is due monthly.", "Pets are allowed.") }
+        val read = mutableListOf<PagesRead>()
+        val lease = runBlocking { import.document(pdf()) { read += it } }
+        assertEquals("# Page 1\n\nRent is due monthly.\n\n# Page 2\n\nPets are allowed.", lease.document.text)
+        assertEquals("Lease", lease.document.title)
+        assertEquals("Lease.pdf", lease.document.source)
+        assertEquals(2, lease.pages)
+        assertEquals(listOf(PagesRead(1, 2), PagesRead(2, 2)), read)
+        assertTrue("the PDF is closed", closed)
+        assertEquals("by its name", 2, runBlocking { import.read(pdf(type = "application/octet-stream")) }.pages)
+    }
+
+    @Test fun aPdfsOwnMarkupNeverHidesAPagesHeading() {
+        val text = pagesAsMarkdown(listOf("# Rent\n  ```\n~~~ a", "two"))
+        assertEquals("# Page 1\n\n\\# Rent\n  \\```\n\\~~~ a\n\n# Page 2\n\ntwo", text)
+    }
+
+    @Test fun aPdfThatCantBeTakenIsRefusedWithReason() {
+        fun refusedWhen(open: () -> List<String>): ImportRefused.Reason {
+            openPdf = open
+            return refusal(pdf())
+        }
+        assertEquals(ImportRefused.Reason.PdfNoText, refusedWhen { listOf("", " \n") })
+        assertEquals(ImportRefused.Reason.PdfProtected, refusedWhen { throw SecurityException("password") })
+        assertEquals(ImportRefused.Reason.Unreadable, refusedWhen { throw java.io.IOException("corrupt") })
+        val half = "é".repeat(TextImport.MAX_BYTES / 4 + 1)
+        assertEquals("the limit is in bytes", ImportRefused.Reason.PdfTooLarge, refusedWhen { listOf(half, half) })
+    }
+
+    @Test fun aPhoneWithNoPdfReaderRefusesAPdfAndStillReadsText() {
+        val old = importOn(pdfReadPath(sdkInt = 30, sExtension = 0))
+        val refused = runCatching { runBlocking { old.read(pdf()) } }.exceptionOrNull() as ImportRefused
+        assertEquals(ImportRefused.Reason.NoPdfReader, refused.reason)
+        assertEquals("Hi.", runBlocking { old.read(file("a.txt", "text/plain", "Hi.".toByteArray())) }.text)
     }
 
     @Test fun aFileTooLargeIsRefused() {

@@ -47,7 +47,7 @@ class LibraryWorkerTest {
     private val b = QueuedFile("b", "b.md")
     private val c = QueuedFile("c", "c.md")
 
-    private val worker = LibraryWorker(scope, ::add)
+    private val worker = LibraryWorker(scope) { file, _ -> add(file) }
 
     @After fun stop() = scope.cancel()
 
@@ -140,7 +140,7 @@ class LibraryWorkerTest {
             val embedded = MutableSharedFlow<IngestProgress>(replay = 1)
             var saved = false
             val worker =
-                LibraryWorker(scope) {
+                LibraryWorker(scope) { _, _ ->
                     flow {
                         emit(Chunked(1))
                         val last =

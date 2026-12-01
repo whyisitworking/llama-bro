@@ -16,25 +16,72 @@ import java.security.MessageDigest
  * exception's text reaches the screen.
  */
 class ImportRefused(val reason: Reason) : Exception(reason.name) {
-    enum class Reason { Unsupported, TooLarge, NoText, Unreadable }
+    enum class Reason {
+        Unsupported,
+        TooLarge,
+        NoText,
+        Unreadable,
+
+        /** A PDF whose text is too large, whatever the size of the file. */
+        PdfTooLarge,
+
+        /** A PDF with no text on any page: it may be a scan (no OCR, D194). */
+        PdfNoText,
+
+        /** A PDF that needs a password, or uses a security scheme the reader lacks. */
+        PdfProtected,
+
+        /** This phone has no PDF reader (D194). */
+        NoPdfReader,
+    }
 }
 
+/** A library [document] read from a picked file, and how many [pages] it has when it is a PDF. */
+class ReadDocument(val document: Document, val pages: Int? = null)
+
+/** A picked file's [text] under its own [name], and how many [pages] it has when it is a PDF. */
+class ReadFile(val name: String, val text: String, val pages: Int? = null)
+
 /**
- * Reads a file the system picker gave as a library [Document] (docs/design/rag.md): text and Markdown, by the type its
- * provider gives or, when that says nothing useful (`application/octet-stream`), by its name. PDF waits for its reader
- * (D194), so it is refused with the other types the library can't read. The title is the file's name without its
- * extension, the source its name, and the id a hash of its URI, so importing the same file again replaces it in the
- * library.
+ * Reads the text of a file the system picker gave (docs/design/rag.md): text, Markdown and PDF (D194), by the type its
+ * provider gives or, when that says nothing useful (`application/octet-stream`), by its name. A PDF's pages come as
+ * Markdown, each under its "Page N" heading.
  */
-class TextImport(private val resolver: ContentResolver) {
+class TextImport internal constructor(private val resolver: ContentResolver, private val pdf: PdfText) {
+    constructor(resolver: ContentResolver, path: PdfReadPath = currentPdfReadPath()) :
+        this(resolver, PdfText(path) { uri -> openPdf(resolver, path, uri) })
+
     /**
-     * @throws ImportRefused for a type it doesn't read, a file over [MAX_BYTES], one with no text, or one it can't
-     * open.
+     * Reads [uri], telling [onPage] after each page of a PDF.
+     * @throws ImportRefused for a type it doesn't read, more than [MAX_BYTES] (of a PDF's text, else of the file), one
+     * with no text, or one it can't open.
      */
-    suspend fun read(uri: Uri): Document =
+    suspend fun read(uri: Uri, onPage: suspend (PagesRead) -> Unit = {}): ReadFile =
         withContext(Dispatchers.IO) {
             val name = nameOf(uri)
-            refuseUnlessText(name, resolver.getType(uri))
+            when (kindOf(name, resolver.getType(uri))) {
+                Kind.Text -> {
+                    ReadFile(name, text(uri))
+                }
+
+                Kind.Pdf -> {
+                    val pages = pdf.pages(uri, MAX_BYTES, onPage)
+                    ReadFile(name, pagesAsMarkdown(pages), pages.size)
+                }
+            }
+        }
+
+    /**
+     * As [read], as a library document: titled by the file's name without its extension, its name the source, and the
+     * id a hash of its URI, so importing the same file again replaces it in the library.
+     */
+    suspend fun document(uri: Uri, onPage: suspend (PagesRead) -> Unit = {}): ReadDocument {
+        val file = read(uri, onPage)
+        val title = file.name.substringBeforeLast('.').ifBlank { file.name }
+        return ReadDocument(Document(idOf(uri), title, file.text, file.name), file.pages)
+    }
+
+    private fun text(uri: Uri): String {
             val bytes =
                 try {
                     resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
@@ -47,8 +94,10 @@ class TextImport(private val resolver: ContentResolver) {
             if (bytes.size > MAX_BYTES) throw ImportRefused(ImportRefused.Reason.TooLarge)
             val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
             if (text.isBlank()) throw ImportRefused(ImportRefused.Reason.NoText)
-            Document(id = idOf(uri), title = name.substringBeforeLast('.').ifBlank { name }, text = text, source = name)
-        }
+            return text
+    }
+
+    internal enum class Kind { Text, Pdf }
 
     /** The file's own name, as its provider gives it; its URI's last part, or "The file", when it gives none. */
     suspend fun nameOf(uri: Uri): String =
@@ -75,24 +124,19 @@ class TextImport(private val resolver: ContentResolver) {
         private const val HEX = 16
         private val TEXT_NAMES = setOf("txt", "text", "md", "markdown")
 
-        /** The types the system picker offers: text, and the label some providers give any file. */
-        val PICKER_TYPES = arrayOf("text/*", "text/markdown", "application/octet-stream")
+        private const val PDF = "application/pdf"
 
-        /** @throws ImportRefused unless [type] (or, without a useful one, [name]) is text or Markdown. */
-        internal fun refuseUnlessText(name: String, type: String?) {
+        /** The types the system picker offers: text, PDF, and the label some providers give any file. */
+        val PICKER_TYPES = arrayOf("text/*", "text/markdown", PDF, "application/octet-stream")
+
+        /** @throws ImportRefused unless [type] (or, without a useful one, [name]) is text, Markdown or PDF. */
+        internal fun kindOf(name: String, type: String?): Kind {
             val extension = name.substringAfterLast('.', "").lowercase()
-            when {
-                type != null && type.startsWith("text/") -> {
-                    Unit
-                }
-
-                (type == null || type == "application/octet-stream") && extension in TEXT_NAMES -> {
-                    Unit
-                }
-
-                else -> {
-                    throw ImportRefused(ImportRefused.Reason.Unsupported)
-                }
+            val byName = type == null || type == "application/octet-stream"
+            return when {
+                type == PDF || (byName && extension == "pdf") -> Kind.Pdf
+                type?.startsWith("text/") == true || (byName && extension in TEXT_NAMES) -> Kind.Text
+                else -> throw ImportRefused(ImportRefused.Reason.Unsupported)
             }
         }
 

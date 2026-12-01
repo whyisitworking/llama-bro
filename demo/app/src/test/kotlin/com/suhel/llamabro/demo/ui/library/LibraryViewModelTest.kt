@@ -244,7 +244,12 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
     @Test fun eachFailureReasonHasItsOwnSentenceAndNoExceptionTextAppears() {
         val sentences =
             mapOf(
-                ImportFailure.Reason.Unsupported to "Only text and Markdown.",
+                ImportFailure.Reason.Unsupported to "Only text, Markdown and PDF.",
+                ImportFailure.Reason.PdfTooLarge to "Its text is larger than 8\u00A0MB.",
+                ImportFailure.Reason.PdfNoText to "It has no text. It may be a scan.",
+                ImportFailure.Reason.PdfProtected to
+                    "It's password-protected or uses security this phone can't read.",
+                ImportFailure.Reason.NoPdfReader to "Reading PDFs needs Android 12 with a recent system update.",
                 ImportFailure.Reason.TooLarge to "It's larger than 8\u00A0MB.",
                 ImportFailure.Reason.NoText to "It has no text.",
                 ImportFailure.Reason.Unreadable to "It couldn't be opened.",

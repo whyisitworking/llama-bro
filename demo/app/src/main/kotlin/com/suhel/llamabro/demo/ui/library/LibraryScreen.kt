@@ -241,7 +241,8 @@ private fun Results(search: SearchOutcome, actions: LibraryActions) {
 }
 
 private const val INTRO =
-    "Add text and Markdown files, then ask about them in a chat. They're indexed here, and nothing leaves the phone."
+    "Add PDF, text and Markdown files, then ask about them in a chat. They're indexed here, and nothing leaves " +
+        "the phone."
 private const val KEPT_ON_PHONE = "Documents and their index stay on this phone and aren't backed up."
 
 /** A label over its card, as every group of the page is. */
@@ -259,7 +260,7 @@ private fun HowItWorks() {
         row {
             ListRow(
                 "Add a file",
-                subtitle = "Text or Markdown, up to ${TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB}\u00A0MB",
+                subtitle = "PDF, text or Markdown, up to ${TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB}\u00A0MB",
                 leading = DemoIcons.Plus,
             )
         }

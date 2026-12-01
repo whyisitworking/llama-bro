@@ -17,14 +17,18 @@ import kotlinx.coroutines.withContext
 
 /**
  * Runs the library's imports, one at a time in the order they were added, and its rebuild, which runs alone. Imports
- * run in [scope], so leaving a page never stops one; [add] is one import's steps.
+ * run in [scope], so leaving a page never stops one; [add] is one import's steps, and
+ * tells its callback how far reading a PDF has come.
  *
  * Everything that reads or changes [activity] runs on [confined], one piece at a time, so each decision is made on the
  * state it changes. The steps themselves run elsewhere (cutting a long document would hold up a stop) and wait for
  * each step to be recorded: a stop comes before the last batch is recorded and nothing is committed, or comes after
  * it and is refused.
  */
-internal class LibraryWorker(private val scope: CoroutineScope, private val add: (QueuedFile) -> Flow<IngestProgress>) {
+internal class LibraryWorker(
+    private val scope: CoroutineScope,
+    private val add: (QueuedFile, onPage: suspend (PagesRead) -> Unit) -> Flow<IngestProgress>,
+) {
     private val confined = Dispatchers.Default.limitedParallelism(1)
 
     private val _activity = MutableStateFlow(LibraryActivity())
@@ -114,7 +118,10 @@ internal class LibraryWorker(private val scope: CoroutineScope, private val add:
 
     private suspend fun failureOf(file: QueuedFile): ImportFailure.Reason? =
         try {
-            add(file).collect { step ->
+            val onPage: suspend (PagesRead) -> Unit = { pages ->
+                record { (it as LibraryWork.Import).copy(reading = pages) }
+            }
+            add(file, onPage).collect { step ->
                 record { work ->
                     val import = work as LibraryWork.Import
                     if (step.canStop) import.copy(step = step) else import.copy(step = step, stop = TOO_LATE)
@@ -175,6 +182,10 @@ private val Exception.reason: ImportFailure.Reason
                     ImportRefused.Reason.TooLarge -> ImportFailure.Reason.TooLarge
                     ImportRefused.Reason.NoText -> ImportFailure.Reason.NoText
                     ImportRefused.Reason.Unreadable -> ImportFailure.Reason.Unreadable
+                    ImportRefused.Reason.PdfTooLarge -> ImportFailure.Reason.PdfTooLarge
+                    ImportRefused.Reason.PdfNoText -> ImportFailure.Reason.PdfNoText
+                    ImportRefused.Reason.PdfProtected -> ImportFailure.Reason.PdfProtected
+                    ImportRefused.Reason.NoPdfReader -> ImportFailure.Reason.NoPdfReader
                 }
             }
 

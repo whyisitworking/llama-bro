@@ -6,9 +6,11 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.library.currentPdfReadPath
+import com.suhel.llamabro.demo.library.currentSExtension
+import java.io.File
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** The debug PDF screen's state: the device, and the session that measures what is picked. */
 class PdfProbeViewModel(application: Application) : AndroidViewModel(application) {

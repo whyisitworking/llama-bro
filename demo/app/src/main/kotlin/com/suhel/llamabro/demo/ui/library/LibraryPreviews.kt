@@ -153,7 +153,7 @@ internal val libraryStates =
                 items =
                     ready3 +
                         listOf(
-                            LibraryItem.Failed("x", "Scan 0412.pdf", "Couldn't add.", "Only text and Markdown."),
+                            LibraryItem.Failed("x", "Scan 0412.pdf", "Couldn't add.", "It has no text. It may be a scan."),
                             LibraryItem.Failed("y", "Dump.txt", "Couldn't add.", "It's larger than 8\u00A0MB."),
                         ),
             ),

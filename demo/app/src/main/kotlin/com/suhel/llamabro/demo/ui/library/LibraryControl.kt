@@ -59,6 +59,9 @@ interface EmbedderControl {
 
 /** The library as the Library page reads and drives it: the app's repository, a fake in the tests. */
 interface LibraryControl {
+    /** How many pages each PDF has, by its document's id. */
+    val pages: Flow<Map<String, Int>>
+
     /** The documents; null before the folder is read. */
     val documents: Flow<List<DocumentInfo>?>
     val mismatch: Flow<Mismatch?>

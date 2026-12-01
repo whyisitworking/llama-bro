@@ -82,8 +82,14 @@ class LibraryViewModel(
 
     // everything about the library and the embedder that more than one part of the page is built from
     private val snapshots: Flow<Snapshot?> =
-        combine(conditions, library.documents, library.mismatch, library.activity) { c, documents, mismatch, activity ->
-            documents?.let { Snapshot(copy.card(c, it.size, mismatch, activity.work), it, activity) }
+        combine(
+            conditions,
+            library.documents,
+            library.mismatch,
+            library.activity,
+            library.pages,
+        ) { c, documents, mismatch, activity, pages ->
+            documents?.let { Snapshot(copy.card(c, it.size, mismatch, activity.work), it, activity, pages) }
         }
 
     private val results: Flow<SearchOutcome> =
