@@ -38,6 +38,7 @@ import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
+import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.ui.Screens
@@ -116,6 +117,10 @@ fun ChatScreen(
     var stopServingFor by rememberSaveable { mutableStateOf<String?>(null) }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::attach) }
+    val filePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let(vm::attachDocument)
+        }
     val voice = rememberComposerVoiceActions(vm)
     val library = vm.library.useLibrary.collectAsStateWithLifecycle()
     val passage by vm.library.passage.collectAsStateWithLifecycle()
@@ -126,6 +131,16 @@ fun ChatScreen(
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 } catch (_: ActivityNotFoundException) {
                     vm.problem.photoPickerMissing() // a phone with no picker at all: say so, don't crash
+                }
+            }
+        }
+    val pickDocument: () -> Unit =
+        remember(vm, filePicker) {
+            {
+                try {
+                    filePicker.launch(TextImport.PICKER_TYPES)
+                } catch (_: ActivityNotFoundException) {
+                    vm.problem.filePickerMissing()
                 }
             }
         }
@@ -176,9 +191,9 @@ fun ChatScreen(
                 onText = vm::onText,
                 onSend = vm::send,
                 onStop = vm::stop,
-                // with a document in the library, the + is a menu: a photo, and "Use my library"
-                onAttach = { if (library.value != null) sheet = Sheet.Attach else pickPhoto() },
+                onAttach = { sheet = Sheet.Attach },
                 onRemovePhoto = vm::removeAttachment,
+                onRemoveDocument = { vm.document?.remove() },
                 onCancelEdit = vm::cancelEdit,
                 onDismissLimit = { vm.notes.close(vm.limit.value) },
                 onDismissProblem = vm.problem::dismiss,
@@ -199,6 +214,7 @@ fun ChatScreen(
                 composer = { composer.value },
                 thumbnail = vm::thumbnail,
                 library = { library.value == true },
+                document = { vm.document?.shown?.value },
             )
         }
 
@@ -206,7 +222,7 @@ fun ChatScreen(
 
     ChatSheets(screens, vm, chrome, sheet, { sheet = it }, card, { card = it }) { stopServingFor = it.toString() }
     if (sheet == Sheet.Attach) {
-        AttachMenu(library.value == true, pickPhoto, vm.library::setUseLibrary, onDismiss = { sheet = null })
+        AttachMenu(library.value, pickPhoto, pickDocument, vm.library::setUseLibrary, onDismiss = { sheet = null })
     }
     passage?.let { PassageSheet(it, onDismiss = { vm.library.show(null) }) }
     stopServingFor?.let { key -> StopServingQuestion(vm, HfModel.parse(key)) { stopServingFor = null } }

@@ -66,6 +66,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.bottomOnly
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Composer
+import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentChip
 import com.suhel.llamabro.demo.designsystem.patterns.chat.InitialAvatar
 import com.suhel.llamabro.demo.designsystem.patterns.chat.JumpToLatest
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
@@ -490,6 +491,7 @@ private fun LimitRow(limit: Limit, onAction: (LimitAction) -> Unit, onDismiss: (
 private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenActions) {
     val draft = live.draft()
     val library = live.library()
+    val document = live.document()
     Stack(DemoSpacing.block) {
         Reveal(draft.editing) { LimitLine("Editing your message", TextAction("Cancel", actions.onCancelEdit)) }
         Composer(
@@ -503,10 +505,10 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
             modifier = Modifier.testTag("composer"),
             voice = actions.voice,
             attachments =
-                if (draft.attachments.isEmpty() && !library) {
+                if (draft.attachments.isEmpty() && !library && document == null) {
                     null
                 } else {
-                    { PhotoRow(draft.attachments, library, live.thumbnail, actions.onRemovePhoto) }
+                    { AttachedRow(draft.attachments, library, document, live.thumbnail, actions) }
                 },
         )
     }
@@ -514,18 +516,20 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
 
 /**
  * What is attached to the message being written, inside the bar: "Library" while the chat answers from it (turned off
- * in the **+** menu), then a small picture each, with a ✕ to take it back.
+ * in the **+** menu), then the document and a small picture each, with a ✕ to take it back.
  */
 @Composable
-private fun PhotoRow(
+private fun AttachedRow(
     names: List<String>,
     library: Boolean,
+    document: DraftDocument?,
     thumbnail: suspend (String) -> ImageBitmap?,
-    onRemove: (String) -> Unit,
+    actions: ChatScreenActions,
 ) {
     Inline(DemoSpacing.block, Modifier.testTag("attachments")) {
         if (library) EdgeChip("Library", Modifier.testTag("library_on"))
-        for (name in names) PhotoThumb(name, thumbnail, onRemove)
+        document?.let { DocumentChip(it.label, Modifier.testTag("draft_document"), actions.onRemoveDocument) }
+        for (name in names) PhotoThumb(name, thumbnail, actions.onRemovePhoto)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import android.net.Uri
 import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.data.MessageKind
@@ -9,9 +10,12 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
+import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.hub.HfModel
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,10 +24,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Back while a message is being sent: the send goes on without its screen, with its pictures and its recording. */
+@RunWith(RobolectricTestRunner::class)
 class ChatViewModelBackTest : ChatViewModelFixture() {
     /** Where a test holds a send: [reached] once it waits there, until [release]. */
     private class Held {
@@ -200,6 +205,35 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
                 slow.release()
             }
             assertStoredWithItsFiles(vm)
+        }
+
+    @Test fun backWhileTheRecordingIsFinishedStillSendsItWithItsDocument() =
+        runBlocking {
+            seesAndHears(seer)
+            readDocument = { _, _ -> ReadFile("Lease.txt", "Pets are allowed.") }
+            val slow = SlowMicrophone()
+            val vm = viewModel(seer, recorder = VoiceRecorder(audio, { slow }, scope))
+            fake.raw(200, """{"tokens":[1]}""")
+            fake.raw(200, """{"input_tokens":10}""")
+            try {
+                eventually("the mic") { vm.composerState.value.canRecord }
+                vm.attachDocument(Uri.parse("content://files/Lease.txt"))
+                eventually("read") {
+                    vm.document!!
+                        .shown.value
+                        ?.document != null
+                }
+                vm.voice!!.start()
+                eventually("the recording is still being written") { slow.reached }
+                vm.voice!!.send()
+                vm.clear()
+                letAWrongActionLand()
+            } finally {
+                slow.release()
+            }
+            eventually("the voice message is stored with its document") {
+                userMessages(vm).singleOrNull()?.document?.let { documents.file(it.file).exists() } == true
+            }
         }
 
     private suspend fun assertStoredWithItsFiles(vm: ChatViewModel) {

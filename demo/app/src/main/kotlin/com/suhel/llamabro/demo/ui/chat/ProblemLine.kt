@@ -28,6 +28,11 @@ class ProblemLine {
         _shown.value = ChatProblem("This phone has no photo picker.", dismissible = true)
     }
 
+    /** As [photoPickerMissing], for the system's file picker. */
+    fun filePickerMissing() {
+        _shown.value = ChatProblem("This phone has no file picker.", dismissible = true)
+    }
+
     fun clear() {
         _shown.value = null
     }

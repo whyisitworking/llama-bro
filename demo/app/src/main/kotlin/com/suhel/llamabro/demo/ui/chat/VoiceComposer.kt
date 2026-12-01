@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.Limits
+import com.suhel.llamabro.demo.data.db.MessageDocument
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,8 @@ class VoiceComposer(
     /** The photos in the bar, which go with the voice message; [onSent] gets the ones that went. */
     private val photos: () -> List<String>,
     private val onSent: (photos: List<String>) -> Unit,
+    /** The document in the bar, which goes with it too. */
+    private val document: DocumentDraft?,
     /** A recording started. */
     private val onStart: () -> Unit,
     /** A plain line when the microphone can't be opened, or a voice message holds no speech or can't be sent. */
@@ -112,17 +115,24 @@ class VoiceComposer(
 
     /**
      * Stops the recording, so the microphone is closed whatever comes of it, then sends it if it [isMessage]. All of it
-     * is the bar's send, which runs to its end also when the screen is left meanwhile (D221), and has the photos from
-     * the start. When the bar is sending already, a recording that [isMessage] stays in it.
+     * is the bar's send, which runs to its end also when the screen is left meanwhile (D221), and has the photos
+     * and the document from the start. When the bar is sending already, a recording that [isMessage] stays in it.
      */
     private fun settle(isMessage: suspend () -> Boolean) {
         if (!outcome.compareAndSet(null, Outcome.Settling)) return
         val sent = photos()
         val started =
             sending.start(scope, sent) {
-                deciding {
-                    recorder.stop()
-                    if (isMessage()) sendTake(sent)
+                // before anything waits: Back meanwhile deletes a document no send has
+                val attached = document?.carry()
+                var taken = false
+                try {
+                    deciding {
+                        recorder.stop()
+                        taken = isMessage() && sendTake(sent, attached)
+                    }
+                } finally {
+                    document?.ended(taken)
                 }
             }
         if (!started) {
@@ -163,23 +173,23 @@ class VoiceComposer(
         }
     }
 
-    private suspend fun sendTake(sent: List<String>) {
+    /** Whether the recording was taken as a message, with [sent] and [attached]. */
+    private suspend fun sendTake(sent: List<String>, attached: MessageDocument?): Boolean =
         try {
             val voice = recorder.finish()
-            if (voice == null) {
-                recorder.discard()
-                return
-            }
-            if (handle.send("", sent, voice)) {
+            if (voice == null) recorder.discard()
+            val taken = voice != null && handle.send("", sent, voice, attached)
+            if (taken) {
                 recorder.clear()
                 onSent(sent)
             }
+            taken
         } catch (e: CancellationException) {
             throw e
         } catch (ignored: Exception) {
             // as the typed send: the database refused the message (its chat went meanwhile), so the recording
             // stays in the bar and the bar says so, rather than the app crashing
             problem("That message couldn't be sent.")
+            false
         }
-    }
 }

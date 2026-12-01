@@ -94,6 +94,7 @@ fun UserBubble(
     voice: VoiceClip? = null,
     onVoiceToggle: () -> Unit = {},
     caption: String? = null,
+    document: DocumentLabel? = null,
 ) {
     val colors = LocalDemoColors.current
     Column(
@@ -121,6 +122,9 @@ fun UserBubble(
                         ),
                 contentScale = ContentScale.Crop,
             )
+        }
+        if (document != null) {
+            DocumentChip(document, Modifier.bubbleIn(end = true).messageActions(onLongClick, false))
         }
         if (voice != null) {
             VoiceBubble(

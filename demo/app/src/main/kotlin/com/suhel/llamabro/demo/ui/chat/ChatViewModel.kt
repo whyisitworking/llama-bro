@@ -70,8 +70,6 @@ private data class BarInputs(
     val recording: TakeShown? = null,
     val dictation: DictationShown? = null,
     val micHint: Boolean = false,
-    /** The library is offered, so the **+** is a menu (docs/design/rag.md). */
-    val attachMenu: Boolean = false,
 )
 
 /** The message bar's text and what is attached to it, apart from the list so typing never touches the messages. */
@@ -112,6 +110,8 @@ class ChatViewModel(
     servingMode: ChatServing = ChatServing.None,
     /** A library document's whole text, for a source's surroundings; null once it is gone (docs/design/rag.md). */
     private val documentText: suspend (String) -> String? = { null },
+    /** Reads and keeps the draft's document; null where none can be attached (most tests). */
+    draftFiles: DraftFiles? = null,
 ) : ViewModel() {
     private val recorder: VoiceRecorder? = audio?.recorder
 
@@ -236,6 +236,10 @@ class ChatViewModel(
     /** The plain line above the bar, for what the person just did that came to nothing. */
     val problem = ProblemLine()
 
+    /** The document in the bar; null where none can be attached. */
+    val document: DocumentDraft? =
+        draftFiles?.let { DocumentDraft(it, savedState, viewModelScope, background, problem) }
+
     /** The line by the mic (D192). */
     val micHint = MicHint(audio?.micHint ?: flowOf(false), { audio?.onMicHintSeen?.invoke() }, background)
 
@@ -279,7 +283,10 @@ class ChatViewModel(
                 r,
                 handle,
                 viewModelScope,
-                canRecord = { hears.value && draft.value.editing == null && dictation?.shown?.value == null },
+                canRecord = {
+                    hears.value && draft.value.editing == null && dictation?.shown?.value == null &&
+                        !readingDocument()
+                },
                 sending = sending,
                 photos = { draft.value.attachments },
                 onSent = { sent ->
@@ -287,10 +294,13 @@ class ChatViewModel(
                     problem.clear()
                     micHint.learnt()
                 },
+                document = document,
                 onStart = micUsed,
                 problem = problem::show,
             )
         }
+
+    private fun readingDocument() = document?.shown?.value?.let { it.document == null } == true
 
     /**
      * The one limit line shown above the bar: the engine's, else the model's own: gone from the phone, or its
@@ -368,13 +378,14 @@ class ChatViewModel(
             canAttach = d.editing == null,
             think = bar.think,
             busy = bar.busy,
-            hasAttachment = d.attachments.isNotEmpty(),
-            canRecord = voice != null && bar.hears && d.editing == null,
+            hasAttachment = d.attachments.isNotEmpty() || document?.shown?.value != null,
+            canRecord = voice != null && bar.hears && d.editing == null && !readingDocument(),
             recording = bar.recording?.let(::recordingState),
             canTalk = voiceMode.available && bar.talks && d.editing == null,
             dictation = bar.dictation?.let(::dictationBar),
             micHint = bar.micHint,
-            attachMenu = bar.attachMenu,
+            attachMenu = true,
+            reading = readingDocument(),
         )
     }
 
@@ -391,9 +402,8 @@ class ChatViewModel(
                 ),
                 dictation?.shown ?: flowOf(null),
                 micHint.shown,
-                handle.useLibrary,
-            ) { inputs, dictating, hint, library ->
-                inputs.copy(dictation = dictating, micHint = hint, attachMenu = library != null)
+            ) { inputs, dictating, hint ->
+                inputs.copy(dictation = dictating, micHint = hint)
             }.collect { barInputs.value = it }
         }
         // a new chat's id, once its first message made it: the restored screen reopens it instead of a blank chat
@@ -445,15 +455,18 @@ class ChatViewModel(
      */
     fun send() {
         val d = draft.value
-        if (d.text.isBlank() && d.attachments.isEmpty()) return
+        if (readingDocument()) return
+        if (d.text.isBlank() && d.attachments.isEmpty() && document?.shown?.value == null) return
         if (d.editing != null) {
             handle.edit(d.editing, d.text)
             updateDraft { ComposerDraft() }
             return
         }
         sending.start(viewModelScope, d.attachments) {
+            var taken = false
             try {
-                if (handle.send(d.text, d.attachments)) {
+                taken = handle.send(d.text, d.attachments, document = document?.carry())
+                if (taken) {
                     // what was typed or picked meanwhile stays; what was sent goes
                     updateDraft {
                         val text = it.text.takeIf { typed -> typed != d.text }.orEmpty()
@@ -466,6 +479,8 @@ class ChatViewModel(
             } catch (ignored: Exception) {
                 // the database refused the message (its chat went meanwhile): the draft stays, and the bar says so
                 problem.show("That message couldn't be sent.")
+            } finally {
+                document?.ended(taken)
             }
         }
     }
@@ -473,6 +488,7 @@ class ChatViewModel(
     /** A starter chip fills the bar and sends. */
     fun sendStarter(text: String) {
         discardDropped(updateDraft { ComposerDraft(text = text) })
+        document?.remove()
         send()
     }
 
@@ -482,6 +498,7 @@ class ChatViewModel(
     fun startEdit(position: Int) {
         val m = handle.messages.value.firstOrNull { it.position == position && it.kind == MessageKind.User } ?: return
         discardDropped(updateDraft { ComposerDraft(text = m.text, editing = position) })
+        document?.remove()
     }
 
     /** Deletes the pictures of a draft ([before]) that a new one replaced, but not those a send under way carries. */
@@ -511,6 +528,11 @@ class ChatViewModel(
 
     /** Server mode from the chat: the switcher's question and the serving line's Stop serving. */
     val serving: ChatServingActions = ChatServingActions(servingMode, handle, ::retry, background)
+
+    /** Reads the picked document into the bar; never while a message is edited. */
+    fun attachDocument(uri: Uri) {
+        if (draft.value.editing == null) document?.attach(uri)
+    }
 
     /** Saves the picked photo (downscaled) and attaches it; at most four. */
     fun attach(uri: Uri) = attachWith { saveImage(uri) }
@@ -577,6 +599,7 @@ class ChatViewModel(
         // recording nobody sent; a send under way keeps its pictures, and deletes those it didn't store when it ends,
         // and lets its recording go if it was stored
         val left = sending.notCarried(draft.value.attachments, closing = true)
+        document?.close()
         voiceMode.close()
         dictation?.discard()
         readAloud?.stop()

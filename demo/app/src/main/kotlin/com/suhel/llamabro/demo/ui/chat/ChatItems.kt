@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
+import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
@@ -65,6 +66,7 @@ private const val SECONDS_PER_MINUTE = 60
     val time: String?,
     val heldNote: String?,
     val voice: VoiceItem? = null,
+    val document: DocumentLabel? = null,
 ) : ChatItem {
     override val key get() = "m-$id"
     override val type get() = "user"
@@ -164,7 +166,7 @@ class ChatItems(
         val held = m.state == MessageState.Held && waitingFor != null
         val heldNote = if (held) "$waitingFor will answer the moment it's here" else null
         val voice = m.voice?.let { VoiceItem(it.file, clipLength(it.millis), it.levels) }
-        return UserItem(m.id, m.position, m.text, m.images, time, heldNote, voice)
+        return UserItem(m.id, m.position, m.text, m.images, time, heldNote, voice, m.document?.let(::labelOf))
     }
 
     private fun replyItem(m: StoredMessage, time: String?, isLast: Boolean): ReplyItem =

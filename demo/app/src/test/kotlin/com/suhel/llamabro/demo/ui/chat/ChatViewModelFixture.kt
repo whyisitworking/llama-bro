@@ -1,20 +1,27 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.audio.VoiceRecorder
+import com.suhel.llamabro.demo.chat.ChatDocuments
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
+import com.suhel.llamabro.demo.chat.DocumentIndexes
 import com.suhel.llamabro.demo.chat.FakeChatDao
 import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
+import com.suhel.llamabro.demo.data.DocumentStore
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.data.SettingsRepository
+import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.library.PagesRead
+import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -25,6 +32,7 @@ import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.VoiceConversation
 import com.suhel.llamabro.hub.HfModel
+import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,8 +91,26 @@ abstract class ChatViewModelFixture {
             images,
             System::currentTimeMillis,
             audio,
+            documents,
         )
     }
+    protected val documents by lazy { DocumentStore(File(folder.root, "documents")) }
+
+    /** Where picked documents come from: what reading one gives. */
+    protected var readDocument: suspend (Uri, suspend (PagesRead) -> Unit) -> ReadFile = { _, _ -> error("none") }
+
+    private val draftFiles =
+        object : DraftFiles {
+            override suspend fun nameOf(uri: Uri) = uri.lastPathSegment.orEmpty()
+
+            override suspend fun read(uri: Uri, onPage: suspend (PagesRead) -> Unit) = readDocument(uri, onPage)
+
+            override suspend fun save(text: String) = documents.save(text)
+
+            override suspend fun discard(file: String) = documents.deleteDraft(file)
+
+            override fun exists(file: String) = documents.draftFile(file).exists()
+        }
     protected val host by lazy { ModelHost(fake.llamaBro, { hub.installedModel(it) }, scope) }
     protected val models by lazy { ModelRepository(hub, settings, FakeScheduler(), scope, host) }
 
@@ -107,7 +133,21 @@ abstract class ChatViewModelFixture {
             readSenses = { readSenses(it) },
             served = served,
             chatLibrary = chatLibrary,
+            documents = ChatDocuments(documents, NoIndexes),
         )
+    }
+
+    /** Every document a test sends is short: none is searched. */
+    private object NoIndexes : DocumentIndexes {
+        override suspend fun hasEmbedder() = false
+
+        override suspend fun fits() = false
+
+        override suspend fun <T> use(
+            document: MessageDocument,
+            text: suspend () -> String,
+            block: suspend (Library) -> T,
+        ): T = error("nothing is searched")
     }
 
     /** The person's library (docs/design/rag.md); none unless a test gives one, before the first [viewModel]. */
@@ -157,6 +197,7 @@ abstract class ChatViewModelFixture {
             background = scope,
             draftPictureExists = draftPictureExists,
             documentText = { chatLibrary?.documentText(it) },
+            draftFiles = draftFiles,
             audio =
                 ChatAudio(
                     recorder = recorder,

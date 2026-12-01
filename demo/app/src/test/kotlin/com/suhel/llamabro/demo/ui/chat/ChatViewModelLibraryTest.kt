@@ -32,10 +32,9 @@ class ChatViewModelLibraryTest : ChatViewModelFixture() {
             val vm = viewModel()
             vm.library.useLibrary.keepAlive(CoroutineScope(main))
             assertNull("no document: no toggle", vm.library.useLibrary.value)
-            assertEquals("the + is the photo picker", false, vm.composerState.value.attachMenu)
+            assertEquals("the + is a menu all the same", true, vm.composerState.value.attachMenu)
             library.hasDocuments.value = true
             eventually("offered, off") { vm.library.useLibrary.value == false }
-            eventually("the + is a menu") { vm.composerState.value.attachMenu }
             vm.library.setUseLibrary(true)
             eventually("on") { vm.library.useLibrary.value == true }
             vm.library.setUseLibrary(false)

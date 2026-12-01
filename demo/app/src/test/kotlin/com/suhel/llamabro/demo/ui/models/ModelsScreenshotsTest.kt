@@ -106,7 +106,15 @@ class ModelsScreenshotsTest {
 
     @Test fun attach() =
         capture("Sheet-Attach") {
-            Sheet { AttachMenuContent(useLibrary = true, onPhoto = {}, onUseLibrary = {}, onDone = {}) }
+            Sheet {
+                AttachMenuContent(
+                    useLibrary = true,
+                    onPhoto = {},
+                    onDocument = {},
+                    onUseLibrary = {},
+                    onDone = {},
+                )
+            }
         }
 
     @Test fun freshInstall() = freshInstall("Models-FreshInstall", "Fresh install")

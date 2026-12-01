@@ -38,6 +38,8 @@ class ChatLive(
     val thumbnail: suspend (String) -> ImageBitmap?,
     /** "Use my library" is on: the bar says so (docs/design/rag.md). */
     val library: () -> Boolean = { false },
+    /** The document in the bar. */
+    val document: () -> DraftDocument? = { null },
 )
 
 /** The screen's own doings: the top bar's, the message bar's, a limit line's button, and a message's. */
@@ -56,6 +58,7 @@ class ChatScreenActions(
     val onStop: () -> Unit = {},
     val onAttach: () -> Unit = {},
     val onRemovePhoto: (String) -> Unit = {},
+    val onRemoveDocument: () -> Unit = {},
     val onCancelEdit: () -> Unit = {},
     val onLimitAction: (LimitAction) -> Unit = {},
     val onDismissLimit: () -> Unit = {},

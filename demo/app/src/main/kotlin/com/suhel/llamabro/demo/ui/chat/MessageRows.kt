@@ -113,6 +113,7 @@ private fun UserRow(item: UserItem, actions: MessageActions) {
             voice = voice,
             onVoiceToggle = { item.voice?.let { actions.toggleVoice(item.id, it.file) } },
             caption = item.text.takeIf { item.voice != null },
+            document = item.document,
         )
         if (item.heldNote != null) HeldNote(item.heldNote)
     }

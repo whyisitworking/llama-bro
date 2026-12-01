@@ -58,6 +58,7 @@ import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.EmbedderHost
 import com.suhel.llamabro.demo.library.LibraryRepository
 import com.suhel.llamabro.demo.library.LongDocuments
+import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
@@ -82,6 +83,7 @@ import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.ChatAudio
 import com.suhel.llamabro.demo.ui.chat.ChatSamplingViewModel
 import com.suhel.llamabro.demo.ui.chat.ChatViewModel
+import com.suhel.llamabro.demo.ui.chat.DraftFiles
 import com.suhel.llamabro.demo.ui.chat.MessageStyle
 import com.suhel.llamabro.demo.ui.chat.SwitcherViewModel
 import com.suhel.llamabro.demo.ui.chat.messageStyle
@@ -126,6 +128,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
@@ -631,8 +634,28 @@ class AppContainer(
         background = scope,
         audio = chatAudio(),
         servingMode = ChatServing({ server.served.value }, server::blocksSwitch, server::stop),
-        documentText = chatLibrary::documentText,
+        // a chat's own document is named by its file, a library's by its id
+        documentText = { id -> chatDocumentText(id) ?: chatLibrary.documentText(id) },
+        draftFiles = draftFiles,
     )
+
+    private suspend fun chatDocumentText(id: String): String? =
+        withContext(Dispatchers.IO) {
+            documents.file(id).takeIf { '/' !in id && it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
+        }
+
+    private val draftFiles =
+        object : DraftFiles {
+            override suspend fun nameOf(uri: Uri) = importer.nameOf(uri)
+
+            override suspend fun read(uri: Uri, onPage: suspend (PagesRead) -> Unit) = importer.read(uri, onPage)
+
+            override suspend fun save(text: String) = documents.save(text)
+
+            override suspend fun discard(file: String) = documents.deleteDraft(file)
+
+            override fun exists(file: String) = documents.draftFile(file).exists()
+        }
 
     /**
      * The chat's audio features: the recorder, the player, voice mode, dictation and read-aloud (D76, D100, D140,

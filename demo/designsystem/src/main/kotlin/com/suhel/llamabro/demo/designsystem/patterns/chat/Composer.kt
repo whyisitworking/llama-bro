@@ -89,9 +89,11 @@ data class ComposerState(
     val micHint: Boolean = false,
     /** The **+** opens a menu (a photo, and more) rather than the photo picker: it is named for that. */
     val attachMenu: Boolean = false,
+    /** An attached document is still being read: send waits for it. */
+    val reading: Boolean = false,
 ) {
-    /** Send can act: there is something to send (text or a photo), or a reply is coming and the button is stop. */
-    val canAct: Boolean get() = busy || text.isNotBlank() || hasAttachment
+    /** Send can act: there is something to send and none of it is [reading], or a reply is coming and it is stop. */
+    val canAct: Boolean get() = busy || (!reading && (text.isNotBlank() || hasAttachment))
 
     /** The mic shows: the model hears, nothing is typed, no reply is coming and nothing is being recorded. */
     val showsMic: Boolean get() = canRecord && recording == null && dictation == null && !busy && text.isEmpty()

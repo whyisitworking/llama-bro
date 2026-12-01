@@ -289,7 +289,15 @@ internal fun ThinkMenuPreview() {
 internal fun AttachMenuPreview() {
     PreviewFrame {
         Column(Modifier.gutterPadding()) {
-            SheetFrame { AttachMenuContent(useLibrary = true, onPhoto = {}, onUseLibrary = {}, onDone = {}) }
+            SheetFrame {
+                AttachMenuContent(
+                    useLibrary = true,
+                    onPhoto = {},
+                    onDocument = {},
+                    onUseLibrary = {},
+                    onDone = {},
+                )
+            }
         }
     }
 }

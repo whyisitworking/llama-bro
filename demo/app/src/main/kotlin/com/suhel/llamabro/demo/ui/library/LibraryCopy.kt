@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.ImportFailure
+import com.suhel.llamabro.demo.library.ImportRefused
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
@@ -251,20 +252,33 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
 
     private fun reason(reason: ImportFailure.Reason): String =
         when (reason) {
-            ImportFailure.Reason.Unsupported -> "Only text, Markdown and PDF."
-            ImportFailure.Reason.TooLarge -> "It's larger than $MAX_SIZE."
-            ImportFailure.Reason.NoText -> "It has no text."
-            ImportFailure.Reason.Unreadable -> "It couldn't be opened."
-            ImportFailure.Reason.PdfTooLarge -> "Its text is larger than $MAX_SIZE."
-            ImportFailure.Reason.PdfNoText -> "It has no text. It may be a scan."
-            ImportFailure.Reason.PdfProtected -> "It's password-protected or uses security this phone can't read."
-            ImportFailure.Reason.NoPdfReader -> "Reading PDFs needs Android 12 with a recent system update."
+            ImportFailure.Reason.Unsupported -> refusal(ImportRefused.Reason.Unsupported)
+            ImportFailure.Reason.TooLarge -> refusal(ImportRefused.Reason.TooLarge)
+            ImportFailure.Reason.NoText -> refusal(ImportRefused.Reason.NoText)
+            ImportFailure.Reason.Unreadable -> refusal(ImportRefused.Reason.Unreadable)
+            ImportFailure.Reason.PdfTooLarge -> refusal(ImportRefused.Reason.PdfTooLarge)
+            ImportFailure.Reason.PdfNoText -> refusal(ImportRefused.Reason.PdfNoText)
+            ImportFailure.Reason.PdfProtected -> refusal(ImportRefused.Reason.PdfProtected)
+            ImportFailure.Reason.NoPdfReader -> refusal(ImportRefused.Reason.NoPdfReader)
             ImportFailure.Reason.RebuildRunning -> "The library is being rebuilt."
             ImportFailure.Reason.NeedsRebuild -> "Rebuild the index first."
             ImportFailure.Reason.NoMemory -> noMemory()
             ImportFailure.Reason.Other -> "Something went wrong while indexing it."
         }
 }
+
+/** Why a picked file was refused, in the Library and in a chat. */
+internal fun refusal(reason: ImportRefused.Reason): String =
+    when (reason) {
+        ImportRefused.Reason.Unsupported -> "Only text, Markdown and PDF."
+        ImportRefused.Reason.TooLarge -> "It's larger than $MAX_SIZE."
+        ImportRefused.Reason.NoText -> "It has no text."
+        ImportRefused.Reason.Unreadable -> "It couldn't be opened."
+        ImportRefused.Reason.PdfTooLarge -> "Its text is larger than $MAX_SIZE."
+        ImportRefused.Reason.PdfNoText -> "It has no text. It may be a scan."
+        ImportRefused.Reason.PdfProtected -> "It's password-protected or uses security this phone can't read."
+        ImportRefused.Reason.NoPdfReader -> "Reading PDFs needs Android 12 with a recent system update."
+    }
 
 private const val ADD = "Add a document"
 private const val SNIPPET_LINES = 2
