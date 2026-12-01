@@ -13,8 +13,9 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
-import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.ui.settings.knobRows
 import com.suhel.llamabro.demo.ui.settings.unchangedNote
 
@@ -43,7 +44,8 @@ fun ColumnScope.ChatSamplingContent(
     onReset: () -> Unit,
 ) {
     val values = layers.resolve(thinks)
-    Section("Inference for this chat", Modifier.testTag("chat_sampling")) {
+    SheetHeader("Inference for this chat")
+    Stack(DemoSpacing.block, Modifier.testTag("chat_sampling")) {
         GroupedList { knobRows(values, KnobSource.Chat, ::chatNote, onChange) }
         unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it) }
     }

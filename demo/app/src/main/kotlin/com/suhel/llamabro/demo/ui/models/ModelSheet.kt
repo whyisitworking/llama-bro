@@ -469,7 +469,9 @@ private fun OnPhoneTextActions(foot: CardFoot.OnPhone, actions: CardActions) {
         if (foot.canBeDefault) {
             QuietButton("Use for new chats", actions.onUseForNewChats, Modifier.testTag("use_for_new_chats"))
         }
-        if (foot.model != null) QuietButton("Remove", actions.onRemove, Modifier.testTag("remove_model"))
+        if (foot.model != null) {
+            QuietButton("Remove", actions.onRemove, Modifier.testTag("remove_model"), QuietButtonStyle.Danger)
+        }
     }
 }
 

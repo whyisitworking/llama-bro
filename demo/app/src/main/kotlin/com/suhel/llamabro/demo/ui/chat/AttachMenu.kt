@@ -8,8 +8,8 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SwitchRow
-import com.suhel.llamabro.demo.designsystem.layout.Section
 
 /**
  * What the message bar's **+** opens once the library has a document (docs/design/rag.md): a photo, and "Use my
@@ -28,27 +28,26 @@ fun ColumnScope.AttachMenuContent(
     onUseLibrary: (Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
-    Section("Add to your message", Modifier.testTag("attach_menu")) {
-        GroupedList {
-            row {
-                ListRow(
-                    title = "Photo",
-                    leading = DemoIcons.Image,
-                    onClick = {
-                        onDone()
-                        onPhoto()
-                    },
-                )
-            }
-            row {
-                SwitchRow(
-                    title = "Use my library",
-                    checked = useLibrary,
-                    onCheckedChange = onUseLibrary,
-                    modifier = Modifier.testTag("use_library"),
-                    subtitle = "Answers from your documents, with their sources",
-                )
-            }
+    SheetHeader("Add to your message")
+    GroupedList(Modifier.testTag("attach_menu")) {
+        row {
+            ListRow(
+                title = "Photo",
+                leading = DemoIcons.Image,
+                onClick = {
+                    onDone()
+                    onPhoto()
+                },
+            )
+        }
+        row {
+            SwitchRow(
+                title = "Use my library",
+                checked = useLibrary,
+                onCheckedChange = onUseLibrary,
+                modifier = Modifier.testTag("use_library"),
+                subtitle = "Answers from your documents, with their sources",
+            )
         }
     }
 }

@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -104,7 +107,10 @@ class ChatActionsTest {
 
     @Test fun renameSavesTheNameAndDeletesNothing() {
         rule.setContent { Sheet() }
+        val title = rule.onNode(hasText("Trip plan") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        title.assertIsDisplayed()
         rule.onNodeWithText("Rename").performClick()
+        title.assertIsDisplayed()
         rule.onNode(hasSetTextAction()).performTextReplacement("Lisbon")
         rule.onNodeWithText("Save").performClick()
         rule.waitForIdle()

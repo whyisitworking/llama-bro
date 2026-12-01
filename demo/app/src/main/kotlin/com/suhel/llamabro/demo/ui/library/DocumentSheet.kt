@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.library
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -9,10 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 import com.suhel.llamabro.demo.ui.copyToClipboard
@@ -35,8 +36,9 @@ fun DocumentSheet(view: DocumentView, onDismiss: () -> Unit) {
 @Composable
 fun ColumnScope.DocumentSheetContent(view: DocumentView) {
     val colors = LocalDemoColors.current
-    Stack(DemoSpacing.inline, Modifier.testTag("document_sheet")) {
-        Text(view.title, color = colors.ink, style = DemoType.title)
+    // the header's row is taller than its title, which is gap enough over the line under it
+    Column(Modifier.testTag("document_sheet")) {
+        SheetHeader(view.title)
         view.source?.let { Text(it, color = colors.muted, style = DemoType.bodyMedium) }
     }
     val context = LocalContext.current

@@ -163,9 +163,11 @@ internal class RenameStates : PreviewParameterProvider<String> {
 @DemoPreviews
 @Composable
 internal fun RenameContentPreview(
-    @PreviewParameter(RenameStates::class) title: String,
+    @PreviewParameter(RenameStates::class) name: String,
 ) {
     PreviewFrame {
-        Column(Modifier.gutterPadding()) { SheetFrame { RenameContent(title, onTitle = {}, onSave = {}) } }
+        Column(
+            Modifier.gutterPadding(),
+        ) { SheetFrame { RenameContent("Portfolio bio", name, onName = {}, onSave = {}) } }
     }
 }

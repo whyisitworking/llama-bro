@@ -122,14 +122,16 @@ fun ListRow(
 /**
  * A row's text action ("Remove", "Unload"), for its [ListRow.end]: a [QuietButton] that, once large font has moved it
  * under the words, starts on their line: the button's own padding is moved out of the way, the 48 dp target with it.
+ * An action that removes something is in the [QuietButtonStyle.Danger] style.
  */
 @Composable
-fun RowAction(action: TextAction, modifier: Modifier = Modifier) {
+fun RowAction(action: TextAction, modifier: Modifier = Modifier, style: QuietButtonStyle = QuietButtonStyle.Link) {
     val under = isLargeText()
     QuietButton(
         action.label,
         action.onClick,
         if (under) modifier.offset(x = -DemoSpacing.block) else modifier,
+        style,
         align = if (under) QuietButtonAlign.Start else QuietButtonAlign.End,
     )
 }

@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DividerInset
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -71,7 +72,7 @@ internal fun LibrarySamples() {
                     "BGE Small",
                     subtitle = "On this phone · 36 MB",
                     leading = DemoIcons.Embeddings,
-                    end = { RowAction(TextAction("Remove") {}) },
+                    end = { RowAction(TextAction("Remove") {}, style = QuietButtonStyle.Danger) },
                 )
             }
         }

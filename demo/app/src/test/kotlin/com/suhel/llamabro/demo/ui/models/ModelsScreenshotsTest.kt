@@ -29,6 +29,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.ui.chat.AttachMenuContent
 import com.suhel.llamabro.demo.ui.chat.ModelSwitcherContent
 import com.suhel.llamabro.demo.ui.chat.ThinkMenuContent
 import org.junit.Rule
@@ -102,6 +103,11 @@ class ModelsScreenshotsTest {
         }
 
     @Test fun think() = capture("Sheet-Think") { Sheet { ThinkMenuContent(ThinkLevel.Balanced, {}, {}) } }
+
+    @Test fun attach() =
+        capture("Sheet-Attach") {
+            Sheet { AttachMenuContent(useLibrary = true, onPhoto = {}, onUseLibrary = {}, onDone = {}) }
+        }
 
     @Test fun freshInstall() = freshInstall("Models-FreshInstall", "Fresh install")
 

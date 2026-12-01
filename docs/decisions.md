@@ -3824,8 +3824,9 @@ Decision:
   uploads of its draft model report 469,518,852. When the count and the number in the name differ ten times or more,
   the row shows no size and no fit until the files have been read.
 - **Headers:** `SheetHeader` sets a sheet's title in `sheetTitle`, with an optional action on its first line: the card
-  (Open on Hugging Face), the filters (Reset), the switcher, Think and the licences. Its row is 48 dp tall with or
-  without an action, so every title it sets is at one height. `cardTitle` is deleted. Filters apply at once, so
+  (Open on Hugging Face), the filters (Reset), the switcher, Think, the licences, a library document, a reply's passage,
+  a chat's sampling values, the attach menu and a chat's actions, whose title is the chat's name. Its row is 48 dp tall
+  with or without an action, so every title it sets is at one height. `cardTitle` is deleted. Filters apply at once, so
   the filters sheet has no Done.
 - **Compact height:** it is 560 dp, or the full height where that is less, so the sheet never reaches under the status
   bar.
@@ -3916,7 +3917,8 @@ Decision:
 - **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
   are a switch. The token page can open Hugging Face's token page, and its Remove asks in place
   (`ConfirmInPlace`). The licences open texts kept in the app.
-  `QuietButtonStyle.Danger` is underlined text in the danger ink, for an action that removes something.
+  `QuietButtonStyle.Danger` is underlined text in the danger ink, for an action that removes something: every "Remove"
+  link, on a model's card, the Library's embedder and the token (`RowAction` takes the style).
   The licences include commonmark-java's and the whole Apache licence.
 - **Links:** where its words go in a wider target is the caller's choice (`QuietButtonAlign`): centred, at the end for
   one that closes a row, or at the start under text. The links under the values and under the Server's failure start

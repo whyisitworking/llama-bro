@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TextArea
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -22,7 +23,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 private enum class ChatActionsStep { Choosing, Renaming, AskingToDelete }
 
 /**
- * What can be done to a stored chat, in one sheet (D224): Rename, whose field takes the rows' place, and Delete, which
+ * What can be done to a stored chat, in one sheet titled with its name (D224): Rename, whose field takes the rows' place, and Delete, which
  * asks in its own row. A long press on the chat in either layout's list opens it, and so does the chat's own top bar.
  * A rotation keeps its step, and closing it forgets the step. Only the question's Delete calls [onDelete].
  */
@@ -38,7 +39,7 @@ fun ChatActionsSheet(
     var name by rememberSaveable(chatId) { mutableStateOf(title) }
     DemoSheet(onDismissRequest = onDismiss) {
         if (step == ChatActionsStep.Renaming) {
-            RenameContent(name, { name = it }, onSave = { onRename(chatId, name).also { onDismiss() } })
+            RenameContent(title, name, { name = it }, onSave = { onRename(chatId, name).also { onDismiss() } })
         } else {
             ActionsContent(
                 title,
@@ -66,6 +67,7 @@ fun ColumnScope.ActionsContent(
     onAskDelete: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
+    SheetHeader(title)
     GroupedList {
         row { ListRow("Rename", leading = DemoIcons.Edit, onClick = onRename) }
         row {
@@ -88,9 +90,10 @@ fun ColumnScope.ActionsContent(
     }
 }
 
-/** The chat's name in a field, and Save (not for a blank name). */
+/** The new [name] in a field for the chat called [title], and Save (not for a blank name). */
 @Composable
-fun ColumnScope.RenameContent(title: String, onTitle: (String) -> Unit, onSave: () -> Unit) {
-    TextArea(title, onTitle, "Chat name", Modifier.fillMaxWidth(), minLines = 1)
-    PrimaryButton("Save", onClick = onSave, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth())
+fun ColumnScope.RenameContent(title: String, name: String, onName: (String) -> Unit, onSave: () -> Unit) {
+    SheetHeader(title)
+    TextArea(name, onName, "Chat name", Modifier.fillMaxWidth(), minLines = 1)
+    PrimaryButton("Save", onClick = onSave, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth())
 }

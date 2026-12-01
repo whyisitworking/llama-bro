@@ -22,6 +22,7 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
+import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.SearchField
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
@@ -366,7 +367,10 @@ private fun ReadyRow(card: EmbedderCard.Ready, asking: Boolean, actions: Library
         questionInset = DemoSpacing.textStart,
     ) {
         val remove = TextAction("Remove") { actions.onAskRemoveEmbedder(true) }
-        EmbedderRow(card, end = if (card.removable) ({ RowAction(remove) }) else null)
+        EmbedderRow(
+            card,
+            end = if (card.removable) ({ RowAction(remove, style = QuietButtonStyle.Danger) }) else null,
+        )
     }
 }
 

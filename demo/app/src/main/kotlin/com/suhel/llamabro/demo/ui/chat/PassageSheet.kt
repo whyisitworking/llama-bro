@@ -14,11 +14,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
+import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
-import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 import com.suhel.llamabro.demo.ui.copyToClipboard
 
@@ -36,8 +36,9 @@ fun PassageSheet(view: PassageView, onDismiss: () -> Unit) {
 @Composable
 fun ColumnScope.PassageSheetContent(view: PassageView) {
     val colors = LocalDemoColors.current
-    Stack(DemoSpacing.inline, Modifier.testTag("passage_sheet")) {
-        Text(view.number?.let { "[$it] " }.orEmpty() + view.title, color = colors.ink, style = DemoType.title)
+    // the header's row is taller than its title, which is gap enough over the line under it
+    Column(Modifier.testTag("passage_sheet")) {
+        SheetHeader(view.number?.let { "[$it] " }.orEmpty() + view.title)
         view.path?.let { Text(it, color = colors.muted, style = DemoType.bodyMedium) }
     }
     val context = LocalContext.current
