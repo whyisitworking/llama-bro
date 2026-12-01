@@ -110,7 +110,7 @@ class ModelBorrowTest {
             val ways: List<Pair<String, suspend () -> Unit>> =
                 listOf(
                     "released" to { host.release() },
-                    "closed" to { host.close(a) },
+                    "removed" to { host.removing(a) {} },
                     "replaced by another model" to { host.use(b, LoadConfig()) },
                     "loaded again under another config" to { host.use(a, LoadConfig(slots = 2)) },
                 )

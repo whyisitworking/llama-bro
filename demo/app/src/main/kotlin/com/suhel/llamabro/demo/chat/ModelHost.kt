@@ -72,6 +72,10 @@ class ModelHost(
 
     private val lock = Mutex()
 
+    /** How many removals of each model are under way ([removing]): [hold] starts no load of
+     * one. One begins under [lock], so a [hold] that holds it sees every removal begun. */
+    private val removals = MutableStateFlow<Map<HfModel, Int>>(emptyMap())
+
     @Volatile private var current: Load? = null
 
     /**
@@ -214,24 +218,18 @@ class ModelHost(
      * The model for [key] under [config], loading it (and closing the one in use) when needed. When [keepConfig] says
      * so, a load of [key] under another config is shared rather than replaced: another turn may be streaming from it.
      * It is asked under the host's lock, so it sees every turn that started before. A load that replaces one still
-     * leased waits for its leases before closing it. The caller releases the lease when its turn ends; on a throw (what
-     * the load threw, or a cancel while waiting) there is no lease to release.
+     * leased waits for its leases before closing it, and one of a model being removed waits for that to end
+     * ([removing]): a caller must not hold [key] already, or each could wait for the other. The caller releases the
+     * lease when its turn ends; on a throw (what the load threw, or a cancel while waiting) there is no lease to
+     * release.
      */
     suspend fun hold(key: HfModel, config: LoadConfig, keepConfig: () -> Boolean = { false }): Lease {
-        val load =
-            lock.withLock {
-                val existing = current
-                val chosen =
-                    if (existing != null && existing.serves(key, config, keepConfig())) {
-                        existing
-                    } else {
-                        val previous = newest
-                        val outgoing = previous?.asReady() ?: (_state.value as? HostState.Waking)?.outgoing
-                        _state.value = HostState.Waking(key, outgoing = outgoing)
-                        startLoad(key, config, previous)
-                    }
-                chosen.also { it.holders.update { n -> n + 1 } }
-            }
+        var chosen = leasedLoad(key, config, keepConfig)
+        while (chosen == null) {
+            removals.first { key !in it }
+            chosen = leasedLoad(key, config, keepConfig)
+        }
+        val load: Load = chosen
         var leased = false
         try {
             val lease = Lease(load.result.await().getOrThrow(), load.config, load.holders)
@@ -241,6 +239,23 @@ class ModelHost(
             if (!leased) load.holders.update { it - 1 }
         }
     }
+
+    /** The load that answers a [hold], with a lease on it counted; null while [key] is being removed. */
+    private suspend fun leasedLoad(key: HfModel, config: LoadConfig, keepConfig: () -> Boolean): Load? =
+        lock.withLock {
+            if (key in removals.value) return null
+            val existing = current
+            val chosen =
+                if (existing != null && existing.serves(key, config, keepConfig())) {
+                    existing
+                } else {
+                    val previous = newest
+                    val outgoing = previous?.asReady() ?: (_state.value as? HostState.Waking)?.outgoing
+                    _state.value = HostState.Waking(key, outgoing = outgoing)
+                    startLoad(key, config, previous)
+                }
+            chosen.also { it.holders.update { n -> n + 1 } }
+        }
 
     /**
      * Runs [block] on [key]'s model for as long as it stays the one in use; never loads it. Null, with [block] not run
@@ -287,11 +302,29 @@ class ModelHost(
     }
 
     /**
+     * [delete] runs once no reply streams from [key] and it is closed ([close]), and no [hold] of it starts a load
+     * from before the close until [delete] ends. Other models load as usual.
+     */
+    override suspend fun <T> removing(key: HfModel, delete: suspend () -> T): T {
+        lock.withLock { removals.update { it + (key to it.getOrDefault(key, 0) + 1) } }
+        try {
+            close(key)
+            return delete()
+        } finally {
+            // atomic, with no lock to wait for: a cancelled removal must still let the model load again
+            removals.update { now ->
+                val left = now.getValue(key) - 1
+                if (left > 0) now + (key to left) else now - key
+            }
+        }
+    }
+
+    /**
      * Makes sure [key] is not in memory and waits until it is closed: the model in use is released as [release] does;
      * a model a load waits to replace, or one still closing, is left to close when its reply ends, and the load in use
-     * goes on. For deleting a model's files: this returns only once no reply streams from it.
+     * goes on.
      */
-    override suspend fun close(key: HfModel) {
+    private suspend fun close(key: HfModel) {
         val target =
             lock.withLock {
                 val existing = current

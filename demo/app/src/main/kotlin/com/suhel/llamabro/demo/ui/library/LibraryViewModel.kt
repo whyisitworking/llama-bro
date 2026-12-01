@@ -214,7 +214,7 @@ class LibraryViewModel(
     fun stopEmbedder() {
         background.launch {
             if (!embedder.stop()) {
-                notice.value = PageNotice("Couldn't stop getting $embedderName.", "The download is still going.")
+                notice.value = PageNotice("Couldn't cancel the download of $embedderName.", "Try again.")
             }
         }
     }

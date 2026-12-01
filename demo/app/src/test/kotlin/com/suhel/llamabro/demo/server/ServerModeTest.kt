@@ -192,9 +192,9 @@ class ServerModeTest {
         runBlocking {
             server.start(a, 1)
             val port = serving().port
-            // a close of the served model (a delete) lets go of the host's current load and waits for the serving
+            // a removal of the served model lets go of the host's current load and waits for the serving
             // lease; a request that held the host itself would start a new load behind it and hang
-            val closing = scope.launch { host.close(a) }
+            val closing = scope.launch { host.removing(a) {} }
             withContext(Dispatchers.Default) {
                 eventually("the host let go of the served model") { host.state.value == HostState.Idle }
             }

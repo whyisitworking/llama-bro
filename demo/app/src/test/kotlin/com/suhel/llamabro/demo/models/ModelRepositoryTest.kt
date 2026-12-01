@@ -1,97 +1,29 @@
 package com.suhel.llamabro.demo.models
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.suhel.llamabro.demo.chat.HostState
-import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.data.ModelSenses
-import com.suhel.llamabro.demo.data.SettingsRepository
-import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.TestHub.Refusal
-import com.suhel.llamabro.hub.CachedModel
 import com.suhel.llamabro.hub.HfModel
-import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
-class ModelRepositoryTest {
-    @get:Rule val folder = TemporaryFolder()
-    private val scopes = mutableListOf<CoroutineScope>()
-
-    private val swift = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
-    private val swiftQ8 = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q8_0")
-    private val other = HfModel.parse("someone/Some-Model-GGUF:Q4_K_M")
-    private val third = HfModel.parse("someone/Third-GGUF:Q4_K_M")
-
-    private val testHub = TestHub()
-    private val hub get() = testHub.hub
-    private val scheduler = FakeScheduler()
-    private val settings: SettingsRepository by lazy {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also(scopes::add)
-        SettingsRepository(
-            PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "settings.preferences_pb") },
-        )
-    }
-
-    @After fun stop() {
-        scopes.forEach { it.cancel() }
-        testHub.close()
-    }
-
-    /** A repository whose launches run on the caller's thread, so a `get` has finished when it returns. */
-    private fun repository(
-        host: ModelHost? = null,
-        lastUsed: Flow<Map<String, Long>> = flowOf(emptyMap()),
-        installed: suspend () -> List<CachedModel> = { hub.installed() },
-    ): ModelRepository {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined).also(scopes::add)
-        return ModelRepository(hub, settings, scheduler, scope, host, lastUsed, installed)
-    }
-
-    /** A model nobody downloads: pausing it is a step that leaves a trace ([settle]). */
-    private val bystander = HfModel.parse("someone/Bystander-GGUF:Q4_K_M")
-
-    /** Returns once every step asked before it has run: steps run one at a time, in the order asked. */
-    private fun ModelRepository.settle() {
-        val before = scheduler.cancelled.count { it == bystander }
-        pause(bystander)
-        runBlocking {
-            eventually("the steps asked before it ran") { scheduler.cancelled.count { it == bystander } > before }
-        }
-    }
-
-    /** A host over the fake engine that loads the hub's installed copies, as the app's does. */
-    private fun host(): ModelHost {
-        val hostScope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also(scopes::add)
-        return ModelHost(FakeLlamaBro().llamaBro, { hub.installedModel(it) }, hostScope)
-    }
-
-    private suspend fun ModelRepository.stateBecomes(model: HfModel, wanted: (DownloadStatus) -> Boolean) =
-        withTimeout(5_000) { state(model).first(wanted) }
-
+class ModelRepositoryTest : ModelRepositoryFixture() {
     @Test fun aModelWhoseHeaderHasNoChatTemplateIsNoChatModel() =
         runBlocking {
             testHub.install(swift, other)
@@ -197,131 +129,6 @@ class ModelRepositoryTest {
             assertFalse(rows.getValue(swift).isDefault)
         }
 
-    @Test fun removingTheDefaultUnpinsIt() =
-        runBlocking {
-            testHub.install(swift)
-            settings.pinDefault(swift.toString())
-            repository().remove(swift)
-            assertNull(settings.settings.first().defaultModel)
-            assertFalse(testHub.onPhone(swift))
-        }
-
-    @Test fun removingAModelNotTheDefaultKeepsThePin() =
-        runBlocking {
-            testHub.install(swift, other)
-            settings.pinDefault(other.toString())
-            repository().remove(swift)
-            assertEquals(other.toString(), settings.settings.first().defaultModel)
-        }
-
-    @Test fun removingAModelInUseReleasesItFirst() =
-        runBlocking {
-            testHub.install(swift)
-            val host = host()
-            host.use(swift, LoadConfig())
-            // read as the host turns idle, on the thread that makes it so: the files must still be there then
-            val onPhoneWhenIdle = CompletableDeferred<Boolean>()
-            val watch =
-                CoroutineScope(Dispatchers.Unconfined).also(scopes::add).launch {
-                    host.state.first { it is HostState.Idle }
-                    onPhoneWhenIdle.complete(testHub.onPhone(swift))
-                }
-            assertFalse("loaded before the remove", watch.isCompleted)
-            repository(host).remove(swift)
-            assertTrue("released before its files went", withTimeout(5_000) { onPhoneWhenIdle.await() })
-            assertFalse(testHub.onPhone(swift))
-        }
-
-    @Test fun removingAModelAReplyStreamsFromWaitsForTheReply() =
-        runBlocking {
-            testHub.install(swift)
-            val host = host()
-            val lease = host.hold(swift, LoadConfig())
-            val removal = async { repository(host).remove(swift) }
-            // the remove has closed the 0.8B and now waits in that close for the reply's lease
-            eventually("the remove closes the 0.8B") { host.state.value == HostState.Idle }
-            letAWrongActionLand()
-            assertFalse(removal.isCompleted)
-            assertTrue("still on the phone", testHub.onPhone(swift))
-            lease.release()
-            withTimeout(10_000) { removal.await() }
-            assertFalse(testHub.onPhone(swift))
-        }
-
-    @Test fun removingTheModelALoadWaitsToReplaceWaitsForItsReply() =
-        runBlocking {
-            testHub.install(swift, other)
-            val host = host()
-            val lease = host.hold(swift, LoadConfig())
-            val next = async { host.hold(other, LoadConfig()) }
-            eventually("the load waits to replace the 0.8B") {
-                (host.state.value as? HostState.Waking)?.outgoing?.key == swift
-            }
-            val removal = async { repository(host).remove(swift) }
-            eventually("the remove stops the 0.8B's work") { swift in scheduler.cancelled }
-            // the host shows no sign of a close waiting on an outgoing model, so give a wrong delete time to happen
-            letAWrongActionLand()
-            assertTrue("still on the phone", testHub.onPhone(swift))
-            // the 0.8B's reply ends: it closes and is deleted, and the load waiting to replace it goes on
-            lease.release()
-            withTimeout(10_000) { removal.await() }
-            assertFalse(testHub.onPhone(swift))
-            val held = withTimeout(10_000) { next.await() }
-            assertEquals(other, (host.state.value as HostState.Ready).key)
-            held.release()
-        }
-
-    @Test fun removingAModelTwiceDuringItsReplyDeletesItOnlyAfterTheReply() =
-        runBlocking {
-            testHub.install(swift)
-            val host = host()
-            val lease = host.hold(swift, LoadConfig())
-            // one repository, as in the app: its deletions run one at a time (the hub's delete of one model, run twice
-            // at once, meets its own files gone mid-way)
-            val repo = repository(host)
-            val first = async { repo.remove(swift) }
-            val second = async { repo.remove(swift) }
-            eventually("the first remove closes the 0.8B") { host.state.value == HostState.Idle }
-            eventually("both removes stop the 0.8B's work") { scheduler.cancelled.count { it == swift } == 2 }
-            // the host shows no sign of a second close waiting on the same model, so give a wrong delete time to happen
-            letAWrongActionLand()
-            assertFalse(first.isCompleted)
-            assertFalse(second.isCompleted)
-            assertTrue("still on the phone", testHub.onPhone(swift))
-            lease.release()
-            withTimeout(10_000) {
-                first.await()
-                second.await()
-            }
-            assertFalse(testHub.onPhone(swift))
-        }
-
-    @Test fun removingTheNextModelAndThenTheOutgoingOneDeletesNeitherUnderAReply() =
-        runBlocking {
-            testHub.install(swift, other)
-            val host = host()
-            val lease = host.hold(swift, LoadConfig())
-            val next = async { host.hold(other, LoadConfig()) }
-            eventually("the load waits to replace the 0.8B") {
-                (host.state.value as? HostState.Waking)?.outgoing?.key == swift
-            }
-            val removeNext = async { repository(host).remove(other) }
-            eventually("the remove closes the next model") { host.state.value == HostState.Idle }
-            val removeOutgoing = async { repository(host).remove(swift) }
-            eventually("the remove stops the 0.8B's work") { swift in scheduler.cancelled }
-            // the host shows no sign of a close waiting on an outgoing model, so give a wrong delete time to happen
-            letAWrongActionLand()
-            assertFalse(removeOutgoing.isCompleted)
-            assertTrue("still on the phone", testHub.onPhone(swift))
-            lease.release()
-            withTimeout(10_000) { removeOutgoing.await() }
-            assertFalse(testHub.onPhone(swift))
-            // the turn that waited for the other model gets it, and it is deleted once that turn ends
-            withTimeout(10_000) { next.await() }.release()
-            withTimeout(10_000) { removeNext.await() }
-            assertFalse(testHub.onPhone(other))
-        }
-
     @Test fun libraryUpdatesAfterAModelIsRemoved() =
         runBlocking {
             testHub.install(swift)
@@ -330,10 +137,6 @@ class ModelRepositoryTest {
             repo.remove(swift)
             assertEquals(0, repo.library.first().size)
         }
-
-    /** The pending set is written to settings a moment after `get` returns; wait for [wanted] rather than race it. */
-    private suspend fun ModelRepository.downloadingIs(wanted: List<HfModel>) =
-        withTimeout(5_000) { downloading.first { it == wanted } }
 
     @Test fun downloadingListsAStartedModelUntilItIsOnThePhone() =
         runBlocking<Unit> {
@@ -638,17 +441,5 @@ class ModelRepositoryTest {
             next.tokenSaved()
             scheduler.awaitEnqueued(swift)
             restarted.close()
-        }
-
-    @Test fun aCancelThatCantStopTheWorkKeepsTheFiles() =
-        runBlocking {
-            testHub.install(swift)
-            val repo = repository()
-            scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
-            repo.remove(swift)
-            assertTrue("the work may still be writing, so its files stay", testHub.onPhone(swift))
-            assertEquals(listOf(swift), repo.library.first().map { it.key })
-            repo.remove(swift) // the next try goes through
-            assertFalse(testHub.onPhone(swift))
         }
 }

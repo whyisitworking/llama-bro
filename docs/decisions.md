@@ -256,6 +256,7 @@ its amendments to know what holds now.
 | [D228](#d228) Each situation in the demo has one pattern, and a screen has no design of its own | 2026-12-01 | [D229](#d229) |
 | [D229](#d229) Each kind of glass has its own tab; message times and rows that change have fixed places | 2026-12-02 | |
 | [D230](#d230) No memory estimate keeps BGE Small out, and a search the app ended in waits for Try again | 2026-12-02 | |
+| [D231](#d231) Removing a model is one operation, and nothing loads it until it ends | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4216,3 +4217,25 @@ Decision:
 Consequences: Short on memory, a search can be slow, and Android may close other apps or this one. After an update or a
 force stop in the middle of a search, the message waits for Try again too. The mark covers a chat's search, not its
 model's load or its reply, nor the Library's own work.
+
+<a id="d231"></a>
+### D231. Removing a model is one operation, and nothing loads it until it ends
+
+Status: Decided (2026-12-02)
+
+Context: A removal let the model go from memory and then deleted its files, with nothing between the two to stop a new
+load. A load asked for there found the files, so a deleted model could end up in memory. A cancel waited for its
+transfer to let go of the files and then forgot the download, so it also forgot one asked for during that wait. The
+hub's delete can also throw, for example when its lock file can't be opened, and a cancel passed that to the screen.
+Decision:
+
+- **Loading.** `ModelHost.removing` closes the model and runs the deletion as one operation, as the embedder's host
+  does. A load of that model asked for meanwhile waits for it to end. It then finds no file, or loads as usual if the
+  deletion failed. It isn't refused, as that would say that the model is gone before it is. Other models don't wait.
+- **Downloads.** A Get or a Pause of a model whose files are being deleted runs when that ends, in the order asked. A
+  newer removal or cancel of the model takes the place of those still waiting. Other models' downloads go on.
+- **A deletion that fails** answers false, as work that couldn't be stopped does, and the screen says so. The download
+  stays, paused, and a model that was the default still is.
+
+Consequences: A load can wait as long as a removal does, which waits for a reply that streams from the model. A caller
+that holds a model must not ask for it again: with a removal between the two, each would wait for the other.

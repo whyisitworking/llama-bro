@@ -94,6 +94,49 @@ class ModelHostTest {
             }
         }
 
+    @Test fun aModelBeingRemovedLoadsOnlyOnceTheRemovalEnds() =
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                host.hold(a, LoadConfig()).release()
+                val removing = CompletableDeferred<Unit>()
+                val end = CompletableDeferred<Unit>()
+                val removal =
+                    scope.async {
+                        runCatching {
+                            host.removing(a) {
+                                removing.complete(Unit)
+                                end.await()
+                                throw IOException("the files stay")
+                            }
+                        }
+                    }
+                removing.await()
+                assertEquals(HostState.Idle, host.state.value)
+                val waiting = scope.async(start = CoroutineStart.UNDISPATCHED) { host.hold(a, LoadConfig()) }
+                // another model doesn't wait
+                host.hold(b, LoadConfig()).release()
+                assertTrue(waiting.isActive)
+                end.complete(Unit)
+                assertTrue(removal.await().exceptionOrNull() is IOException)
+                // its files are still there, so it loads as usual
+                waiting.await().release()
+                assertEquals(a, (host.state.value as HostState.Ready).key)
+            }
+        }
+
+    @Test fun aCancelledRemovalLetsTheModelLoadAgain() =
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                val lease = host.hold(a, LoadConfig())
+                val removal = scope.launch(start = CoroutineStart.UNDISPATCHED) { host.removing(a) {} }
+                assertEquals(HostState.Idle, host.state.value)
+                removal.cancelAndJoin()
+                lease.release()
+                host.hold(a, LoadConfig()).release()
+                assertEquals(a, (host.state.value as HostState.Ready).key)
+            }
+        }
+
     @Test fun secondUseOfSameKeySharesOneLoad() =
         runBlocking {
             val sources = AtomicInteger()

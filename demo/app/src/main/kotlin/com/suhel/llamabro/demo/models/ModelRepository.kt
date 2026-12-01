@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.models
 
+import android.util.Log
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.db.HubCacheDao
 import com.suhel.llamabro.demo.models.DownloadFailure.Kind
@@ -7,6 +8,7 @@ import com.suhel.llamabro.hub.CachedModel
 import com.suhel.llamabro.hub.DownloadState
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.LlamaBroHub
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -226,8 +228,28 @@ class ModelRepository(
 
     private val waiting = mutableListOf<HfModel>()
 
+    /** The deletions of one model's files under way, and what was asked of it meanwhile, in the order asked. */
+    private class Deleting {
+        var count = 0
+        val after = mutableListOf<suspend () -> Unit>()
+    }
+
+    /** The models whose files are being deleted; read and changed only by [steps]. */
+    private val deleting = mutableMapOf<HfModel, Deleting>()
+
     private fun step(block: suspend () -> Unit) {
         steps.trySend(block)
+    }
+
+    /**
+     * A step on [model]'s download. While its files are being deleted it waits for that to end, so a new download isn't
+     * deleted or forgotten with the old one; the other models' steps go on.
+     */
+    private fun stepOn(model: HfModel, block: suspend () -> Unit) {
+        step {
+            val now = deleting[model]
+            if (now == null) block() else now.after += block
+        }
     }
 
     /** Runs [block] as a step and waits for it; false when it failed, which leaves the queue as it was. */
@@ -251,7 +273,7 @@ class ModelRepository(
      * the record already there.
      */
     override fun get(model: HfModel, record: DownloadRecord?) {
-        step {
+        stepOn(model) {
             if (!hub.isInstalled(model)) {
                 if (record != null) keep(record)
                 settings.addPendingDownload(model.toString())
@@ -355,7 +377,7 @@ class ModelRepository(
      * bytes), it stays paused across a restart, and `get` resumes it. The next one waiting starts.
      */
     override fun pause(model: HfModel) {
-        step {
+        stepOn(model) {
             scheduler.cancel(model)
             settings.setDownloadPaused(model.toString(), true)
             finish(model)
@@ -364,46 +386,89 @@ class ModelRepository(
 
     /**
      * Stops the work and deletes what had arrived, on the repository's scope. False when the work couldn't be told to
-     * stop: it may still be writing, so its files stay, and so does the row; the screen says so.
+     * stop (it may still be writing, so its files stay) or its files couldn't be deleted: the row stays, and the
+     * screen says so.
      */
     override fun cancel(model: HfModel): Deferred<Boolean> =
         scope.async {
+            deleteAfterStopping(model) {
+                awaitStopped(model)
+                delete(model)
+            }
+        }
+
+    /**
+     * Deletes a model from the phone: out of memory first, where nothing loads it again before its files are gone
+     * ([ModelInUse.removing]), and it is no longer the default. Deleting a model a reply is streaming from waits for
+     * that reply to end. False as for [cancel]: the model stays listed.
+     */
+    override suspend fun remove(model: HfModel): Boolean {
+        val removed =
+            deleteAfterStopping(model) {
+                val files: suspend () -> Unit = {
+                    awaitStopped(model)
+                    delete(model)
+                }
+                if (host == null) files() else host.removing(model, files)
+            }
+        if (removed && settings.settings.first().defaultModel == model.toString()) settings.pinDefault(null)
+        return removed
+    }
+
+    /**
+     * Stops [model]'s work, runs [files], which deletes its files, and forgets its download. What is asked of [model]
+     * meanwhile waits ([stepOn]), except that a newer deletion takes its place. False, with the download kept and left
+     * paused, when the work couldn't be told to stop or [files] failed.
+     */
+    private suspend fun deleteAfterStopping(model: HfModel, files: suspend () -> Unit): Boolean {
+        // both are steps, so the end follows the beginning even when this is cancelled between the two
+        var begun = false
+        try {
             val stopped =
                 stepAndWait {
                     scheduler.cancel(model)
                     finish(model)
+                    deleting.getOrPut(model, ::Deleting).apply {
+                        count++
+                        after.clear()
+                    }
+                    begun = true
                 }
-            if (stopped) {
-                awaitStopped(model)
-                delete(model)
-                settings.removePendingDownloads(listOf(model.toString()))
-                recordsDao?.deleteRecord(model.toString())
-                changed()
-            }
-            stopped
-        }
-
-    /**
-     * Deletes a model from the phone: closes it first when it is in memory (`ModelInUse.close`), and unpins it as the
-     * default. Deleting a model a reply is streaming from waits for that reply to end. False, as for [cancel], when
-     * its download's work couldn't be told to stop: nothing is deleted and the model stays listed.
-     */
-    override suspend fun remove(model: HfModel): Boolean {
-        val stopped =
-            stepAndWait {
-                scheduler.cancel(model)
-                finish(model)
-            }
-        if (stopped) {
-            host?.close(model)
-            awaitStopped(model)
-            if (settings.settings.first().defaultModel == model.toString()) settings.pinDefault(null)
-            delete(model)
+            if (!stopped) return false
+            if (!deleted(model, files)) return false
             settings.removePendingDownloads(listOf(model.toString()))
             recordsDao?.deleteRecord(model.toString())
             changed()
+            return true
+        } finally {
+            step { if (begun) endDeleting(model) }
         }
-        return stopped
+    }
+
+    /** Runs [files]; false when it failed. Its download then stays as the person stopped it, also at the next start. */
+    private suspend fun deleted(model: HfModel, files: suspend () -> Unit): Boolean =
+        try {
+            files()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            // the hub's locks and files can fail in many ways, and the person is told the same for each
+            Log.w("ModelRepository", "files weren't deleted: ${e.javaClass.simpleName}")
+            val key = model.toString()
+            if (key in settings.settings.first().pendingDownloads) settings.setDownloadPaused(key, true)
+            false
+        }
+
+    // a step
+    private suspend fun endDeleting(model: HfModel) {
+        val ended = deleting.getValue(model)
+        ended.count--
+        if (ended.count > 0) return
+        deleting -= model
+        ended.after.forEach { next -> attempt { next() } }
     }
 
     /** One mapped state per model for the life of the repository; the hub's own state flows live that long too. */

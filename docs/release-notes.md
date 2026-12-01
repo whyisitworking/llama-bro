@@ -20,6 +20,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   background; a title you set always stays. A chat of a smaller model keeps its first words.
 - **Demo: an edit or a regenerate can no longer lose a message.** The old messages go and what replaces them is stored
   in one step, so closing the app or leaving the chat in between changes nothing.
+- **Demo: a model being removed can't be loaded until its files are gone, and a download started during a cancel is
+  kept** (D231). A deletion that fails now says so.
 - **Demo: attach a PDF, text or Markdown file to a message** (D225). It goes whole when it fits, and is searched when it
   doesn't, which needs BGE Small. Its copies on the phone go with its message. The Library reads PDFs too, and its
   sources name the page. PDFs need Android 12 with a recent system update.

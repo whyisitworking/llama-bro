@@ -91,7 +91,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         embedder.stopped = false
         vm.stopEmbedder()
         assertEquals(
-            PageNotice("Couldn't stop getting BGE Small.", "The download is still going."),
+            PageNotice("Couldn't cancel the download of BGE Small.", "Try again."),
             vm.page().notice,
         )
     }
