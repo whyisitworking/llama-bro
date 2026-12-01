@@ -118,7 +118,8 @@ internal fun ModelRowSamples() {
                     maker = "Qwen",
                     size = "0.6 GB",
                     state = null,
-                    // a model that can't chat: its symbol says so; the name stays in the ink and no embeddings glyph repeats it
+                    // a model that can't chat: its symbol says so; the name stays in the ink and no embeddings glyph
+                    // repeats it
                     capabilities = emptyList(),
                     fact = null,
                 )

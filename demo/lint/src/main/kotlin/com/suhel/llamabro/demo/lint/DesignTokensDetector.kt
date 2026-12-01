@@ -239,8 +239,8 @@ class DesignTokensDetector :
             )
 
         /**
-         * The design system's parts that have one use, and the files that are that use, by their package (docs/design/design-system.md,
-         * rules 12, 18, 29 and 30). A new file is added only with the owner's approval.
+         * The design system's parts that have one use, and the files that are that use, by their package
+         * (docs/design/design-system.md, rules 12, 18, 29 and 30). A new file is added only with the owner's approval.
          */
         private val ONE_USE: Map<String, Set<String>> =
             buildMap {

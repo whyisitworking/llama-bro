@@ -51,10 +51,11 @@ import kotlinx.coroutines.delay
  * that asked; a screen reader's click and a key act at once. No dialog. The question is a polite
  * live region: that is what announces it to TalkBack. After a key, it also takes focus, and when the question goes
  * (Cancel) focus returns to [content], so a keyboard or switch user keeps their place. A touch moves no focus: there it
- * would only be taken from a field that has it, and its page may change with it (the Models search). Back is the caller's (BackHandler is not a dependency of :designsystem). The question and
- * what follows it start [questionInset] in, the row's own inset unless the row's text starts further in (a row that
- * leads with a glyph asks on its text's line, [DemoSpacing.textStart]), and [DemoSpacing.compact] from the row's top
- * and foot, where a row's first line starts, so that line stays put as the row turns into its question.
+ * would only be taken from a field that has it, and its page may change with it (the Models search). Back is the
+ * caller's (BackHandler is not a dependency of :designsystem). The question and what follows it start [questionInset]
+ * in, the row's own inset unless the row's text starts further in (a row that leads with a glyph asks on its text's
+ * line, [DemoSpacing.textStart]), and [DemoSpacing.compact] from the row's top and foot, where a row's first line
+ * starts, so that line stays put as the row turns into its question.
  */
 @Composable
 internal fun ConfirmInPlace(

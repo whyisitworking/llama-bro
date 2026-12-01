@@ -61,7 +61,8 @@ import kotlin.math.min
  * 1. The [name] (Regular, in the ink whatever the model can do: its fit symbol says it can't chat; never the first
  *    thing cut).
  * 2. One muted line: "[maker] · [size]" (the whole download's size), the [capabilities] as soft light icons with no
- *    words, then the quiet [fact] (a Hugging Face result's download count) and the [state] mark ("Default", "On phone"), small and soft, never a pill; each fades through as it changes.
+ *    words, then the quiet [fact] (a Hugging Face result's download count) and the [state] mark ("Default", "On
+ * phone"), small and soft, never a pill; each fades through as it changes.
  * 3. The [download] footer, a compact [DownloadPanel], in every download stage, so a row keeps one height while its
  *    download changes. When the download lands or goes, the footer fades and folds away together, and when one
  *    starts it unfolds, then fades in, on [rowSizeSpec], the spec the list moves the row's neighbours with.

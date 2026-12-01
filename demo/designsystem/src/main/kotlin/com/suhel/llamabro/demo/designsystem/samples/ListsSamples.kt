@@ -23,7 +23,6 @@ import com.suhel.llamabro.demo.designsystem.components.StatusPill
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
-import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryGroup
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryList

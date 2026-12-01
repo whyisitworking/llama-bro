@@ -186,7 +186,7 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
         }
         if (search is SearchOutcome.Failed) {
             Notice(
-                listOfNotNull(search.notice.lead, search.notice.text).joinToString(" "),
+                "${search.notice.lead} ${search.notice.text}",
                 Modifier.testTag("library_search_failed"),
                 action = TextAction("Try again", actions.onRetrySearch).takeIf { search.retryable },
             )

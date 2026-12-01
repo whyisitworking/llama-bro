@@ -21,7 +21,6 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ModelFactsLine
 /** Every fit level's words in its ink. */
 @Composable
 internal fun FitSamples() {
-    val c = LocalDemoColors.current
     SampleFrame {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FitLevel.entries.forEach { FitText("$it", it) }

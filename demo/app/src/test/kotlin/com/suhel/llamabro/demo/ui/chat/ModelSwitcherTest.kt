@@ -32,8 +32,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The chat's model switcher on the one model row (models-page design §7): a radio mark on the chat's model, the fit as a
- * symbol, a tap switches, a long-press offers "Use for new chats", the info action opens the model's card.
+ * The chat's model switcher on the one model row (models-page design §7): a radio mark on the chat's model, the fit as
+ * a symbol, a tap switches, a long-press offers "Use for new chats", the info action opens the model's card.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")

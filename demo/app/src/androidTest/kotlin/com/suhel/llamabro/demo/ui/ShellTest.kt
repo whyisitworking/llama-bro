@@ -396,7 +396,8 @@ class ShellTest {
 
     /**
      * Scrolls the page to its end, as a person would to reach its last row: `performScrollTo` stops a row at the
-     * viewport's edge, under the floating tabs (D148), while the page's end is kept clear of them, so a tap there lands.
+     * viewport's edge, under the floating tabs (D148), while the page's end is kept clear of them, so a tap there
+     * lands.
      */
     private fun scrollToTheEnd() {
         compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, END) }

@@ -48,8 +48,8 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 
 /*
  * The app's sheets, and there are no others (docs/design/design-system.md, rules 26 to 29): a menu, a choice, options,
- * details and reading. Each takes what it shows, not a layout, and starts with its title. The one that takes a layout is
- * a model's card, a details sheet whose facts are a whole page. Each has a body without the window, for previews and
+ * details and reading. Each takes what it shows, not a layout, and starts with its title. The one that takes a layout
+ * is a model's card, a details sheet whose facts are a whole page. Each has a body without the window, for previews and
  * tests, where a modal window can't be drawn.
  */
 
@@ -91,7 +91,9 @@ data class MenuField(
     val canSave: Boolean,
 )
 
-/** Things to do, and switches, under their [title]. While there is a [field], it and its Save are in the rows' place. */
+/**
+ * Things to do, and switches, under their [title]. While there is a [field], it and its Save are in the rows' place.
+ */
 @Composable
 fun MenuSheet(
     title: String,
@@ -192,7 +194,7 @@ data class NumberRange(
 
 /** What the sections collect: each part, in order. */
 private class Parts : OptionSections {
-    val parts = mutableListOf<Pair<String, @Composable () -> Unit>>()
+    val sections = mutableListOf<Pair<String, @Composable () -> Unit>>()
 
     override fun list(
         label: String?,
@@ -202,7 +204,7 @@ private class Parts : OptionSections {
         key: String,
         rows: GroupScope.() -> Unit,
     ) {
-        parts += key to {
+        sections += key to {
             Stack(DemoSpacing.block) {
                 if (label != null) SectionLabel(label)
                 GroupedList(Modifier.testTag(tag).thenIfChoice(inset), inset, rows)
@@ -218,7 +220,7 @@ private class Parts : OptionSections {
         onSelect: (Int) -> Unit,
         range: NumberRange?,
     ) {
-        parts += label to {
+        sections += label to {
             Stack(DemoSpacing.block) {
                 SectionLabel(label)
                 ChoiceChips(options, selected, onSelect)
@@ -247,16 +249,17 @@ private fun RangeFields(range: NumberRange) {
 /** The sections, a section's gap apart. */
 @Composable
 private fun Sections(content: Parts.() -> Unit, after: (@Composable () -> Unit)? = null) {
-    val parts = Parts().apply(content).parts
+    val sections = Parts().apply(content).sections
     Stack(DemoSpacing.section) {
-        for ((name, part) in parts) key(name) { part() }
+        for ((name, part) in sections) key(name) { part() }
         after?.invoke()
     }
 }
 
 /**
- * Chooses one of several in its first list, whose rows are a choice's ([DividerInset.Choice]); the sheet's caller closes
- * it on a choice. Its other lists, if any, are what else belongs to that choice (the chat's model: its values, memory).
+ * Chooses one of several in its first list, whose rows are a choice's ([DividerInset.Choice]); the sheet's caller
+ * closes it on a choice. Its other lists, if any, are what else belongs to that choice (the chat's model: its values,
+ * memory).
  */
 @Composable
 fun ChoiceSheet(title: String, onDismiss: () -> Unit, content: SheetSections.() -> Unit) {

@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -23,7 +22,8 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
  * Medium, in sentence case and the soft ink, with no tracking (D123, D217). It is inset by the
  * cards' and rows' own padding ([DemoSpacing.item]), on a screen and on a sheet alike, so it starts where the text of
  * the cards and rows under it starts, not on the edge of their surface.
- * At large font ([isLargeText]) the heading wraps and the action or the note moves under it, so the heading is never the part that is cut.
+ * At large font ([isLargeText]) the heading wraps and the action or the note moves under it, so the heading is never
+ * the part that is cut.
  */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, action: TextAction? = null, note: String? = null) {

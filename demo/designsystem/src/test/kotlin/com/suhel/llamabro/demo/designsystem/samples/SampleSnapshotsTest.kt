@@ -23,8 +23,9 @@ import org.robolectric.annotation.GraphicsMode
  * What the gallery's groups don't show ([SampleGroupsTest] records those): voice mode's states, and the message bar
  * right to left. Light and dark, recorded to `src/test/snapshots` and compared on
  * `verifyRoborazziDebug` (D178). Each capture is 360 dp wide at 2x and as tall as its group, up to 2,400 dp: a group
- * that fills the height (a screen, a scroll) takes all of it. Animations are off (the duration scale is 0), so a capture is one fixed frame. Robolectric's
- * native graphics may draw a shader-backed surface (the glass) as its plain fill; the goldens are that rendering.
+ * that fills the height (a screen, a scroll) takes all of it. Animations are off (the duration scale is 0), so a
+ * capture is one fixed frame. Robolectric's native graphics may draw a shader-backed surface (the glass) as its plain
+ * fill; the goldens are that rendering.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

@@ -21,8 +21,8 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 /**
  * A muted line under a section's cards ("Changing this reloads the model."): inset like [SectionLabel], so it starts on
  * the text of the cards above it, not on the edge of their surface. With an [action] ("Reset") the line is a touch
- * target tall and the action, a quiet underlined word, ends it; the words wrap before the action gives way; at large font ([isLargeText]) it goes under them. A
- * [problem] is what is wrong with the value over it, in the danger ink.
+ * target tall and the action, a quiet underlined word, ends it; the words wrap before the action gives way; at large
+ * font ([isLargeText]) it goes under them. A [problem] is what is wrong with the value over it, in the danger ink.
  */
 @Composable
 fun SectionNote(text: String, modifier: Modifier = Modifier, action: TextAction? = null, problem: Boolean = false) {

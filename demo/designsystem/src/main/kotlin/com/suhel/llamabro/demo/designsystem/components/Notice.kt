@@ -107,7 +107,9 @@ fun Notice(
     }
 }
 
-/** The one way a message is closed (docs/design/design-system.md, rule 25): a small ✕ whose drawing ends on the edge. */
+/**
+ * The one way a message is closed (docs/design/design-system.md, rule 25): a small ✕ whose drawing ends on the edge.
+ */
 @Composable
 fun CloseAction(onClose: () -> Unit, modifier: Modifier = Modifier) {
     IconAction(DemoIcons.Close, stringResource(R.string.ds_dismiss), onClose, modifier, style = IconActionStyle.Quiet)

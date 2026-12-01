@@ -717,7 +717,7 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.refuse(gemma, TestHub.Refusal.Unauthorized)
         showModels()
-        waitFor("This model needs a Hugging Face token.")
+        waitFor("Stopped · This model needs a Hugging Face token.") // the strip's line
         openSearch()
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
