@@ -103,9 +103,13 @@ class ModelsScreenshotsTest {
 
     @Test fun think() = capture("Sheet-Think") { Sheet { ThinkMenuContent(ThinkLevel.Balanced, {}, {}) } }
 
-    @Test fun freshInstall() =
-        capture("Models-FreshInstall") {
-            val page = ModelsStates().values.single { it.name == "Fresh install" }.page
+    @Test fun freshInstall() = freshInstall("Models-FreshInstall", "Fresh install")
+
+    @Test fun freshInstallSearching() = freshInstall("Models-FreshInstall-Searching", "Fresh install, searching")
+
+    private fun freshInstall(name: String, state: String) =
+        capture(name) {
+            val page = ModelsStates().values.single { it.name == state }.page
             Box(Modifier.height(780.dp)) {
                 ModelsScreen(page, ModelsActions(), onBack = null, onSettings = {}) { entry, _, modifier ->
                     EntryRow(entry, ModelsPreviewData.well, entry.size, null, null, {}, {}, {}, modifier)

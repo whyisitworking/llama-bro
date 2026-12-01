@@ -106,6 +106,16 @@ internal class ModelsStates : PreviewParameterProvider<ModelsPreview> {
                 back = false,
             ),
             ModelsPreview(
+                "Fresh install, searching",
+                ModelsPage(
+                    browse(intro = true, downloads = emptyList(), phone = emptyList()),
+                    SearchView("qwen", emptyList(), suggested, HubAnswer.Offline),
+                    searching = true,
+                    fetching = false,
+                ),
+                back = false,
+            ),
+            ModelsPreview(
                 "Short on memory",
                 ModelsPage(browse(picks = emptyList(), short = ModelsPreviewData.swift), idle, false, false),
             ),
@@ -200,6 +210,7 @@ internal fun ModelsScreenPreview(
             ModelsActions(),
             onBack = if (p.back) ({}) else null,
             Modifier.height(780.dp),
+            onSettings = if (p.back) null else ({}),
             hubRows = rememberHubRows(p.hub),
         ) { e, hub, m ->
             EntryRow(

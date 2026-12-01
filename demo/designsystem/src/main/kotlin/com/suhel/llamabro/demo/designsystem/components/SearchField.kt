@@ -53,6 +53,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
  * the field so nothing around it moves; it is muted, as the accent is kept for the primary action and a download's
  * bar. With animations off the band holds still in the middle. [trailing] is the field's own action at its end, after
  * the clear ✕ (a search's filters, an [IconAction]); it stays whether or not there is text, so typing moves nothing.
+ * [onClear] is what the ✕ does, emptying the field unless said.
  * A secret is a [SecretField].
  */
 @Composable
@@ -64,6 +65,7 @@ fun SearchField(
     onSearch: (() -> Unit)? = null,
     loading: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    onClear: () -> Unit = { onValueChange("") },
 ) {
     FieldPill(
         value,
@@ -74,6 +76,7 @@ fun SearchField(
         secret = false,
         loading = loading,
         onAction = onSearch,
+        onClear = onClear,
         trailing = trailing,
     )
 }
@@ -99,11 +102,15 @@ fun SecretField(
         secret = true,
         loading = false,
         onAction = onDone,
+        onClear = null,
         trailing = null,
     )
 }
 
-/** The pill [SearchField] and [SecretField] share: [onAction] is the keyboard's Search, or Done for a [secret]. */
+/**
+ * The pill [SearchField] and [SecretField] share: [onAction] is the keyboard's Search, or Done for a [secret], and
+ * [onClear] the ✕'s, null for none.
+ */
 @Composable
 private fun FieldPill(
     value: String,
@@ -114,6 +121,7 @@ private fun FieldPill(
     secret: Boolean,
     loading: Boolean,
     onAction: (() -> Unit)?,
+    onClear: (() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
 ) {
     val colors = LocalDemoColors.current
@@ -188,19 +196,19 @@ private fun FieldPill(
             },
         )
         // whenever there is text, a quiet ✕ clears it; a secret keeps no such shortcut
-        val clear = value.isNotEmpty() && !secret
-        if (clear || trailing != null) {
+        val clear = onClear?.takeIf { value.isNotEmpty() }
+        if (clear != null || trailing != null) {
             // the field's actions sit together, their 48 dp targets touching rather than an item's gap apart, and
             // the last glyph keeps the field's inset as the leading icon does: the target's own inset isn't added twice
             Row(
                 Modifier.offset(x = (DemoSize.target - DemoSize.icon) / 2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (clear) {
+                if (clear != null) {
                     IconAction(
                         DemoIcons.Close,
                         stringResource(R.string.ds_clear),
-                        { onValueChange("") },
+                        clear,
                         style = IconActionStyle.Quiet,
                     )
                 }

@@ -3,10 +3,8 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -20,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -34,7 +31,6 @@ import androidx.paging.compose.itemKey
 import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
-import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
@@ -45,8 +41,6 @@ import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SwipeToRemove
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
-import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.Unfold
 import com.suhel.llamabro.demo.designsystem.effects.listItemMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
@@ -82,7 +76,7 @@ internal const val FILTERS_CHANGED = "Changed"
 /**
  * The Models page: the stateful end. It owns the view model and the open row's card; each row asks the view model for
  * its own fit, size and state, so a late estimate or a progress tick recomposes that row alone. [onBack] is null when
- * nothing is under the page (a fresh install starts here), and then [onSettings] is the way to Settings;
+ * nothing is under the page (a fresh install starts here); [onSettings] is null where Settings has another way in;
  * [onChatWith] opens a new chat on a model on the phone (the card's "Start a chat"); [onOpenChat] opens the chat the
  * first Get on a fresh install made.
  */
@@ -93,7 +87,7 @@ fun ModelsRoute(
     onBack: (() -> Unit)?,
     onChatWith: (HfModel) -> Unit,
     onOpenChat: (Long) -> Unit,
-    onSettings: () -> Unit,
+    onSettings: (() -> Unit)?,
     /** Whether the intro shows, from the settings the shell has read; null when not known. */
     initialIntro: Boolean? = null,
 ) {
@@ -117,7 +111,7 @@ internal fun ModelsHost(
     viewModel: ModelsViewModel,
     onBack: (() -> Unit)?,
     onOpenChat: (Long) -> Unit = {},
-    onSettings: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
     card: @Composable (ModelEntry) -> Unit = {},
 ) {
     val browse by viewModel.browse.collectAsStateWithLifecycle()
@@ -261,7 +255,8 @@ typealias RowSlot = @Composable (entry: ModelEntry, fromHub: Boolean, modifier: 
  * list across both modes ([modelsItems]): browse's groups, or search's recent searches, the same groups narrowed to the
  * query and Hugging Face's rows. One list with stable keys, so a row in both modes stays put as the mode changes and
  * only what enters or leaves animates; rows move between groups as one item,
- * keyed by their file ([ModelEntry.listKey]). Back in search mode returns to browse.
+ * keyed by their file ([ModelEntry.listKey]). Back in search mode returns to browse. With no Back in the bar ([onBack]
+ * null), search adds none, so clearing the field returns to browse too.
  */
 @Composable
 fun ModelsScreen(
@@ -269,8 +264,8 @@ fun ModelsScreen(
     actions: ModelsActions,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    /** Opens Settings, offered in the top bar while there is no Back to anywhere that has it. */
-    onSettings: () -> Unit = {},
+    /** Opens Settings, from the top bar; null where Settings has another way in. */
+    onSettings: (() -> Unit)? = null,
     /** Hugging Face's rows, a page at a time; the search's answer says how many and what to say beside them. */
     hubRows: LazyPagingItems<ModelEntry> = rememberHubRows(emptyList()),
     row: RowSlot,
@@ -281,25 +276,16 @@ fun ModelsScreen(
         actions.onLeaveSearch()
     }
     BackHandler(enabled = page.searching, onBack = leaveSearch)
-    val back = if (page.searching) leaveSearch else onBack
     var explaining by rememberSaveable { mutableStateOf(false) }
     var filtering by rememberSaveable { mutableStateOf(false) }
     ListHomeScreen(
         topBar = {
             TopBar(
-                // Back goes before the title and not in the bar's start, whose room is kept with nothing in it: with no
-                // Back the title is on the gutter, and Back coming or going (search, on a fresh install) eases it along
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BackSlot(back)
-                        TopBarTitle("Models")
-                    }
-                },
+                "Models",
+                onBack = onBack?.let { if (page.searching) leaveSearch else it },
                 end =
-                    if (onBack == null) {
-                        { IconAction(DemoIcons.Settings, "Settings", onSettings, Modifier.testTag(MODELS_SETTINGS)) }
-                    } else {
-                        null
+                    onSettings?.let {
+                        { IconAction(DemoIcons.Settings, "Settings", it, Modifier.testTag(MODELS_SETTINGS)) }
                     },
             )
         },
@@ -315,6 +301,7 @@ fun ModelsScreen(
                     .testTag(MODELS_SEARCH)
                     .onFocusChanged { actions.onFocus(it.hasFocus) },
                 onSearch = actions.onSubmit,
+                onClear = if (onBack == null) leaveSearch else ({ actions.onQuery("") }),
                 loading = page.fetching,
                 // the search's filters, one tap away; a dot while any isn't at its default (models-search design §5)
                 trailing = {
@@ -351,15 +338,6 @@ fun ModelsScreen(
     page.removing?.let { RemoveDialog(it, actions.onConfirmRemove, actions.onDismissRemove) }
     page.cancelQuestion?.let { CancelDialog(it, actions.onConfirmCancel, actions.onKeepDownload) }
     if (explaining) WhatsAModelDialog(onDismiss = { explaining = false })
-}
-
-/** Back with its gap to the title, or no room at all; the arrow fades and its room eases in and out. */
-@Composable
-private fun BackSlot(back: (() -> Unit)?) {
-    val go by rememberUpdatedState(back)
-    FadeThrough(back != null, sizeEases = true) { shown ->
-        if (shown) BackAction({ go?.invoke() }, Modifier.padding(end = DemoSpacing.compact))
-    }
 }
 
 /** One item of the page's list, keyed so it keeps its place and motion across both modes. */

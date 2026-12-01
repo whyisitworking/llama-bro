@@ -3855,8 +3855,9 @@ Decision:
   the smallest one named when none runs well, are under "From the catalog".
 - **First run:** only a chat model on the phone (`LibraryModel.chats`), or a Get of one, ends it. Until its header has
   been read, a model counts by its name. With only a model that can't chat, the app still starts on Models, which lists
-  it under On this phone with Remove. With no Back, the title is on the gutter and Settings is at the bar's end, in both
-  layouts. When search adds Back, the title eases along to make room.
+  it under On this phone with Remove. With no Back, the title is on the gutter, and Settings is at the bar's end in
+  Sidebar alone: in Chat list it is a tab. Search adds no Back there: the system's Back leaves it, and so does the
+  field's clear ✕.
 - **The fade under a search field:** on Models and Chats it starts 36 dp above the list's resting top, unless the
   glass's own hold reaches lower. As a share of the taller bar, it faded out behind the field and left text sharp under
   it. The length used under a plain bar, with no status bar, streaked the list's first line upward at rest: the vertical

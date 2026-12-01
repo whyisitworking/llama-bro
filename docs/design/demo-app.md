@@ -160,8 +160,8 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   will answer the moment it's here"); leaving the app keeps the download going, with a notification. While the model
   loads, a fine accent line under the top bar fills with the SDK's load progress (a sweep before the first report, no
   spinner and no number, still with animations off); then the held message is answered.
-- **Browse**, top to bottom: the title "Models" (after Back when something is under it; else on the gutter, with
-  Settings at the bar's end, and Back easing in before it while searching; D222), the intro on a fresh install, the search field, then **Downloading**, **On this phone** (its note is the storage, "6.1 GB · 120 GB free";
+- **Browse**, top to bottom: the title "Models" (after Back when something is under it; else on the gutter,
+  in search too, with Settings at the bar's end in Sidebar; D222), the intro on a fresh install, the search field, then **Downloading**, **On this phone** (its note is the storage, "6.1 GB · 120 GB free";
   none with no models) and **Suggested for this phone**: the catalog's models (Qwen3.5 0.8B, Gemma 3 4B, Qwen3.5 4B,
   Llama 3.2 3B, Qwen3.5 9B, LFM3 Omni 2B) that run great or well here and aren't taken, best first; when none does, one
   line under "From the catalog" says the phone is short on memory and names the smallest. The Library's embedder is
@@ -178,7 +178,8 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   with its action inline, the local matches staying above it; a next page that fails says "Couldn't load more." with
   Try again. The field's filter action opens a plain sheet of sort, size and "Sees images", applied at once, with Reset in its header, closed by a drag, the scrim or Back; a dot on
   it, and one line under the label naming the changed filters with Reset, say when they aren't the defaults (D128).
-  Back, or clearing and leaving the field, returns to browse at the list's top. Results are models, not
+  Back, or clearing and leaving the field, returns to browse at the list's top. On a fresh install there is no Back in
+  the bar: the system's Back leaves search, and so does the field's clear ✕. Results are models, not
   repositories: uploads of one model collapse into one row, and a Hub row for a model listed above is left out.
 - **One row** (`ModelRow`, D123) for every model: the name (16 sp Regular, in the ink, never the first thing cut) over
   one muted line, "maker · size" and the capability icons (light outline, soft, no words: Thinks, Talks, Sees images,

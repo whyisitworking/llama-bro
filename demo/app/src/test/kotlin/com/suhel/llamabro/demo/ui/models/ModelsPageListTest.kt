@@ -184,22 +184,28 @@ class ModelsPageListTest {
         rule.onNodeWithText(MODELS_INTRO).assertExists()
     }
 
-    // with no Back the title is on the gutter; Back, when search adds it, pushes it along
+    // with no Back, in search too, the title is on the gutter
 
     @Test
     fun theTitleIsOnTheGutterWithoutBackAndAfterItWithOne() {
         page = page.copy(browse = browse.copy(intro = true), intro = true)
-        show(onBack = null)
+        var onBack: (() -> Unit)? by mutableStateOf(null)
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) {
+                ModelsScreen(page, ModelsActions(), onBack) { entry, _, modifier ->
+                    EntryRow(entry, null, entry.size, null, null, {}, {}, {}, modifier)
+                }
+            }
+        }
         val left = { rule.onNodeWithText("Models").getBoundsInRoot().left }
         assertEquals("the page's fields and rows start there too", DemoSpacing.gutter, left())
-        rule.onNodeWithTag(MODELS_SETTINGS).assertIsDisplayed()
         page = page.copy(searching = true)
+        rule.waitForIdle()
+        assertEquals("search adds no Back", DemoSpacing.gutter, left())
+        onBack = {}
         rule.waitForIdle()
         rule.onNode(hasContentDescription("Back")).assertExists()
         assertEquals(DemoSpacing.gutter + DemoSize.target + DemoSpacing.compact, left())
-        page = page.copy(searching = false)
-        rule.waitForIdle()
-        assertEquals(DemoSpacing.gutter, left())
     }
 
     // the field's words

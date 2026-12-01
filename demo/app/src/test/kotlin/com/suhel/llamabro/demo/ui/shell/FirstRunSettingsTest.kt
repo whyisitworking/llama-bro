@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
@@ -63,8 +64,8 @@ import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * First run's way to Settings, through the app's own shell and navigation: Models is the first page, with no Back, so
- * it offers Settings in its top bar in both layouts, and Back from there returns to it.
+ * First run's way to Settings, through the app's own shell and navigation: Models is the first page, with no Back. In
+ * Sidebar it offers Settings in its top bar, and Back from there returns to it; in Chat list Settings is a tab.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w360dp-h780dp")
@@ -95,21 +96,27 @@ class FirstRunSettingsTest {
         }
     }
 
-    @Test fun theSidebarsFirstRunReachesSettingsAndBack() = reachesSettingsAndBack(AppLayout.Sidebar)
-
-    @Test fun theChatListsFirstRunReachesSettingsAndBack() = reachesSettingsAndBack(AppLayout.ChatList)
-
-    private fun reachesSettingsAndBack(layout: AppLayout) {
-        runBlocking { settings.setLayout(layout) }
-        rule.setContent { AppShell(FirstRunScreens()) }
-        waitFor(MODELS_INTRO)
-        rule.onNode(hasContentDescription("Back")).assertDoesNotExist()
-
+    @Test fun theSidebarsFirstRunReachesSettingsAndBack() {
+        firstRun(AppLayout.Sidebar)
         rule.onNodeWithTag(MODELS_SETTINGS).performClick()
         waitFor("Appearance")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor(MODELS_INTRO)
         rule.onNodeWithTag(MODELS_SETTINGS).assertExists()
+    }
+
+    @Test fun theChatListsFirstRunReachesSettingsByItsTabAlone() {
+        firstRun(AppLayout.ChatList)
+        rule.onNodeWithTag(MODELS_SETTINGS).assertDoesNotExist()
+        rule.onNodeWithText("Settings").performClick()
+        waitFor("Appearance")
+    }
+
+    private fun firstRun(layout: AppLayout) {
+        runBlocking { settings.setLayout(layout) }
+        rule.setContent { AppShell(FirstRunScreens()) }
+        waitFor(MODELS_INTRO)
+        rule.onNode(hasContentDescription("Back")).assertDoesNotExist()
     }
 
     private fun waitFor(text: String) =

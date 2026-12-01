@@ -122,7 +122,8 @@ page has two modes on one surface.
 
 **Browse** (field not focused):
 
-1. Top bar "Models" (Back when something is under it).
+1. Top bar "Models" (Back when something is under it, in search too; with nothing under it, search adds none, and the
+   field's clear ✕ leaves search as the system's Back does, D222).
 2. On a fresh install only: one muted line, "Pick a model to talk to. It runs on this phone, private and offline.", and
    "What's a model?".
 3. The search field.

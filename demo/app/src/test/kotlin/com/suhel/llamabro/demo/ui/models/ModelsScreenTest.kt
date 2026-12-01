@@ -8,8 +8,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -410,16 +412,44 @@ class ModelsScreenTest {
     }
 
     @Test
-    fun settingsIsOfferedOnlyWithNothingUnderThePage() {
-        show(onBack = {})
-        rule.onNodeWithTag(MODELS_SETTINGS).assertDoesNotExist()
+    fun noBackWithNothingUnderThePageInSearchEither() {
+        show(onBack = null)
+        rule.onNode(hasContentDescriptionBack()).assertDoesNotExist()
+        page = page.copy(searching = true, search = noSearch.copy(query = "qwen"))
+        rule.waitForIdle()
+        rule.onNode(hasContentDescriptionBack()).assertDoesNotExist()
     }
 
     @Test
-    fun noBackWithNothingUnderThePage() {
-        show(onBack = null)
-        rule.onNode(hasContentDescriptionBack()).assertDoesNotExist()
-        rule.onNodeWithTag(MODELS_SETTINGS).assertIsDisplayed()
+    fun withNothingUnderThePageTheSystemsBackLeavesSearch() {
+        var left = 0
+        page = page.copy(searching = true, search = noSearch.copy(query = "qwen"))
+        show(ModelsActions(onLeaveSearch = { left++ }), onBack = null)
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun withNothingUnderThePageClearingLeavesSearch() {
+        var left = 0
+        page = page.copy(searching = true, search = noSearch.copy(query = "qwen"))
+        show(ModelsActions(onLeaveSearch = { left++ }), onBack = null)
+        rule.onNode(hasSetTextAction()).requestFocus()
+        rule.onNode(hasContentDescription("Clear")).performClick()
+        assertEquals(1, left)
+        rule.onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun withAPageUnderneathClearingOnlyEmptiesTheField() {
+        var left = 0
+        val queries = mutableListOf<String>()
+        page = page.copy(searching = true, search = noSearch.copy(query = "qwen"))
+        show(ModelsActions(onQuery = { queries += it }, onLeaveSearch = { left++ }), onBack = {})
+        rule.onNode(hasContentDescription("Clear")).performClick()
+        assertEquals(listOf(""), queries)
+        assertEquals(0, left)
     }
 
     @Test
