@@ -23,7 +23,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 
-/** One option of a [ChoiceList]; [enabled] false draws it at [DemoAlpha.DISABLED] and its subtitle says why. */
+/** One option of a [ChoiceList]; not [enabled], it can't be picked and its subtitle says why ([ChoiceRow]). */
 @Immutable
 data class Choice<out T>(val value: T, val title: String, val subtitle: String? = null, val enabled: Boolean = true)
 
@@ -53,8 +53,8 @@ fun <T> ChoiceList(choices: List<Choice<T>>, selected: T?, onSelect: (T) -> Unit
 /**
  * One radio row, for a group split across cards or a row with a trailing mark (a size's note): a [RadioMark] at the
  * start, 16 dp from the [title] over its optional [subtitle], the [end] slot after them. The whole row is the target
- * and a radio button to a screen reader. Not [enabled], it is drawn at [DemoAlpha.DISABLED] and does nothing; its
- * subtitle is still read, as it says why. Heights are a [ListRow]'s (56 dp, 72 dp with a subtitle).
+ * and a radio button to a screen reader. Not [enabled], it does nothing, and its subtitle is still read, as it says
+ * why. It is then drawn at [DemoAlpha.DISABLED], unless it is [selected]: what is chosen is always easy to read. Heights are a [ListRow]'s (56 dp, 72 dp with a subtitle).
  */
 @Composable
 fun ChoiceRow(
@@ -69,7 +69,7 @@ fun ChoiceRow(
     Row(
         modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else DemoAlpha.DISABLED)
+            .alpha(if (enabled || selected) 1f else DemoAlpha.DISABLED)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = if (subtitle != null) DemoSize.rowTwoLine else DemoSize.field)
             .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),

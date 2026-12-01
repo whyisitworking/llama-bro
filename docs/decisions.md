@@ -3883,9 +3883,9 @@ Decision:
   one value, `SettingsHomeState`, and each part waits only for what it needs. Until that is read, the row says what its
   page is about, which is always true. The token and the instructions say only whether there are any. A pinned model or
   a chosen chip the phone doesn't have says so.
-- **Processor:** a chip the phone lacks is off and says "Not on this phone". If it was chosen before, it stays marked, a
-  line says what runs instead, and another can be picked. Nothing says a model will move to a chip until the phone's
-  chips are read.
+- **Processor:** a chip the phone lacks is off and says "Not on this phone". If it was chosen before, it stays marked,
+  its row is drawn at full strength, a line says what runs instead, and another can be picked. Nothing says a model will
+  move to a chip until the phone's chips are read.
 - **Sampling:** each value has one line on what it does, from llama.cpp's own documentation and code, and Reset once it
   is changed there. It can be typed as well as dragged, within the same limits: two decimals at most, whole for Top K.
   Text outside them sets nothing and says why, and Top K refuses a point or a comma, where "1,000" would become 1.
@@ -3897,8 +3897,9 @@ Decision:
   Top K that isn't finite or is outside an Int's range is no value either. A value reads as the number it is, and one
   past an end of its slider has the thumb at that end. One line under the values says whose the unchanged ones are, in
   place of a note under each.
-- **Default model:** a pinned model that isn't on the phone is the chosen row, off and marked "Not on this phone", and
-  another can be picked. New chats still start on it. A pinned key that names no model says what the page is about.
+- **Default model:** a pinned model that isn't on the phone is the chosen row, off, drawn at full strength and marked
+  "Not on this phone", and another can be picked. New chats still start on it. A pinned key that names no model says
+  what the page is about.
 - **Glass:** the tuner stays for everyone. It starts with the press and with each kind's blur, tint and coloured edges;
   the rest is under "Advanced". Names are plain (the bars' dispersion is "Colour spread"), shares are percentages and
   lengths have no unit. No value, default, range or saved setting changes. "Copy values" is composed in debug builds
