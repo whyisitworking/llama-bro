@@ -458,28 +458,32 @@ class ChatViewModel(
 
     /**
      * Sends the draft (or, while editing, replaces the message with it). The bar is emptied once the engine has taken
-     * the message; when it refuses (a picture for a model that can't see, no model) the draft stays as it was.
+     * the message, or stored the edit; when it can't (a picture for a model that can't see, no model, a full disk) the
+     * draft stays as it was.
      */
     fun send() {
         val d = draft.value
         if (document?.reading == true || handle.draftNeedsEmbedder.value) return
         if (d.text.isBlank() && d.attachments.isEmpty() && document?.shown?.value == null) return
-        if (d.editing != null) {
-            handle.edit(d.editing, d.text)
-            updateDraft { ComposerDraft() }
-            return
-        }
         // what this send says is new, even when the person closed the same note before
         notes.close(null)
+        // an edit keeps its message's own document
+        val carried = document.takeIf { d.editing == null }
         sending.start(viewModelScope, d.attachments) {
             var taken = false
             try {
-                taken = handle.send(d.text, d.attachments, document = document?.carry())
+                taken =
+                    if (d.editing == null) {
+                        handle.send(d.text, d.attachments, document = carried?.carry())
+                    } else {
+                        handle.edit(d.editing, d.text)
+                    }
                 if (taken) {
                     // what was typed or picked meanwhile stays; what was sent goes
                     updateDraft {
                         val text = it.text.takeIf { typed -> typed != d.text }.orEmpty()
-                        it.copy(attachments = it.attachments - d.attachments, text = text)
+                        val editing = it.editing.takeIf { now -> now != d.editing }
+                        it.copy(attachments = it.attachments - d.attachments, text = text, editing = editing)
                     }
                     problem.clear()
                 }
@@ -489,7 +493,7 @@ class ChatViewModel(
                 // the database refused the message (its chat went meanwhile): the draft stays, and the bar says so
                 problem.show("That message couldn't be sent.")
             } finally {
-                document?.ended(taken)
+                carried?.ended(taken)
             }
         }
     }

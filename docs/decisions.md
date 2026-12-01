@@ -168,7 +168,7 @@ its amendments to know what holds now.
 | [D48](#d48-the-demo-app-follows-one-design-system) The demo app follows one design system | 2026-11-12 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps), [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app), [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree), [D179](#d179) |
 | [D49](#d49-where-material-is-silent-follow-the-leading-chat-apps) Where Material is silent, follow the leading chat apps | 2026-11-12 | |
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
-| [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D220](#d220), [D221](#d221) |
+| [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D220](#d220), [D221](#d221), [D234](#d234) |
 | [D224](#d224) Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring | 2026-11-30 | |
 | [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
@@ -247,7 +247,7 @@ its amendments to know what holds now.
 | [D220](#d220) A chat exists from its first message, and the model titles it | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 | [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | [D230](#d230) |
-| [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
+| [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | [D234](#d234) |
 | [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226), [D228](#d228) |
 | [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | [D229](#d229) |
 | [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | [D230](#d230), [D233](#d233) |
@@ -259,6 +259,7 @@ its amendments to know what holds now.
 | [D231](#d231) Removing a model is one operation, and nothing loads it until it ends | 2026-12-02 | |
 | [D232](#d232) Core counts a prompt's tokens, and a conversation sends media before the words | 2026-12-02 | |
 | [D233](#d233) A document goes whole when the very prompt that will be sent leaves room for the reply | 2026-12-02 | |
+| [D234](#d234) Each chat has one owner of its turns, whichever screens it is open on | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4294,3 +4295,33 @@ Decision:
 
 Consequences: A turn that decides can search the library and other documents twice, once for each try. Counting a
 picture decodes it, which took about 10 ms for one on a Mac and hasn't been measured on a phone (F207).
+
+<a id="d234"></a>
+### D234. Each chat has one owner of its turns, whichever screens it is open on
+
+Status: Decided (2026-12-02). Amends D56 and D221.
+
+Context: Each open screen of a chat answered its messages and made its changes by itself, with locks and flags of its
+own. Tests showed what that allowed. Leaving a chat while an edit waited for the reply to stop lost the edit. A reopened
+chat didn't get a model switch that was still being stored. Its edit could remove a message that was still being sent
+from the screen just left. With a chat open twice, one message could get two replies, and one that was stopped could
+start again. The message bar was emptied before the edit was stored.
+Decision:
+
+- **`ChatTurns`** is the one owner of a chat's turns. It lives in the app's scope, and every screen of the chat shares
+  it, its one thread and its model. It is idle, answering, continuing, changing or ended. It also remembers the message
+  whose turn was stopped, until the person sends, changes the chat or tries again.
+- **Order.** An edit, a regenerate or a switch stops the turn under way and is made alone. A lock that storing a message
+  takes too keeps the change from removing one sent meanwhile. Then a reply is continued if that was asked for, and
+  after that the messages that wait are answered. A send still waits for a change and the reply to it (F188).
+- **Leaving.** A change that was asked for is made even when its screen is left, and reads the rows from the database.
+  What it leaves waiting is answered when the chat is open again. Leaving still stops the reply which that screen was
+  answering, and saves it. Another open screen of the chat goes on with what waits.
+- **An edit** answers once it is stored. The bar keeps it until then, and sends nothing else. If it can't be stored it
+  stays, and the bar says "That message couldn't be sent."
+- **Deleting** ends the chat's turns first. It waits for the change under way, a stopped reply being saved and a message
+  being stored. Changes that still waited aren't made.
+
+Consequences: The owner of each chat opened stays in memory until the chat is deleted or the app ends; it is small, and
+keeps no conversation. Leaving during a regenerate removes the old reply, and the new one starts when the chat is opened
+again.

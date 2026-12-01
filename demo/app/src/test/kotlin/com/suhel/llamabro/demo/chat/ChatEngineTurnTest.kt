@@ -1,139 +1,33 @@
 package com.suhel.llamabro.demo.chat
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.chat.ChatEvent
-import com.suhel.llamabro.demo.data.ChatRepository
-import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.NewMessage
-import com.suhel.llamabro.demo.data.SettingsRepository
-import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
-import com.suhel.llamabro.demo.models.FakeScheduler
-import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.NotOnPhone
-import com.suhel.llamabro.demo.models.TestHub
-import com.suhel.llamabro.demo.models.installedModel
-import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
-import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /**
  * A turn's life as one job: the load and the reply, stopped, waited for, released (the engine's set-up as
  * ChatEngineTest's).
  */
-class ChatEngineTurnTest {
-    @get:Rule val folder = TemporaryFolder()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    private val swift = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
-
-    private val fake = FakeLlamaBro()
-    private val testHub = TestHub()
-    private val hub get() = testHub.hub
-    private val dao = FakeChatDao()
-    private val settings by lazy {
-        SettingsRepository(
-            PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "settings.preferences_pb") },
-        )
-    }
-    private val chats by lazy {
-        ChatRepository(
-            dao,
-            ImageStore(File(folder.root, "images")),
-            System::currentTimeMillis,
-        )
-    }
-
-    /** Where a load finds its files: the hub's installed copy, unless a test holds the load back ([slowLoad]). */
-    private var onSource: suspend (HfModel) -> ModelSource = { hub.installedModel(it) }
-    private val host by lazy { ModelHost(fake.llamaBro, { onSource(it) }, scope) }
-    private val models by lazy { ModelRepository(hub, settings, FakeScheduler(), scope, host) }
-
-    private var streamer: Streamer? = null
-    private val engine by lazy {
-        val custom = streamer
-        if (custom != null) {
-            ChatEngine(chats, host, models, settings, System::currentTimeMillis, scope, streamer = custom)
-        } else {
-            ChatEngine(chats, host, models, settings, System::currentTimeMillis, scope)
-        }
-    }
-
-    @After fun stop() {
-        tearDown(host) {
-            scope.cancel()
-            testHub.close()
-        }
-    }
-
-    private fun onPhone(vararg keys: HfModel) {
-        testHub.install(*keys)
-        models.changed()
-    }
-
-    private fun rows(handle: ChatEngine.ChatHandle): List<StoredMessage> = handle.messages.value
-
-    private fun reply(text: String) =
-        fake.reply {
-            content(text)
-            timings(promptTokens = 10, predictedTokens = 20)
-        }
-
-    private suspend fun newChat(): ChatEngine.ChatHandle {
-        settings.setLastModel(swift.toString())
-        onPhone(swift)
-        return engine.open(0)
-    }
-
-    /** An edit's or a regenerate's cut, held at the database until [release]; [reached] once it waits there. */
-    private class HeldCut {
-        private val waiting = CompletableDeferred<Unit>()
-        private val gate = CompletableDeferred<Unit>()
-        val reached: Boolean get() = waiting.isCompleted
-
-        suspend fun hold() {
-            waiting.complete(Unit)
-            gate.await()
-        }
-
-        fun release() = gate.complete(Unit)
-    }
-
-    private fun holdTheCut(): HeldCut = HeldCut().also { cut -> dao.beforeDeleteFrom = { cut.hold() } }
-
-    /** A load that waits for [gate]: the model stays waking until the test opens it. */
-    private fun slowLoad(gate: CompletableDeferred<Unit>) {
-        onSource = {
-            gate.await()
-            hub.installedModel(it)
-        }
-    }
-
+class ChatEngineTurnTest : ChatTurnFixture() {
     @Test fun stopWhileTheModelWakesEndsTheTurnAndKeepsTheMessageHeld() =
         runBlocking {
             val gate = CompletableDeferred<Unit>()
@@ -397,7 +291,7 @@ class ChatEngineTurnTest {
             onPhone(swift)
             eventually("streaming") { chat.streaming.value?.text == "re: one" }
             val cut = holdTheCut()
-            chat.edit(0, "changed")
+            launch { chat.edit(0, "changed") }
             // the edit cuts only once it holds the turn: by then the stopped turn's pump has gone on, or given way
             eventually("the edit cuts (a pump that went on to the next message holds the turn)") { cut.reached }
             assertEquals(listOf("one"), asked.toList())
@@ -421,7 +315,7 @@ class ChatEngineTurnTest {
             reply("Edited.")
             reply("Second.")
             val cut = holdTheCut()
-            chat.edit(0, "changed")
+            launch { chat.edit(0, "changed") }
             eventually("the edit cuts") { cut.reached }
             // stored now, the message would sit after the rows the cut is removing, and go with them: it waits
             val sent = async { chat.send("second", emptyList()) }
@@ -453,7 +347,7 @@ class ChatEngineTurnTest {
             assertTrue(chat.send("first", emptyList()))
             eventually("answered") { rows(chat).count { it.state == MessageState.Done } == 2 }
             val cut = holdTheCut()
-            chat.edit(0, "changed")
+            launch { chat.edit(0, "changed") }
             eventually("the edit cuts") { cut.reached }
             val sent = async(start = CoroutineStart.UNDISPATCHED) { chat.send("second", emptyList()) }
             // runs on the handle's one thread after the send, which by then waits for the edit
@@ -485,44 +379,46 @@ class ChatEngineTurnTest {
             assertEquals(MessageState.Held, stored.last().state)
         }
 
-    /** A chat with one answered message, and its id. */
-    private suspend fun answeredChat(): ChatEngine.ChatHandle {
-        reply("First.")
-        val chat = newChat()
-        assertTrue(chat.send("first", emptyList()))
-        eventually("answered") { rows(chat).count { it.state == MessageState.Done } == 2 }
-        eventually("no turn under way") { !engine.replying.value }
-        return chat
+    /**
+     * Leaves the chat while [rewrite] is between its cut and what takes the cut rows' place, held by [hold]: it is
+     * made all the same, in one step, and what it left waiting is answered once the chat is open again.
+     */
+    private fun leavingDuring(
+        rewrite: suspend ChatEngine.ChatHandle.() -> Unit,
+        question: String,
+        hold: (suspend () -> Unit) -> Unit,
+    ) = runBlocking {
+        val chat = answeredChat()
+        val id = chat.chatId.value
+        val reached = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        hold {
+            reached.complete(Unit)
+            gate.await()
+        }
+        val asked = launch { chat.rewrite() }
+        try {
+            eventually("the rewrite is under way") { reached.isCompleted }
+            chat.close()
+            letAWrongActionLand()
+        } finally {
+            gate.complete(Unit)
+            dao.beforeInsertMessage = {}
+            dao.beforeUpdateMessage = {}
+        }
+        asked.join()
+        eventually("it is made") { dao.messagesOf(id).map { it.text to it.state } == listOf(question to "held") }
+        reply("Again.")
+        val reopened = engine.open(id)
+        eventually("it is answered") { rows(reopened).map { it.text } == listOf(question, "Again.") }
+        reopened.close()
     }
 
-    /** Leaves the chat while [rewrite] is between its cut and what takes the cut rows' place, held by [hold]. */
-    private fun leavingDuring(rewrite: ChatEngine.ChatHandle.() -> Unit, hold: (suspend () -> Unit) -> Unit) =
-        runBlocking {
-            val chat = answeredChat()
-            val id = chat.chatId.value
-            val before = dao.messagesOf(id)
-            val reached = CompletableDeferred<Unit>()
-            val gate = CompletableDeferred<Unit>()
-            hold {
-                reached.complete(Unit)
-                gate.await()
-            }
-            try {
-                chat.rewrite()
-                eventually("the rewrite is under way") { reached.isCompleted }
-                chat.close()
-                letAWrongActionLand()
-            } finally {
-                gate.complete(Unit)
-            }
-            eventually("nothing is lost") { dao.messagesOf(id) == before }
-        }
+    @Test fun leavingTheChatDuringAnEditStillMakesIt() =
+        leavingDuring({ edit(0, "changed") }, "changed") { dao.beforeInsertMessage = it }
 
-    @Test fun leavingTheChatDuringAnEditKeepsTheMessageAndItsReply() =
-        leavingDuring({ edit(0, "changed") }) { dao.beforeInsertMessage = it }
-
-    @Test fun leavingTheChatDuringARegenerateKeepsTheReply() =
-        leavingDuring({ regenerate(1) }) { hold -> dao.beforeUpdateMessage = { hold() } }
+    @Test fun leavingTheChatDuringARegenerateStillMakesIt() =
+        leavingDuring({ regenerate(1) }, "first") { hold -> dao.beforeUpdateMessage = { hold() } }
 
     private suspend fun eventuallyAnswersSecond(reopened: ChatEngine.ChatHandle) =
         eventually("the held message is answered") {
@@ -531,14 +427,16 @@ class ChatEngineTurnTest {
 
     @Test fun aReopenedChatWhoseModelIsLookedUpSlowlyAnswersItsHeldMessage() =
         runBlocking {
-            val chat = answeredChat()
-            chat.close()
-            assertTrue(chat.send("second", emptyList()))
+            // a chat left by an earlier process: one this engine knows needs no lookup
+            settings.setLastModel(swift.toString())
+            onPhone(swift)
+            val held = NewMessage(MessageKind.User, "second", state = MessageState.Held)
+            val id = chats.createChat(swift.toString(), held).chatId
             reply("Second.")
             val lookup = CompletableDeferred<Unit>()
             dao.beforeChat = { lookup.await() }
-            val reopened = engine.open(chat.chatId.value)
-            eventually("its rows are read") { rows(reopened).size == 3 }
+            val reopened = engine.open(id)
+            eventually("its rows are read") { rows(reopened).size == 1 }
             // the library has had time to arrive, before the model is known
             letAWrongActionLand()
             lookup.complete(Unit)

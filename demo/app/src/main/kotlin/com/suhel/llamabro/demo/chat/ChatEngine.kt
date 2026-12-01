@@ -28,9 +28,8 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -51,11 +50,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.ContinuationInterceptor
 
 /**
  * How a turn asks: its Think [level] (null for a model that can't think), its [sampling] with the reply's length limit
@@ -246,8 +243,13 @@ class ChatEngine(
 
     private val files = MessageFiles(chats, documents)
 
-    /** The chats open now: each registers when opened and leaves when closed. */
-    private val open: MutableSet<ChatHandle> = ConcurrentHashMap.newKeySet()
+    /**
+     * The owner of each chat's turns, by id; a new chat's is here once the chat is created. Kept once its screens are
+     * left, so that a message still being sent and what a new screen asks go through the same one.
+     */
+    private val turns = ConcurrentHashMap<Long, ChatTurns>()
+
+    private fun newTurns() = ChatTurns(scope) { block -> titles.holdBack { block() } }
 
     /**
      * [chatId] 0 is a new chat, and so is a [chatId] whose chat is gone (a restored screen can name one): it is created
@@ -255,24 +257,16 @@ class ChatEngine(
      * then nothing is stored, so a new chat left without a message leaves none behind. A chat that exists ignores
      * [choices].
      */
-    fun open(chatId: Long, choices: NewChatChoices = NewChatChoices()): ChatHandle =
-        ChatHandle(chatId, choices).also { open += it }
+    fun open(chatId: Long, choices: NewChatChoices = NewChatChoices()): ChatHandle = ChatHandle(chatId, choices)
 
     /** As above, for a new chat on [startModel]. */
     fun open(chatId: Long, startModel: HfModel): ChatHandle = open(chatId, NewChatChoices(startModel))
 
     /**
-     * The handle that answers a message [sender] stored in [chatId]: itself, or, once its screen is left, the chat's
-     * new one if it is open again, which may have looked for held messages before this one was stored.
-     */
-    private fun answererOf(chatId: Long, sender: ChatHandle): ChatHandle? =
-        if (sender in open) sender else open.firstOrNull { it.chatId.value == chatId }
-
-    /**
      * Stops every reply under way, keeping what arrived, as Stop would: the reply notification's Stop, and Android's
      * limit on how long a reply may run in the background (D59).
      */
-    fun stopAllReplies() = open.forEach { it.stop() }
+    fun stopAllReplies() = turns.values.forEach { it.stop() }
 
     /**
      * Deletes [chatId] from outside its screen (the drawer), on the app's scope so leaving the screen doesn't stop it:
@@ -281,34 +275,42 @@ class ChatEngine(
      */
     fun delete(chatId: Long): Job =
         scope.launch {
-            open.filter { it.chatId.value == chatId }.forEach { it.stopAndWait(forDelete = true) }
+            val ended = turns.computeIfAbsent(chatId) { newTurns() }
+            ended.end()
             titles.forget(chatId)
             chats.delete(chatId)
+            // a screen restored with its id is a new chat, which takes messages
+            turns.remove(chatId, ended)
         }
 
     // the chat's facade, as Conversation is the SDK's: each public function is one thing the chat screen does
     @Suppress("TooManyFunctions")
     @OptIn(ExperimentalCoroutinesApi::class)
     inner class ChatHandle internal constructor(initialChatId: Long, choices: NewChatChoices) {
-        /**
-         * One thread at a time for everything this handle runs: [running] and [prompts] are
-         * plain fields, read and written only on it, so a turn, a stop and an edit never see each other half done.
-         */
-        private val confined: CoroutineDispatcher =
-            (scope.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher ?: Dispatchers.Default)
-                .limitedParallelism(1)
+        private val turns =
+            if (initialChatId == 0L) newTurns() else this@ChatEngine.turns.computeIfAbsent(initialChatId) { newTurns() }
 
         /**
-         * Everything this handle runs lives in its own scope, under the engine's: [close] ends it, so a chat that was
-         * left stops observing the database, stops pumping held messages and stops its reply (which is saved as
-         * stopped).
+         * One thread at a time for everything the chat's screens run, so a turn, a stop and an edit never see each
+         * other half done.
+         */
+        private val confined = turns.dispatcher
+
+        /**
+         * What this screen observes, under the engine's scope: [close] ends it. What is asked of the chat isn't here
+         * but in [turns], so it goes on when the screen is left.
          */
         private val hs = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + confined)
 
-        /** Ends this handle. Call once, when the chat screen is gone. */
+        private val answerer =
+            object : Answerer {
+                override suspend fun next(skipped: Long?): Waiting? = nextHeld(skipped)
+            }
+
+        /** Ends this handle and the reply it streams, saved as stopped. Call it once, when its screen is gone. */
         fun close() {
-            open -= this
             hs.cancel()
+            turns.leave(answerer)
         }
 
         // engine's own source: a new chat gets its id with its first message; a chat that is gone loses its own
@@ -324,16 +326,15 @@ class ChatEngine(
         private val _streaming = MutableStateFlow<StreamingReply?>(null)
         val streaming: StateFlow<StreamingReply?> = _streaming.asStateFlow()
 
-        // engine's own source: the turn marks itself under way
-        private val _busy = MutableStateFlow(false)
-        val busy: StateFlow<Boolean> = _busy.asStateFlow()
+        val busy: StateFlow<Boolean> =
+            turns.state.map { it.isBusy }.stateIn(hs, SharingStarted.Eagerly, turns.state.value.isBusy)
 
         // engine's own source: the turn's refusals and failures
         private val _limit = MutableStateFlow<Limit?>(null)
         val limit: StateFlow<Limit?> = _limit.asStateFlow()
 
-        // the engine's own source: written by the lookup, the first send and a switch
-        private val choice = MutableStateFlow<ModelChoice>(ModelChoice.Unknown)
+        // the chat's, shared by its screens: written by the lookup, the first send and a switch
+        private val choice = turns.model
         private val library: StateFlow<List<LibraryModel>?> =
             models.library.stateIn(hs, SharingStarted.Eagerly, null)
 
@@ -366,7 +367,7 @@ class ChatEngine(
             ReplyStream(
                 streamer,
                 ReplyWriter(chats, _streaming, libraryUse.found, clock, frameMillis, writeMillis),
-                hs,
+                CoroutineScope(scope.coroutineContext + confined),
             )
 
         // user input: the model a new chat was opened on or switched to; null while it is the one for new chats
@@ -382,12 +383,6 @@ class ChatEngine(
         val useLibrary: StateFlow<Boolean?> =
             libraryUse.offered(_chatId).stateIn(hs, SharingStarted.Eagerly, null)
 
-        /** Held by the pump for its whole loop, by a continue, and by a rewrite ([rewriting]). */
-        private val turn = Mutex()
-
-        /** The turn under way, load and reply both; volatile only because [stop] cancels it from the UI's thread. */
-        @Volatile private var running: Job? = null
-
         private val prompts =
             ChatPrompts(::systemPrompt) { turnOptions(it.id, it.key, levelFor(it.key, it.model.info), false) }
 
@@ -399,7 +394,7 @@ class ChatEngine(
          * line says so). The caller keeps the draft when this is false.
          * A taken message is stored as held and answered as soon as its model is on the phone, which loads it. One with
          * a document is taken as any other, unless its model is loaded: then the document is decided first. One sent
-         * while an edit, a regenerate or a switch is under way waits for it ([rewrites]), so an edit's cut never takes
+         * while an edit, a regenerate or a switch is under way waits for it ([ChatTurns]), so an edit's cut never takes
          * it away and a switch's model answers it after its divider.
          */
         suspend fun send(
@@ -421,25 +416,17 @@ class ChatEngine(
             var sent = document
             var decidedFor: HfModel?
             do {
-                afterRewrites()
+                turns.awaitChanges()
                 if (empty || !canTake() || !hasModelFor(names.isNotEmpty(), voice != null)) return false
                 decidedFor = choice.value.key
                 // deciding takes time: a switch or a rewrite meanwhile has it decided again
                 if (document != null) sent = decided(draft, decidedFor) ?: return false
-            } while (rewrites.value > 0 || choice.value.key != decidedFor)
+            } while (turns.state.value.holdsSends || choice.value.key != decidedFor)
             if (!canTake()) return false
             _limit.value = DocumentLimits.searched().takeIf { sent?.whole == false }
-            stopped = null
+            turns.unskip()
             store(text.trim(), names, voice, sent)
             return true
-        }
-
-        private suspend fun afterRewrites() {
-            if (rewrites.value == 0) return
-            rewrites.first { it == 0 }
-            // the rewrite's pump took the turn before the count fell ([rewriting]): what the rewrite left held is
-            // answered first, so this message lands after its reply, not between the two (F188)
-            turn.withLock { }
         }
 
         /**
@@ -518,8 +505,8 @@ class ChatEngine(
             hs.launch {
                 documents?.tryAgain(rows())
                 _limit.value = null
-                stopped = null
-                pump()
+                turns.unskip()
+                turns.wake()
             }
         }
 
@@ -551,7 +538,7 @@ class ChatEngine(
          * A message can be taken now: no reply is coming, the chat isn't being deleted from the drawer (its rows would
          * point at a chat that is gone).
          */
-        private fun canTake(): Boolean = !_busy.value && !deleting
+        private fun canTake(): Boolean = turns.state.value.let { !it.isBusy && it != TurnState.Ended }
 
         /** Whether [key]'s model refuses the message's [pictures] or [voice] message; the limit line then says why. */
         private suspend fun refuses(key: HfModel, pictures: Boolean, voice: Boolean): Boolean {
@@ -569,29 +556,14 @@ class ChatEngine(
             withContext(NonCancellable) {
                 val message = heldMessage(text, names, clock(), voice, document)
                 files.storing(message) { append(message) }
-                answererOf(_chatId.value, this@ChatHandle)?.pump()
+                turns.wake()
             }
         }
 
         /** Stops the turn, whether the model is still waking (the message stays held) or the reply is streaming. */
-        fun stop() {
-            val current = running ?: return
-            stopped = answering
-            current.cancel()
-        }
+        fun stop() = turns.stop()
 
-        /** The held message [pump]'s turn answers, by id, while that turn is [running]. */
-        @Volatile private var answering: Long? = null
-
-        /**
-         * The message whose turn was stopped, by id, until the person sends or rewrites the chat: [pump] skips it and
-         * answers every other held message as before. Without it a pump asked for meanwhile (a send's and a library
-         * change's for one held message, the second queued behind the first's turn; or a library change after the
-         * Stop) starts the stopped message's turn again. Set from any thread by [stop]; cleared on [confined].
-         */
-        @Volatile private var stopped: Long? = null
-
-        /** Asks again from [position]. */
+        /** Asks again from [position]; it happens also when the screen is left meanwhile. */
         fun regenerate(position: Int) {
             // with no user message before this reply there is nothing to ask again
             rewriteFrom(position) { rows ->
@@ -599,31 +571,32 @@ class ChatEngine(
             }
         }
 
-        fun edit(position: Int, text: String) {
-            if (text.isBlank()) return
-            rewriteFrom(position) { rows ->
+        /**
+         * Replaces the message at [position] with [text] and asks it again. Whether it was taken, known once it is
+         * stored: false for an empty text, a message that is gone or a chat being deleted. It is made also when the
+         * screen is left meanwhile.
+         */
+        suspend fun edit(position: Int, text: String): Boolean {
+            if (text.isBlank()) return false
+            return rewriteFrom(position) { rows ->
                 rows.firstOrNull { it.position == position }?.let { old ->
                     // its document's text is read again in full, and whether it goes whole stays as decided
                     Rewrite(heldMessage(text.trim(), old.images.map { it.name }, clock(), document = old.document))
                 }
-            }
+            }.await()
         }
 
         fun switchModel(key: HfModel) {
-            rewriting {
+            turns.change {
                 lookup.join()
-                if (deleting) return@rewriting false
                 // an empty chat has no model to switch from: choosing one just sets it, with no divider, and a new one
                 // is still not created (D220)
-                val switching = isSwitch(messages.value)
-                // the in-memory model changes first, so a message sent right after is answered by the new one, and
-                // creates a new chat on it
+                val switching = isSwitch(rows())
                 prompts.forget()
                 _limit.value = null
                 choice.value = ModelChoice.Chosen(key)
                 newChatModel.value = key
-                // a first message being stored finishes first: the chat it makes is then moved to this model
-                val id = creating.withLock { _chatId.value }
+                val id = _chatId.value
                 if (id != 0L) {
                     if (switching) chats.append(id, switchNotice(key, Names.of(key), clock()))
                     chats.setModel(id, key.toString())
@@ -639,131 +612,54 @@ class ChatEngine(
 
         /**
          * Turns "Use my library" on or off: saved with the chat, or, for a new chat, kept until its first message
-         * creates it with the choice. Under [creating], so a choice made while the chat is created isn't lost.
+         * creates it with the choice. Under [ChatTurns.rows], so a choice made while the chat is created isn't lost.
          */
         fun setUseLibrary(on: Boolean): Job =
             hs.launch {
                 lookup.join()
-                creating.withLock { libraryUse.set(_chatId.value, on) }
+                turns.rows.withLock { libraryUse.set(_chatId.value, on) }
             }
 
         // ---- the engine ----------------------------------------------------------------------------------
 
         /**
-         * Cuts the chat from [position] and asks again (an edit, a regenerate): stops the turn, then, in one
-         * transaction, cuts, says "Switched to" again where the cut removed it ([modelToRestate]) and does what
-         * [rewrite] makes of the rows before the cut (null: nothing to rewrite), and answers what is held.
+         * Cuts the chat from [position] and asks again (an edit, a regenerate): in one transaction, cuts, says
+         * "Switched to" again where the cut removed it ([modelToRestate]) and does what [rewrite] makes of the rows
+         * before the cut (null: nothing to rewrite).
          */
-        private fun rewriteFrom(position: Int, rewrite: (List<StoredMessage>) -> Rewrite?) {
-            rewriting {
+        private fun rewriteFrom(position: Int, rewrite: (List<StoredMessage>) -> Rewrite?): Deferred<Boolean> =
+            turns.change {
                 beforeTurn() // startup recovery changes rows and deletes files nothing names
-                if (deleting) return@rewriting false
-                _limit.value = null
-                val id = _chatId.value.takeIf { it != 0L } ?: return@rewriting false
-                val before = messages.value
-                val change = rewrite(before) ?: return@rewriting false
-                val switched = modelToRestate(before, position, choice.value.key)
-                val notice = switched?.let { switchNotice(it, Names.of(it), clock()) }
-                // a title made from the rows about to go must not be written after they are gone
-                titles.forget(id)
-                chats.rewriteFrom(id, position, listOfNotNull(notice, change.message), change.askAgain)
-                prompts.forget()
-                true
-            }
-        }
-
-        /**
-         * Rewrites (an edit, a regenerate, a switch) are under way; [pump] answers nothing while one is, and [send]
-         * waits for none to be. Written on [confined] only.
-         */
-        private val rewrites = MutableStateFlow(0)
-
-        /**
-         * Runs [block], a change to the chat's rows or model, with no turn under way, then answers what is held when
-         * [block] says it changed something. The turn is stopped, and [rewrites] keeps [pump] from starting the next
-         * held message's turn meanwhile (and [send] waits): a pump whose stopped turn had made its
-         * reply row would otherwise go on to the next one while [block] cuts it away. [block] then runs under [turn],
-         * so no pump's turn can run beside it. A [block] that changed nothing leaves what is held as a Stop would, so
-         * a Stop while the model wakes isn't undone by it.
-         */
-        private fun rewriting(block: suspend () -> Boolean) {
-            hs.launch {
-                rewrites.value++
-                var changed = false
-                try {
-                    titles.holdBack {
-                        stopAndWait()
-                        changed = turn.withLock { block() }
-                    }
-                } finally {
-                    // the pump is queued before the count falls, so it takes the turn ahead of a send that waited
-                    // for the count: that send then waits for the pump's turn ([take], F188)
-                    if (changed) {
-                        stopped = null
-                        pump()
-                    }
-                    rewrites.value--
+                lookup.join()
+                val id = _chatId.value
+                val before = rows()
+                val change = rewrite(before)
+                if (change != null) {
+                    _limit.value = null
+                    val switched = modelToRestate(before, position, choice.value.key)
+                    val notice = switched?.let { switchNotice(it, Names.of(it), clock()) }
+                    // a title made from the rows about to go must not be written after they are gone
+                    titles.forget(id)
+                    chats.rewriteFrom(id, position, listOfNotNull(notice, change.message), change.askAgain)
+                    prompts.forget()
                 }
-            }
-        }
-
-        /**
-         * Stops the turn and waits for it to end; on this handle's thread, so the engine may call it too. [forDelete]
-         * also ends the answering of held messages for good ([deleting]), before the turn is cancelled.
-         */
-        internal suspend fun stopAndWait(forDelete: Boolean = false) =
-            withContext(confined) {
-                if (forDelete) deleting = true
-                running?.cancel()
-                running?.join()
+                change != null
             }
 
-        /**
-         * The chat is being deleted: [pump] answers nothing more, and the person's actions are refused. Written on
-         * [confined] only.
-         */
-        private var deleting = false
-
-        /** Answers every held user message in order, once, as soon as its model is on the phone. */
-        private fun pump() {
-            hs.launch { turn.withLock { nextHeld()?.let { first -> titles.holdBack { answerHeld(first) } } } }
-        }
-
-        /** The next message to answer; null when there is none or it can't be answered now. */
-        private suspend fun nextHeld(): Held? {
-            if (deleting || rewrites.value > 0) return null
+        /** The next message this screen can answer, as soon as its model is on the phone; see [Answerer]. */
+        private suspend fun nextHeld(skipped: Long?): Waiting? {
             val id = _chatId.value.takeIf { it != 0L } ?: return null
             val key = choice.value.key?.takeIf { key -> library.value?.any { it.key == key } == true } ?: return null
             val rows = chats.messages(id).first()
             val next =
-                rows.firstOrNull { it.kind == MessageKind.User && it.state == MessageState.Held && it.id != stopped }
+                rows.firstOrNull { it.kind == MessageKind.User && it.state == MessageState.Held && it.id != skipped }
                     ?: return null
             // before the chat's model loads: that takes far more memory than the search does
             if (documents?.interrupted(rows, next) == true) {
                 _limit.value = DocumentLimits.notSearched()
                 return null
             }
-            return Held(id, key, next)
-        }
-
-        /** Answers the held messages one after another from [first], under [turn]. */
-        private suspend fun answerHeld(first: Held) {
-            var next: Held? = first
-            while (next != null) {
-                val held = next
-                // the turn, load and reply both, is the one job [stop] cancels: it is [running] before the load starts,
-                // so a Stop while the model wakes ends the turn (the message stays held, no reply row is made), and an
-                // edit, a regenerate or a switch waits for the load as it waits for a reply
-                // the chat may have started going, or a rewrite may have begun, while its rows were read;
-                // nothing suspends from here until the turn is [running], where a rewrite's stop finds it
-                if (deleting || rewrites.value > 0 || held.message.id == stopped) return
-                var replied = false
-                answering = held.message.id
-                runAsCurrent { answer(held.chatId, held.key, held.message) { replied = true } }
-                answering = null
-                if (!replied) return
-                next = nextHeld()
-            }
+            return Waiting(next.id) { onReply -> answer(id, key, next, onReply) }
         }
 
         /**
@@ -859,12 +755,11 @@ class ChatEngine(
         }
 
         /**
-         * One turn's frame, for an answer and a continue: counted and busy from before the load to its end, with
+         * One turn's frame, for an answer and a continue: counted from before the load to its end, with
          * [block] run on the loaded model under a lease released when it ends; nothing runs when the load fails.
          */
         private suspend fun leasedTurn(key: HfModel, block: suspend (Model) -> Unit) {
             activeTurns.update { it + 1 }
-            _busy.value = true
             var lease: ModelHost.Lease? = null
             try {
                 beforeTurn()
@@ -873,21 +768,8 @@ class ChatEngine(
                 block(held.model)
             } finally {
                 lease?.release()
-                _busy.value = false
                 activeTurns.update { it - 1 }
             }
-        }
-
-        /**
-         * Runs [block] as the turn [stop] cancels ([running]) and waits for it; a newer turn that took its place
-         * meanwhile stays. It waits even when this handle closes: the stopped reply is still being saved, and [turn]
-         * let go before that would have a send that waited for it refused as if a reply were coming.
-         */
-        private suspend fun runAsCurrent(block: suspend () -> Unit) {
-            val job = hs.launch { block() }
-            running = job
-            withContext(NonCancellable) { job.join() }
-            if (running === job) running = null
         }
 
         /**
@@ -895,22 +777,20 @@ class ChatEngine(
          * chat's model. The model reads the chat with that reply as its last message and goes on writing it, its
          * thinking or its answer; the new words join the same row, which may be cut again and continued again.
          */
-        fun continueReply(position: Int) {
-            hs.launch {
-                turn.withLock {
-                    // a rewrite under way is about to cut or switch the chat this would continue
-                    if (deleting || rewrites.value > 0) return@withLock
-                    val id = _chatId.value.takeIf { it != 0L } ?: return@withLock
-                    val key = choice.value.key ?: return@withLock
-                    val rows = chats.messages(id).first()
-                    val reply = rows.lastOrNull()?.takeIf { it.position == position && canContinue(it, key) }
-                    val user = rows.lastOrNull { it.kind == MessageKind.User && it.position < position }
-                    if (reply == null || user == null) return@withLock
+        fun continueReply(position: Int) =
+            turns.continueReply(answerer) {
+                val id = _chatId.value
+                val key = choice.value.key
+                val rows = rows()
+                val user = rows.lastOrNull { it.kind == MessageKind.User && it.position < position }
+                val reply = rows.lastOrNull()?.takeIf { it.position == position && key != null && canContinue(it, key) }
+                if (key == null || reply == null || user == null) {
+                    null
+                } else {
                     _limit.value = null
-                    runAsCurrent { continueTurn(id, key, rows, reply, user) }
+                    suspend { continueTurn(id, key, rows, reply, user) }
                 }
             }
-        }
 
         private suspend fun continueTurn(
             id: Long,
@@ -1000,12 +880,6 @@ class ChatEngine(
             }
 
         /**
-         * Held while a row is stored: two on [confined] still meet at the database's suspension, and the second must
-         * find the chat the first made rather than make another.
-         */
-        private val creating = Mutex()
-
-        /**
          * Stores [message] and returns its id, creating the chat with it when it is the first (D220): the one place a
          * chat is created. Not in the handle's scope, so voice mode can store the reply it stopped after [close]; and
          * one unit whatever happens to the caller, so a chat made is never made again. It fails on a chat being
@@ -1013,14 +887,15 @@ class ChatEngine(
          */
         private suspend fun append(message: NewMessage): Long =
             withContext(confined + NonCancellable) {
-                creating.withLock {
-                    check(!deleting) { "the chat is being deleted" }
+                turns.rows.withLock {
+                    check(turns.state.value != TurnState.Ended) { "the chat is being deleted" }
                     val id = _chatId.value
                     if (id != 0L) {
                         chats.append(id, message)
                     } else {
                         val key = checkNotNull(choice.value.key) { "a new chat has no model" }
                         val made = chats.createChat(key.toString(), message, libraryUse.pending.value)
+                        this@ChatEngine.turns[made.chatId] = turns
                         _chatId.value = made.chatId
                         made.messageId
                     }
@@ -1067,11 +942,12 @@ class ChatEngine(
                 if (id != 0L && chats.modelKey(id) == null) _chatId.compareAndSet(id, 0L)
                 val found = initialModelKey()
                 choice.update { it.lookedUp(found) }
-                // the library may have come first, and its pump found no model to answer with
-                pump()
+                // the library may have come first, and found no model to answer with
+                turns.wake()
             }
 
         init {
+            turns.join(answerer)
             // a model that arrives (a download finishes) answers what was held
             hs.launch {
                 library.filterNotNull().collect { models ->
@@ -1079,7 +955,7 @@ class ChatEngine(
                     if (models.any { it.key == Catalog.embedder.key }) {
                         _limit.update { it?.takeUnless { now -> now.action == LimitAction.GetEmbedder } }
                     }
-                    pump()
+                    turns.wake()
                 }
             }
             // the hub's values for a model the catalog lacks are looked up once the chat's model is on the phone, so
@@ -1092,9 +968,6 @@ class ChatEngine(
             hs.launch { chosen.onPhone.collectLatest { sensesReader.ensure(it) } }
         }
     }
-
-    /** A held message, with the chat and the model that answers it. */
-    private class Held(val chatId: Long, val key: HfModel, val message: StoredMessage)
 
     companion object {
         /** Builder's call, settled here: at most four images per message. */

@@ -113,17 +113,21 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
                 vm.handle.messages.value
                     .count { it.state == MessageState.Done } == 2
             }
-            val cut = held()
-            dao.beforeDeleteFrom = { cut.hold() }
+            // the edit is stored, which empties the bar, and its reply is yet to start
+            reply("Never read.")
+            val answer = held()
+            dao.beforeInsertMessage =
+                { if (dao.messagesOf(vm.handle.chatId.value).any { it.text == "changed" }) answer.hold() }
             vm.startEdit(0)
             vm.onText("changed")
             vm.send()
-            eventually("the edit cuts") { cut.reached }
+            eventually("the edit is being answered") { answer.reached && vm.composer.value.editing == null }
             vm.onText("second")
             vm.send()
-            // runs on the handle's one thread after the send, which by then waits for the edit
+            // runs on the chat's one thread after the send, which by then waits for the edit's reply
             vm.handle.voiceChat()
-            assertEquals("the message waits for the edit", listOf("first"), userMessages(vm).map { it.text })
+            assertEquals("the message waits for the edit", listOf("changed"), userMessages(vm).map { it.text })
+            dao.beforeInsertMessage = {}
 
             vm.clear()
             eventually("the message is stored") { userMessages(vm).any { it.text == "second" } }

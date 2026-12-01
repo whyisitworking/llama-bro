@@ -187,8 +187,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
                     .singleOrNull()
                     ?.text == "What is snow?"
             }
-            assertNull(vm.composer.value.editing)
-            assertEquals("", vm.composer.value.text)
+            eventually("the bar is empty") { vm.composer.value == ComposerDraft() }
         }
 
     @Test fun cancelEditEmptiesTheBar() =
