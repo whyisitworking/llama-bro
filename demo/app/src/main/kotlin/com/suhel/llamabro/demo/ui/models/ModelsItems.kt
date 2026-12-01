@@ -16,7 +16,7 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.Names
 
-// The Models page's parts that are not the page: one model as a row, its words, and the dialogs the page asks with.
+// The Models page's parts that are not the page: one model as a row, its words.
 
 /** Every row of the page is tagged so: suggestions, results, downloads, models on the phone. */
 internal const val MODEL_ROW = "model_row"
@@ -128,7 +128,7 @@ internal fun Capability.words(): String =
 
 internal const val CANT_CHAT = "Can't chat"
 
-/** A model on the phone as the remove dialog names it: its name and what removing it frees. */
+/** A model on the phone as the question of its removal names it: its name and what removing it frees. */
 internal fun ModelEntry.libraryModel(): LibraryModel? =
     key?.let {
         val total = size?.bytes ?: 0L

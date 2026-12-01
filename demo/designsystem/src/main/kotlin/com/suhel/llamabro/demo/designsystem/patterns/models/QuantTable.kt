@@ -184,7 +184,7 @@ fun QuantRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
         ) {
-            RadioMark(selected, enabled = !included)
+            RadioMark(selected)
             Box(Modifier.weight(1f)) { body() }
         }
     }

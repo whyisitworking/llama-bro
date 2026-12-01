@@ -99,6 +99,7 @@ internal fun GlassContent(
                 TextAction("Reset") { onChange(glass.copy(press = GlassPress.Default)) }
                     .takeIf { glass.press != GlassPress.Default },
         ) {
+            GroupedList { mainPress(glass.press) { onChange(glass.copy(press = it)) } }
             SectionNote(
                 if (animationsDisabled()) {
                     "Animations are off on this phone, so pressed glass only lights up: it doesn't swell or move."
@@ -107,7 +108,6 @@ internal fun GlassContent(
                         "then eases back when you let go. All glass does the same."
                 },
             )
-            GroupedList { mainPress(glass.press) { onChange(glass.copy(press = it)) } }
         }
         for (kind in glassKinds()) {
             Section(kind.title) {

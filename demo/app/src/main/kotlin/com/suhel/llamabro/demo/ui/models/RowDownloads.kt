@@ -29,8 +29,9 @@ data class CancelQuestion(val key: HfModel, val detail: String, val stopped: Boo
 
 /**
  * The Models page's rows' download controls (docs/design/models-page.md §3): the ring pauses a download, resumes a
- * paused one and tries a stopped one again; the ✕ cancels, asking first as the card does ([DownloadViews.question]). A row acts on the download of its own file, else the one its repo has under way ([downloading]); a
- * cancel that couldn't stop the work is said through [onProblem].
+ * paused one and tries a stopped one again; the ✕ cancels, asking first as the card does ([DownloadViews.question]).
+ * A row acts on the download of its own file, else the one its repo has under way ([downloading]); a cancel that
+ * couldn't stop the work is said through [onProblem].
  */
 class RowDownloads(
     private val models: ModelLibrary,

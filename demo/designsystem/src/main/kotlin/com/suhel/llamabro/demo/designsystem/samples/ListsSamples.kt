@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.components.DividerInset
@@ -14,6 +15,7 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.NavRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
+import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
@@ -135,7 +137,7 @@ private fun ListsPreview() = DemoTheme { ListsSamples() }
 @Composable
 private fun ListsSheetPreview() = DemoTheme { ListsSheetSamples() }
 
-/** Removing a model: the row you swipe (here at rest) and the question it asks. */
+/** Removing a model: the row you swipe (here at rest) and what it asks in its place; then a pop-up. */
 @Composable
 internal fun RemovalSamples() {
     SampleFrame {
@@ -154,14 +156,24 @@ internal fun RemovalSamples() {
                 )
             }
         }
+        GroupRow(GroupPlace.Only) {
+            val question =
+                RowQuestion(
+                    "Remove Qwen3.5 4B?",
+                    TextAction("Remove") {},
+                    onCancel = {},
+                    detail = "This frees 2.8 GB. You can get it again from Hugging Face.",
+                )
+            AskInPlace(question) {}
+        }
+        // a pop-up only explains, or asks what no row can
         DialogCard(
-            title = "Remove Qwen3.5 4B?",
-            text = "This frees 2.8 GB. You can get it again from Hugging Face.",
-            confirmLabel = "Remove",
+            title = "Pair a computer?",
+            text = "It asks for this phone's key.",
+            confirmLabel = "Approve",
             onConfirm = {},
             cancellable = true,
             onDismiss = {},
-            danger = true,
         )
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -30,7 +31,7 @@ internal fun RadioMark(selected: Boolean, modifier: Modifier = Modifier, enabled
             else -> colors.muted
         }
     Box(
-        modifier.size(DemoSize.radioMark).border(DemoSize.selectedStroke, ink, CircleShape),
+        modifier.testTag(DsTags.RADIO_MARK).size(DemoSize.radioMark).border(DemoSize.selectedStroke, ink, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) Box(Modifier.size(DemoSize.radioDot).background(ink, CircleShape))

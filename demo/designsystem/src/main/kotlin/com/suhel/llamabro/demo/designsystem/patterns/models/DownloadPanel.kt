@@ -19,6 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,10 @@ import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
+import com.suhel.llamabro.demo.designsystem.components.isTall
+import com.suhel.llamabro.demo.designsystem.components.onFirstLine
+import com.suhel.llamabro.demo.designsystem.components.rowAlignment
+import com.suhel.llamabro.demo.designsystem.components.rowPadding
 import com.suhel.llamabro.demo.designsystem.effects.rememberFadeThrough
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -168,17 +176,23 @@ fun DownloadRow(
     // the targets are wider than what they draw: they reach past it, so the ring and the ✕ meet the row's edges
     val ringInset = (DemoSize.target - DemoSize.panelRing) / 2
     val crossEnd = DemoSpacing.textEdge - (DemoSize.target - DemoSize.icon) / 2 - DemoSize.trailingGlyphInset
+    var nameLines by remember { mutableIntStateOf(1) }
+    var detailLines by remember { mutableIntStateOf(1) }
+    // past two lines the ring and the ✕ stay by the first, as a row's glyph and control do
+    val tall = isTall(nameLines + detailLines)
     AskInPlace(question, modifier, DividerInset.Ring) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = DemoSize.rowTwoLine)
                 .padding(start = DemoSpacing.item - ringInset, end = crossEnd)
-                .padding(vertical = DemoSpacing.block),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(vertical = rowPadding(tall)),
+            verticalAlignment = rowAlignment(tall),
         ) {
             val through = rememberFadeThrough(view) { it.stage }
-            RingControl(view, through.drawn.fraction, onToggle, compact = false, fade)
+            Box(Modifier.onFirstLine(tall)) {
+                RingControl(view, through.drawn.fraction, onToggle, compact = false, fade)
+            }
             Column(
                 Modifier
                     .weight(1f)
@@ -186,18 +200,25 @@ fun DownloadRow(
                     .semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
             ) {
-                Text(name, color = colors.ink, style = DemoType.title)
+                Text(
+                    name,
+                    color = colors.ink,
+                    style = DemoType.title,
+                    onTextLayout = { nameLines = it.lineCount },
+                )
                 Text(
                     stageLine(through.drawn),
                     Modifier.graphicsLayer { alpha = through.alpha },
                     color = colors.muted,
                     style = DemoType.bodyMedium,
+                    onTextLayout = { detailLines = it.lineCount },
                 )
             }
             IconAction(
                 DemoIcons.Close,
                 stringResource(view.stage.crossNamed(), name),
                 onClick = onCancel,
+                modifier = Modifier.onFirstLine(tall),
                 style = IconActionStyle.Muted,
             )
         }

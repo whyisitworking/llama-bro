@@ -9,8 +9,10 @@ import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
+import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UCallableReferenceExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULiteralExpression
@@ -18,6 +20,7 @@ import org.jetbrains.uast.UParenthesizedExpression
 import org.jetbrains.uast.UPrefixExpression
 import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.USimpleNameReferenceExpression
+import org.jetbrains.uast.UastCallKind
 import org.jetbrains.uast.UastPrefixOperator
 
 /**
@@ -32,7 +35,11 @@ class DesignTokensDetector :
     Detector(),
     SourceCodeScanner {
     override fun getApplicableUastTypes(): List<Class<out UElement>> =
-        listOf(UQualifiedReferenceExpression::class.java, UCallExpression::class.java)
+        listOf(
+            UQualifiedReferenceExpression::class.java,
+            UCallExpression::class.java,
+            UCallableReferenceExpression::class.java,
+        )
 
     override fun createUastHandler(context: JavaContext): UElementHandler? {
         val name = context.file.name
@@ -41,7 +48,8 @@ class DesignTokensDetector :
         val debugOnly = "/src/debug/" in context.file.path.replace('\\', '/') // the component gallery
         if (!pkg.startsWith(DEMO) || debugOnly || EXEMPT_FILES.any { it.matches(name) }) return null
         if (inDesignSystem && EXEMPT_PACKAGES.any { pkg.startsWith("$DESIGN_SYSTEM.$it") }) return null
-        val file = File(name.removeSuffix(".kt"), inApp = !inDesignSystem, inDemoType = name == "DemoType.kt")
+        val place = "$pkg.${name.removeSuffix(".kt")}".removePrefix("$SCREENS.")
+        val file = File(place, inApp = !inDesignSystem, inDemoType = name == "DemoType.kt")
         return object : UElementHandler() {
             override fun visitQualifiedReferenceExpression(node: UQualifiedReferenceExpression) {
                 checkReference(context, node)
@@ -50,11 +58,16 @@ class DesignTokensDetector :
             override fun visitCallExpression(node: UCallExpression) {
                 checkCall(context, node, file)
             }
+
+            override fun visitCallableReferenceExpression(node: UCallableReferenceExpression) {
+                val method = node.resolve() as? PsiMethod ?: return
+                if (file.inApp) checkUse(context, node, method, method.name.substringBefore('-'), file)
+            }
         }
     }
 
-    /** Where a file sits: the app's screens, or the design system's type roles. */
-    private class File(val name: String, val inApp: Boolean, val inDemoType: Boolean)
+    /** Where a file sits: its [place] among the app's screens ("models.ModelSheet"), or the design system's roles. */
+    private class File(val place: String, val inApp: Boolean, val inDemoType: Boolean)
 
     /** `12.dp`, `14.sp` and `Color.Red`. */
     private fun checkReference(context: JavaContext, node: UQualifiedReferenceExpression) {
@@ -102,20 +115,39 @@ class DesignTokensDetector :
                 report(context, ROLE, node, "A type role is used whole: add a role to DemoType instead")
             }
 
-            file.inApp && method != null && owner.startsWith(MATERIAL_PACKAGE) && method.isComposable() &&
-                name !in TYPE_AND_ICONS -> {
+            file.inApp && isWindow(context, node) -> {
+                report(context, OWN, node, "A screen opens no window of its own: not `${node.methodName}`")
+            }
+
+            file.inApp && method != null -> {
+                checkUse(context, node, method, name, file)
+            }
+        }
+    }
+
+    /** What a screen calls, or refers to (`::PrimaryButton`), which comes to the same. */
+    private fun checkUse(
+        context: JavaContext,
+        node: UElement,
+        method: PsiMethod,
+        name: String?,
+        file: File,
+    ) {
+        val owner = method.containingClass?.qualifiedName.orEmpty()
+        when {
+            owner.startsWith(MATERIAL_PACKAGE) && method.isComposable() && name !in TYPE_AND_ICONS -> {
                 report(context, COMPONENT, node, "A screen uses the design system's components, not Material's `$name`")
             }
 
-            file.inApp && isMotionOrShadow(owner, name) -> {
+            isMotionOrShadow(owner, name) -> {
                 report(context, COMPONENT, node, "Motion and elevation come from the design system, not `$name`")
             }
 
-            file.inApp && isOwnDesign(owner, name) -> {
+            isOwnDesign(owner, name) -> {
                 report(context, OWN, node, "A screen draws nothing and takes no gesture of its own: not `$name`")
             }
 
-            file.inApp && owner.startsWith(DESIGN_SYSTEM) && ONE_USE[name]?.contains(file.name) == false -> {
+            owner.startsWith(DESIGN_SYSTEM) && ONE_USE[name]?.contains(file.place) == false -> {
                 report(context, OWN, node, "`$name` has one use: see its rule, or ask for a new pattern")
             }
         }
@@ -143,8 +175,14 @@ class DesignTokensDetector :
     private fun isOwnDesign(owner: String, name: String?): Boolean =
         (owner.startsWith(COMPOSE) && name in DRAWING) ||
             (owner.startsWith(WINDOW_PACKAGE) && name in WINDOWS) ||
-            // once for each: where it is made, not where it is shown
-            (owner in ANDROID_WINDOWS && name != "show")
+            (owner == TOAST && name == "makeText")
+
+    /** Whether [node] makes one of the platform's windows, or of a class that is one: not what is called on it. */
+    private fun isWindow(context: JavaContext, node: UCallExpression): Boolean {
+        if (node.kind != UastCallKind.CONSTRUCTOR_CALL) return false
+        val made = node.classReference?.resolve() as? PsiClass ?: node.resolve()?.containingClass ?: return false
+        return PLATFORM_WINDOWS.any { context.evaluator.extendsClass(made, it, false) }
+    }
 
     private fun PsiMethod.isComposable(): Boolean = annotations.any { it.qualifiedName == COMPOSABLE }
 
@@ -186,13 +224,22 @@ class DesignTokensDetector :
                 "draggable2D",
                 "anchoredDraggable",
                 "transformable",
+                "dragAndDropSource",
+                "dragAndDropTarget",
             )
         private val WINDOWS = setOf("Dialog", "Popup")
-        private val ANDROID_WINDOWS =
-            setOf("android.widget.Toast", "android.app.AlertDialog.Builder", "android.app.Dialog")
+        private const val TOAST = "android.widget.Toast"
+        private val PLATFORM_WINDOWS =
+            listOf(
+                "android.app.Dialog",
+                "android.app.AlertDialog.Builder",
+                "androidx.appcompat.app.AlertDialog.Builder",
+                "android.widget.PopupWindow",
+                "android.widget.Toast",
+            )
 
         /**
-         * The design system's parts that have one use, and the files that are that use (docs/design/design-system.md,
+         * The design system's parts that have one use, and the files that are that use, by their package (docs/design/design-system.md,
          * rules 12, 18, 29 and 30). A new file is added only with the owner's approval.
          */
         private val ONE_USE: Map<String, Set<String>> =
@@ -201,7 +248,7 @@ class DesignTokensDetector :
 
                 // a main button is a page's bottom bar or a sheet's; only a model's card has a foot of its own
                 only(
-                    setOf("ModelSheet"),
+                    setOf("models.ModelSheet"),
                     "ModelDetailsSheet",
                     "PrimaryButton",
                     "SheetHeader",
@@ -212,16 +259,16 @@ class DesignTokensDetector :
                     "QuantRow",
                 )
                 // a pop-up explains, or asks what no row can
-                only(setOf("WhatsAModel", "PairingDialog", "ModelSwitcherSheet"), "DemoDialog")
-                only(setOf("WhatsAModel", "PairingDialog"), "DialogCard")
-                only(setOf("WhatsAModel"), "FitKey")
-                only(setOf("ModelsScreen"), "PickCard", "GroupRow", "SwipeToRemove")
-                only(setOf("DownloadsScreen"), "DownloadsCard", "DownloadRow")
-                only(setOf("ModelSheet", "ModelsItems"), "DownloadPanel")
-                only(setOf("ModelSwitcherSheet", "ModelsItems"), "ModelRow")
-                only(setOf("LibraryScreen"), "DocumentRow")
+                only(setOf("models.WhatsAModel", "server.PairingDialog", "chat.ModelSwitcherSheet"), "DemoDialog")
+                only(setOf("models.WhatsAModel", "server.PairingDialog"), "DialogCard")
+                only(setOf("models.WhatsAModel"), "FitKey")
+                only(setOf("models.ModelsScreen"), "PickCard", "GroupRow", "SwipeToRemove")
+                only(setOf("models.DownloadsScreen"), "DownloadsCard", "DownloadRow")
+                only(setOf("models.ModelSheet", "models.ModelsItems"), "DownloadPanel")
+                only(setOf("chat.ModelSwitcherSheet", "models.ModelsItems"), "ModelRow")
+                only(setOf("library.LibraryScreen"), "DocumentRow")
                 only(
-                    setOf("MessageRows"),
+                    setOf("chat.MessageRows"),
                     "UserBubble",
                     "ModelBubble",
                     "OpenReply",
@@ -233,7 +280,7 @@ class DesignTokensDetector :
                     "ReplyAction",
                 )
                 only(
-                    setOf("ChatContent"),
+                    setOf("chat.ChatContent"),
                     "Composer",
                     "DocumentChip",
                     "Thumbnail",
@@ -242,21 +289,21 @@ class DesignTokensDetector :
                     "EdgeChip",
                     "ChatDownloadStrip",
                 )
-                only(setOf("ChatContent", "MessageRows"), "TypingDots")
-                only(setOf("ChatContent", "MessageRows", "VoiceHost"), "LimitLine")
-                only(setOf("MessageRows", "ModelSheet"), "MarkdownText")
-                only(setOf("EmptyChat", "MessageRows", "ModelsScreen"), "StarterChips")
-                only(setOf("EmptyChat"), "Logo")
-                only(setOf("EmptyChat", "AppShell"), "EmptyLine")
-                only(setOf("PhotoHost"), "PhotoViewerDialog")
-                only(setOf("VoiceHost"), "VoiceDialog")
-                only(setOf("ServerScreen"), "CodeBlock")
-                only(setOf("SettingsScreens"), "LayoutPreviewCard")
-                only(setOf("GlassScreen"), "GlassPreview")
-                only(setOf("ChatContent", "DockedScreen", "GlassScreen"), "BottomBar")
-                only(setOf("ChatListLayout"), "ChatRow", "DemoFab")
-                only(setOf("SidebarLayout"), "ChatHistoryList", "DrawerHead", "DrawerFoot", "NavRow")
-                only(setOf("AppShell"), "AppCanvas", "DemoDrawer", "BottomTabs")
+                only(setOf("chat.ChatContent", "chat.MessageRows"), "TypingDots")
+                only(setOf("chat.ChatContent", "chat.MessageRows", "chat.VoiceHost"), "LimitLine")
+                only(setOf("chat.MessageRows", "models.ModelSheet"), "MarkdownText")
+                only(setOf("chat.EmptyChat", "chat.MessageRows", "models.ModelsScreen"), "StarterChips")
+                only(setOf("chat.EmptyChat"), "Logo")
+                only(setOf("chat.EmptyChat", "shell.AppShell"), "EmptyLine")
+                only(setOf("chat.PhotoHost"), "PhotoViewerDialog")
+                only(setOf("chat.VoiceHost"), "VoiceDialog")
+                only(setOf("server.ServerScreen"), "CodeBlock")
+                only(setOf("settings.SettingsScreens"), "LayoutPreviewCard")
+                only(setOf("settings.GlassScreen"), "GlassPreview")
+                only(setOf("chat.ChatContent", "server.DockedScreen", "settings.GlassScreen"), "BottomBar")
+                only(setOf("shell.ChatListLayout"), "ChatRow", "DemoFab")
+                only(setOf("shell.SidebarLayout"), "ChatHistoryList", "DrawerHead", "DrawerFoot", "NavRow")
+                only(setOf("shell.AppShell"), "AppCanvas", "DemoDrawer", "BottomTabs")
                 // no screen has a use for these yet, and each one that does is the owner's to approve
                 only(emptySet(), "LoadingSlot", "ScrollStack", "SheetFrame", "StorageBar", "ThinBar")
             }
@@ -291,6 +338,7 @@ class DesignTokensDetector :
         /** The app's code, and the design system's within it (by package, as the modules are laid out). */
         private const val DEMO = "com.suhel.llamabro.demo"
         private const val DESIGN_SYSTEM = "com.suhel.llamabro.demo.designsystem"
+        private const val SCREENS = "com.suhel.llamabro.demo.ui"
 
         /** The theme defines the tokens and the samples frame pictures. */
         private val EXEMPT_PACKAGES = listOf("foundation", "samples")

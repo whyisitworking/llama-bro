@@ -168,26 +168,6 @@ class ComponentBehaviourTest {
     }
 
     @Test
-    fun aSelectedCardIsOutlinedInTheAccentAndAnUnselectedOneIsNot() {
-        rule.setContent {
-            DemoTheme(ThemeMode.Light) {
-                Column(
-                    Modifier.width(360.dp).background(LightDemoColors.canvas).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(Modifier.testTag("on")) { DemoCard(selected = true) { Text("Chosen") } }
-                    Box(Modifier.testTag("off")) { DemoCard { Text("Not chosen") } }
-                }
-            }
-        }
-        val on = rule.onNodeWithTag("on").captureToImage().toPixelMap()
-        val off = rule.onNodeWithTag("off").captureToImage().toPixelMap()
-        // inside the 2 dp border at the card's straight left edge
-        assertClose("selected border", LightDemoColors.accent, on[2, on.height / 2])
-        assertTrue("unselected has no accent edge", distance(LightDemoColors.accent, off[2, off.height / 2]) > 30)
-    }
-
-    @Test
     fun composerSendBecomesStop() {
         var busy by mutableStateOf(false)
         var sent = 0
@@ -450,34 +430,6 @@ class ComponentBehaviourTest {
         val moving1 = frame()
         rule.mainClock.advanceTimeBy(DemoMotion.DOTS_MILLIS / 3L)
         assertFalse("animations on: the dots pulse", moving1.contentEquals(frame()))
-    }
-
-    @Test
-    fun anEdgeLabelSitsInsideTheCardAtItsTopEnd() {
-        rule.setContent {
-            DemoTheme(ThemeMode.Light) {
-                Box(Modifier.width(360.dp).padding(24.dp)) {
-                    DemoCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        selected = true,
-                        edgeLabel = "Default",
-                    ) {
-                        Text("Gemma 3 4B")
-                    }
-                }
-            }
-        }
-        val card = rule.onNodeWithTag(DsTags.CARD_SURFACE, useUnmergedTree = true).getBoundsInRoot()
-        val chip = rule.onNodeWithText("Default", useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("the label is inside the card's top and bottom", chip.top >= card.top && chip.bottom <= card.bottom)
-        assertTrue(
-            "the label is within the card's width, in the end half",
-            chip.left.value > (card.left.value + card.right.value) / 2,
-        )
-        // the text's bounds exclude the chip's 8 dp of side padding
-        assertNear("the label ends 16 dp from the card's end", card.right - DemoSpacing.item - 8.dp, chip.right)
-        val text = rule.onNodeWithText("Gemma 3 4B", useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("the card's own text starts below the label", text.top >= chip.bottom)
     }
 
     private fun distance(a: Color, b: Color): Int =

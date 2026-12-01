@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,11 +16,12 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
  * A muted line under a section's cards ("Changing this reloads the model."): inset like [SectionLabel], so it starts on
  * the text of the cards above it, not on the edge of their surface. With an [action] ("Reset") the line is a touch
- * target tall and the action, a quiet underlined word, ends it; the words wrap before the action gives way. A
+ * target tall and the action, a quiet underlined word, ends it; the words wrap before the action gives way; at large font ([isLargeText]) it goes under them. A
  * [problem] is what is wrong with the value over it, in the danger ink.
  */
 @Composable
@@ -30,6 +32,13 @@ fun SectionNote(text: String, modifier: Modifier = Modifier, action: TextAction?
     }
     if (action == null) {
         line(modifier.padding(start = DemoSpacing.item))
+        return
+    }
+    if (isLargeText()) {
+        Column(modifier.fillMaxWidth().padding(horizontal = DemoSpacing.item)) {
+            line(Modifier)
+            LinkUnder(action, inset = false) // the note's own edge is inset already
+        }
         return
     }
     Row(

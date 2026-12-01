@@ -57,7 +57,7 @@ internal fun segmentColors(colors: DemoColors, onSheet: Boolean): SegmentColors 
 /**
  * Two to four short peers side by side ("Basic" / "Advanced"; Material's single-choice segmented button, D183): the
  * chosen segment filled with the accent, the rest quiet on the track. Each segment is a radio button to a screen
- * reader. More than four, or words that long, are a [ChoiceList].
+ * reader. More than four, or words that don't fit, are [ChoiceChips].
  */
 @Composable
 fun SegmentedButton(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {

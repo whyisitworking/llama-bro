@@ -626,8 +626,8 @@ private fun AlreadyHere(line: String, onDone: () -> Unit) {
 }
 
 /**
- * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), a radio mark before them and the fit symbol. A size the
- * upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
+ * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), a radio mark before them and the fit symbol. A
+ * size the upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
  */
 @Composable
 private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, modifier: Modifier = Modifier) {

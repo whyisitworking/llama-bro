@@ -1,13 +1,9 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,47 +21,22 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.vertical
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitText
+import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
 
-/** A first-run pick card (first-run.html): name and line on the left, size and fit on the right. */
-@Composable
-internal fun PickCard(
-    name: String,
-    line: String,
-    size: String,
-    fit: String,
-    level: FitLevel?,
-) {
-    val c = LocalDemoColors.current
-    DemoCard(modifier = Modifier.fillMaxWidth(), onClick = {}) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(name, color = c.ink, style = DemoType.title)
-                Text(line, color = c.muted, style = DemoType.bodyMedium)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(size, color = c.muted, style = DemoType.bodyMedium)
-                if (level != null) FitText(fit, level)
-            }
-        }
-    }
-}
-
-/** The first run's three picks, the remaining tints, an outlined card with its edge chip, and the pick sheet. */
+/** The one card that is not a list, a model offered first, and the small label beside a name. */
 @Composable
 internal fun SurfacesSamples() {
-    val c = LocalDemoColors.current
     SampleFrame {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickCard("Qwen3.5 0.8B", "Instant replies, everyday questions", "0.7 GB", "Runs great", FitLevel.Great)
-            PickCard("Gemma 3 4B", "Thoughtful writing and ideas", "2.5 GB", "Runs well", FitLevel.Well)
-            PickCard("Deep", "Thinks first, reads images", "2.8 GB", "A bit slow", FitLevel.Slow)
-            PickCard("Qwen3.5 35B", "Needs a computer, not a phone", "21 GB", "Too big", FitLevel.TooBig)
-            PickCard("Get more models", "Search Hugging Face", "", "", null)
-        }
-        DemoCard(modifier = Modifier.fillMaxWidth(), selected = true, edgeLabel = "Default") {
-            Text("Gemma 3 4B", color = c.ink, style = DemoType.title)
-            Text("Gemma 3 4B · 2.5 GB", color = c.muted, style = DemoType.bodyMedium)
-        }
+        PickCard(
+            "Qwen3.5 4B",
+            "Thinks it through",
+            "3.4 GB · about 8 min",
+            FitLevel.Well,
+            "Runs well",
+            "Get",
+            onGet = {},
+            onClick = {},
+        )
         EdgeChip("Recommended")
     }
 }

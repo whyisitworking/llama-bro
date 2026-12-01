@@ -7,7 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.suhel.llamabro.demo.designsystem.components.DemoCard
+import com.suhel.llamabro.demo.designsystem.components.GroupedList
+import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
@@ -33,21 +34,13 @@ internal fun ScreenSamples() {
         scrolls = false,
     ) {
         Section("On this phone") {
-            for ((name, detail) in listOf(
-                "Qwen3.5 0.8B" to "Qwen · 0.7\u00A0GB",
-                "Gemma 3 4B" to "Google · 3.4\u00A0GB",
-            )) {
-                DemoCard(Modifier.fillMaxWidth()) {
-                    Text(name, color = colors.ink, style = DemoType.title)
-                    Text(detail, color = colors.muted, style = DemoType.bodyMedium)
-                }
+            GroupedList {
+                row { ListRow("Qwen3.5 0.8B", subtitle = "Qwen · 0.7\u00A0GB") }
+                row { ListRow("Gemma 3 4B", subtitle = "Google · 3.4\u00A0GB") }
             }
         }
         Section("Downloading") {
-            DemoCard(Modifier.fillMaxWidth()) {
-                Text("Qwen3.5 4B", color = colors.ink, style = DemoType.title)
-                Text("Downloading · 38%", color = colors.muted, style = DemoType.bodyMedium)
-            }
+            GroupedList { row { ListRow("Qwen3.5 4B", subtitle = "Downloading · 38%") } }
         }
     }
 }

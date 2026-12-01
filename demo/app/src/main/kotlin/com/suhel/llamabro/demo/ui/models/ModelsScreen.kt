@@ -638,7 +638,8 @@ private fun ModelsList(
                         // placeholders are off, so a loaded index always has its row
                         hubRows[row]?.let {
                             val place = GroupPlace.of(row, hubRows.itemCount)
-                            RowItem(it, actions, slots, place, if (row == 0) gap else DemoSpacing.none, true)
+                            val over = if (row == 0) gap else DemoSpacing.none
+                            RowItem(it, actions, slots.row, slots.question(it), place, over, true)
                         }
                     }
                 }
@@ -711,7 +712,7 @@ private fun LazyItemScope.ListItem(
     onMore: () -> Unit,
 ) {
     if (item is ModelsItem.Row) {
-        RowItem(item.entry, actions, slots, place, gap, item.fromHub)
+        RowItem(item.entry, actions, slots.row, slots.question(item.entry), place, gap, item.fromHub)
         return
     }
     Column(Modifier.listItemMotion(this, label = item is ModelsItem.Label)) {
@@ -807,13 +808,16 @@ internal fun shortOnMemoryLine(smallest: ModelEntry): String =
 
 /**
  * A model's row: its part of its list's card, which swipes to be removed while it is on the phone and asks nothing, and
- * asks in its own place.
+ * asks in its own place. It takes its own [question] and not the page's, so a page that changes redraws only the row
+ * that asks.
  */
 @Composable
+@Suppress("LongParameterList") // the row's own, one parameter each, so that it can be skipped
 private fun LazyItemScope.RowItem(
     entry: ModelEntry,
     actions: ModelsActions,
-    slots: ModelsSlots,
+    row: RowSlot,
+    question: RowQuestion?,
     place: GroupPlace,
     gap: Dp,
     fromHub: Boolean,
@@ -827,7 +831,6 @@ private fun LazyItemScope.RowItem(
             entry.key != null -> Modifier.testTag("download_row")
             else -> Modifier
         }
-    val question = slots.question(entry)
     Column(Modifier.listItemMotion(this)) {
         GapAbove(gap)
         SwipeToRemove(
@@ -838,7 +841,7 @@ private fun LazyItemScope.RowItem(
             place = place,
         ) {
             GroupRow(place) {
-                AskInPlace(question) { slots.row(entry, fromHub && !entry.onPhone, Modifier) }
+                AskInPlace(question) { row(entry, fromHub && !entry.onPhone, Modifier) }
             }
         }
     }

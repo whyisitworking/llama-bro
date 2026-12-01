@@ -291,6 +291,16 @@ class LargeTextAndNoticeTest {
         assertEquals(words.left.value, link.left.value, 0.5f)
     }
 
+    /** Rules 6 and 13: the note keeps its width, and its link is under it on its edge. */
+    @Test
+    fun atLargeTextANotesLinkIsUnderItWhereItStarts() {
+        show(fontScale = 2f) { SectionNote("A new key disconnects.", action = TextAction("New key") {}) }
+        val words = rule.onNodeWithText("A new key disconnects.").getBoundsInRoot()
+        val link = rule.onNodeWithText("New key", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("the link is under the words", link.top >= words.bottom)
+        assertEquals(words.left.value, link.left.value, 0.5f)
+    }
+
     @Test
     fun atLargeTextASectionLabelPutsItsActionUnderTheLabel() {
         show(fontScale = 2f) { SectionLabel("Suggested for this phone", action = TextAction("What's a model?") {}) }

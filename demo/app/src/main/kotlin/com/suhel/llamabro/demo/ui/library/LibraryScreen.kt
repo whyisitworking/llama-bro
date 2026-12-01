@@ -3,7 +3,6 @@ package com.suhel.llamabro.demo.ui.library
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,14 +25,12 @@ import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.RowDeleteAction
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SearchField
-import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
-import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.PageActionBar
 import com.suhel.llamabro.demo.designsystem.layout.Screen
-import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRemoval
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRow
@@ -189,38 +186,37 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
         }
         if (search is SearchOutcome.Failed) {
             Notice(
-                search.notice.text,
+                listOfNotNull(search.notice.lead, search.notice.text).joinToString(" "),
                 Modifier.testTag("library_search_failed"),
                 action = TextAction("Try again", actions.onRetrySearch).takeIf { search.retryable },
-                lead = search.notice.lead,
             )
         }
     }
     if (page.empty) {
         PageIntro("Your documents, searchable on this phone.", detail = INTRO)
     } else {
-        Group("Documents", note = page.passages) {
+        Section("Documents", note = page.passages) {
             GroupedList(Modifier.testTag("library_documents"), DividerInset.Text) {
                 for (item in page.items) row(item.id) { Item(item, asking, actions) }
             }
         }
     }
-    Group("Search index") {
+    Section("Search index") {
         GroupedList(Modifier.testTag("library_embedder"), DividerInset.Text) {
             embedderRows(page.embedder, asking, actions)
         }
         // the page's one note, as far under its card as any other page's: what a rebuild does, or where it is all kept
         val note = (page.embedder as? EmbedderCard.Mismatch)?.note ?: KEPT_ON_PHONE.takeIf { !page.empty }
-        note?.let { SectionNote(it, Modifier.padding(top = DemoSpacing.inline)) }
+        note?.let { SectionNote(it) }
     }
-    if (page.empty) Group("How it works") { HowItWorks() }
+    if (page.empty) Section("How it works") { HowItWorks() }
 }
 
 @Composable
 private fun Results(search: SearchOutcome, actions: LibraryActions) {
     when (search) {
         is SearchOutcome.Found -> {
-            Group(search.label) {
+            Section(search.label) {
                 GroupedList(Modifier.testTag("library_results")) {
                     for (hit in search.hits) {
                         row(hit.key) {
@@ -245,15 +241,6 @@ private const val INTRO =
     "Add PDF, text and Markdown files, then ask about them in a chat. They're indexed here, and nothing leaves " +
         "the phone."
 private const val KEPT_ON_PHONE = "Documents and their index stay on this phone and aren't backed up."
-
-/** A label over its card, as every group of the page is. */
-@Composable
-private fun Group(label: String, note: String? = null, content: @Composable () -> Unit) {
-    Stack(DemoSpacing.inline) {
-        SectionLabel(label, note = note)
-        content()
-    }
-}
 
 @Composable
 private fun HowItWorks() {

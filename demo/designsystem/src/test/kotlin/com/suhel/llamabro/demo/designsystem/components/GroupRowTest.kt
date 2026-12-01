@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
@@ -125,6 +126,45 @@ class GroupRowTest {
         rule.onNodeWithText("Remove Qwen3.5 4B?").assertIsDisplayed()
     }
 
+    /** Rule 5: what is beside more than two lines is on the first one, and beside two it is centred on both. */
+    @Test
+    fun whatIsBesideATallRowIsOnItsFirstLine() {
+        var long by mutableStateOf(false)
+        val words = { if (long) "The main processor: slower, but every phone there is has one of these" else "Fast" }
+        show {
+            GroupRow(GroupPlace.Only, Modifier.testTag("choice")) {
+                ChoiceRow("CPU", selected = true, onClick = {}, subtitle = words())
+            }
+            GroupRow(GroupPlace.Only, Modifier.testTag("download")) {
+                DownloadRow("Llama 3.2 3B", running.copy(detail = words() + if (long) words() else ""), {}, {})
+            }
+        }
+        for (each in listOf(false, true)) {
+            long = each
+            rule.waitForIdle()
+            val radio = rule.onNodeWithTag(RADIO, useUnmergedTree = true).getBoundsInRoot()
+            assertBeside("the radio mark", radio, "CPU", "choice", tall = each)
+            val ring = rule.onNodeWithContentDescription("Pause").getBoundsInRoot()
+            assertBeside("the ring", ring, "Llama 3.2 3B", "download", tall = each)
+            val cross = rule.onNodeWithContentDescription("Cancel the download of Llama 3.2 3B").getBoundsInRoot()
+            assertBeside("the cross", cross, "Llama 3.2 3B", "download", tall = each)
+        }
+    }
+
+    private fun assertBeside(
+        what: String,
+        mark: DpRect,
+        title: String,
+        row: String,
+        tall: Boolean,
+    ) {
+        val line = rule.onNodeWithText(title, useUnmergedTree = true).getBoundsInRoot()
+        val whole = rule.onNodeWithTag(row).getBoundsInRoot()
+        // a line is 24 dp, whatever this font's own height
+        val expected = if (tall) line.top.value + HALF_LINE else (whole.top + whole.bottom).value / 2
+        assertEquals("$what, tall $tall", expected, (mark.top + mark.bottom).value / 2, 1f)
+    }
+
     /** Rule 16: a screen reader hears what the ✕ does, and of which download. */
     @Test
     fun aCrossIsNamedForWhatItDoes() {
@@ -141,6 +181,11 @@ class GroupRowTest {
             rule.onNodeWithContentDescription(inRow).assertIsDisplayed()
             rule.onNodeWithContentDescription(if (stopped) "Remove download" else "Cancel download").assertIsDisplayed()
         }
+    }
+
+    private companion object {
+        const val RADIO = DsTags.RADIO_MARK
+        const val HALF_LINE = 12f
     }
 
     private val running = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "1.0 of 3.4 GB")

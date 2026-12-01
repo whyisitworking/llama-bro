@@ -46,7 +46,7 @@ internal enum class VoiceSampleState {
     /** Voice mode muted itself after two quiet minutes. */
     MutedQuiet,
 
-    /** The model didn't start: the microphone is off and the line says why, with its Retry. */
+    /** The model didn't start: the microphone is off and the line says why, with Try again. */
     Problem,
 }
 
@@ -129,7 +129,7 @@ internal fun VoiceModeSample(state: VoiceSampleState) {
     val actions = VoiceViewActions({}, {}, {})
     val notice: (@Composable () -> Unit)? =
         if (state == VoiceSampleState.Problem) {
-            { LimitLine("Voice couldn't start.", TextAction("Retry") {}) }
+            { LimitLine("Voice couldn't start.", TextAction("Try again") {}) }
         } else {
             null
         }

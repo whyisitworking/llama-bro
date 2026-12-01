@@ -9,7 +9,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.CollectionInfo
@@ -72,21 +75,26 @@ fun ChoiceRow(
     enabled: Boolean = true,
     end: (@Composable () -> Unit)? = null,
 ) {
+    var lines by remember { mutableIntStateOf(1) }
+    // past two lines the mark stays by the first, as a row's glyph does
+    val tall = isTall(lines)
     Row(
         modifier
             .fillMaxWidth()
             .alpha(if (enabled || selected) 1f else DemoAlpha.DISABLED)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = if (subtitle != null) DemoSize.rowTwoLine else DemoSize.field)
-            .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = DemoSpacing.item, vertical = rowPadding(tall)),
+        verticalAlignment = rowAlignment(tall),
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
     ) {
-        RadioMark(selected)
+        RadioMark(selected, Modifier.onFirstLine(tall))
         RowText(
             title = title,
             subtitle = subtitle,
             modifier = Modifier.weight(1f),
+            onLines = { lines = it },
+            tall = tall,
             titleStyle = DemoType.title,
             trailing = end?.let { { RowTrailing(null, it) } },
         )

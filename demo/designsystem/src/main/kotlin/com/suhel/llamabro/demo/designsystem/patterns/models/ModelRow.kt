@@ -39,6 +39,8 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
 import com.suhel.llamabro.demo.designsystem.components.RadioMark
+import com.suhel.llamabro.demo.designsystem.components.onFirstLine
+import com.suhel.llamabro.demo.designsystem.components.rowAlignment
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.foldExit
 import com.suhel.llamabro.demo.designsystem.effects.rowSizeSpec
@@ -59,8 +61,7 @@ import kotlin.math.min
  * 1. The [name] (Regular, in the ink whatever the model can do: its fit symbol says it can't chat; never the first
  *    thing cut).
  * 2. One muted line: "[maker] · [size]" (the whole download's size), the [capabilities] as soft light icons with no
- *    words, then the quiet [fact] (a Hugging Face result's download count) and the [state] mark ("Default",
- *    "Current", "On phone"), small and soft, never a pill; each fades through as it changes.
+ *    words, then the quiet [fact] (a Hugging Face result's download count) and the [state] mark ("Default", "On phone"), small and soft, never a pill; each fades through as it changes.
  * 3. The [download] footer, a compact [DownloadPanel], in every download stage, so a row keeps one height while its
  *    download changes. When the download lands or goes, the footer fades and folds away together, and when one
  *    starts it unfolds, then fades in, on [rowSizeSpec], the spec the list moves the row's neighbours with.
@@ -123,9 +124,13 @@ fun ModelRow(
         }
     Row(
         modifier.fillMaxWidth().then(action).padding(horizontal = side, vertical = RowInset),
-        verticalAlignment = Alignment.CenterVertically,
+        // at large font the lines are always more than two: the mark stays by the name
+        verticalAlignment = rowAlignment(large),
     ) {
-        if (selected != null) RadioMark(selected, Modifier.padding(start = RowBleed, end = DemoSpacing.item - RowBleed))
+        if (selected != null) {
+            val edges = Modifier.padding(start = RowBleed, end = DemoSpacing.item - RowBleed)
+            RadioMark(selected, edges.onFirstLine(large))
+        }
         val lines: @Composable () -> Unit = {
             RowLines(
                 RowContent(name, fit, fitDescription, maker, size, state, capabilities, fact),

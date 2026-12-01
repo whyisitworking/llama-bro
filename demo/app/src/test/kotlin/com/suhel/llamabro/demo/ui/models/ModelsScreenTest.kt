@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,6 +49,7 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.SearchModel
+import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -491,17 +493,25 @@ class ModelsScreenTest {
     /** Two rows of one repository: only the one whose ✕ was tapped asks, and not once its model is on the phone. */
     @Test
     fun aDownloadsQuestionIsInTheRowThatAskedAndNotOnceItsModelIsHere() {
+        val otherKey = HfModel.parse("${deepEntry.key.repo}:Q8_0")
+        val other =
+            ModelEntry.downloading(
+                otherKey,
+                DownloadRecord(otherKey, "Qwen3.5 4B Q8", deepEntry.maker, 5_200_000_000),
+            )
         val asked = ModelEntry.listKey(downloadingDeep)
         val answers = mutableListOf<String>()
         page =
             page.copy(
                 searching = true,
-                search = noSearch.copy(query = "qwen", downloading = listOf(downloadingDeep)),
+                search = noSearch.copy(query = "qwen", downloading = listOf(downloadingDeep, other)),
                 cancelQuestion =
                     CancelQuestion(deepEntry.key, "The part that has arrived will be deleted.", stopped = true, asked),
             )
         show(ModelsActions(onConfirmCancel = { answers += "remove" }, onKeepDownload = { answers += "keep" }))
         rule.onAllNodesWithText("Remove this download?").assertCountEquals(1)
+        rule.onAllNodesWithTag("download_row").assertCountEquals(2)
+        row("Qwen3.5 4B Q8").assertIsDisplayed() // the other one is still a row
         rule.onNodeWithText("Cancel").performClick()
         assertEquals(listOf("keep"), answers)
         page = page.copy(cancelQuestion = page.cancelQuestion?.copy(row = "another row"))

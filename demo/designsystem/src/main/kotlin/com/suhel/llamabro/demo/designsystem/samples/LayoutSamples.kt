@@ -1,8 +1,10 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -72,6 +74,12 @@ internal fun LayoutSamples() {
 @LightDarkPreviews
 @Composable
 private fun LayoutPreview() = DemoTheme { LayoutSamples() }
+
+/** The open drawer, as tall as a small phone. */
+@Composable
+internal fun DrawerSamples() {
+    Box(Modifier.fillMaxWidth().height(640.dp)) { DrawerSample() }
+}
 
 /**
  * The Sidebar layout's drawer (D126, D145), [open] or closed over a chat: the name and New chat, the search, the

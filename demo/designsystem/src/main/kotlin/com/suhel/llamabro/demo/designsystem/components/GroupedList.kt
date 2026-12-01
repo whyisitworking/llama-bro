@@ -142,7 +142,7 @@ private data class Slot(val n: Int)
 
 /**
  * A list: its rows in one card with a 1 dp divider between them, starting where [dividerInset] says (the app's one list
- * style, docs/design/design-system.md, decision 1). A card of the app's usual 12 dp corners on the surface (the canvas
+ * style, docs/design/design-system.md, rule 4). A card of the app's usual 12 dp corners on the surface (the canvas
  * on a sheet). A row that opens a page has a chevron; a list of one is an action ("Get more models").
  */
 @Composable

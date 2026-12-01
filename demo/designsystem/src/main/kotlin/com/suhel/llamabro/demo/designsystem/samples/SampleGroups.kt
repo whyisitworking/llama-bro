@@ -36,6 +36,7 @@ internal val SampleGroups: List<SampleGroup> =
         SampleGroup("Photo viewer", "PhotoViewer") { PhotoViewerSamples() },
         SampleGroup("Progress", "Progress") { ProgressSamples() },
         SampleGroup("Layout", "Layout") { LayoutSamples() },
+        SampleGroup("Drawer", "Drawer") { DrawerSamples() },
         SampleGroup("Gaps", "Gaps") { GapSamples() },
         SampleGroup("Rows", "Rows") { RowsSamples() },
         SampleGroup("Rows on a sheet", "RowsSheet") { RowsSheetSamples() },

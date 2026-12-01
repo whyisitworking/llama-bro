@@ -9,4 +9,5 @@ internal object DsTags {
     const val SHEET_FOOT = "ds_sheet_foot"
     const val DIALOG_SCROLL = "ds_dialog_scroll"
     const val GROUP_DIVIDER = "ds_group_divider"
+    const val RADIO_MARK = "ds_radio_mark"
 }

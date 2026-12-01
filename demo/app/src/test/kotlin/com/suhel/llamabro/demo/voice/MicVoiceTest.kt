@@ -376,7 +376,7 @@ class MicVoiceTest : MicVoiceFixture() {
             listening(voice)
             voice.setMic(false)
             eventually("closed") { mic.closes.get() == 1 }
-            // "Got it" on a disk-full line, or Retry on an answer that failed, is not a request to listen
+            // closing a disk-full line, or Try again on an answer that failed, is not a request to listen
             voice.limit.value = Limits.microphoneTaken()
             voice.retry()
             letAWrongActionLand()

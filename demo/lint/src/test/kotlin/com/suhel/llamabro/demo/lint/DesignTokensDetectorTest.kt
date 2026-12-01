@@ -55,6 +55,23 @@ class DesignTokensDetectorTest {
                 }
                 """,
             ).indented(),
+            java(
+                """
+                package android.app;
+                public class Dialog {
+                    public void show() {}
+                    public void dismiss() {}
+                }
+                """,
+            ).indented(),
+            java(
+                """
+                package android.widget;
+                public class PopupWindow {
+                    public void dismiss() {}
+                }
+                """,
+            ).indented(),
             kotlin(
                 """
                 package androidx.compose.ui
@@ -212,6 +229,52 @@ class DesignTokensDetectorTest {
         for (file in listOf("WhatsAModel", "ModelSheet", "ModelsScreen")) {
             check("src/main/kotlin/com/suhel/llamabro/demo/ui/models/$file.kt", source).run().expectErrorCount(2)
         }
+    }
+
+    @Test fun aReferenceIsReportedAsACallIs() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/ui/Screen.kt",
+            """
+            package x
+            import androidx.compose.foundation.background
+            import androidx.compose.ui.Modifier
+            import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
+            val part = ::PickCard
+            val fill = Modifier::background
+            """,
+        ).run().expectErrorCount(2).expectContains("DemoOwnDesign")
+    }
+
+    /** Any window of the platform's, however it is named: each one made, and a class that is one, but no call on it. */
+    @Test fun aWindowIsReportedOnceWhereItIsMade() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/ui/Screen.kt",
+            """
+            package x
+            import android.app.Dialog
+            import android.widget.PopupWindow
+            class Own : Dialog()
+            fun open(made: Dialog) {
+                Dialog().show()
+                Own().dismiss()
+                PopupWindow().dismiss()
+                made.dismiss()
+            }
+            """,
+        ).run().expectErrorCount(4).expectContains("DemoOwnDesign")
+    }
+
+    /** A file of the same name elsewhere is not that part's one use. */
+    @Test fun aPartsOneUseIsItsFileAndItsPackage() {
+        val source =
+            """
+            package x
+            import androidx.compose.runtime.Composable
+            import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
+            @Composable fun Part() = PickCard("Qwen3.5 4B")
+            """
+        check("src/main/kotlin/com/suhel/llamabro/demo/ui/models/ModelsScreen.kt", source).run().expectClean()
+        check("src/main/kotlin/com/suhel/llamabro/demo/ui/chat/ModelsScreen.kt", source).run().expectErrorCount(1)
     }
 
     @Test fun theDesignSystemDrawsItsOwnParts() {
