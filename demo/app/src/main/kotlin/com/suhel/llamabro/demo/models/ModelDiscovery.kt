@@ -63,7 +63,8 @@ open class ModelDiscovery(private val hub: LlamaBroHub) {
     /**
      * A page of [query]'s rows in the Hub's order, a row per model, and the cursor of the next page (null on the last):
      * the first with no [cursor], else the one it names. Gated repos are always left out (models-search design §4):
-     * the app can't accept a model's terms.
+     * the app can't accept a model's terms. So is the Library's embedder's own upload, before a row is made, so every
+     * fact of a row is from an upload it lists; a result with no other upload has no row.
      */
     open suspend fun searchPage(query: HubQuery, cursor: String?): SearchRowsPage {
         val page =
@@ -79,7 +80,14 @@ open class ModelDiscovery(private val hub: LlamaBroHub) {
             } else {
                 hub.search(SearchCursor(cursor))
             }
-        return SearchRowsPage(SearchRows.merge(page.results.map(SearchRows::of)), page.next?.value)
+        val rows =
+            page.results.mapNotNull { result ->
+                result.repos
+                    .filterNot { isLibraryEmbedder(it.id) }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { SearchRows.of(result, it) }
+            }
+        return SearchRowsPage(SearchRows.merge(rows), page.next?.value)
     }
 
     /**
@@ -131,27 +139,32 @@ open class ModelDiscovery(private val hub: LlamaBroHub) {
 
 /** A search result as the app names it (demo design §5): the catalog's name, else from the repo's name. */
 object SearchRows {
-    fun of(result: SearchResult): SearchModel {
-        val catalog = result.repos.firstNotNullOfOrNull { Catalog.byRepo(it.id) }
+    fun of(result: SearchResult): SearchModel = of(result, result.repos)
+
+    /** [result]'s row from some of its uploads, [repos]. */
+    fun of(result: SearchResult, repos: List<SearchRepo>): SearchModel {
+        val catalog = repos.firstNotNullOfOrNull { Catalog.byRepo(it.id) }
         // the catalog's own upload stands for a model it knows; otherwise the most downloaded one
         val rep =
-            result.repos.firstOrNull { catalog != null && it.id.equals(catalog.key.repo, ignoreCase = true) }
-                ?: result.repos.maxBy { it.downloads }
-        val nameSource = stripGguf(result.id.substringAfterLast('/'))
+            repos.firstOrNull { catalog != null && it.id.equals(catalog.key.repo, ignoreCase = true) }
+                ?: repos.maxBy { it.downloads }
+        // the result is named after its original; one made from the Library's embedder, after its own upload
+        val named = result.id.takeUnless(::isLibraryEmbedder) ?: rep.id
+        val nameSource = stripGguf(named.substringAfterLast('/'))
         val gguf = rep.gguf
-        val sees = catalog?.sees ?: result.takesImages
+        val sees = catalog?.sees ?: repos.any { it.takesImages }
         val embeds = embeds(rep, gguf, nameSource)
         return SearchModel(
-            groupKey = Names.key(result.id.substringAfterLast('/')),
+            groupKey = Names.key(named.substringAfterLast('/')),
             name = nameSource,
             repo = rep.id,
             author = rep.author,
-            downloads = result.downloads,
+            downloads = repos.sumOf { it.downloads },
             sees = sees,
             catalog = catalog,
             maker =
                 catalog?.maker
-                    ?: result.repos
+                    ?: repos
                         .firstNotNullOfOrNull { it.baseModel }
                         ?.substringBefore('/')
                         ?.let(Names::maker),
@@ -159,8 +172,8 @@ object SearchRows {
             canChat = !embeds && (gguf?.hasChatTemplate ?: true),
             parameters = gguf?.parameters ?: catalog?.parameters,
             activeParameters = gguf?.let { Guess.activeParameters(nameSource, it.architecture) },
-            baseModel = catalog?.baseModel ?: result.repos.firstNotNullOfOrNull { it.baseModel },
-            repos = result.repos.map { it.id },
+            baseModel = catalog?.baseModel ?: repos.firstNotNullOfOrNull { it.baseModel },
+            repos = repos.map { it.id },
         )
     }
 

@@ -134,7 +134,7 @@ class HubRepository(
                 ),
         ) { dao.results(query.key) }
             .flow
-            // a row stored in a shape that no longer reads is left out; the next refresh rewrites the page
+            // a row that counts as not stored is left out; the next refresh rewrites the page
             .map { page -> page.filter { rowOf(it) != null }.map { checkNotNull(rowOf(it)) } }
 
     override fun fetching(query: HubQuery): Flow<Boolean> =
@@ -306,8 +306,13 @@ class HubRepository(
     private fun setStatus(key: String, change: (Status) -> Status) =
         status.update { it + (key to change(it[key] ?: Status())) }
 
+    /**
+     * A stored row, or null for one that counts as not stored: one that no longer reads, and one stored when a search
+     * still counted the Library's embedder's upload among a row's, as its facts may be that upload's.
+     */
     private fun rowOf(entity: HubResultEntity): SearchModel? =
         decode(entity.rowJson) { JSON.decodeFromString<StoredModel>(it).model() }
+            ?.takeIf { row -> (row.repos + row.repo).none(::isLibraryEmbedder) }
 
     private fun encodeRow(row: SearchModel): String = JSON.encodeToString(StoredModel(row))
 

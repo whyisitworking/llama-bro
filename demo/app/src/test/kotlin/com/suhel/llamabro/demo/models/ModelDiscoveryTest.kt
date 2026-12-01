@@ -1,5 +1,7 @@
 package com.suhel.llamabro.demo.models
 
+import com.suhel.llamabro.demo.data.settings.SearchFilters
+import com.suhel.llamabro.demo.data.settings.SizeFilter
 import com.suhel.llamabro.hub.HubException
 import com.suhel.llamabro.hub.testing.FakeLlamaBroHub
 import kotlinx.coroutines.runBlocking
@@ -281,6 +283,55 @@ class ModelDiscoveryTest {
         val busier = known.copy(name = "X", repo = "someone/X-GGUF", downloads = 100, catalog = null)
         val row = SearchRows.merge(listOf(busier, known)).single()
         assertEquals(known.copy(downloads = 110), row)
+    }
+
+    private fun page(query: String) =
+        runBlocking {
+            val asked = SearchFilters(size = SizeFilter.Any).query(query, DeviceFacts.Fallback)
+            discovery.searchPage(asked, null).rows
+        }
+
+    @Test fun aSearchedRowLeavesOutOnlyTheLibrarysEmbeddersOwnUpload() {
+        // the embedder's upload is the busiest: alone it would stand for the row
+        fake.repo(Catalog.embedder.key.repo) {
+            baseModel = Catalog.embedder.baseModel
+            downloads = 900
+            takesImages = true
+            architecture = "bert"
+            parameters = 33_000_000
+            gguf("bge-small-en-v1.5-q8_0.gguf")
+        }
+        assertEquals("with no other upload, no row", emptyList<SearchModel>(), page("bge"))
+        fake.repo("someone/bge-small-en-v1.5-GGUF") {
+            baseModel = Catalog.embedder.baseModel
+            downloads = 20
+            architecture = "bert"
+            parameters = 34_000_000
+            gguf("bge-small-en-v1.5-f16.gguf")
+        }
+        val row = page("bge").single()
+        assertEquals("someone/bge-small-en-v1.5-GGUF", row.repo)
+        assertEquals("someone", row.author)
+        assertEquals(listOf("someone/bge-small-en-v1.5-GGUF"), row.repos)
+        assertEquals(34_000_000L, row.parameters)
+        assertEquals(20L, row.downloads)
+        assertFalse(row.sees)
+    }
+
+    @Test fun uploadsMadeFromTheLibrarysEmbedderAreNotNamedAfterIt() {
+        fake.repo(Catalog.embedder.key.repo) {
+            downloads = 900
+            gguf("bge-small-en-v1.5-q8_0.gguf")
+        }
+        fake.repo("someone/bge-tuned-GGUF") {
+            baseModel = Catalog.embedder.key.repo
+            downloads = 20
+            gguf("bge-tuned-Q8_0.gguf")
+        }
+        val row = page("bge").single()
+        assertEquals("bge-tuned", row.name)
+        assertEquals("bge-tuned", row.groupKey)
+        assertEquals("someone/bge-tuned-GGUF", row.repo)
     }
 
     @Test fun anOriginalOpensItsUploads() {

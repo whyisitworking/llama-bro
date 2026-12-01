@@ -107,7 +107,7 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
         }
 
     /** The Library shows its embedder; the page lists every other model, other embedding models too. */
-    @Test fun theLibrarysEmbedderIsInNoGroupAndInNoSearch() =
+    @Test fun theLibrarysEmbedderIsInNoGroup() =
         runTest {
             val embedder = Catalog.embedder.key
             testHub.install(embedder)
@@ -125,18 +125,6 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             val browse = vm.browse.arrives { it?.onPhone?.isNotEmpty() == true }!!
             assertEquals(listOf(other), browse.onPhone.map { it.key })
             assertEquals(emptyList<ModelEntry>(), browse.downloading)
-
-            cache.stored.value =
-                mapOf(
-                    "em" to
-                        listOf(
-                            result("bge-small-en-v1.5", repo = embedder.repo),
-                            result("bge-small", repo = "x/bge", repos = listOf("x/bge", embedder.repo.uppercase())),
-                            result("bge-large-en-v1.5"),
-                        ),
-                )
-            searchFor(vm, "em")
-            assertEquals(listOf("Bge large en v1.5"), vm.hubRows())
         }
 
     @Test fun anEmptyPhoneHasNoStorageLine() =

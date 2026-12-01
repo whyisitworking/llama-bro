@@ -13,7 +13,6 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.HubQuery
 import com.suhel.llamabro.demo.models.HubSearch
-import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.query
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -157,11 +156,11 @@ internal class ModelSearch(
     /**
      * Hugging Face's rows for the query, in the Hub's order (never reordered here: a page arriving would reshuffle the
      * list, models-search design §2), less those the local part already lists (by repo, any upload of the row, or
-     * group key) and the Library's embedder, which is in none of the local groups.
+     * group key).
      */
     val hubPages: Flow<PagingData<ModelEntry>> =
         combine(pages, search.map { Listed.of(it.local) }.distinctUntilChanged()) { page, listed ->
-            page.filter { !listed.has(it) && it.uploadRepos.none(::isLibraryEmbedder) }
+            page.filter { !listed.has(it) }
         }
 
     /** Changes the search's filters; they are remembered in the settings, and the Hub is asked again with them. */

@@ -3829,8 +3829,10 @@ Decision:
 - **Tall sheets:** a plain sheet's content scrolls when it is taller than the window, so its last action can always
   be reached. The sheet does this, and its parts never scroll themselves.
 - **The embedder:** one repo test (`isLibraryEmbedder`) keeps it out of Models and the drawer's count, in any quant.
-  Other embedding models stay. While none of the counted models is on the phone, the count says "N downloading" for
-  those arriving. A paused, stopped or waiting download isn't arriving, and one that has landed is on the phone.
+  Search leaves out its own upload before the row is made, so the row's name, size and target are another upload's,
+  and a model with no other upload has no row. Other embedding models stay. While none of the counted models is on the
+  phone, the count says "N downloading" for those arriving. A paused, stopped or waiting download isn't arriving, and
+  one that has landed is on the phone.
 - **The foot:** each state has at most one filled button. On the phone, Another size, Use for new chats and Remove are
   text actions under Start a chat, and the foot grows by them. Remove asks in the foot's place, and the question goes
   for good when the foot's model changes. `ModelRemoval` asks for the card and for the page's swipe: it names the size

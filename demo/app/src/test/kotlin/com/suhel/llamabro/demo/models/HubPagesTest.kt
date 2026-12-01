@@ -226,6 +226,25 @@ class HubPagesTest {
             )
         }
 
+    @Test fun aRowStoredWithTheLibrarysEmbedderInItCountsAsNotStored() =
+        runBlocking {
+            val embedder = Catalog.embedder.key.repo
+            hubPages[null] =
+                SearchRowsPage(
+                    listOf(row("bge", repo = "x/bge", repos = listOf("x/bge", embedder.uppercase())), row("B")),
+                    next = "two",
+                )
+            hubPages["two"] = SearchRowsPage(listOf(row("bge", 7, "y/bge")), next = null)
+            mediator().load(LoadType.REFRESH, nothingLoaded)
+            assertEquals(listOf("B"), shown().map { it.name })
+            offline = false
+            mediator().load(LoadType.APPEND, nothingLoaded)
+            val fresh = shown().first()
+            assertEquals("y/bge", fresh.repo)
+            assertEquals(listOf("y/bge"), fresh.repos)
+            assertEquals(7L, fresh.downloads)
+        }
+
     @Test fun aSearchOfOtherFiltersIsAListOfItsOwn() =
         runBlocking {
             hubPages[null] = SearchRowsPage(listOf(row("B")), next = null)
