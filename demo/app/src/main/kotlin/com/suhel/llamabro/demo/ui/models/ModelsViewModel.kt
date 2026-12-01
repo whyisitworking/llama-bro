@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.models.isChatModel
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
 import com.suhel.llamabro.hub.HfModel
@@ -147,9 +148,9 @@ data class StorageInfo(val usedBytes: Long, val freeBytes: Long)
  * keystroke ([fetching] while any page is). A row's fit ([fit]) and what its repo is doing here ([state]) come on
  * flows of their own, so either changing recomposes that row alone.
  *
- * First run is the page's empty state (§2, §7): while it isn't seen the intro shows, and the first Get ([started])
- * makes a chat on that model with [startChat], marks first run seen and announces the chat on [chatOpened]; later Gets
- * stay on the page.
+ * First run is the page's empty state (§2, §7): while it isn't seen the intro shows, and the first Get of a chat
+ * model ([started]) makes a chat on it with [startChat], marks first run seen and announces the chat on [chatOpened];
+ * later Gets stay on the page.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModelsViewModel(
@@ -419,10 +420,12 @@ class ModelsViewModel(
     }
 
     /**
-     * A card's Get started [key]'s download. The first while first run isn't seen makes a chat on it and opens it
-     * (models-page design §2, "First Get on a fresh install"), as first run's own Get did; a later one stays here.
+     * A card's Get started [key]'s download. The first of a chat model while first run isn't seen makes a chat on it
+     * and opens it (models-page design §2, "First Get on a fresh install"); any other stays here. A model named as one
+     * that can't chat ([isChatModel]) leaves first run as it is.
      */
     fun started(key: HfModel) {
+        if (!isChatModel(key)) return
         viewModelScope.launch {
             val seen = firstRunSeenNow.filterNotNull().first()
             // the view model's scope runs on the main thread: the check and the mark can't interleave with another Get

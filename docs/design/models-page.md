@@ -352,9 +352,9 @@ The dialog adds the five fit symbols with their words, so the symbols are taught
   already gives its fit (F175, the maintainer's "no extra call beyond the list"), written "about 3.4 GB". When the card has
   read the repo's files (cached), the row shows the exact size without "about": the same slot, a more precise value.
   No call per row. *(Answered by an earlier decision; the "about" marking is a design choice.)*
-- **Fresh install** keeps today's rule: Models is the start screen while first run hasn't been seen and the library holds
-  at most the Library's embedder (`seenFirstRun`, kept). The intro line shows while `seenFirstRun` is false. The first Get while it is false opens
-  the waiting chat and marks it seen; searching no longer marks it seen. With models but no chats, the app starts as it
+- **Fresh install** keeps today's rule: Models is the start screen while first run hasn't been seen and no chat model is
+  on the phone (`seenFirstRun`, kept). The intro line shows while `seenFirstRun` is false. The first Get of a chat model
+  while it is false opens the waiting chat and marks it seen; searching no longer marks it seen. With models but no chats, the app starts as it
   does today. *(My call: the doc's "no chats" was loose.)*
 - **A row moves with its state, animated.** Browse keeps Downloading, On this phone and Suggested; rows are keyed by
   repo, so Get moves the row from Suggested to Downloading as one animated item move, and a landing moves it to On this

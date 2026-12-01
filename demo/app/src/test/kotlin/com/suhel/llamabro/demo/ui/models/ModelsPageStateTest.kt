@@ -129,6 +129,20 @@ class ModelsPageStateTest {
             assertEquals(listOf(CHAT_ID), opened)
         }
 
+    @Test fun gettingAModelThatCantChatKeepsFirstRunAndMakesNoChat() =
+        runTest {
+            val vm = viewModel()
+            vm.browse.arrives { it != null }
+            vm.started(HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"))
+            runCurrent()
+            assertFalse(firstRun.value)
+            assertEquals(emptyList<HfModel>(), chatsMade)
+            vm.started(deep)
+            runCurrent()
+            assertEquals("the first Get of a chat model opens its chat", listOf(deep), chatsMade)
+            assertTrue(firstRun.value)
+        }
+
     @Test fun twoGetsAtOnceOnAFreshInstallOpenOneChat() =
         runTest {
             val vm = viewModel()

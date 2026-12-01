@@ -151,10 +151,10 @@ chat list's Models tab and the switcher's "Get more models", and a fresh install
 departures made while building are D117-D129. It shows what the phone already knows from its first frame (Room), and
 a fresh answer from Hugging Face changes words in place, never the layout (F177).
 
-- **A fresh install** (first run). While first run hasn't been seen and nothing but the Library's embedder is on the phone, the app starts on
-  Models, in either layout. One muted line stands over the field, "Pick a model to talk to. It runs on this phone,
+- **A fresh install** (first run). While first run hasn't been seen and no chat model is on the phone, the app starts on Models, in either layout;
+  a model that can't chat is listed there and can be removed. One muted line stands over the field, "Pick a model to talk to. It runs on this phone,
   private and offline.", with **What's a model?**: two plain lines and the five fit symbols with their words. The first
-  Get then starts the download and opens a new chat on that model at once, and first run is seen; searching doesn't
+  Get of a chat model then starts the download and opens a new chat on that model at once, and first run is seen; searching doesn't
   mark it seen, and every later Get stays on the page. In that chat the download is a ring with a percentage beside the
   model's name in the top bar (D50); the first message can be typed now and is held until the model is ready ("<Name>
   will answer the moment it's here"); leaving the app keeps the download going, with a notification. While the model

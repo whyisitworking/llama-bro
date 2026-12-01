@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.NewMessage
+import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.Catalog
@@ -149,6 +150,26 @@ class ShellViewModelTest {
             testHub.hub.delete(HfModel.parse(swift))
             settings.markFirstRunSeen()
             assertEquals("seen once is seen for good", false, launch())
+        }
+
+    @Test fun aModelThatCantChatStillStartsOnFirstRunByItsNameUntilItsHeaderIsRead() =
+        runBlocking<Unit> {
+            suspend fun launch() =
+                viewModelOver(testHub).let { vm -> awaitValue({ vm.startsWithFirstRun.value }) { it != null } }
+            testHub.install(HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"))
+            assertEquals("its name says it embeds", true, launch())
+
+            val bge = HfModel.parse("someone/bge-large-en-v1.5-GGUF:Q8_0")
+            testHub.install(bge)
+            assertEquals("its header not read, its name says nothing", false, launch())
+            settings.setSenses(
+                bge.toString(),
+                ModelSenses(thinks = false, sees = false, hears = false, chats = false),
+            )
+            assertEquals("its header says it can't chat", true, launch())
+
+            testHub.install(HfModel.parse(swift))
+            assertEquals("a chat model beside them", false, launch())
         }
 
     @Test fun theLibrarysEmbedderAloneStillStartsOnFirstRun() =

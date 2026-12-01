@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
 import com.suhel.llamabro.demo.ui.mode
@@ -87,15 +88,15 @@ class ShellViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     /**
-     * Whether the app starts on first run, the Models page's empty state: nothing seen yet and no model on the phone
-     * but the Library's embedder, which that page doesn't list.
+     * Whether the app starts on first run, the Models page: nothing seen yet and no chat model on the phone ([forChat]).
+     * That page lists a model that can't chat, so it can be removed there; the Library's embedder isn't listed.
      * Null until both are known; the shell reads it once, for the start destination.
      */
     val startsWithFirstRun: StateFlow<Boolean?> =
         combine(
             settings.settings.map { it.seenFirstRun },
-            models.library.map { it.withoutEmbedder().isEmpty() },
-        ) { seen, empty -> !seen && empty }
+            models.library.map { it.forChat().isEmpty() },
+        ) { seen, noChatModel -> !seen && noChatModel }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     // user input: the drawer's search, kept across process death
