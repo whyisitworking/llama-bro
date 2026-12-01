@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui
 
+import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -742,7 +743,7 @@ class ModelsTest {
         compose.onNode(hasContentDescription("Cancel") and hasAnyAncestor(hasTestTag("sheet_download"))).performClick()
         // past 300\u00A0MB the card asks first
         if (compose.onAllNodesWithText("Cancel download").fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithText("Cancel download").performClick()
+            answer("Cancel download")
         }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_problem"), 15_000)
         waitFor("Couldn't cancel the download of", substring = true)
@@ -775,6 +776,12 @@ class ModelsTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("card_header"), 15_000)
     }
 
+    /** A question's answer: it ignores a touch that could be the second of a double tap. */
+    private fun answer(text: String) {
+        compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
+        compose.onNodeWithText(text).performClick()
+    }
+
     @Test fun swipeToRemoveAsksFirst() {
         val swift = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
         onPhone(swift.toString())
@@ -789,7 +796,7 @@ class ModelsTest {
         assertTrue(hub.onPhone(swift))
         compose.onNodeWithTag("library_model").performTouchInput { swipeLeft() }
         waitFor("Remove Qwen3.5 0.8B?")
-        compose.onNodeWithText("Remove").performClick()
+        answer("Remove")
         compose.waitUntil(10_000) { !hub.onPhone(swift) }
     }
 

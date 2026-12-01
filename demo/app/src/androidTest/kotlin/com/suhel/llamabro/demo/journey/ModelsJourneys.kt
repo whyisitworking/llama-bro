@@ -39,9 +39,11 @@ class ModelsJourneys : Journey() {
 
     /** A download's ✕; past 300\u00A0MB arrived it asks first, and the answer is to cancel. */
     private fun cancelDownload() {
-        tapDescription("Cancel")
+        tapDescription("Cancel ", substring = true) // named for its download
         compose.waitForIdle()
-        if (compose.onAllNodesWithText("Cancel download").fetchSemanticsNodes().isNotEmpty()) tap("Cancel download")
+        if (compose.onAllNodesWithText("Cancel download").fetchSemanticsNodes().isNotEmpty()) {
+            tapAnswer("Cancel download")
+        }
     }
 
     @Test fun pauseResumeAndCancelADownload() {
@@ -54,7 +56,7 @@ class ModelsJourneys : Journey() {
 
         world.downloads.advance(writer)
         tapDescription("Pause") // the ring's control
-        see("Paused · ", substring = true) // the ring's line: "Paused · Q4_K_M"
+        see("Paused · ", substring = true) // the row's line: "Paused · 0.6 of 2.5 GB"
         shot("2-paused")
         tapDescription("Resume")
         seeDescription("Pause")
@@ -72,7 +74,7 @@ class ModelsJourneys : Journey() {
         gone("Arrived") // seen the last time the page was opened
         world.downloads.advance(deep)
         cancelDownload()
-        see("Nothing arriving.", substring = true)
+        see("Models you get show here while they download.")
         compose.waitUntil(WAIT) {
             world.hub.hub
                 .progress(deep)

@@ -32,6 +32,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -640,7 +641,7 @@ class ChatScreenTest {
         val inSwitcher = hasAnyAncestor(hasTestTag("switcher"))
         compose.waitUntil(5_000) {
             compose
-                .onAllNodes(hasText("Qwen3.5 0.8B") and hasText("Current") and inSwitcher)
+                .onAllNodes(hasText("Qwen3.5 0.8B") and isSelected() and inSwitcher)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }

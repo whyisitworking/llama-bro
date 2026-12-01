@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.journey
 
+import android.view.ViewConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
@@ -85,6 +86,13 @@ abstract class Journey(
 
     fun goneTag(tag: String, timeoutMillis: Long = WAIT) =
         compose.waitUntil(timeoutMillis) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty() }
+
+    /** A question's answer, in its row: it ignores a touch that could be the second of a double tap. */
+    fun tapAnswer(text: String) {
+        see(text)
+        compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
+        compose.onNodeWithText(text).performClick()
+    }
 
     fun tap(text: String, substring: Boolean = false) {
         see(text, substring)

@@ -115,7 +115,7 @@ class MemoryJourneys : Journey() {
         robot.pressBack()
         // no reply holds it: the model loaded at Automatic is freed now, as for a chip change (D72)
         tap("Memory")
-        see("Nothing loaded")
+        see("Nothing loaded.", substring = true)
         robot.pressBack()
         robot.pressBack()
 

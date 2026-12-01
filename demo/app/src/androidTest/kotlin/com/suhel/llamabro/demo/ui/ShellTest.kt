@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.test.core.app.ActivityScenario
 import com.suhel.llamabro.demo.MainActivity
 import com.suhel.llamabro.demo.data.AppLayout
@@ -186,7 +187,8 @@ class ShellTest {
         // the question ignores a touch that could be the second of a double tap
         compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
         compose.onNodeWithText("Remove").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Paste your token"), 10_000)
+        compose.waitUntilDoesNotExist(hasTestTag("token_saved"), 10_000)
+        compose.onNodeWithTag("token_field").assertIsDisplayed()
     }
 
     @Test fun themeChoiceApplies() {

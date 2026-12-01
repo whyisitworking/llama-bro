@@ -69,8 +69,8 @@ class SamplingJourneys : Journey() {
         compose.onNodeWithTag("model_title").performClick()
         see("1 value changed for this chat")
         tap("Inference")
-        see("Use the model's values")
-        compose.onNodeWithText("Use the model's values").performScrollTo().performClick()
+        see("Reset to the model's defaults")
+        compose.onNodeWithText("Reset to the model's defaults").performScrollTo().performClick()
         gone("Changed for this chat")
     }
 

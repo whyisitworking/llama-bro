@@ -101,7 +101,7 @@ class ChatJourneys : Journey() {
             swipeLeft()
         }
         see("Remove Qwen3.5 0.8B?")
-        tap("Remove")
+        tapAnswer("Remove")
         gone("Remove Qwen3.5 0.8B?")
         tapDescription("Back")
 
