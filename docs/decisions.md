@@ -257,6 +257,7 @@ its amendments to know what holds now.
 | [D229](#d229) Each kind of glass has its own tab; message times and rows that change have fixed places | 2026-12-02 | |
 | [D230](#d230) No memory estimate keeps BGE Small out, and a search the app ended in waits for Try again | 2026-12-02 | |
 | [D231](#d231) Removing a model is one operation, and nothing loads it until it ends | 2026-12-02 | |
+| [D232](#d232) Core counts a prompt's tokens, and a conversation sends media before the words | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4239,3 +4240,27 @@ Decision:
 
 Consequences: A load can wait as long as a removal does, which waits for a reply that streams from the model. A caller
 that holds a model must not ask for it again: with a removal between the two, each would wait for the other.
+
+<a id="d232"></a>
+### D232. Core counts a prompt's tokens, and a conversation sends media before the words
+
+Status: Decided (2026-12-02)
+
+Context: An app that asks whether something fits the context had to build llama-server's count request by hand, and
+could only guess for pictures and clips. It couldn't count a conversation's tools at all, as a typed tool's schema
+isn't public. A conversation also sent the words before the pictures and clips. tools/ui sends pictures and clips
+first (`chat.service.ts`), and so does a chat that an app rebuilds in that order. So the rebuilt chat's prompt differed
+from the one that was sent, from its first picture or clip on.
+Decision:
+
+- **`Model.countTokens(request)`** counts a chat request over `/v1/chat/completions/input_tokens`. Its body is the
+  chat's, without the fields that stream it, and its attachments go beside it as a chat's do. It checks media as `chat`
+  does. The count is the one the turn reports (F207).
+- **`Conversation.countTokens(text, attachments) { options }`** counts what `send` would send with the same arguments:
+  the system prompt, the history since the last compaction, the tools and the new message. Nothing is appended.
+- **Order.** `send` puts attachments before the text, and leaves out an empty text beside them, as tools/ui does.
+  Saved conversations keep what they were saved with.
+- **`FakeLlamaBro`** answers a count with the next `tokenCount`, and keeps the requests in `countRequests`.
+
+Consequences: A conversation's first media message changes its prompt from earlier versions, so a saved slot of one
+doesn't match there. Neither the cost of the old mismatch nor any effect on the answers was measured.

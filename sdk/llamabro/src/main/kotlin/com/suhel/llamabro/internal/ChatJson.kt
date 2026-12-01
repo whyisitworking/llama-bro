@@ -35,16 +35,19 @@ internal object ChatJson {
     /** A chat body and the files beside it, whose placeholders the native side fills (D84). */
     class Encoded(val body: String, val attachments: List<EngineAttachment>)
 
-    fun encode(r: ChatRequest): Encoded {
+    /** [r]'s body; with [streamed] false, for a route that takes a chat's body and answers whole. */
+    fun encode(r: ChatRequest, streamed: Boolean = true): Encoded {
         val media = Attachments()
         val base =
             buildJsonObject {
                 put("messages", messages(r.messages, media))
                 if (r.tools.isNotEmpty()) put("tools", JsonArray(r.tools.map { tool(it) }))
                 options(r.options).forEach { (k, v) -> put(k, v) }
-                put("stream", true)
-                put("return_progress", true)
-                putJsonObject("stream_options") { put("include_usage", true) }
+                if (streamed) {
+                    put("stream", true)
+                    put("return_progress", true)
+                    putJsonObject("stream_options") { put("include_usage", true) }
+                }
             }
         return Encoded(JsonMergePatch.applyExtra(base, r.extra, RequestOptions.OWNED).toString(), media.all)
     }

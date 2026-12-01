@@ -16,6 +16,7 @@ import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.chat.RequestOptions
 import com.suhel.llamabro.chat.Tool
 import com.suhel.llamabro.chat.ToolCall
+import com.suhel.llamabro.countTokens
 import com.suhel.llamabro.internal.ErrorMapping
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -125,7 +126,8 @@ public class Conversation internal constructor(
     public val pendingApproval: StateFlow<ToolCall?> = _pendingApproval.asStateFlow()
 
     /**
-     * Appends a user message and streams the reply.
+     * Appends a user message and streams the reply. The message holds [attachments], then [text], the order llama.cpp's
+     * own web client sends pictures and clips in. An empty [text] is left out when there are attachments.
      *
      * [attachments] are pictures and clips the model must be able to read ([com.suhel.llamabro.ModelInfo]'s
      * `supportsVision` and `supportsAudio`); otherwise, or for a missing file or audio that isn't WAV, MP3 or FLAC (by
@@ -147,7 +149,7 @@ public class Conversation internal constructor(
         vararg attachments: Content,
         options: RequestOptions.Builder.() -> Unit = {},
     ): Flow<ChatEvent> {
-        val parts = listOf<Content>(Content.Text(text)) + attachments
+        val parts = userParts(text, attachments)
         val opts = settings.defaults.copy(options)
         return exclusive {
             val user = Message.User(MediaPrep.forMessage(model, parts))
@@ -164,6 +166,40 @@ public class Conversation internal constructor(
             }
         }
     }
+
+    /**
+     * How many tokens the prompt of [send] with the same arguments would take now: the system prompt, the history since
+     * the last compaction, the tools and the new message. Nothing is sent or appended, and it can be called while an
+     * operation runs: it then counts the history as it is at that moment. [attachments] are checked and read as [send]
+     * does; a descriptor is read here, so pass [send] one that can be read again.
+     *
+     * @throws LlamaBroException.InvalidRequest as [send] does for attachments it can't send, and for one that llama.cpp
+     *   can't decode, here or in the history.
+     * @see com.suhel.llamabro.countTokens
+     */
+    public suspend fun countTokens(
+        text: String,
+        vararg attachments: Content,
+        options: RequestOptions.Builder.() -> Unit = {},
+    ): Int {
+        val user = Message.User(MediaPrep.forMessage(model, userParts(text, attachments)))
+        val history = MediaPrep.readHistory(_messages) { model.read(it) }
+        val messages = requestMessages(CompactionPlanner.modelView(history + user))
+        return model.countTokens(request(messages, settings.defaults.copy(options)))
+    }
+
+    /**
+     * A user message's content as tools/ui sends it (chat.service.ts), so a chat rebuilt that way keeps its prefix:
+     * media first, and no empty text beside it.
+     */
+    private fun userParts(text: String, attachments: Array<out Content>): List<Content> =
+        if (text.isEmpty() &&
+            attachments.isNotEmpty()
+        ) {
+            attachments.toList()
+        } else {
+            attachments.toList() + Content.Text(text)
+        }
 
     /**
      * [send], collected: the final reply as a [Typed.Value] (its content and reasoning), or [Typed.Incomplete] when

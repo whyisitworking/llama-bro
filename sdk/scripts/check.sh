@@ -267,13 +267,14 @@ step_e2e() {
     # HostEmbeddingTest: typed embed and rerank on upstream's test models (D65); HostAudioTest: speech input through
     # the public API (D84); HostVoiceTest: the voice session (D95, D97); HostTranscriptionTest: live transcription
     # (D138); HostSpeechTest: speech (D139); HostTwoModelsTest and HostEmbeddingTokenizeTest: a chat model and an
-    # embedder in one runtime, and /tokenize on an embedding load, which the demo's library relies on (F190); none
-    # needs a server
+    # embedder in one runtime, and /tokenize on an embedding load, which the demo's library relies on (F190);
+    # HostTokenCountTest: a count is the turn's prompt tokens (F207); none needs a server
     gradle :llamabro:testDebugUnitTest --tests 'com.suhel.llamabro.HostNative*' \
         --tests 'com.suhel.llamabro.HostEmbeddingTest' --tests 'com.suhel.llamabro.HostAudioTest' \
         --tests 'com.suhel.llamabro.HostVoiceTest' --tests 'com.suhel.llamabro.HostTranscriptionTest' \
         --tests 'com.suhel.llamabro.HostSpeechTest' --tests 'com.suhel.llamabro.HostTwoModelsTest' \
-        --tests 'com.suhel.llamabro.HostEmbeddingTokenizeTest' --rerun-tasks -i \
+        --tests 'com.suhel.llamabro.HostEmbeddingTokenizeTest' \
+        --tests 'com.suhel.llamabro.HostTokenCountTest' --rerun-tasks -i \
         -Pllamabro.host.lib="$native/build/host/bin" -Pllamabro.host.server="http://127.0.0.1:$port" \
         -Pllamabro.host.model="$model" ${mmproj:+-Pllamabro.host.mmproj="$mmproj"} \
         -Pllamabro.host.models="$LB_TEST_MODELS_DIR" -Pllamabro.host.clip="$LB_TEST_CLIP"
@@ -287,7 +288,8 @@ step_e2e() {
         -Pllamabro.host.lib="$native/build/host/bin" -Pllamabro.host.models="$LB_TEST_MODELS_DIR" || status=1
     local t
     for t in HostNativeTest HostNativeLogTest HostNativeFailedInitTest HostNativeLoadCancelTest HostNativeAttachmentTest \
-        HostEmbeddingTest HostAudioTest HostVoiceTest HostTwoModelsTest HostEmbeddingTokenizeTest; do
+        HostEmbeddingTest HostAudioTest HostVoiceTest HostTranscriptionTest HostSpeechTest HostTwoModelsTest \
+        HostEmbeddingTokenizeTest ${mmproj:+HostTokenCountTest}; do
         grep -q 'skipped="0"' "$sdk/llamabro/build/test-results/testDebugUnitTest/TEST-com.suhel.llamabro.$t.xml" || { echo "$t was skipped or has no result"; return 1; }
     done
     grep -q 'skipped="0"' "$sdk/llamabro-typed/build/test-results/testDebugUnitTest/TEST-com.suhel.llamabro.typed.HostTypedTest.xml" || { echo "HostTypedTest was skipped or has no result"; return 1; }

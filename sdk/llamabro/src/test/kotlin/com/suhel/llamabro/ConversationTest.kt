@@ -129,9 +129,24 @@ class ConversationTest {
             chat.ask("What is this?", Content.Image(byteArrayOf(9, 8, 7), "image/png"))
             val user = chat.messages.value.first() as Message.User
             assertEquals(2, user.content.size)
-            assertEquals(Content.Text("What is this?"), user.content[0])
-            assertTrue(user.content[1] is Content.Image)
+            // pictures and clips before the words, as tools/ui sends them, so a chat rebuilt that way keeps its prefix
+            assertTrue("${user.content}", user.content[0] is Content.Image)
+            assertEquals(Content.Text("What is this?"), user.content[1])
             assertTrue(messagesOf(engine.model.chatBodies.single()).single().contains("image_url"))
+        }
+
+    @Test
+    fun anAttachmentWithoutWordsIsSentWithoutAnEmptyText() =
+        runTest {
+            val (engine, model) = setup()
+            engine.model.script(Replies.text("A cat."), Replies.text("Hm?"))
+            val chat = model.conversation()
+            val photo = Content.Image(byteArrayOf(9, 8, 7), "image/png")
+            chat.send("", photo).toList()
+            assertEquals(listOf<Content>(photo), (chat.messages.value.first() as Message.User).content)
+            // with nothing attached it is still a message
+            chat.send("").toList()
+            assertEquals(Message.user(""), chat.messages.value[2])
         }
 
     @Test

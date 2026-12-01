@@ -142,6 +142,8 @@ internal class FakeModel(
 
             "control" -> send(200, "{}")
 
+            "count_tokens" -> countTokens(text, ::send)
+
             "speech" -> speak(text, sink)
 
             "realtime" -> {
@@ -197,6 +199,20 @@ internal class FakeModel(
             is FakeLlamaBro.Scripted.Error -> send(next.status, next.body)
             is FakeLlamaBro.Scripted.Stream -> FakeWire.stream(next.reply).forEach { send(200, it) }
         }
+    }
+
+    /** Upstream's answer for the input tokens of a chat (handle_count_tokens). */
+    private fun countTokens(body: String, send: (Int, String) -> Unit) {
+        val next =
+            synchronized(fake.lock) {
+                fake.counted += body
+                fake.countQueue.removeFirstOrNull()
+                    ?: return send(
+                        500,
+                        serverError("FakeLlamaBro: no token count scripted for request ${fake.counted.size}"),
+                    )
+            }
+        send(200, """{"object":"response.input_tokens","input_tokens":$next}""")
     }
 
     /** Upstream's streamed WAV (handle_tts_impl): a header with unknown sizes, then the samples. */

@@ -772,6 +772,10 @@ public final class com/suhel/llamabro/SpeechKt {
 	public static synthetic fun speak$default (Lcom/suhel/llamabro/Model;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 }
 
+public final class com/suhel/llamabro/TokenCountsKt {
+	public static final fun countTokens (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/chat/ChatRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/suhel/llamabro/TranscriptionKt {
 	public static final fun transcribe (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/MediaSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun transcribe$default (Lcom/suhel/llamabro/Model;Lcom/suhel/llamabro/MediaSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1788,6 +1792,8 @@ public final class com/suhel/llamabro/conversation/Conversation {
 	public static synthetic fun canCompact$default (Lcom/suhel/llamabro/conversation/Conversation;IILjava/lang/Object;)Z
 	public final fun compact (ILjava/lang/String;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun compact$default (Lcom/suhel/llamabro/conversation/Conversation;ILjava/lang/String;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun countTokens (Ljava/lang/String;[Lcom/suhel/llamabro/chat/Content;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun countTokens$default (Lcom/suhel/llamabro/conversation/Conversation;Ljava/lang/String;[Lcom/suhel/llamabro/chat/Content;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun deny (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun deny$default (Lcom/suhel/llamabro/conversation/Conversation;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public final fun endReasoning (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

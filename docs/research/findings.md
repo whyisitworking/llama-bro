@@ -2702,10 +2702,29 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   within its limit of 1.5 s more. A model under 1 billion parameters writes no titles.
 - **Feeds:** D220.
 
+<a id="f207"></a>
+### F207. A chat prompt's token count is exact with pictures and clips, and costs milliseconds
+
+- **Finding:** For each prompt tried, `POST /v1/chat/completions/input_tokens` gave the same number as the prompt tokens
+  the turn then reported. A 929 × 1,024 picture took 930 tokens on Qwen3.5 4B, and three took 2,790. The app had counted
+  1,536 for any picture or recording.
+- **Evidence:** `handle_count_tokens` (b12653, `server-context.cpp`) parses the body as a chat's and measures the prompt
+  with `process_mtmd_prompt(…, true)`. It decodes each file for its size and never runs the encoder.
+  `HostTokenCountTest` compares the two on Qwen3.5 4B Q4_K_M with its image encoder: no picture, one and three, thinking
+  off and on, a system prompt and a tool. `HostAudioTest.aCountIsTheTurnsPromptTokens` does so on upstream's small test
+  model, tinyLFM3-Omni: words, a clip, and the turn after each. Both pass on a Mac (2026-12-02). Their small test
+  picture takes 14 tokens. The larger one, a JPEG put in its place, also matched. Counting it took 9 to 10 ms, three of
+  it took 20 ms, and words alone took 2 to 4 ms. The first count after a load took 31 to 39 ms. Each time is from one
+  call.
+- **Not measured:** the time on a phone; other models' image and audio encoders; long clips.
+- **Means:** A prompt can be measured exactly before it is sent, with no native change and nothing guessed for media.
+- **Feeds:** D232.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F207 | A chat prompt's token count is exact with pictures and clips, and costs milliseconds | D232 |
 | F206 | A title barely slows the next reply, interrupting one costs up to 1.4 s on a 4B, and a 0.8B's titles are often poor | D220 |
 | F205 | The two Compose maths libraries checked bundle KaTeX's fonts, which are under the SIL Open Font License | D227 |
 | F204 | Monkey stops when any app crashes, and its output doesn't report a freeze of the app under test | `MonkeyTest`, F110 |

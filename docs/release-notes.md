@@ -20,6 +20,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   background; a title you set always stays. A chat of a smaller model keeps its first words.
 - **Demo: an edit or a regenerate can no longer lose a message.** The old messages go and what replaces them is stored
   in one step, so closing the app or leaving the chat in between changes nothing.
+- **Count a prompt's tokens before sending it** (D232). `Model.countTokens(request)` counts a chat request, and
+  `Conversation.countTokens(text, attachments)` counts what `send` would send. Pictures and clips are counted exactly
+  (F207). `FakeLlamaBro` answers with `tokenCount`.
+- **Changed: `Conversation.send` puts pictures and clips before the words** (D232), as llama.cpp's own web client does.
+  It also leaves out an empty text beside them. Code that reads a message's parts by their position must change. Saved
+  conversations stay as they were.
 - **Demo: a model being removed can't be loaded until its files are gone, and a download started during a cancel is
   kept** (D231). A deletion that fails now says so.
 - **Demo: attach a PDF, text or Markdown file to a message** (D225). It goes whole when it fits, and is searched when it

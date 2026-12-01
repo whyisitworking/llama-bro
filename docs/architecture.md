@@ -162,7 +162,7 @@ Reading the source of the pinned build, the embedded core provides:
 - **Chat:** Jinja templates, reasoning parsing and a reasoning budget, a control to end thinking early, tool calls with lazy grammar and parallel calls, and structured output through `response_format`, `json_schema` and `grammar`.
 - **Sampling:** every llama.cpp sampler, `samplers` ordering, `logit_bias`, log probabilities, seeds and time limits. Defaults come from the GGUF's `general.sampling.*` metadata unless a request overrides them.
 - **Speculative decoding** with checkpoint rollback (section 11).
-- **Multimodal input:** images, audio and video through `mtmd`.
+- **Multimodal input:** images and audio through `mtmd`. Its video input is off in the SDK's build (`MTMD_VIDEO`).
 - **Prompt caching** with checkpoints, a RAM cache across conversations, and saving or restoring slots.
 - **Other routes:** embeddings, rerank, tokenize and detokenize, token counting, template application, infill, per-request LoRA and server properties.
 - **Prefill progress events** and per-request timings.
@@ -373,7 +373,7 @@ Public value types (results, events, progress and small settings) are data class
 
 ### 5.7 Typed and raw coverage
 
-Chat, embeddings (pooled vectors), rerank (text documents) and transcription are typed (D65, D84). The other routes are reachable through `rawRequest`, with the request and response exactly as llama-server documents them (F53): completion, per-token embeddings (`EmbeddingsNative`), tokenize, token counting, slots and the Responses and Anthropic message formats. Transcription is not reachable through `rawRequest`, which carries no file (`Endpoint.Transcriptions` names the route; `transcribe` sends it), and realtime audio, a WebSocket upstream, runs in memory through the C API's `realtime` endpoint (D97) and is typed as `voiceSession` (D98), whose `Other` events and `sendRaw` reach the rest of upstream's realtime protocol. Typed calls for the other routes are planned; the raw level remains the escape hatch.
+Chat and its token count, embeddings (pooled vectors), rerank (text documents) and transcription are typed (D65, D84, D232). The other routes are reachable through `rawRequest`, with the request and response exactly as llama-server documents them (F53): completion, per-token embeddings (`EmbeddingsNative`), tokenize, slots, and the Responses and Anthropic message formats with their token counts. Transcription is not reachable through `rawRequest`, which carries no file (`Endpoint.Transcriptions` names the route; `transcribe` sends it), and realtime audio, a WebSocket upstream, runs in memory through the C API's `realtime` endpoint (D97) and is typed as `voiceSession` (D98), whose `Other` events and `sendRaw` reach the rest of upstream's realtime protocol. Typed calls for the other routes are planned; the raw level remains the escape hatch.
 
 ### 5.8 `llamabro-typed`
 
@@ -431,6 +431,7 @@ Operations:
 
 - `send(text) { options }`, `resume()`, `approve(callId)`, `deny(callId, reason)`, `regenerate()`, `endReasoning()`, `toJson()` and `Model.restoreConversation(json)`.
 - `ask(text, vararg attachments)` returns `Typed<String>`: `Value(value, text, reasoning)`, or `Incomplete(reason, text)` for `Length`, `TurnLimit`, `ToolCallsPending` and `ToolAborted` (F41, D63); `valueOrNull()` gives the value or null (D88); engine failures still throw.
+- `countTokens(text, attachments) { options }` counts the prompt `send` would send, its tools, pictures and clips included, and changes nothing (D232, F207). `Model.countTokens(request)` counts a chat request.
 - `askAgain()` is `regenerate` collected into a `Typed<String>`, as `ask` is `send` collected; `llamabro-typed`'s `askAgain<T>()` regenerates under the same schema (D88).
 - A conversation can also start from the application's own stored messages (F96).
 - **Media in messages.** A descriptor in a message is read once into bytes when the message is added (D84), off the caller's thread, so later turns and `toJson` use the bytes; one in a starting `history` is read once by the first request or by `toJson`, and a closed descriptor, a missing file or a clip file in another format is `InvalidRequest` before the message is added.
@@ -893,7 +894,7 @@ val model = fake.llamaBro.loadModel(/* a fake source */)
 // drive a ViewModel with model, assert on fake.chatRequests
 ```
 
-The script can queue replies, tool calls, a reply cut off by the length limit (`finishLength`), a context-exceeded error, an arbitrary server error, a failing load, and a slow one (`loadMillis`) that a cancelled `loadModel` stops at its next progress step, as the phone's does; `openModels` counts the models not yet closed. `chatRequests` exposes the JSON bodies the SDK built, so tests can assert on them. Only streamed chat completions are scripted; the slots listing and the reasoning control answer as an idle server would, and any other route fails with `NotSupported`.
+The script can queue replies, tool calls, a reply cut off by the length limit (`finishLength`), a context-exceeded error, an arbitrary server error, a failing load, and a slow one (`loadMillis`) that a cancelled `loadModel` stops at its next progress step, as the phone's does; `openModels` counts the models not yet closed. `tokenCount` answers the next `countTokens`, whose bodies `countRequests` keeps (D232). `chatRequests` exposes the JSON bodies the SDK built, so tests can assert on them. Only streamed chat completions are scripted; the slots listing and the reasoning control answer as an idle server would, and any other route fails with `NotSupported`.
 
 ### 14.2 The engine seam
 

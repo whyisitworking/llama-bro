@@ -62,7 +62,7 @@ class MediaTest {
             val r = engine.chats().single()
             assertEquals(
                 """{"type":"input_audio","input_audio":{"data":"lb-attachment:0","format":"wav"}}""",
-                parts(r.body, 0)[1].toString(),
+                parts(r.body, 0)[0].toString(),
             )
             val a = r.attachments.single()
             assertEquals("0", a.name)
@@ -87,7 +87,7 @@ class MediaTest {
             assertTrue("the body holds only the placeholder: ${r.body.length} chars", r.body.length < 1024)
             assertEquals(
                 """{"type":"image_url","image_url":{"url":"lb-attachment:0"}}""",
-                parts(r.body, 0)[1].toString(),
+                parts(r.body, 0)[0].toString(),
             )
             val a = r.attachments.single() as EngineAttachment.Path
             assertEquals(file.path, a.path)
@@ -108,7 +108,7 @@ class MediaTest {
             assertEquals(listOf(FD), engine.fdReads.map { it.first })
             assertNotEquals(Thread.currentThread(), engine.fdReads.single().second)
             val user = chat.messages.value.first() as Message.User
-            val audio = user.content[1] as Content.Audio
+            val audio = user.content[0] as Content.Audio
             assertArrayEquals(WAV, (audio.source as MediaSource.Bytes).bytes)
             engine.chats().forEach { assertArrayEquals(WAV, bytesOf(it.attachments.single())) }
         }
@@ -144,14 +144,14 @@ class MediaTest {
             val first = parts(third.body, 0)
             assertEquals(
                 "lb-attachment:0",
-                first[1]
+                first[0]
                     .jsonObject["image_url"]!!
                     .jsonObject["url"]!!
                     .jsonPrimitive.content,
             )
             assertEquals(
                 "lb-attachment:1",
-                first[2]
+                first[1]
                     .jsonObject["input_audio"]!!
                     .jsonObject["data"]!!
                     .jsonPrimitive.content,
@@ -183,14 +183,14 @@ class MediaTest {
                     .jsonObject
                     .getValue("content")
                     .jsonArray
-            assertEquals("""{"type":"image","mime":"image/png","path":"${CAT.path}"}""", content[1].toString())
+            assertEquals("""{"type":"image","mime":"image/png","path":"${CAT.path}"}""", content[0].toString())
             assertEquals(
                 """{"type":"audio","mime":"audio/wav","data":"${Base64.getEncoder().encodeToString(WAV)}"}""",
-                content[2].toString(),
+                content[1].toString(),
             )
             assertEquals(
                 """{"type":"audio","mime":"audio/flac","data":"${Base64.getEncoder().encodeToString(FLAC)}"}""",
-                content[3].toString(),
+                content[2].toString(),
             )
         }
 

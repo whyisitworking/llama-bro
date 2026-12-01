@@ -13,6 +13,7 @@ public final class com/suhel/llamabro/testing/FakeLlamaBro : java/lang/AutoClose
 	public final fun getChatAttachments ()Ljava/util/List;
 	public final fun getChatRequests ()Ljava/util/List;
 	public final fun getContextSize ()I
+	public final fun getCountRequests ()Ljava/util/List;
 	public final fun getEmbedRequests ()Ljava/util/List;
 	public final fun getLlamaBro ()Lcom/suhel/llamabro/LlamaBro;
 	public final fun getLoadMillis ()J
@@ -46,6 +47,7 @@ public final class com/suhel/llamabro/testing/FakeLlamaBro : java/lang/AutoClose
 	public final fun speech ([SI)V
 	public static synthetic fun speech$default (Lcom/suhel/llamabro/testing/FakeLlamaBro;[SIILjava/lang/Object;)V
 	public final fun speechError (ILjava/lang/String;Ljava/lang/String;)V
+	public final fun tokenCount (I)V
 	public final fun transcript (Ljava/lang/String;Z)V
 	public static synthetic fun transcript$default (Lcom/suhel/llamabro/testing/FakeLlamaBro;Ljava/lang/String;ZILjava/lang/Object;)V
 	public final fun transcription (Ljava/lang/String;)V

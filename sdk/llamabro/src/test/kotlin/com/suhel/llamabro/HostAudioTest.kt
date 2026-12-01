@@ -103,6 +103,21 @@ class HostAudioTest {
 
     private fun lastReply(chat: Conversation): String? = (chat.messages.value.last() as Message.Assistant).content
 
+    /** The count is what the turn then reports, for words alone and with a clip. */
+    @Test
+    fun aCountIsTheTurnsPromptTokens() =
+        runBlocking {
+            for (media in listOf(emptyList(), listOf(Content.Audio(MediaSource.file(clip.path))))) {
+                val chat = model.conversation("Be brief.") { deterministic() }
+                val counted = chat.countTokens("What is said here?", *media.toTypedArray())
+                val done = chat.turn("What is said here?", *media.toTypedArray())
+                assertEquals("with ${media.size} clips", done.usage!!.promptTokens, counted)
+                // and the next turn, whose history has the clip and the reply
+                val next = chat.countTokens("And then?")
+                assertEquals("after ${media.size} clips", chat.turn("And then?").usage!!.promptTokens, next)
+            }
+        }
+
     @Test
     fun chatWithAudioFromEachSourceAgrees() =
         runBlocking {
@@ -150,7 +165,7 @@ class HostAudioTest {
             val restored = model.restoreConversation(chat.toJson())
             val again = restored.turn("Last one?")
             assertTrue(again.usage!!.promptTokens > third.usage!!.promptTokens)
-            val audio = (restored.messages.value.first() as Message.User).content[1] as Content.Audio
+            val audio = (restored.messages.value.first() as Message.User).content[0] as Content.Audio
             assertTrue(audio.source is MediaSource.Bytes)
         }
 
@@ -160,7 +175,7 @@ class HostAudioTest {
             val chat = model.conversation { deterministic() }
             chat.turn("What is said here?", Content.Audio(MediaSource.file(clip.path)))
             val restored = model.restoreConversation(chat.toJson())
-            val audio = (restored.messages.value.first() as Message.User).content[1] as Content.Audio
+            val audio = (restored.messages.value.first() as Message.User).content[0] as Content.Audio
             assertEquals(MediaSource.file(clip.path), audio.source)
             restored.turn("And again?")
             assertEquals(chat.messages.value.size + 2, restored.messages.value.size)
@@ -287,7 +302,7 @@ class HostAudioTest {
             chat.turn("lb-attachment:0", Content.Audio(MediaSource.file(clip.path)))
             assertEquals(
                 Content.Text("lb-attachment:0"),
-                (chat.messages.value.first() as Message.User).content[0],
+                (chat.messages.value.first() as Message.User).content[1],
             )
         }
 

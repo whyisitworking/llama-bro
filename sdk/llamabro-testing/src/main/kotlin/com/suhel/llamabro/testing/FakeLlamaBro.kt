@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * opens on a model that [streamsAudio], live or per commit as [transcribesLive] says, and gives each item the next
  * [transcription]; on any other model it is refused, as upstream refuses it. Speech (`Model.speak`) takes the next
  * queued [speech], and [speaks] and [speechError] make it refuse or fail, as a model that doesn't speak, or a failing
- * server, would.
+ * server, would. A token count (`countTokens` on a model or a conversation) takes the next [tokenCount].
  */
 @OptIn(InternalLlamaBroApi::class)
 public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable {
@@ -88,6 +88,8 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
     /** Errors queued by [speechError]: the HTTP status and the body. */
     internal val speechErrors = ArrayDeque<Pair<Int, String>>()
     internal val speech = mutableListOf<String>()
+    internal val countQueue = ArrayDeque<Int>()
+    internal val counted = mutableListOf<String>()
     internal val rawQueue = ArrayDeque<RawAnswer>()
     internal val rawLog = mutableListOf<RawRequest>()
     internal val cancelled = AtomicInteger()
@@ -103,6 +105,9 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
 
     /** Models loaded and not yet closed: zero after a cancelled load, as on the phone. */
     public val openModels: Int get() = open.get()
+
+    /** The body of every token count asked for, in order. */
+    public val countRequests: List<String> get() = synchronized(lock) { counted.toList() }
 
     /** The body of every chat request that took a reply, in order (pre-encodes left out). */
     public val chatRequests: List<String> get() = synchronized(lock) { chat.toList() }
@@ -269,6 +274,11 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
     public fun speechError(httpStatus: Int, type: String, message: String) {
         val body = """{"error":{"code":$httpStatus,"message":${q(message)},"type":"$type"}}"""
         synchronized(lock) { speechErrors += httpStatus to body }
+    }
+
+    /** Queues [tokens] as the answer to the next `countTokens`. */
+    public fun tokenCount(tokens: Int) {
+        synchronized(lock) { countQueue += tokens }
     }
 
     /** Queues the vectors for the next `Model.embed`: one per input, in the inputs' order. */

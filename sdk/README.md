@@ -132,6 +132,16 @@ Unset fields are left out of the request, so the GGUF's recommended settings and
 Anything without a typed field goes in `extra`, a JSON Merge Patch over the request body:
 `extra = """{"n_probs": 5}"""`.
 
+To see whether a message fits before you send it, count it. The count takes the same arguments as `send`, changes
+nothing, and includes the history, the tools, and each picture and clip exactly
+([F207](../docs/research/findings.md#f207)); in the next release:
+
+```kotlin
+val tokens = chat.countTokens("What is in this picture?", Content.Image(MediaSource.file(photo.path), "image/png"))
+```
+
+`model.countTokens(ChatRequest { … })` counts a request without a conversation.
+
 ## Without a conversation
 
 ```kotlin
@@ -560,6 +570,7 @@ Tool handlers can be tested alone with `JsonArgs.parse("""{"city":"Paris"}""")`.
 `ranking(score, …)` one score per document in the documents' order (answered best first and cut at `topN`, as
 llama-server does), and `inputTooLong(tokens)` the batch error. `embedRequests` and `rerankRequests` keep the bodies.
 `transcribe` takes `transcript(text, truncated = false)` from the same queue, and `transcribeRequests` keeps its fields.
+`tokenCount(tokens)` answers the next `countTokens`, and `countRequests` keeps the bodies (both in the next release).
 A voice session answers each asked-for reply with the next `voiceReply { text("…"); audio(pcm) }`, and `realtimeEvents`
 keeps every client event that voice and transcription sessions were sent. `speech(pcm)` queues what `speak` says;
 `speaks = false` makes every `speak` fail `NotSupported`, as on a model that doesn't speak, and
