@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.R
@@ -201,49 +203,73 @@ internal fun RecordingLine(look: RecordingLook, modifier: Modifier = Modifier) {
 }
 
 /**
- * A sent voice message (D76): a play or pause circle filled with the accent, the clip's levels with the played
- * part in ink, and its length, with the [time] after it when the layout shows times. Read out as one item, "Voice
- * message, 0:42"; the circle is its own button.
+ * A sent voice message (D76): a play or pause circle filled with the accent and the clip's levels, the played part in
+ * ink. Under them, always, its length at the start and the [time], when the layout shows times, at the end, where the
+ * other messages' times are: no text size or length moves either. A screen reader hears "Voice message, 0:42", then
+ * the time; the circle is its own button.
  */
 @Composable
 internal fun VoiceBubble(clip: VoiceClip, onToggle: () -> Unit, modifier: Modifier = Modifier, time: String? = null) {
     val colors = LocalDemoColors.current
     val description = stringResource(R.string.ds_voice_message, clip.length)
-    Row(
-        modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.compact),
+    // the circle's target reaches past what it draws, which is on the bubble's text edge
+    val reach = (DemoSize.target - DemoSize.barCircle) / 2
+    Column(
+        // as wide as the wider of its two lines
+        modifier
+            .padding(
+                start = DemoSpacing.item - reach,
+                end = DemoSpacing.item,
+                top = DemoSpacing.compact - reach,
+                bottom = DemoSpacing.compact,
+            ).width(IntrinsicSize.Max),
     ) {
-        Box(
-            Modifier
-                .minimumInteractiveComponentSize()
-                .size(DemoSize.barCircle)
-                .clip(CircleShape)
-                .background(colors.accent)
-                .clickable(role = Role.Button, onClick = onToggle),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (clip.playing) DemoIcons.Pause else DemoIcons.Play,
-                contentDescription = stringResource(if (clip.playing) R.string.ds_pause else R.string.ds_play),
-                tint = colors.onAccent,
-                modifier = Modifier.size(DemoSize.barGlyph),
-            )
-        }
         Row(
-            Modifier.clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.compact),
+            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.compact - reach),
         ) {
-            Canvas(Modifier.width(DemoSize.voiceWaveWidth).height(DemoSize.levelHeight)) {
+            Box(
+                Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(DemoSize.barCircle)
+                    .clip(CircleShape)
+                    .background(colors.accent)
+                    .clickable(role = Role.Button, onClick = onToggle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (clip.playing) DemoIcons.Pause else DemoIcons.Play,
+                    contentDescription = stringResource(if (clip.playing) R.string.ds_pause else R.string.ds_play),
+                    tint = colors.onAccent,
+                    modifier = Modifier.size(DemoSize.barGlyph),
+                )
+            }
+            Canvas(
+                Modifier
+                    .width(DemoSize.voiceWaveWidth)
+                    .height(DemoSize.levelHeight)
+                    .semantics { contentDescription = description },
+            ) {
                 drawLevels(clip.levels, ink = colors.muted, played = colors.ink, fit = true, progress = clip.progress)
             }
+        }
+        Row(Modifier.padding(start = reach), horizontalArrangement = Arrangement.spacedBy(DemoSpacing.compact)) {
+            // the levels say it to a screen reader
             Text(
-                if (time != null) "${clip.length} · $time" else clip.length,
+                clip.length,
+                Modifier.clearAndSetSemantics {},
                 color = colors.muted,
                 style = DemoType.bodySmall,
-                maxLines = 1,
             )
+            if (time != null) {
+                Text(
+                    time,
+                    Modifier.weight(1f),
+                    color = colors.muted,
+                    style = DemoType.bodySmall,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
     }
 }

@@ -54,7 +54,7 @@ internal fun DownloadPanelSamples() {
                             "Remove this download?",
                             TextAction("Remove") {},
                             onCancel = {},
-                            detail = "The part that has arrived will be deleted.",
+                            detail = "Llama 3.2 3B: the part that has arrived will be deleted.",
                         ),
                 )
             }

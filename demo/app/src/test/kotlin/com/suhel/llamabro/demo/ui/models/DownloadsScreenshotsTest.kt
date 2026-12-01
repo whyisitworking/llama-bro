@@ -60,7 +60,7 @@ class DownloadsScreenshotsTest : Shots() {
     private val question =
         CancelQuestion(
             failed.entry.key!!,
-            "The part that has arrived will be deleted.",
+            DownloadViews.removing(failed.entry.name, arrived = true),
             stopped = true,
             row = ModelEntry.listKey(failed.entry),
         )

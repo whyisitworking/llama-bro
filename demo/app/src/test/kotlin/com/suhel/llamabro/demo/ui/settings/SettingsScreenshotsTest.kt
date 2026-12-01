@@ -106,17 +106,17 @@ class SettingsScreenshotsTest {
         }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w360dp-h2400dp-xhdpi")
+    @Config(sdk = [35], qualifiers = "w360dp-h1000dp-xhdpi")
     fun glass() =
         capture("Settings-Glass") {
-            GlassContent(GlassTheme.Default, false, {}, onChange = {}, onCopy = null, onBack = {})
+            GlassContent(GlassTheme.Default, GlassKind.Buttons, {}, onChange = {}, onBack = {})
         }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w360dp-h4700dp-xhdpi")
-    fun glassAdvanced() =
-        capture("Settings-Glass-Advanced") {
-            GlassContent(GlassTheme.Default, true, {}, onChange = {}, onCopy = null, onBack = {})
+    @Config(sdk = [35], qualifiers = "w360dp-h1000dp-xhdpi")
+    fun glassBars() =
+        capture("Settings-Glass-Bars") {
+            GlassContent(GlassTheme.Default, GlassKind.Bars, {}, onChange = {}, onBack = {})
         }
 
     @Test fun defaultModel() = defaultModel("Settings-DefaultModel", "Pinned")

@@ -20,14 +20,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRow
+import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentState
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,20 +139,62 @@ class GroupRowTest {
             GroupRow(GroupPlace.Only, Modifier.testTag("choice")) {
                 ChoiceRow("CPU", selected = true, onClick = {}, subtitle = words())
             }
-            GroupRow(GroupPlace.Only, Modifier.testTag("download")) {
-                DownloadRow("Llama 3.2 3B", running.copy(detail = words() + if (long) words() else ""), {}, {})
-            }
         }
         for (each in listOf(false, true)) {
             long = each
             rule.waitForIdle()
             val radio = rule.onNodeWithTag(RADIO, useUnmergedTree = true).getBoundsInRoot()
             assertBeside("the radio mark", radio, "CPU", "choice", tall = each)
-            val ring = rule.onNodeWithContentDescription("Pause").getBoundsInRoot()
-            assertBeside("the ring", ring, "Llama 3.2 3B", "download", tall = each)
-            val cross = rule.onNodeWithContentDescription("Cancel the download of Llama 3.2 3B").getBoundsInRoot()
-            assertBeside("the cross", cross, "Llama 3.2 3B", "download", tall = each)
         }
+    }
+
+    /** Rule 5: in rows that change as the person watches, nothing beside the words moves, and one line may be two. */
+    @Test
+    fun aRowThatChangesKeepsItsEndsAndItsRoom() {
+        val lines = listOf("1.0 of 3.4 GB", "1.0 of 3.4 GB, and that is all until tomorrow morning", LONG_REASON)
+        var words by mutableStateOf(lines[0])
+        show {
+            GroupRow(GroupPlace.Only, Modifier.testTag("download")) {
+                DownloadRow("Llama 3.2 3B", running.copy(detail = words), {}, {})
+            }
+            GroupRow(GroupPlace.Only, Modifier.testTag("document")) {
+                DocumentRow(
+                    "Fern care guide",
+                    DocumentState.Adding(words, 0.4f, onCancel = {}, cancelLabel = "Stop adding it"),
+                )
+            }
+        }
+        val marks =
+            listOf(
+                "download" to "Pause",
+                "download" to "Cancel the download of Llama 3.2 3B",
+                "document" to "Stop adding it",
+            )
+        val rows = {
+            listOf("download", "document").map {
+                rule
+                    .onNodeWithTag(it)
+                    .getBoundsInRoot()
+                    .height.value
+            }
+        }
+        // within its own row: the document's is pushed down by a taller download's
+        val places = {
+            marks.map { (row, mark) ->
+                val top = rule.onNodeWithTag(row).getBoundsInRoot().top
+                (rule.onNodeWithContentDescription(mark).getBoundsInRoot().top - top).value
+            }
+        }
+        rule.waitForIdle()
+        val (heights, before) = rows() to places()
+        words = lines[1]
+        rule.waitForIdle()
+        assertEquals("two lines", heights, rows())
+        assertEquals("two lines", before, places())
+        words = lines[2]
+        rule.waitForIdle()
+        assertTrue("this one needs more room", rows()[0] > heights[0])
+        assertEquals("more lines", before, places())
     }
 
     private fun assertBeside(
@@ -186,6 +232,9 @@ class GroupRowTest {
     private companion object {
         const val RADIO = DsTags.RADIO_MARK
         const val HALF_LINE = 12f
+        const val LONG_REASON =
+            "The connection dropped while the last part of the file was on its way, and it may take another hour or " +
+                "so to come back, so 1.0 of 3.4 GB are kept until then"
     }
 
     private val running = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "1.0 of 3.4 GB")

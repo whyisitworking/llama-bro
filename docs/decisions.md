@@ -177,7 +177,7 @@ its amendments to know what holds now.
 | [D72](#d72-the-demo-offers-a-choice-of-chip-in-settings--memory) The demo offers a choice of chip in Settings › Memory | 2026-11-15 | [D223](#d223) |
 | [D73](#d73-indigo-smaller-send-and-think-circles) Indigo, smaller send and Think circles | 2026-11-15 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) |
 | [D74](#d74-the-demo-parses-markdown-with-commonmark-java-and-its-gfm-extensions) The demo parses markdown with commonmark-java and its GFM extensions | 2026-11-15 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row), [D227](#d227) |
-| [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message), [D192](#d192) |
+| [D76](#d76-the-demo-takes-voice-messages-for-models-that-hear-sent-as-audio-with-no-transcription) The demo takes voice messages for models that hear, sent as audio with no transcription | 2026-11-15 | [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message), [D192](#d192), [D229](#d229) |
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
 | [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190), [D191](#d191), [D220](#d220) |
@@ -185,7 +185,7 @@ its amendments to know what holds now.
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) Streaming markdown re-parses from the last top-level block; lists and tables are not resumed row… | 2026-11-19 | |
-| [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree) The design-system rule is "tokens anywhere", enforced by a lint rule on the syntax tree | 2026-11-19 | [D179](#d179) |
+| [D113](#d113-the-design-system-rule-is-tokens-anywhere-enforced-by-a-lint-rule-on-the-syntax-tree) The design-system rule is "tokens anywhere", enforced by a lint rule on the syntax tree | 2026-11-19 | [D179](#d179), [D228](#d228) |
 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) One Models screen replaces Get models and the library; a row's fit is guessed from the search list and drawn as a pace figure | 2026-11-20 | [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) |
 | [D117](#d117-the-demos-shared-components-take-the-models-pages-visual-system-colour-roles-notices-large-text-one-button-height) The demo's shared components take the Models page's visual system: colour roles, notices, large text, one button height | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
 | [D118](#d118-the-model-card-is-one-view-drawn-from-local-data-shown-once-every-local-read-has-answered-its-foot-one-button-tall) The model card is one view drawn from local data, shown once every local read has answered, its foot one button tall | 2026-11-20 | [D119](#d119-text-fades-through-the-models-page-is-one-list-the-expandable-sheet-has-one-owner-of-its-height) |
@@ -193,7 +193,7 @@ its amendments to know what holds now.
 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page) Lists move in one order, exit then place then enter; one function per fact on the Models page | 2026-11-20 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion) One file has one fit; a download records its model bytes; a sheet's growth is one motion | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle), [D222](#d222) |
 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) The cards' original look is back: no edges, the original surfaces and selection | 2026-11-21 | |
-| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217), [D222](#d222) |
+| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217), [D222](#d222), [D228](#d228) |
 | [D124](#d124-the-models-page-follows-the-size-choice-with-no-push-off-the-fold) The model's page follows the size choice with no push off the fold | 2026-11-21 | |
 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) Geist type, one monochrome accent and one selection outline | 2026-11-21 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree), [D180](#d180), [D183](#d183) |
 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) The sidebar is a quiet list: a name, a search, timed rows and labelled places | 2026-11-21 | [D180](#d180) |
@@ -210,7 +210,7 @@ its amendments to know what holds now.
 | [D149](#d149-the-demos-debug-build-installs-beside-the-release-with-its-own-name-and-icon) The demo's debug build installs beside the release, with its own name and icon | 2026-11-24 | |
 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model), [D180](#d180), [D181](#d181) |
 | [D151](#d151-a-debug-build-tunes-the-glass-on-the-phone) A debug build tunes the glass on the phone | 2026-11-25 | D152 |
-| [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | [D223](#d223) |
+| [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | [D223](#d223), [D229](#d229) |
 | [D153](#d153-the-glass-scales-to-the-phone-lighter-where-the-phone-doesnt-vouch-for-itself) The glass scales to the phone: lighter where the phone doesn't vouch for itself | 2026-11-25 | D154, [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) |
 | [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | |
 | [D155](#d155-a-chat-knows-what-its-model-can-do-before-it-loads-the-hub-reads-the-installed-headers-each-load-corrects-it) A chat knows what its model can do before it loads: the hub reads the installed headers; each load corrects it | 2026-11-25 | |
@@ -229,9 +229,9 @@ its amendments to know what holds now.
 | [D180](#d180) The weight ladder: Regular, Medium and SemiBold, each with its own font entry | 2026-11-27 | [D222](#d222) |
 | [D181](#d181) A reply is set on GitHub's heading scale, with inline code on a rounded tint | 2026-11-27 | |
 | [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
-| [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | |
-| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217), [D223](#d223) |
-| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216), [D224](#d224) |
+| [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | [D228](#d228) |
+| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217), [D223](#d223), [D228](#d228) |
+| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216), [D224](#d224), [D228](#d228) |
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | [D222](#d222) |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | [D224](#d224) |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
@@ -240,19 +240,21 @@ its amendments to know what holds now.
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
 | [D192](#d192) A tap on the message bar's mic dictates; a hold records a voice message that is sent on release | 2026-11-30 | |
 | [D193](#d193) Dictation ends at a pause | 2026-11-30 | |
-| [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | [D223](#d223) |
+| [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | [D223](#d223), [D228](#d228) |
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
-| [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | |
+| [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | [D228](#d228) |
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | [D225](#d225) |
 | [D220](#d220) A chat exists from its first message, and the model titles it | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 | [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
-| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226) |
-| [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | |
+| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226), [D228](#d228) |
+| [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | [D229](#d229) |
 | [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | |
-| [D226](#d226) Models offers one pick and each model by what it is best for, and Downloads is a page of its own | 2026-12-01 | |
+| [D226](#d226) Models offers one pick and each model by what it is best for, and Downloads is a page of its own | 2026-12-01 | [D228](#d228) |
 | [D227](#d227) Replies have task lists, footnotes and coloured code; maths stays text | 2026-12-01 | |
+| [D228](#d228) Each situation in the demo has one pattern, and a screen has no design of its own | 2026-12-01 | [D229](#d229) |
+| [D229](#d229) Each kind of glass has its own tab; message times and rows that change have fixed places | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4156,3 +4158,31 @@ Consequences: A new part needs a sample, which brings its screenshots, and a new
 the lint rule. Lint can't tell whether a pattern suits a situation, so design reviews check that. The large-text
 screenshots of every group found that a notice's and a section label's link started 8 dp after its words there; both now
 use `LinkUnder`.
+
+<a id="d229"></a>
+### D229. Each kind of glass has its own tab; message times and rows that change have fixed places
+
+Status: Decided (2026-12-02). Amends D76, D152, D223 and D228.
+
+Context: The Glass page was one long scroll of each kind's sliders, and the rest of the values were in a fold. Its
+sample had no sheet. A voice message's length and time were beside its sound, where the time was cut off. A reply's time
+was at its bubble's end, as the person's own is. A download's ring and ✕ moved when its words went from two lines to
+three, and an options sheet moved when its reset appeared.
+Decision:
+
+- **Glass:** a bar of tabs under the introduction, Buttons, Fields, Sheets and Bars, with a kind's own Blur, Tint
+  amount, Colour split and Refraction on each. The bars have no refraction, so it is last and the others never move. A
+  slider is shown only where it changes something: where glass is a fill, Tint amount is how solid it is. Each shows a
+  share of its own range and can't be typed, so the old ranges and saved values still apply.
+- **What is saved** is what has a slider. An older save's other values (pressed glass, edges, light) are ignored, so the
+  page can always undo what it shows. Pressed glass is as D158 sets it. Copying the values as code is gone. Each tab's
+  Reset is beside its name, always there and off at the defaults. There is none for the page, which could be taken for
+  the tab's.
+- **The sample** is a button, a field and, where sheets are glass, a sheet, always in the same places over a bar.
+- **Times:** the person's messages have theirs at the end, and replies at the start, with the speed after it. A voice
+  message's length and time are always under its sound, the length at the start.
+- **Rows that change as the person watches** (a download, a document being added, a rebuild) have room for two lines
+  under the name from the start, and what is beside the words never moves. Only a third line still moves the rows below.
+
+Consequences: These rows have an empty line when their words take one, so that they don't move when they take two. Glass
+has no tint colour: it stays neutral.

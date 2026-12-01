@@ -23,16 +23,24 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
  * cards' and rows' own padding ([DemoSpacing.item]), on a screen and on a sheet alike, so it starts where the text of
  * the cards and rows under it starts, not on the edge of their surface.
  * At large font ([isLargeText]) the heading wraps and the action or the note moves under it, so the heading is never
- * the part that is cut.
+ * the part that is cut. An action that can come and go with what is under it stays and turns off ([canAct]), so that
+ * nothing moves.
  */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier, action: TextAction? = null, note: String? = null) {
+fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: TextAction? = null,
+    note: String? = null,
+    canAct: Boolean = true,
+) {
     val colors = LocalDemoColors.current
     val edge = modifier.fillMaxWidth().padding(start = DemoSpacing.item)
     if (isLargeText()) {
         Column(edge) {
             Text(text, color = colors.soft, style = DemoType.quietLabel)
-            if (action != null) LinkUnder(action, inset = false) // the label's own edge is inset already
+            // the label's own edge is inset already
+            if (action != null) LinkUnder(action, inset = false, enabled = canAct)
             if (note != null) Text(note, color = colors.soft, style = DemoType.bodySmall)
         }
         return
@@ -53,6 +61,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, action: TextAction
                 text = action.label,
                 onClick = action.onClick,
                 modifier = Modifier.padding(end = DemoSpacing.item),
+                enabled = canAct,
                 align = QuietButtonAlign.End,
             )
         }

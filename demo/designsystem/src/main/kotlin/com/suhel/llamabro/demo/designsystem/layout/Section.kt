@@ -15,7 +15,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
  * A labelled section: the [label] (with an optional [action] or [note] at its end), [DemoSpacing.block] above its
  * content, and the content's parts [gap] apart. The label belongs to what follows it, so it sits closer to its own
  * content than to the section above: put sections in a [Stack] or a [Screen] with [DemoSpacing.section] between them.
- * The label starts where the text inside the cards and rows starts ([SectionLabel]).
+ * The [action] can be off ([canAct]). The label starts where the text inside the cards and rows starts
+ * ([SectionLabel]).
  */
 @Composable
 fun Section(
@@ -24,10 +25,11 @@ fun Section(
     action: TextAction? = null,
     note: String? = null,
     gap: Dp = DemoSpacing.block,
+    canAct: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(DemoSpacing.block)) {
-        SectionLabel(label, action = action, note = note)
+        SectionLabel(label, action = action, note = note, canAct = canAct)
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), content = content)
     }
 }

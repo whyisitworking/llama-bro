@@ -1,11 +1,14 @@
 package com.suhel.llamabro.demo.designsystem.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +39,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ModelBubble
+import com.suhel.llamabro.demo.designsystem.patterns.chat.UserBubble
+import com.suhel.llamabro.demo.designsystem.patterns.chat.VoiceClip
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitSymbol
 import org.junit.Assert.assertEquals
@@ -388,5 +394,60 @@ class LargeTextAndNoticeTest {
         assertEquals("where the words start", text.left.value, second.left.value, 1f)
         val close = rule.onNodeWithContentDescription("Dismiss").getBoundsInRoot()
         assertTrue("beside the words", close.left >= text.right && close.top < text.bottom)
+    }
+
+    /** The length and the time are under the sound and whole, at every size, whether or not they would fit beside. */
+    @Test
+    fun aVoiceMessagesTimeKeepsItsPlaceAndIsWhole() {
+        var scale by mutableFloatStateOf(1f)
+        val sent = "10:41 PM"
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                DemoTheme(ThemeMode.Light) {
+                    val clip = VoiceClip(List(40) { 0.5f }, "12:05")
+                    UserBubble("", Modifier.width(320.dp), time = sent, voice = clip)
+                }
+            }
+        }
+        for (each in listOf(1f, 2f)) {
+            scale = each
+            rule.waitForIdle()
+            val sound = rule.onNodeWithContentDescription("Voice message, 12:05").getBoundsInRoot()
+            val time = rule.onNodeWithText(sent)
+            val at = time.getBoundsInRoot()
+            assertTrue("under the sound at $each", at.top >= sound.bottom)
+            assertEquals("ends where a bubble's words do, at $each", 320f - 16f, at.right.value, 1f)
+            val words = time.layout()
+            assertEquals("its words too, at $each", words.size.width.toFloat(), words.getLineRight(0), 2f)
+            assertEquals("on one line at $each", 1, words.lineCount)
+            assertEquals("whole at $each", false, words.hasVisualOverflow)
+        }
+    }
+
+    /** What the person sends has its time at the end, and a reply at the start. */
+    @Test
+    fun aMessagesTimeIsOnItsOwnSide() {
+        show {
+            Column(Modifier.width(320.dp)) {
+                UserBubble("How do I reverse a list in Kotlin, and keep the first one?", time = "9:39")
+                ModelBubble({ Text("Use asReversed() for a view, or reversed() for a copy.") }, time = "9:40")
+            }
+        }
+        assertEquals(
+            320f - 16f,
+            rule
+                .onNodeWithText("9:39")
+                .getBoundsInRoot()
+                .right.value,
+            1f,
+        )
+        assertEquals(
+            16f,
+            rule
+                .onNodeWithText("9:40")
+                .getBoundsInRoot()
+                .left.value,
+            1f,
+        )
     }
 }

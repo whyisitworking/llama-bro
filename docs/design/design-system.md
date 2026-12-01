@@ -21,9 +21,13 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
    Chats, messages, the drawer's links and the two layout pictures are not card lists.
 5. **Height.** What is at either end of a row is centred on up to two lines of text, and is on the first line of more.
    The one exception is Advanced's table of sizes: its three columns stay on one line, with "Recommended" or "On phone"
-   under the name, and in large text its radio mark is centred beside all its lines.
-6. **Large text.** Text wraps. Buttons side by side stack with the main one first, and a message's link goes under its
-   words.
+   under the name, and in large text its radio mark is centred beside all its lines. A row whose text changes as the
+   person watches (a download, a document being added) has room for two lines under its name from the start, and what
+   is beside them never moves (D229).
+6. **Fixed places.** A new part has one layout, which never depends on whether its text fits. A message's time is on its
+   sender's side: the end of the person's, and the start of a reply's. A voice message's length and time are always
+   under its sound. In large text, text wraps, buttons side by side stack with the main one first, and a message's link
+   goes under its words.
 
 ## Rows
 
@@ -39,8 +43,8 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
 10. **Names that need explaining, and things from a list.** Radio marks before the text (`ChoiceList`, `ChoiceRow`, and
     `ModelRow` and `QuantRow` as choices), with no outline on the chosen one. Choosing a model is this in the chat, in
     Settings and on the Server page. So is choosing its size.
-11. **Others.** On or off: a switch. A number: a slider that can be typed into. A range: two number fields. A picture:
-    only the two layouts, whose chosen one has an outline.
+11. **Others.** On or off: a switch. A number: a slider that can be typed into, except on Glass, whose sliders show
+    percentages. A range: two number fields. A picture: only the two layouts, whose chosen one has an outline.
 
 ## Buttons and links
 
@@ -51,10 +55,10 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
     (`LinkUnder`). Those under a model card's main button are centred (rule 29). No button is outlined.
 14. **Icon buttons.** In top bars, search fields, the message bar, replies, code and row ends, each with a name for a
     screen reader. The one floating button is New chat, in Chat list.
-15. **Reset.** A value's is in its row, and a section's is beside its name. A whole page's or sheet's is a link at its
-    end: "Reset to the model's defaults" for a model's values, else "Reset to defaults". A sheet's is always there, and
-    off when there is nothing to reset, so that nothing moves. The line that names a search's filters has its own
-    "Reset".
+15. **Reset.** A value's is in its row, and a section's is beside its name (always there on Glass, off at the defaults).
+    A whole page's or sheet's is a link at its end: "Reset to the model's defaults" for a model's values, else "Reset to
+    defaults". A sheet's is always there, and off when there is nothing to reset, so that nothing moves. The line that
+    names a search's filters has its own "Reset".
 
 ## Removing, and asking first
 

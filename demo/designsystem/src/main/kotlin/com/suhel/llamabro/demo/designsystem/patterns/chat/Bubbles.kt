@@ -80,8 +80,8 @@ private fun Modifier.messageActions(onLongClick: (() -> Unit)?, touchArea: Boole
  * The user's message: a soft neutral bubble (the theme's `bubble` colour) on the right with ink text, its tail corner
  * bottom end, at most 80% of the row; attached [images] above it, each opening with [onImageClick] (its index) when
  * given; the [time] in its corner (the chat list layout only). A voice message (D76) is its [voice] clip in a bubble of
- * the same shape, played and paused with [onVoiceToggle], the time after its length, with its [caption] under it in
- * muted [DemoType.bodyMedium] when voice mode captioned it (D100).
+ * the same shape, played and paused with [onVoiceToggle], the time at the end of its length's line, with its [caption]
+ * under it in muted [DemoType.bodyMedium] when voice mode captioned it (D100).
  */
 @Composable
 fun UserBubble(
@@ -134,8 +134,7 @@ fun UserBubble(
                     .bubbleIn(end = true)
                     .clip(DemoShapes.userBubble)
                     .background(colors.bubble)
-                    .messageActions(onLongClick, false)
-                    .padding(start = DemoSpacing.inline, end = DemoSpacing.item),
+                    .messageActions(onLongClick, false),
                 time = time.takeIf { text.isEmpty() },
             )
             if (!caption.isNullOrEmpty()) {
@@ -168,7 +167,7 @@ fun UserBubble(
 
 /**
  * A reply in the chat list layout: a raised surface bubble on the left, its tail corner bottom start, at most 80%
- * of the row, with the [time] (and " · [speed]") in its corner.
+ * of the row, with the [time] (and " · [speed]") at its start, as the user's is at its end.
  */
 @Composable
 fun ModelBubble(
@@ -190,10 +189,9 @@ fun ModelBubble(
                 .background(colors.surface)
                 .messageActions(onLongClick, touchArea)
                 .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.compact),
-            horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
         ) {
-            Box(Modifier.align(Alignment.Start)) { content() }
+            content()
             if (time != null || speed != null) {
                 Text(listOfNotNull(time, speed).joinToString(" · "), color = colors.muted, style = DemoType.bodySmall)
             }

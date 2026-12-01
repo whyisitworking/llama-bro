@@ -51,8 +51,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.glass.Backdrop
-import com.suhel.llamabro.demo.designsystem.effects.glass.GlassFillsInstead
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalWindowBackdrop
+import com.suhel.llamabro.demo.designsystem.effects.glass.SheetsAreGlass
 import com.suhel.llamabro.demo.designsystem.effects.glass.glass
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
@@ -61,7 +61,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.GlassStyle
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
-import com.suhel.llamabro.demo.designsystem.foundation.LocalGlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.scrim
 import kotlinx.coroutines.launch
 
@@ -181,7 +180,7 @@ internal fun DemoSheet(
 @Composable
 private fun sheetGlass(): Pair<Backdrop, GlassStyle>? {
     val backdrop = LocalWindowBackdrop.current ?: return null
-    if (backdrop.page == null || GlassFillsInstead || LocalGlassTier.current == GlassTier.Light) return null
+    if (backdrop.page == null || !SheetsAreGlass) return null
     return backdrop to LocalGlass.current.sheet
 }
 

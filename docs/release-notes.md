@@ -30,6 +30,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 - **Demo: the same things look and work the same on every screen** (D228). Every list is one card with dividers.
   Choosing a model or its size works as any other choice. Questions are asked where the thing is, messages close with ✕,
   and the main button is at the bottom.
+- **Demo: Glass has a tab for each kind of glass** (D229), with its own blur, tint, colour split and refraction. What no
+  longer has a slider goes back to the app's own. Replies have their time on the left, a voice message's length and time
+  are under its sound, and downloads and documents being added no longer move as their text changes.
 - **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
   bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
   that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,

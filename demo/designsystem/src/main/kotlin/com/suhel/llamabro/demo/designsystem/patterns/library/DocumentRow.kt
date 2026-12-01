@@ -28,6 +28,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.suhel.llamabro.demo.designsystem.R
+import com.suhel.llamabro.demo.designsystem.components.CHANGING_LINES
 import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
@@ -111,7 +112,8 @@ data class DocumentRemoval(
  * The glyph and the words are one node for a screen reader; the button is its own. A long [title] wraps to three lines
  * and at large font the words wrap beside the button, which keeps its 48 dp. Removal asks in place, on the text's line,
  * with no dialog (D185). A ready document with an [onOpen] is a button on its words ("Open"): it reads the
- * document, and the delete glyph beside it stays its own button.
+ * document, and the delete glyph beside it stays its own button. While it is being added, the ring and the ✕ never move
+ * within the row, which has room for two lines under the title.
  */
 @Composable
 fun DocumentRow(title: String, state: DocumentState, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
@@ -137,9 +139,11 @@ private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Uni
     val large = isLargeText()
     var titleLines by remember { mutableIntStateOf(1) }
     var detailLines by remember { mutableIntStateOf(1) }
+    // its words change as the person watches: room for two lines from the start, and its ends stay put
+    val underway = state is DocumentState.Underway
     // past two lines of text the glyph and the button stay by the first line instead of centring on all of them
-    val tall = isTall(titleLines + detailLines)
-    val top = rowAlignment(tall)
+    val tall = !underway && isTall(titleLines + detailLines)
+    val top = rowAlignment(tall || underway)
     // an icon button's drawing is brought to the text edge by [TrailingIconEnd]
     Row(
         Modifier
@@ -148,8 +152,8 @@ private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Uni
             .padding(
                 start = DemoSpacing.item,
                 end = TrailingIconEnd,
-                top = rowPadding(tall),
-                bottom = rowPadding(tall),
+                top = rowPadding(tall || underway),
+                bottom = rowPadding(tall || underway),
             ),
         verticalAlignment = top,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
@@ -167,7 +171,11 @@ private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Uni
             verticalAlignment = top,
             horizontalArrangement = Arrangement.spacedBy(DemoSpacing.item),
         ) {
-            Box(Modifier.size(DemoSize.icon), contentAlignment = Alignment.Center) { Leading(state) }
+            Box(
+                // underway, centred beside the button, which is a target tall
+                Modifier.size(DemoSize.icon, if (underway) DemoSize.target else DemoSize.icon),
+                contentAlignment = Alignment.Center,
+            ) { Leading(state) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
                 Text(
                     title,
@@ -181,6 +189,7 @@ private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Uni
                     detail(state),
                     color = colors.muted,
                     style = DemoType.bodyMedium,
+                    minLines = if (underway) CHANGING_LINES else 1,
                     maxLines = if (large) DETAIL_LINES_LARGE else DETAIL_LINES,
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = { detailLines = it.lineCount },

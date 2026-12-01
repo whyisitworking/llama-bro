@@ -44,3 +44,10 @@ internal fun Modifier.onFirstLine(tall: Boolean): Modifier =
             }
         }
     }
+
+/**
+ * A row whose second text changes as the person watches (a download, a document being added) has this many lines of
+ * room for it from the start, and its controls at the top whatever its lines, so that nothing moves as the text goes
+ * from one line to two.
+ */
+internal const val CHANGING_LINES = 2
