@@ -10,17 +10,24 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
@@ -87,6 +94,47 @@ class DockedScreenTest {
         rule.onNodeWithTag("docked_wide").assertDoesNotExist()
     }
 
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h780dp-port")
+    fun uprightItsFiguresAreCentredAndItsFootIsAtTheBottom() {
+        show(showing)
+        assertCentredOverTheFoot("docked_tall")
+        val speed = rule.onNodeWithTag("docked_speed").getBoundsInRoot()
+        assertTrue("the speed is over the others", speed.bottom <= top("Active requests").dp)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w780dp-h360dp-land")
+    fun sidewaysItsHalvesAreCentredAndItsFootIsAtTheBottom() {
+        show(showing)
+        assertCentredOverTheFoot("docked_wide")
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w780dp-h260dp-land")
+    fun theFootStaysAtTheBottomWhileTheFiguresScroll() {
+        show(showing, fontScale = 2f)
+        val last = rule.onNodeWithTag("docked_throttling")
+        val before = rule.onNodeWithText(showing.url!!).getBoundsInRoot()
+        assertTrue("the foot is at the bottom", root().bottom - before.bottom <= DemoSpacing.item)
+        val foot = rule.onNodeWithTag("docked_last").getBoundsInRoot().top
+        assertTrue("the figures don't fit", last.getUnclippedBoundsInRoot().bottom > foot)
+        rule.onNodeWithTag("docked_page").performTouchInput { swipeUp() }
+        assertTrue("the last of them scrolls clear", last.getUnclippedBoundsInRoot().bottom <= foot)
+        assertEquals(before, rule.onNodeWithText(showing.url).getBoundsInRoot())
+    }
+
+    private fun root() = rule.onRoot().getBoundsInRoot()
+
+    /** The figures' [tag]ged group is midway between the bar and the foot, which is at the window's bottom. */
+    private fun assertCentredOverTheFoot(tag: String) {
+        val group = rule.onNodeWithTag(tag).getBoundsInRoot()
+        val foot = rule.onNodeWithTag("docked_last").getBoundsInRoot().top - DemoSpacing.block
+        assertEquals(((DemoSize.topBar + foot) / 2).value, ((group.top + group.bottom) / 2).value, 1f)
+        val end = rule.onNodeWithText(showing.url!!).getBoundsInRoot().bottom
+        assertTrue("the foot is at the bottom", root().bottom - end <= DemoSpacing.item)
+    }
+
     @Test fun servingEndedLeavesDocked() {
         var docked: Docked by mutableStateOf(showing)
         var left = 0
@@ -106,7 +154,7 @@ class DockedScreenTest {
         }
         rule.onNodeWithText("tokens per second").assertDoesNotExist()
         // the speed leads, alone at the largest size
-        assertEquals(DemoType.glance.fontSize, layoutOf("16.5").layoutInput.style.fontSize)
+        assertEquals(DemoType.glanceLarge.fontSize, layoutOf("16.5").layoutInput.style.fontSize)
         assertEquals(DemoType.screenTitle.fontSize, layoutOf("1 of 2").layoutInput.style.fontSize)
         assertEquals(DemoType.screenTitle.fontSize, layoutOf("Light").layoutInput.style.fontSize)
     }
@@ -137,13 +185,11 @@ class DockedScreenTest {
     private fun assertNothingIsCut() {
         val fast = showing.copy(speed = "1024.5", busy = "4 of 4", heat = "Emergency")
         show(fast, fontScale = 2f)
-        val shown =
-            listOf("Tokens per second", "1024.5", "Active requests", "4 of 4", "Throttling", "Emergency", fast.last!!)
-        for (text in shown + fast.url!!) {
-            val layout = layoutOf(text)
-            assertFalse("\"$text\" is cut", layout.isCut())
-            rule.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        }
+        val foot = listOf(fast.last!!, fast.url!!)
+        val figures = listOf("Tokens per second", "1024.5", "Active requests", "4 of 4", "Throttling", "Emergency")
+        for (text in foot + figures) assertFalse("\"$text\" is cut", layoutOf(text).isCut())
+        for (text in foot) rule.onNodeWithText(text).assertIsDisplayed()
+        for (text in figures) rule.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         assertEquals(1, layoutOf("1024.5").lineCount)
     }
 

@@ -3911,14 +3911,16 @@ Decision:
 - **Server:** it gives a model's total size (`LibraryModel.totalBytes`), as Models does. The hidden key shows a dot for
   each character and keeps its dashes. "Throttling" is Android's thermal status in one word, from "None", the same on
   the page and in the docked view; the forecast (`getThermalHeadroom`) is no longer read. The page names the requests
-  "Active requests" and the speed "Last reply speed". In the docked view the speed leads in `glance`, and the others are
-  labels over values in `screenTitle`. Before any request, the speed's place on both says "Status" and "No requests
-  yet", and a request counts from its start. Until one has written something, it says "No speed yet". The log carries
-  whether any request has come and the last speed beside its 200 lines, so neither is lost with a line. It is the app's,
-  so serving again keeps all three. While the first request is being answered, the page has no Requests section. With no
-  chat model here, the page says what Models says, "No chat models on this phone yet." A failure is a typed cause, and
-  the page says what happened and what to do. No exception text reaches the page, a notification or the log, which has
-  the exception's class alone.
+  "Active requests" and the speed "Last reply speed". In the docked view the speed leads in `glanceLarge`, half as large
+  again as `glance`, and the others are labels over values in `screenTitle`. They are one group in the middle of the
+  screen, or in a wide window two halves. They scroll where they do not fit over the last request and the address, which
+  are pinned at the bottom. Before any request, the speed's place on both says "Status" and "No requests yet", and a
+  request counts from its start. Until one has written something, it says "No speed yet". The log carries whether any
+  request has come and the last speed beside its 200 lines, so neither is lost with a line. It is the app's, so serving
+  again keeps all three. While the first request is being answered, the page has no Requests section. With no chat model
+  here, the page says what Models says, "No chat models on this phone yet." A failure is a typed cause, and the page
+  says what happened and what to do. No exception text reaches the page, a notification or the log, which has the
+  exception's class alone.
 - **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
   are a switch. The token page can open Hugging Face's token page, and its Remove asks in place
   (`ConfirmInPlace`). The licences open texts kept in the app.

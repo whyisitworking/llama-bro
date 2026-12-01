@@ -25,6 +25,7 @@ import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.layout.BottomBar
 import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Stack
@@ -76,8 +77,9 @@ private fun DockedWindow() {
 }
 
 /**
- * The docked view, stateless: the speed to read from across a room, then the requests and the heat, the last request
- * and the address. The speed leads because it is the figure a person checks; the others are states.
+ * The docked view, stateless: the speed to read from across a room, then the requests and how much the phone
+ * throttles, in the middle of the screen, over the last request and the address at its bottom. The speed leads because
+ * it is the figure a person checks; the others are states. The figures scroll where they don't fit over the foot.
  */
 @Composable
 fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -86,6 +88,8 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
             TopBar("Docked", onBack)
         },
         modifier = modifier.testTag("docked_page"),
+        centred = true,
+        bottomBar = { if (docked != null) BottomBar { Foot(docked) } },
     ) {
         if (docked == null) return@Screen
         // the layout follows the window, not this body: a scrolling body is measured without a height limit
@@ -93,24 +97,20 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
         val density = LocalDensity.current
         val wide =
             with(density) { dockedLayoutFor(size.width.toDp(), size.height.toDp()) } == DockedLayout.Wide
-        // the body scrolls where even the wide layout doesn't fit (a very small window)
-        Stack(DemoSpacing.section, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
-            if (wide) {
-                Inline(
-                    DemoSpacing.item,
-                    Modifier.fillMaxWidth().testTag("docked_wide"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Speed(docked, Modifier.weight(1f))
-                    States(docked, Modifier.weight(1f))
-                }
-            } else {
-                Stack(DemoSpacing.section, Modifier.fillMaxWidth().testTag("docked_tall")) {
-                    Speed(docked, Modifier.fillMaxWidth())
-                    States(docked, Modifier.fillMaxWidth())
-                }
+        if (wide) {
+            Inline(
+                DemoSpacing.item,
+                Modifier.fillMaxWidth().testTag("docked_wide"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Speed(docked, Modifier.weight(1f))
+                States(docked, Modifier.weight(1f))
             }
-            Foot(docked)
+        } else {
+            Stack(DemoSpacing.section, Modifier.fillMaxWidth().testTag("docked_tall")) {
+                Speed(docked, Modifier.fillMaxWidth())
+                States(docked, Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -119,7 +119,7 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
 @Composable
 private fun Foot(docked: Docked.Showing) {
     val colors = LocalDemoColors.current
-    Stack(DemoSpacing.inline, horizontalAlignment = Alignment.CenterHorizontally) {
+    Stack(DemoSpacing.inline, Modifier.fillMaxWidth(), Alignment.CenterHorizontally) {
         docked.last?.let { last ->
             Text(
                 last,
@@ -159,14 +159,14 @@ private fun Speed(docked: Docked.Showing, modifier: Modifier) {
             Text(
                 speed,
                 color = color,
-                style = DemoType.glance,
+                style = DemoType.glanceLarge,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
                 autoSize =
                     TextAutoSize.StepBased(
                         minFontSize = DemoType.screenTitle.fontSize,
-                        maxFontSize = DemoType.glance.fontSize,
+                        maxFontSize = DemoType.glanceLarge.fontSize,
                     ),
             )
         }

@@ -228,6 +228,13 @@ class SettingsScreenshotsTest {
             DockedContent(showing.copy(speed = "1024.5", heat = "Emergency"), onBack = {})
         }
 
+    @Test
+    @Config(sdk = [35], qualifiers = "w780dp-h360dp-land-xhdpi")
+    fun dockedWideLargeFont() =
+        capture("Docked-LargeFont-Wide", fontScale = 2f) {
+            DockedContent(showing.copy(speed = "1024.5", heat = "Emergency"), onBack = {})
+        }
+
     /** Draws [content] in light and dark; with [typed], Temperature's field is open with that in it. */
     private fun capture(name: String, fontScale: Float = 1f, typed: String? = null, content: @Composable () -> Unit) {
         var mode by mutableStateOf(ThemeMode.Light)

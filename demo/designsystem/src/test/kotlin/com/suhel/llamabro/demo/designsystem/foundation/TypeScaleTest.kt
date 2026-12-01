@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.foundation
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -8,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.roundToInt
 
 /**
  * The type roles, role by role, against the verified spec (docs/design/demo-app.md section 8.2; the sizes, line
@@ -40,6 +42,7 @@ class TypeScaleTest {
             "sidebarTitle" to DemoType.sidebarTitle,
             "rowLine" to DemoType.rowLine,
             "glance" to DemoType.glance,
+            "glanceLarge" to DemoType.glanceLarge,
         )
 
     private data class Spec(val size: Float, val line: Float, val weight: FontWeight, val tracking: Float)
@@ -70,8 +73,9 @@ class TypeScaleTest {
             // the sidebar's quiet roles (D126)
             "sidebarTitle" to Spec(22f, 28f, FontWeight.Normal, 0f),
             "rowLine" to Spec(15f, 20f, FontWeight.Medium, 0.1f),
-            // the docked view's numbers, read across a desk
+            // the pairing code, read across a desk, and the docked view's speed, across a room
             "glance" to Spec(64f, 72f, FontWeight.SemiBold, 0f),
+            "glanceLarge" to Spec(96f, 104f, FontWeight.SemiBold, 0f),
             // a reply's table header (D181)
             "tableHeader" to Spec(16f, 24f, FontWeight.SemiBold, 0.2f),
         )
@@ -81,7 +85,7 @@ class TypeScaleTest {
         for ((name, want) in spec) {
             val style = allRoles.getValue(name)
             assertEquals("$name size", want.size, style.fontSize.value, 0f)
-            assertEquals("$name line height", want.line, style.lineHeight.value, 0f)
+            assertEquals("$name line height", want.line, style.line, 0f)
             assertEquals("$name weight", want.weight, style.fontWeight)
             assertEquals("$name tracking", want.tracking, style.letterSpacing.value, 0f)
         }
@@ -90,7 +94,7 @@ class TypeScaleTest {
     @Test
     fun everyLineHeightIsOnTheFourDpGrid() {
         for ((name, style) in allRoles) {
-            assertEquals("$name line height is not a multiple of 4", 0f, style.lineHeight.value % 4f, 0f)
+            assertEquals("$name line height is not a multiple of 4", 0f, style.line % 4f, 0f)
         }
     }
 
@@ -125,10 +129,10 @@ class TypeScaleTest {
     }
 
     @Test
-    fun glanceIsTheLargestRole() {
-        val others = allRoles.filterKeys { it != "glance" }.values
-        assertTrue(others.all { it.fontSize.value < DemoType.glance.fontSize.value })
-        assertEquals(DemoType.body.fontFamily, DemoType.glance.fontFamily)
+    fun glanceLargeIsTheLargestRole() {
+        val others = allRoles.filterKeys { it != "glanceLarge" }.values
+        assertTrue(others.all { it.fontSize.value < DemoType.glanceLarge.fontSize.value })
+        assertEquals(DemoType.body.fontFamily, DemoType.glanceLarge.fontFamily)
     }
 
     @Test
@@ -175,4 +179,9 @@ class TypeScaleTest {
             )
         }
     }
+
+    /** The line height in sp at the role's own size, to a hundredth: a relative one is a share of the size. */
+    private val TextStyle.line: Float
+        get() =
+            if (lineHeight.isEm) (lineHeight.value * fontSize.value * 100).roundToInt() / 100f else lineHeight.value
 }

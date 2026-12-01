@@ -86,6 +86,7 @@ private val Figtree =
  * | [body], [voiceCaption] | 16 / 24, 22 / 28 | Regular | sans |
  * | [bodyMedium], [bodySmall], [pageBody] | 14 / 20, 12 / 16, 13 / 24 | Regular | sans |
  * | [glance] | 64 / 72 | SemiBold | sans |
+ * | [glanceLarge] | 96 / 104 | SemiBold | sans |
  * | [tableHeader] | 16 / 24 | SemiBold | sans |
  * | [code] | 14 / 20 | Regular | monospace |
  *
@@ -197,11 +198,17 @@ object DemoType {
     val voiceCaption = sans(FontWeight.Normal, size = 22, line = 28, tracking = 0.0)
 
     /**
-     * A number read across a desk, the docked view's tokens per second: the scale's largest role, SemiBold as the key
-     * figure, on the sans's digits. Chosen; the scale's next step down is [displayHero] at 28 sp, too small to read
-     * from a charger across a desk.
+     * A number read across a desk, the pairing code: SemiBold as the key figure, on the sans's digits. Chosen; the
+     * scale's next step down is [displayHero] at 28 sp, too small to read across a desk.
      */
     val glance = sans(FontWeight.SemiBold, size = 64, line = 72, tracking = 0.0)
+
+    /**
+     * The docked view's speed, read across a room: [glance] half as large again, the scale's largest role. The
+     * view draws a figure too wide for its place smaller, so the line height is relative and shrinks with it.
+     */
+    val glanceLarge =
+        sans(FontWeight.SemiBold, size = 96, line = 104, tracking = 0.0).copy(lineHeight = (104f / 96f).em)
 
     /** A table's header cells in a reply: [title]'s size, one rung heavier (GitHub's 600). */
     val tableHeader = sans(FontWeight.SemiBold, size = 16, line = 24, tracking = 0.2)

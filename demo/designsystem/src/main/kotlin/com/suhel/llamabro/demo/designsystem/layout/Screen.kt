@@ -30,7 +30,8 @@ internal val ContentMaxWidth = DemoSize.contentMaxWidth
  * A screen: the [topBar] floating over the body (D148), the body on the gutter with an [DemoSpacing.item] above its
  * first part and below its last, its parts [DemoSpacing.section] apart. The body scrolls under the bar unless
  * [scrolls] is false (a screen with nothing to scroll; one that scrolls a list of its own builds on [FloatingFrame]
- * instead). A [bottomBar] floats over the body's bottom, as a chat's message bar does, the body's end kept clear of
+ * instead). With [centred] the body is in the middle of the room between the bars, where it fits there. A [bottomBar]
+ * floats over the body's bottom, as a chat's message bar does, the body's end kept clear of
  * it. The screen owns the gutter: a part never pads itself to reach it.
  */
 @Composable
@@ -39,6 +40,7 @@ fun Screen(
     modifier: Modifier = Modifier,
     scrolls: Boolean = true,
     gap: Dp = DemoSpacing.section,
+    centred: Boolean = false,
     bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -53,6 +55,8 @@ fun Screen(
                     .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(horizontal = DemoSpacing.gutter)
                     .padding(bars.vertical(DemoSpacing.item)),
+                // a scrolling column is still at least as tall as the screen, so it has room to centre in
+                verticalArrangement = if (centred) Arrangement.Center else Arrangement.Top,
             ) {
                 Column(
                     Modifier
