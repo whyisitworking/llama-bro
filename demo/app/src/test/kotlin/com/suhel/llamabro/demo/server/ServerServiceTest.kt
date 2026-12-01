@@ -256,7 +256,7 @@ class ServerServiceTest {
 
     @Test fun failedEndsIt() {
         val service = running()
-        state.value = ServingState.Failed("no port")
+        state.value = ServingState.Failed(ServingFailure.NoPort)
         settle()
         assertTrue(shadowOf(service).isStoppedBySelf)
     }

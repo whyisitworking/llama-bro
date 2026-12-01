@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.RequestLog
+import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
 import com.suhel.llamabro.demo.ui.keepAlive
@@ -303,8 +304,8 @@ class ServerViewModelTest {
         val vm = viewModel()
         vm.choose(qwen)
         vm.setSlots(2)
-        server.state.value = ServingState.Failed("Address already in use")
-        assertEquals(ServerPage.Failed("Address already in use"), vm.page())
+        server.state.value = ServingState.Failed(ServingFailure.NoPort)
+        assertEquals(ServerPage.Failed(ServingFailure.NoPort), vm.page())
         vm.retry()
         assertEquals(listOf(qwen to 2), server.started)
     }

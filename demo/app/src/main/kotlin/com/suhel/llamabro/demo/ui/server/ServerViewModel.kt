@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.server.RequestLog
 import com.suhel.llamabro.demo.server.ServerKey
 import com.suhel.llamabro.demo.server.ServerMode
+import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
 import com.suhel.llamabro.hub.HfModel
@@ -89,8 +90,8 @@ sealed interface ServerPage {
         val snippets: List<SnippetView>,
     ) : ServerPage
 
-    /** The model didn't load or no port was free: [lead] says what was lost and [reason] why. */
-    data class Failed(val reason: String, val lead: String = "Couldn't start serving.") : ServerPage
+    /** Serving didn't start, or a new key's restart failed, because of [cause]. */
+    data class Failed(val cause: ServingFailure) : ServerPage
 }
 
 /**
@@ -245,7 +246,7 @@ class ServerViewModel(
             }
 
             is ServingState.Failed -> {
-                ServerPage.Failed(state.reason)
+                ServerPage.Failed(state.cause)
             }
         }
 

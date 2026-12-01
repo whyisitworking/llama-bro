@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.server.LogLine
+import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.Thermal
 import com.suhel.llamabro.demo.ui.chat.STOP_SERVING_TEXT
 import com.suhel.llamabro.demo.ui.chat.stopServingTitle
@@ -90,7 +91,7 @@ internal class ServerStates : PreviewParameterProvider<ServerPreview> {
             ServerPreview("Serving, key shown", serving(revealed = true)),
             ServerPreview("Serving, key shown, Claude Code", serving(revealed = true, rows = emptyList()), tab = 2),
             ServerPreview("Serving, no Wi-Fi, not charging", serving(urls = emptyList(), charging = false)),
-            ServerPreview("Failed", ServerPage.Failed("Address already in use")),
+            ServerPreview("Failed", ServerPage.Failed(ServingFailure.NotEnoughMemory)),
         )
 }
 

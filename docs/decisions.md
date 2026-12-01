@@ -3902,7 +3902,9 @@ Decision:
   request counts from its start. Until one has written something, it says "No speed yet". The log carries whether any
   request has come and the last speed beside its 200 lines, so neither is lost with a line. It is the app's, so serving
   again keeps all three. While the first request is being answered, the page has no Requests section. With no chat
-  model here, the page says what Models says, "No chat models on this phone yet."
+  model here, the page says what Models says, "No chat models on this phone yet." A failure is a typed cause, and
+  the page says what happened and what to do. No exception text reaches the page, a notification or the log, which has
+  the exception's class alone.
 - **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
   are a switch. The token page can open Hugging Face's token page, and the licences open texts kept in the app.
   `QuietButtonStyle.Danger` is underlined text in the danger ink, for an action that removes something.

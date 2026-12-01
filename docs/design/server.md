@@ -189,7 +189,7 @@ Serving   http://192.168.1.20:8080      key ••••••  [copy] [new key]
           ── log ──  12:04:51  POST /v1/messages  200  1,912 in / 233 out  14.1 s
           ── connect ──  tabs: curl · OpenAI Python · Claude Code · llama-chat  (snippets with the URL and key filled in)
           [Docked view]  [Stop]
-Failed    no Wi-Fi · port in use · the model didn't load   [Try again]
+Failed    "Couldn't start serving." and why, with what to do   [Try again]  [Choose another model]
 ```
 
 - **Docked view:** full screen, the screen kept on and dimmed, large numbers (tok/s, temperature, slots, the last
@@ -199,6 +199,9 @@ Failed    no Wi-Fi · port in use · the model didn't load   [Try again]
   (`PROPERTY_SPECIAL_USE_FGS_SUBTYPE`: "local model server") with a "Serving <model> on <URL>" notification and a
   Stop action. It holds a partial wake lock and a Wi-Fi lock (`WIFI_MODE_FULL_LOW_LATENCY`), without which Wi-Fi
   naps with the screen off. If the phone is not charging, the notification and the Server page say so.
+- **A failure** has a typed cause (`ServingFailure`: not enough memory, the model not on this phone, another load
+  failure, no port, or anything else), and the page has the words for each. An exception's text is never shown, put in
+  a notification or logged: only its class is logged (D223).
 - **The key:** generated on first start, stored with the demo's settings, shown masked, copyable, renewable (renewing
   drops connected clients); leaving serving masks the key again. Since §6 it is 16 typable characters shown in four
   groups, and there is no QR code (it was 32 random bytes in base64url, with a QR code of the URL and key).
@@ -235,7 +238,7 @@ Failed    no Wi-Fi · port in use · the model didn't load   [Try again]
   ~650 tokens/s prefill (F8-class numbers on Qwen3.5 4B) the first turn waits about 30 s, and the context must hold
   it. The prompt cache makes later turns cheap. Measure it, and document which clients feel good (aider, Open WebUI and
   `llama-chat` are lighter first targets).
-- **Wi-Fi client isolation** on guest networks blocks everything; the Failed and empty states say so.
+- **Wi-Fi client isolation** on guest networks blocks everything; the state with no address says so.
 - **Heat.** Sustained serving is exactly the workload the throttle idea is for; the dashboard shows it first.
 - **Play.** `specialUse` needs a short justification in the Play Console.
 

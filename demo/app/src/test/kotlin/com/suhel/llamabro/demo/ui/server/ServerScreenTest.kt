@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.server.PairingRequest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -94,6 +95,30 @@ class ServerScreenTest {
         showServing(serving.copy(speed = null))
         rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(0)
         rule.onNodeWithText("No speed yet", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun aFailureSaysItsCauseAndWhatToDo() {
+        var cause by mutableStateOf(ServingFailure.Other)
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) { ServerContent(ServerPage.Failed(cause), ServerActions(), 0, {}) }
+        }
+        val texts =
+            mapOf(
+                ServingFailure.NotEnoughMemory to
+                    "This model needs more memory than is free. Close other apps, or choose a smaller model.",
+                ServingFailure.NotOnPhone to "This model is no longer on this phone. Choose another model.",
+                ServingFailure.LoadFailed to "The model couldn't be loaded. Try again, or choose another model.",
+                ServingFailure.NoPort to
+                    "The phone couldn't open a connection for the server. Check its Wi-Fi, then try again.",
+                ServingFailure.Other to "Something went wrong. Try again, or restart Llama Bro.",
+            )
+        for (each in ServingFailure.entries) {
+            cause = each
+            rule.waitForIdle()
+            rule.onNodeWithText("Couldn't start serving. ${texts.getValue(each)}").assertExists()
+            rule.onNodeWithText("Try again").assertExists()
+            rule.onNodeWithText("Choose another model").assertExists()
+        }
     }
 
     @Test fun whatThePageSaysIsInACard() {

@@ -19,6 +19,7 @@ import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.models.NotOnPhone
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
@@ -33,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -49,6 +51,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.ServerSocket
@@ -448,10 +451,9 @@ class ServerModeTest {
                 onStopped = { engine.releaseModelIfIdle() }
                 server.start(a, 1)
                 serving()
-                // 192.0.2.0/24 is reserved for documentation: no interface has it, so neither port binds
-                address = "192.0.2.1"
+                address = NO_INTERFACE
                 server.renewKey()
-                assertTrue(server.state.value is ServingState.Failed)
+                assertEquals(ServingState.Failed(ServingFailure.NoPort), server.state.value)
                 assertEquals(HostState.Idle, host.state.value)
                 assertEquals(0, fake.openModels)
             } finally {
@@ -475,13 +477,53 @@ class ServerModeTest {
             // every try fails: the SDK tries again on its own before it gives up
             fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "the file is corrupt", times = 100)
             server.start(a, 1)
-            val failed = server.state.value
-            assertTrue("state was $failed", failed is ServingState.Failed)
-            assertTrue((failed as ServingState.Failed).reason.isNotEmpty())
+            assertEquals(ServingState.Failed(ServingFailure.LoadFailed), server.state.value)
             assertFalse(server.isServing(a))
             assertNull(server.served.value)
             // no lease left behind: the host frees at once
             assertTrue(withTimeout(10_000) { host.release() })
+        }
+
+    @Test fun eachFailureSaysItsCause() =
+        runBlocking {
+            // the load refused, and the one at the smallest context after it
+            fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory, "not enough memory", times = 2)
+            server.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.NotEnoughMemory), server.state.value)
+
+            onSource = { throw NotOnPhone(it) }
+            server.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.NotOnPhone), server.state.value)
+
+            onSource = { throw IOException("/data/a.gguf") }
+            server.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.LoadFailed), server.state.value)
+
+            onSource = { ModelSource.file("/fake/a.gguf") }
+            address = NO_INTERFACE
+            server.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.NoPort), server.state.value)
+            assertTrue(withTimeout(10_000) { host.release() })
+        }
+
+    @Test fun aKeyThatCantBeReadFailsTheStartAndReleasesTheModel() =
+        runBlocking {
+            keyGate = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("/data/settings")) }
+            server.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.Other), server.state.value)
+            assertTrue(withTimeout(10_000) { host.release() })
+        }
+
+    @Test fun settingsThatCantBeReadFailTheStart() =
+        runBlocking {
+            val unreadable =
+                object : DataStore<Preferences> by store {
+                    override val data: Flow<Preferences> = flow { throw IOException("/data/settings") }
+                }
+            val mode = ServerMode(host, SettingsRepository(unreadable), keys, scope, port = 0)
+            mode.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.Other), mode.state.value)
+            assertNull(mode.served.value)
         }
 
     @Test fun logKeepsTwoHundred() {
@@ -526,6 +568,9 @@ class ServerModeTest {
 }
 
 private class Reply(val status: Int, val body: String)
+
+/** 192.0.2.0/24 is reserved for documentation: no interface has it, so no port binds. */
+private const val NO_INTERFACE = "192.0.2.1"
 
 private const val READ_TIMEOUT_MILLIS = 10_000
 

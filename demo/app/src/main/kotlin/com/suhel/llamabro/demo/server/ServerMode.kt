@@ -1,10 +1,13 @@
 package com.suhel.llamabro.demo.server
 
 import android.util.Log
+import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.demo.chat.HostState
 import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.loadConfig
+import com.suhel.llamabro.demo.data.settings.LoadConfig
+import com.suhel.llamabro.demo.models.NotOnPhone
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.Advertise
 import com.suhel.llamabro.server.Cors
@@ -42,8 +45,26 @@ sealed interface ServingState {
     /** Answering on [port] (every network the phone is on) with [model], loaded with [slots] requests at once. */
     data class Serving(val model: HfModel, val port: Int, val slots: Int) : ServingState
 
-    /** The model didn't load, or no port could be bound. */
-    data class Failed(val reason: String) : ServingState
+    /** Not serving, because of [cause]; the exception's own text stays out of it. */
+    data class Failed(val cause: ServingFailure) : ServingState
+}
+
+/** Why a start, or a new key's restart, didn't end in serving. */
+enum class ServingFailure {
+    /** The model needs more memory than is free. */
+    NotEnoughMemory,
+
+    /** The model was removed since it was chosen. */
+    NotOnPhone,
+
+    /** The model didn't load for any other reason. */
+    LoadFailed,
+
+    /** No port could be bound. */
+    NoPort,
+
+    /** Anything else: the settings or the key couldn't be read, say. */
+    Other,
 }
 
 /**
@@ -198,28 +219,14 @@ class ServerMode(
     }
 
     private suspend fun open(model: HfModel, slots: Int) {
-        val config =
-            settings.settings
-                .first()
-                .loadConfig
-                .copy(slots = slots)
-        // the progress runs beside the hold, not around it: nothing suspends between the hold returning its lease and
-        // the try below that keeps or releases it, so a stop landing then can't drop the lease and pin the model
-        val progress = scope.launch(start = CoroutineStart.UNDISPATCHED) { showLoadProgress(model) }
-        val lease =
-            try {
-                host.hold(model, config)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                fail(e.message ?: e.javaClass.simpleName)
-                return
-            } finally {
-                progress.cancel()
-            }
+        var lease: ModelHost.Lease? = null
         try {
+            val config =
+                settings.settings
+                    .first()
+                    .loadConfig
+                    .copy(slots = slots)
+            lease = load(model, config) ?: return
             val models = HostServedModels(lease.model, model, clock() / MILLIS_PER_SECOND)
             val running = bind(model, lease.config.slots, models, keys.current())
             if (running == null) {
@@ -228,16 +235,48 @@ class ServerMode(
                 session = Session(lease, model, models, running)
             }
         } catch (e: CancellationException) {
-            lease.release()
+            lease?.release()
             throw e
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
-            // the key's store failed: not serving, and the state says so rather than staying Starting
-            lease.release()
-            fail(e.message ?: e.javaClass.simpleName)
+            // a read of the settings or the key failed: the state says so rather than staying Starting
+            lease?.release()
+            fail(ServingFailure.Other, e)
         }
     }
+
+    /**
+     * [model] held under [config]; null, with [state] failed, when it doesn't load. The progress runs beside the hold,
+     * not around it: nothing suspends between the hold returning its lease and [open] keeping it, so a stop landing
+     * then can't drop the lease and pin the model.
+     */
+    private suspend fun load(model: HfModel, config: LoadConfig): ModelHost.Lease? {
+        val progress = scope.launch(start = CoroutineStart.UNDISPATCHED) { showLoadProgress(model) }
+        return try {
+            host.hold(model, config)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            fail(loadFailure(e), e)
+            null
+        } finally {
+            progress.cancel()
+        }
+    }
+
+    private fun loadFailure(error: Exception): ServingFailure =
+        when {
+            error is LlamaBroException.ModelLoadFailed &&
+                error.reason == LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory ->
+                ServingFailure.NotEnoughMemory
+
+            error is NotOnPhone -> ServingFailure.NotOnPhone
+
+            else -> ServingFailure.LoadFailed
+        }
 
     /** ModelHost's load progress for [model], as [ServingState.Starting]'s, until cancelled. */
     private suspend fun showLoadProgress(model: HfModel) {
@@ -253,7 +292,7 @@ class ServerMode(
      * with [state] failed, when neither binds.
      */
     private suspend fun bind(model: HfModel, slots: Int, models: HostServedModels, key: String): Running? {
-        var reason = "no port"
+        var error: Throwable? = null
         for (candidate in listOf(port, 0).distinct()) {
             val server = LlamaBroServer(serverConfig(candidate, key), models)
             // subscribed before the server starts, so its first request is not missed
@@ -271,7 +310,7 @@ class ServerMode(
                 }
 
                 is ServerState.Failed -> {
-                    reason = bound.reason.message ?: bound.reason.javaClass.simpleName
+                    error = bound.reason
                 }
 
                 else -> {
@@ -280,7 +319,7 @@ class ServerMode(
             }
             log.cancel()
         }
-        fail(reason)
+        fail(ServingFailure.NoPort, error)
         return null
     }
 
@@ -297,9 +336,11 @@ class ServerMode(
             pairing = this@ServerMode
         }
 
-    private fun fail(reason: String) {
+    /** Not serving because of [cause]. Only [error]'s class is logged: its text can hold a path or a model's name. */
+    private fun fail(cause: ServingFailure, error: Throwable?) {
+        Log.w("ServerMode", "not serving: $cause, ${error?.javaClass?.simpleName}")
         _served.value = null
-        _state.value = ServingState.Failed(reason)
+        _state.value = ServingState.Failed(cause)
     }
 
     private suspend fun Running.close() {

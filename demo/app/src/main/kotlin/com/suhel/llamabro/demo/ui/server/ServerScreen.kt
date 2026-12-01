@@ -48,6 +48,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeBlock
+import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
@@ -247,9 +248,9 @@ private fun StartingPage(page: ServerPage.Starting) {
 private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
     Stack(DemoSpacing.block, Modifier.testTag("server_failed")) {
         Notice(
-            "${page.reason.trimEnd('.')}.",
+            page.cause.text,
             action = TextAction("Try again", actions.onRetry),
-            lead = page.lead,
+            lead = "Couldn't start serving.",
         )
         QuietButton(
             "Choose another model",
@@ -260,6 +261,23 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
         )
     }
 }
+
+/** Why serving didn't start, and what to do about it. */
+private val ServingFailure.text: String
+    get() =
+        when (this) {
+            ServingFailure.NotEnoughMemory ->
+                "This model needs more memory than is free. Close other apps, or choose a smaller model."
+
+            ServingFailure.NotOnPhone -> "This model is no longer on this phone. Choose another model."
+
+            ServingFailure.LoadFailed -> "The model couldn't be loaded. Try again, or choose another model."
+
+            ServingFailure.NoPort ->
+                "The phone couldn't open a connection for the server. Check its Wi-Fi, then try again."
+
+            ServingFailure.Other -> "Something went wrong. Try again, or restart Llama Bro."
+        }
 
 @Composable
 private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: Int, onTab: (Int) -> Unit) {
