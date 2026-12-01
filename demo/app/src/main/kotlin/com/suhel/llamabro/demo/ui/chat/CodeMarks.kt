@@ -42,7 +42,9 @@ object CodeMarks : CodeMarker {
 
     private fun List<CodeMark>.inside(code: String) = filter { it.start in 0 until it.end && it.end <= code.length }
 
-    /** [kept] with those of [marks] that start outside every one before them, in order; the longer of two at one start. */
+    /**
+     * [kept] with those of [marks] that start outside every one before them, in order; the longer of two at one start.
+     */
     private fun apart(marks: List<CodeMark>, kept: List<CodeMark> = emptyList()): List<CodeMark> {
         val taken = kept.toMutableList()
         var end = 0

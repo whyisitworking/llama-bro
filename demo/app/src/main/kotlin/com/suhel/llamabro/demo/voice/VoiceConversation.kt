@@ -94,8 +94,8 @@ data class VoiceUi(
  * One chat's voice mode (D100, D191): a spoken conversation with [key]'s model through the SDK's voice session (D98),
  * with one microphone. While it is on, voice mode listens by itself (D147): a pause sends the turn, and talking over a
  * reply stops it. Each turn is saved to its chat with [append] as an ordinary message: the person's as a voice
- * message whose text is its caption (D99), the reply as its text with its speech. The session opens on [open] and again on coming
- * back after [pause] (leaving the screen) when the microphone is on; [close] ends it for good.
+ * message whose text is its caption (D99), the reply as its text with its speech. The session opens on [open] and again
+ * on coming back after [pause] (leaving the screen) when the microphone is on; [close] ends it for good.
  *
  * An actor ([Steps]): every change of state is a step on one thread of [dispatcher], run to its end one at a time and
  * in the order asked, so a mute that comes while the model is still loading waits for the opening before it. The

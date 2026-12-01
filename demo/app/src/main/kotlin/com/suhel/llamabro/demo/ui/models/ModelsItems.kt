@@ -62,12 +62,12 @@ internal fun EntryRow(
 }
 
 /** A model the catalog offers says what it is best for, "Writing · Gemma 3 4B"; one here or arriving, its name. */
-internal fun offeredName(entry: ModelEntry, state: RowState?): String =
-    if (entry.onPhone || entry.key != null || state?.download != null || state?.badge == RowBadge.OnPhone) {
-        entry.name
-    } else {
-        Format.dotted(entry.catalog?.purpose, entry.name)
-    }
+internal fun offeredName(entry: ModelEntry, state: RowState?): String {
+    // a model on the phone, or arriving, has its file's key
+    val here = entry.key != null || state?.badge == RowBadge.OnPhone
+    val offered = !here && state?.download == null
+    return Format.dotted(entry.catalog?.purpose.takeIf { offered }, entry.name)
+}
 
 /** "3.4 GB", or "about 3.4 GB" for a size guessed from the parameter count (models-page design §7). */
 internal fun SizeText.text(): String =

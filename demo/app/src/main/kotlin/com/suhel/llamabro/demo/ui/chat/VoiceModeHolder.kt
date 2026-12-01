@@ -13,8 +13,8 @@ data class OpenVoice(val conversation: VoiceConversation, val startsFresh: Boole
 
 /**
  * A chat screen's voice mode (D100): [open] starts it in the chat [chat] gives (a new one is created by its first
- * turn) through [start]; [close] ends it. Upstream's conversation starts fresh, without the chat's earlier messages, so a chat that
- * [hasMessages] says so ([OpenVoice.startsFresh]).
+ * turn) through [start]; [close] ends it. Upstream's conversation starts fresh, without the chat's earlier messages, so
+ * a chat that [hasMessages] says so ([OpenVoice.startsFresh]).
  */
 class VoiceModeHolder(
     private val scope: CoroutineScope,

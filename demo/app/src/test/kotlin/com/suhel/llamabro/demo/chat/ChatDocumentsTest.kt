@@ -10,30 +10,21 @@ import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.SettingsRepository
-import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.eventually
-import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.tearDown
-import com.suhel.llamabro.demo.ui.chat.ChatItems
-import com.suhel.llamabro.demo.ui.chat.Markdown
-import com.suhel.llamabro.demo.ui.chat.MessageStyle
-import com.suhel.llamabro.demo.ui.chat.Passages
-import com.suhel.llamabro.demo.ui.chat.UserItem
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
 import com.suhel.llamabro.rag.Document
 import com.suhel.llamabro.rag.EmbeddingFormat
-import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.testing.FakeLlamaBro
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,7 +35,6 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -54,11 +44,11 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 /** A chat with attached documents: whole or searched, decided once, and never answered without them. */
 class ChatDocumentsTest {

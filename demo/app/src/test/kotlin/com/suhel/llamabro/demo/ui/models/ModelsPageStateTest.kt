@@ -216,7 +216,4 @@ class ModelsPageStateTest {
             firstRun.value = true
             assertEquals(false, viewModel(initialIntro = false).intro.value)
         }
-
-    private companion object {
-    }
 }

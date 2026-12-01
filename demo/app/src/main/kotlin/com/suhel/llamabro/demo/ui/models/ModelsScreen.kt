@@ -476,9 +476,10 @@ internal enum class LineAction {
 
 /**
  * The page's list in order, a pure function of [page]: in browse the downloads, the models on the phone with what they
- * take, and the models the catalog offers, those too big for this phone folded unless [tooBigOpen]; in search the recent searches before typing, the downloads and the models on the phone
- * narrowed to the query under the same labels, the catalog's other matches, and Hugging Face's part. A model listed
- * twice by overlapping data keeps its first place, so the list never has one key twice (A8).
+ * take, and the models the catalog offers, those too big for this phone folded unless [tooBigOpen]; in search the
+ * recent searches before typing, the downloads and the models on the phone narrowed to the query under the same labels,
+ * the catalog's other matches, and Hugging Face's part. A model listed twice by overlapping data keeps its first place,
+ * so the list never has one key twice (A8).
  */
 internal fun modelsItems(page: ModelsPage, tooBigOpen: Boolean = false): List<ModelsItem> {
     val items = mutableListOf<ModelsItem>()

@@ -36,6 +36,11 @@ class ImportRefused(val reason: Reason) : Exception(reason.name) {
     }
 }
 
+/** @throws ImportRefused with [reason] when [refused]. */
+internal fun refuseIf(refused: Boolean, reason: ImportRefused.Reason) {
+    if (refused) throw ImportRefused(reason)
+}
+
 /** A library [document] read from a picked file, and how many [pages] it has when it is a PDF. */
 class ReadDocument(val document: Document, val pages: Int? = null)
 
@@ -91,9 +96,9 @@ class TextImport internal constructor(private val resolver: ContentResolver, pri
                 // access to a picked file can be revoked
                 null
             } ?: throw ImportRefused(ImportRefused.Reason.Unreadable)
-        if (bytes.size > MAX_BYTES) throw ImportRefused(ImportRefused.Reason.TooLarge)
+        refuseIf(bytes.size > MAX_BYTES, ImportRefused.Reason.TooLarge)
         val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
-        if (text.isBlank()) throw ImportRefused(ImportRefused.Reason.NoText)
+        refuseIf(text.isBlank(), ImportRefused.Reason.NoText)
         return text
     }
 

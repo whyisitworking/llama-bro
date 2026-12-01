@@ -29,7 +29,6 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
-import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.SearchArgs
 import com.suhel.llamabro.typed.TypedTool
 import com.suhel.llamabro.typed.tool
@@ -42,8 +41,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,16 +48,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -112,24 +106,6 @@ data class StreamingReply(
     val reasoningMillis: Long?,
     val thinking: Boolean,
 )
-
-/** What Try again is for. */
-enum class RetryTarget {
-    /** The message in the bar, which wasn't taken: it is sent again. */
-    Draft,
-
-    /** Dictation or reading aloud, which the person starts again: there is nothing of the chat's to retry. */
-    Audio,
-
-    /** A stored message that waits: it is answered, and nothing is cut. */
-    Held,
-
-    /** The last reply, which is replaced. */
-    Reply,
-}
-
-/** A [limit] line that is about its [target], and not about a message of the chat's. */
-private class Failure(val limit: Limit, val target: RetryTarget)
 
 /** The draft as a message, so that its prompt is counted as it will be sent: the last, and not stored. */
 private fun draftMessage(text: String, images: List<String>, voice: NewVoice?, document: MessageDocument?) =
@@ -262,6 +238,8 @@ class ChatEngine(
         return TurnOptions(level, layers.sampling(thinks, Thinking.replyTokens(level, length)), continues)
     }
 
+    private val files = MessageFiles(chats, documents)
+
     /** The chats open now: each registers when opened and leaves when closed. */
     private val open: MutableSet<ChatHandle> = ConcurrentHashMap.newKeySet()
 
@@ -353,37 +331,16 @@ class ChatEngine(
         private val library: StateFlow<List<LibraryModel>?> =
             models.library.stateIn(hs, SharingStarted.Eagerly, null)
 
+        /** What the chat shows of its model. */
+        private val chosen = ChosenModel(choice, library, host, models, settings, hs)
+
         /** The model this chat uses (null until it is known), for the switcher's check mark. */
-        val current: StateFlow<HfModel?> =
-            choice
-                .map { it.key }
-                .distinctUntilChanged()
-                .stateIn(hs, SharingStarted.Eagerly, null)
+        val current: StateFlow<HfModel?> get() = chosen.current
 
-        /**
-         * The model's name for the header, whatever state it is in; empty until the model is looked up, then
-         * [NO_MODEL_TITLE] for a new chat with no model chosen, which left the header blank.
-         */
-        val name: StateFlow<String> =
-            choice
-                .map { chosen ->
-                    when (chosen) {
-                        ModelChoice.Unknown -> ""
-                        ModelChoice.None -> NO_MODEL_TITLE
-                        is ModelChoice.Chosen -> Names.of(chosen.key)
-                    }
-                }.stateIn(hs, SharingStarted.Eagerly, "")
+        /** The model's name for the header ([ChosenModel.name]). */
+        val name: StateFlow<String> get() = chosen.name
 
-        /** What the chat's model can do as the chat shows it ([sensesOf]); nothing while no model is chosen. */
-        private val senses: StateFlow<Senses> =
-            combine(
-                choice,
-                host.state,
-                settings.modelSenses,
-                settings.talkingModels,
-            ) { chosen, hostState, known, talk ->
-                chosen.key?.let { sensesOf(it, hostState, known[it.toString()], talk.keys) } ?: NO_MODEL_SENSES
-            }.stateIn(hs, SharingStarted.Eagerly, NO_MODEL_SENSES)
+        val model: StateFlow<ChatModelState> get() = chosen.model
 
         // user input: the Think level chosen; it outlives a switch to a model that can't think and back
         private val thinkLevel = MutableStateFlow(Think.Off)
@@ -393,45 +350,13 @@ class ChatEngine(
          * corrected by the load (D155). A turn never reads it ([levelFor]).
          */
         val think: StateFlow<Think?> =
-            combine(senses.map { it.thinks }, thinkLevel) { can, level -> if (can) level else null }
+            combine(chosen.senses.map { it.thinks }, thinkLevel) { can, level -> if (can) level else null }
                 .stateIn(hs, SharingStarted.Eagerly, null)
-
-        val model: StateFlow<ChatModelState> =
-            combine(
-                choice,
-                library,
-                host.state,
-                settings.modelSenses,
-                settings.talkingModels,
-            ) { chosen, lib, hostState, known, talking ->
-                ModelInputs(chosen, lib, hostState, known, talking.keys)
-            }.flatMapLatest { inputs ->
-                val key = inputs.choice.key
-                val lib = inputs.library
-                val hostState = inputs.host
-                when {
-                    // looked up and none chosen: nothing to load, so no wake line
-                    key == null -> {
-                        if (inputs.choice == ModelChoice.None) flowOf(ChatModelState.NoModel) else emptyFlow()
-                    }
-
-                    lib == null -> {
-                        emptyFlow()
-                    }
-
-                    else -> {
-                        val name = Names.of(key)
-                        if (lib.none { it.key == key }) {
-                            models.state(key).map { missingOrDownloading(name, it) }
-                        } else {
-                            flowOf(readyOrWaking(key, name, hostState, inputs.senses, inputs.talking))
-                        }
-                    }
-                }
-            }.stateIn(hs, SharingStarted.Eagerly, ChatModelState.Waking())
 
         /** The chat's use of the library: its "Use my library", and what a turn gets from it. */
         private val libraryUse = ChatLibraryUse(chats, chatLibrary, callsTools, choices.useLibrary)
+
+        private val replies = ReplyWriter(chats, _streaming, libraryUse.found, clock, frameMillis, writeMillis)
 
         // user input: the model a new chat was opened on or switched to; null while it is the one for new chats
         private val newChatModel = MutableStateFlow(choices.model)
@@ -527,7 +452,7 @@ class ChatEngine(
             if (fit == DocumentFit.Whole || fit == DocumentFit.Searched) {
                 return document.copy(whole = fit == DocumentFit.Whole)
             }
-            failure.value = _limit.value?.let { Failure(it, RetryTarget.Draft) }
+            failure.isAbout(RetryTarget.Draft)
             return null
         }
 
@@ -544,21 +469,14 @@ class ChatEngine(
                 ?.let { chats.messages(it).first() }
                 .orEmpty()
 
-        // the engine's own source: what the limit line is about, when it isn't a message of the chat's
-        private val failure = MutableStateFlow<Failure?>(null)
+        /** What the limit line is about, when it isn't a message of the chat's. */
+        private val failure = FailureLine(_limit, hs)
 
-        /** The draft's document waits for the embedder: until it is on the phone, or the document goes. */
-        val draftNeedsEmbedder: StateFlow<Boolean> =
-            combine(_limit, failure) { now, failed ->
-                failed?.target == RetryTarget.Draft && now === failed.limit && now.action == LimitAction.GetEmbedder
-            }.stateIn(hs, SharingStarted.Eagerly, false)
+        /** The draft's document waits for the embedder ([FailureLine.draftNeedsEmbedder]). */
+        val draftNeedsEmbedder: StateFlow<Boolean> get() = failure.draftNeedsEmbedder
 
-        /** What Try again is for now: what the limit line is about, else a message that waits, else the last reply. */
-        fun retryTarget(): RetryTarget {
-            val failed = failure.value?.takeIf { it.limit === _limit.value }
-            val waits = messages.value.any { it.kind == MessageKind.User && it.state == MessageState.Held }
-            return failed?.target ?: if (waits) RetryTarget.Held else RetryTarget.Reply
-        }
+        /** What Try again is for now. */
+        fun retryTarget(): RetryTarget = failure.target(messages.value)
 
         /** Answers the messages that wait, the one whose turn was stopped too; nothing of the chat is cut. */
         fun retryHeld() {
@@ -570,11 +488,7 @@ class ChatEngine(
         }
 
         /** The draft's document changed, or an audio feature's line was answered: a line about either goes. */
-        fun forgetFailure() {
-            val failed = failure.value ?: return
-            failure.value = null
-            _limit.update { it.takeUnless { now -> now === failed.limit } }
-        }
+        fun forgetFailure() = failure.forget()
 
         /**
          * Whether a model will answer a message with [pictures] or a [voice] message: false when the chat has none, or
@@ -603,18 +517,9 @@ class ChatEngine(
          */
         private fun canTake(): Boolean = !_busy.value && !deleting
 
-        /**
-         * Whether [key]'s model refuses the message's [pictures] or [voice] message; the limit line then says why. Its
-         * own answer once it is loaded, else what its header or last load said, else the catalog ([sensesOf]).
-         */
+        /** Whether [key]'s model refuses the message's [pictures] or [voice] message; the limit line then says why. */
         private suspend fun refuses(key: HfModel, pictures: Boolean, voice: Boolean): Boolean {
-            val known = settings.modelSenses.first()
-            val talking = settings.talkingModels.first().keys
-            val senses = sensesOf(key, host.state.value, known[key.toString()], talking)
-            val refused =
-                refusal(senses.sees, senses.hears, pictures, voice, Names.of(key), visionModelName(known))
-                    ?: return false
-            _limit.value = refused
+            _limit.value = chosen.refusalBy(key, pictures, voice) ?: return false
             return true
         }
 
@@ -626,34 +531,8 @@ class ChatEngine(
             // one unit, whatever happens to the caller: a stored row may resume as cancelled, and its pictures must
             // then stay where the row names them
             withContext(NonCancellable) {
-                val moved = checkNotNull(chats.commitDraftImages(names)) { "a picture of the message is gone" }
-                var documentMoved = false
-                try {
-                    if (document != null) {
-                        documentMoved = checkNotNull(documents).commit(document)
-                        check(documentMoved) { "the document of the message is gone" }
-                    }
-                    append(
-                        NewMessage(
-                            MessageKind.User,
-                            text,
-                            names,
-                            state = MessageState.Held,
-                            sentAt = clock(),
-                            voice = voice,
-                            document = document,
-                        ),
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
-                ) {
-                    // not stored: the draft gets back what this send moved, never a file a sent message holds
-                    chats.returnDraftImages(moved)
-                    if (document != null && documentMoved) documents?.uncommit(document)
-                    throw e
-                }
+                val message = heldMessage(text, names, clock(), voice, document)
+                files.storing(message) { append(message) }
                 answererOf(_chatId.value, this@ChatHandle)?.pump()
             }
         }
@@ -688,18 +567,8 @@ class ChatEngine(
             if (text.isBlank()) return
             rewriteFrom(position) { rows ->
                 rows.firstOrNull { it.position == position }?.let { old ->
-                    Rewrite(
-                        message =
-                            NewMessage(
-                                MessageKind.User,
-                                text.trim(),
-                                old.images.map { it.name },
-                                state = MessageState.Held,
-                                sentAt = clock(),
-                                // its text is read again in full, and whether it goes whole stays as decided
-                                document = old.document,
-                            ),
-                    )
+                    // its document's text is read again in full, and whether it goes whole stays as decided
+                    Rewrite(heldMessage(text.trim(), old.images.map { it.name }, clock(), document = old.document))
                 }
             }
         }
@@ -874,16 +743,7 @@ class ChatEngine(
                     val asked = libraryUse.ask(rows.first { it.id == user.id }, library)
                     val convo = conversationFor(loaded, key, rows, asked, hears, systemPrompt(), library.tool)
                     val replyId =
-                        chats.append(
-                            id,
-                            NewMessage(
-                                MessageKind.Assistant,
-                                "",
-                                modelKey = key.toString(),
-                                state = MessageState.Streaming,
-                                sentAt = clock(),
-                            ),
-                        )
+                        chats.append(id, replyStarted(key, clock()))
                     onReply()
                     // a model that can't hear gets a note for each voice message, and the line says so (D76)
                     if (!hears && rows.any { it.voice != null && it.position <= user.position }) {
@@ -1052,25 +912,25 @@ class ChatEngine(
             options: TurnOptions,
             draft: ReplyDraft,
         ) {
-            val ticker = hs.launch { showAndSave(draft, replyId) }
+            val ticker = hs.launch { replies.showAndSave(draft, replyId) }
             try {
                 streamer(convo, text, media, options).collect { trace("ChatEngine.onDelta") { draft.accept(it) } }
                 ticker.cancel()
                 if (draft.filledContext) {
                     // no room to continue: it ends as a chat too long for the model, with its way out
                     val limit = Limits.contextExceeded(currentName())
-                    finish(replyId, user, draft.failed(limit.line))
+                    replies.finish(replyId, user, draft.failed(limit.line))
                     _limit.value = limit
                     invalidate()
                 } else {
-                    finish(replyId, user, draft.ended(MessageState.Done))
+                    replies.finish(replyId, user, draft.ended(MessageState.Done))
                     // still this turn's model: a switch changes it only once the turn has ended
                     choice.value.key?.let { titles.want(user.chatId, it) }
                 }
             } catch (e: CancellationException) {
                 ticker.cancel()
                 withContext(NonCancellable) {
-                    finish(replyId, user, draft.ended(MessageState.Stopped))
+                    replies.finish(replyId, user, draft.ended(MessageState.Stopped))
                 }
                 invalidate()
                 throw e
@@ -1079,32 +939,10 @@ class ChatEngine(
             ) {
                 ticker.cancel()
                 val limit = Limits.forLoadFailure(currentName(), e)
-                finish(replyId, user, draft.failed(limit?.line ?: "That didn't work."))
+                replies.finish(replyId, user, draft.failed(limit?.line ?: "That didn't work."))
                 _limit.value = limit
                 invalidate()
             }
-        }
-
-        /** Every frame, shows what arrived; every [writeMillis], saves it too. Runs until the reply ends. */
-        private suspend fun showAndSave(draft: ReplyDraft, replyId: Long) {
-            var lastWrite = clock()
-            while (currentCoroutineContext().isActive) {
-                delay(frameMillis)
-                if (!draft.takeIfDirty()) continue
-                _streaming.value = draft.shown(replyId)
-                if (clock() - lastWrite >= writeMillis) {
-                    lastWrite = clock()
-                    chats.update(replyId, draft.progress())
-                }
-            }
-        }
-
-        /** Stores how the reply ended, marks the question answered and stops showing the stream. */
-        private suspend fun finish(replyId: Long, user: StoredMessage, change: MessageChange) {
-            val sources = libraryUse.found.take()
-            chats.update(replyId, if (sources.isEmpty()) change else change.copy(sources = sources))
-            chats.update(user.id, MessageChange(state = MessageState.Done))
-            _streaming.value = null
         }
 
         // ---- helpers -------------------------------------------------------------------------------------
@@ -1124,7 +962,7 @@ class ChatEngine(
         suspend fun holdModel(): ModelHold? {
             val key = choice.value.key ?: return null
             return holdModel(key, Names.of(key), 1, _limit)
-                .also { if (it == null) failure.value = _limit.value?.let { line -> Failure(line, RetryTarget.Audio) } }
+                .also { if (it == null) failure.isAbout(RetryTarget.Audio) }
         }
 
         /**
@@ -1196,12 +1034,6 @@ class ChatEngine(
             models.get(Catalog.embedder.key)
         }
 
-        /** A model on the phone that sees, by what is [known] of each (D155), else the catalog. */
-        private fun visionModelName(known: Map<String, ModelSenses>): String? =
-            library.value
-                ?.firstOrNull { sensesOf(it.key, host.state.value, known[it.key.toString()], emptySet()).sees }
-                ?.name
-
         /**
          * Looks up the chat and its model: a chat that is gone (the restored screen of one the upgrade to version 9
          * cleared out) becomes a new one, and keeps its draft. What stores a row waits for it, also once [close] has
@@ -1235,22 +1067,11 @@ class ChatEngine(
             // the hub's values for a model the catalog lacks are looked up once the chat's model is on the phone, so
             // its first reply has them as the later ones do; never before, since the lookup would then read the file's
             // header over the network (D64); it runs in the background and never holds a turn
-            hs.launch {
-                combine(current.filterNotNull(), library.filterNotNull()) { key, lib ->
-                    key.takeIf { lib.any { model -> model.key == key } }
-                }.filterNotNull()
-                    .distinctUntilChanged()
-                    .collect { card(it) }
-            }
+            hs.launch { chosen.onPhone.collect { card(it) } }
             // the header's word on what a model can do, once it is on the phone: the chip, photos and the mic show
             // before the first load (D155); read once, on the phone, never over the network. The latest model's read
             // starts at once: a slow one for the model left behind is cancelled, and read again when it is chosen
-            hs.launch {
-                combine(choice, library) { chosen, lib -> chosen.key?.takeIf { k -> lib?.any { it.key == k } == true } }
-                    .filterNotNull()
-                    .distinctUntilChanged()
-                    .collectLatest { sensesReader.ensure(it) }
-            }
+            hs.launch { chosen.onPhone.collectLatest { sensesReader.ensure(it) } }
         }
     }
 
@@ -1268,7 +1089,5 @@ class ChatEngine(
     companion object {
         /** Builder's call, settled here: at most four images per message. */
         const val MAX_IMAGES = 4
-
-        private val NO_MODEL_SENSES = Senses(thinks = false, sees = false, hears = false, talks = false)
     }
 }

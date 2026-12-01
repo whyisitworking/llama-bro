@@ -63,12 +63,12 @@ internal data class Searched(val documents: List<DocumentInfo>, val noRoom: Stri
  */
 internal class LibraryCopy(private val embedderName: String, private val embedderBytes: Long) {
     fun page(snapshot: Snapshot, notice: PageNotice?, search: SearchOutcome): LibraryPage {
-        val (card, documents, activity, pages) = snapshot
+        val (card, documents, activity) = snapshot
         val work = activity.work
         // a write needs the embedder on hand and the folder whole: a rebuild owns it, another embedder's can't open
         val removable = card is EmbedderCard.Ready || card is EmbedderCard.Checking
         val items =
-            documents.map { document(it, removable, pages[it.id]) } +
+            documents.map { document(it, removable, snapshot.pages[it.id]) } +
                 listOfNotNull((work as? LibraryWork.Import)?.let(::adding)) +
                 activity.waiting.map {
                     LibraryItem.Adding(it.id, title(it.name), "Waiting", 0f, waiting = true)

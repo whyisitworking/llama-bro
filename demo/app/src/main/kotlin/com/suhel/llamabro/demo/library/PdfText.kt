@@ -104,7 +104,7 @@ internal class PdfText(private val path: PdfReadPath, private val open: (Uri) ->
      * @throws ImportRefused when the phone has no reader, or the file can't be opened, read or kept, or has no text.
      */
     suspend fun pages(uri: Uri, maxBytes: Int, onPage: suspend (PagesRead) -> Unit): List<String> {
-        if (path is PdfReadPath.Unsupported) throw ImportRefused(ImportRefused.Reason.NoPdfReader)
+        refuseIf(path is PdfReadPath.Unsupported, ImportRefused.Reason.NoPdfReader)
         val pages =
             reading { open(uri) }.use { source ->
                 val count = reading { source.pageCount }
@@ -113,11 +113,11 @@ internal class PdfText(private val path: PdfReadPath, private val open: (Uri) ->
                     currentCoroutineContext().ensureActive()
                     val text = reading { source.textOf(index) }.joinToString("\n")
                     bytes += text.utf8Size()
-                    if (bytes > maxBytes) throw ImportRefused(ImportRefused.Reason.PdfTooLarge)
+                    refuseIf(bytes > maxBytes, ImportRefused.Reason.PdfTooLarge)
                     text.also { onPage(PagesRead(index + 1, count)) }
                 }
             }
-        if (pages.all { it.isBlank() }) throw ImportRefused(ImportRefused.Reason.PdfNoText)
+        refuseIf(pages.all { it.isBlank() }, ImportRefused.Reason.PdfNoText)
         return pages
     }
 

@@ -42,8 +42,8 @@ interface DocumentIndexes {
 enum class DocumentFit { Whole, Searched, NeedsEmbedder, NoMemory }
 
 /**
- * What a document is decided for: the loaded [model], the chat's [rows], its [system] prompt, and how long a [reply] may
- * be.
+ * What a document is decided for: the loaded [model], the chat's [rows], its [system] prompt, and how long a [reply]
+ * may be.
  */
 class DocumentTurn(val model: Model, val rows: List<StoredMessage>, val system: String?, val reply: Int)
 

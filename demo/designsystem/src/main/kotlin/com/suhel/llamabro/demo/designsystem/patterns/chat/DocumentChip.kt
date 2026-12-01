@@ -35,8 +35,9 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 data class DocumentLabel(val name: String, val detail: String? = null)
 
 /**
- * A document attached to a message: its glyph, its name and its detail, "Lease agreement.pdf · 12 pages". A long name is
- * cut in its middle, so its type and the whole detail always show; at a large font the detail goes under the name. With an [onRemove] (in the message bar) it ends with
+ * A document attached to a message: its glyph, its name and its detail, "Lease agreement.pdf · 12 pages". A long name
+ * is cut in its middle, so its type and the whole detail always show; at a large font the detail goes under the name.
+ * With an [onRemove] (in the message bar) it ends with
  * a ✕ of its own, a 48 dp target named for the document; on a sent message it has none.
  */
 @Composable

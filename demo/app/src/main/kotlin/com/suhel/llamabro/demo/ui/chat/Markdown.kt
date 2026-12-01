@@ -48,9 +48,9 @@ import org.commonmark.node.ListItem as CmListItem
 
 /**
  * A reply's markdown, parsed by commonmark-java with the GFM tables, strikethrough, bare-URL links, task lists and
- * footnotes (D74), into the design system's blocks. Images show their alt text, HTML shows as typed, and maths is left as text. An open fence
- * runs to the end as code, so a streaming reply never flashes raw backticks. A model's page ([parsePage]) is read the
- * same way, but its HTML is flattened to its text.
+ * footnotes (D74), into the design system's blocks. Images show their alt text, HTML shows as typed, and maths is left
+ * as text. An open fence runs to the end as code, so a streaming reply never flashes raw backticks. A model's page
+ * ([parsePage]) is read the same way, but its HTML is flattened to its text.
  */
 object Markdown {
     private val parser =
@@ -116,8 +116,9 @@ object Markdown {
      * A parse that remembers the line each block's top-level source starts on ([starts]; a list's items share their
      * list's) and where the next append parses again from ([restart]: the last top-level block that starts before the
      * text's last line). A link reference definition or a footnote reaches back to the text before it, so a reply
-     * with one is parsed whole ([whole]). [text] is the text parsed, which leaves out a last line held back as a possible underline.
-     * [readFrom] is where this parse began reading [text]: the work it did, which a test bounds instead of a clock.
+     * with one is parsed whole ([whole]). [text] is the text parsed, which leaves out a last line held back as a
+     * possible underline. [readFrom] is where this parse began reading [text]: the work it did, which a test bounds
+     * instead of a clock.
      */
     class Parsed internal constructor(
         val text: String,
@@ -407,12 +408,8 @@ private class MarkdownTree(
                     add(out, node.literal, marks, code = true)
                 }
 
-                is SoftLineBreak -> {
-                    add(out, " ", marks, code = false)
-                }
-
-                is HardLineBreak -> {
-                    add(out, "\n", marks, code = false)
+                is SoftLineBreak, is HardLineBreak -> {
+                    add(out, if (node is SoftLineBreak) " " else "\n", marks, code = false)
                 }
 
                 // a reply's shows as typed (the app renders no HTML); a page's tags go, a line break stays one
@@ -441,25 +438,8 @@ private class MarkdownTree(
                     inline(node, marks.copy(link = target(node.destination)), out)
                 }
 
-                // a comma parts two numbers side by side, which would read as one ("12"); what is read aloud or copied
-                // has the space that parts a number from the word or the year before it
                 is FootnoteReference -> {
-                    val number = notes.number(node.label)
-                    if (number == null) {
-                        add(out, "[^${node.label}]", marks, code = false)
-                    } else {
-                        out +=
-                            MarkdownSpan(
-                                if (out.lastOrNull()?.raised ==
-                                    true
-                                ) {
-                                    ",\u00A0$number"
-                                } else {
-                                    "\u200A$number"
-                                },
-                                raised = true,
-                            )
-                    }
+                    footnote(node, marks, out)
                 }
 
                 // an image shows its alt text, the image's children, plainly
@@ -468,6 +448,21 @@ private class MarkdownTree(
                 }
             }
             node = node.next
+        }
+    }
+
+    /**
+     * A footnote's number, or its brackets as typed when the text has no such note. A comma parts two numbers side by
+     * side, which would read as one ("12"); a space, also in what is read aloud or copied, parts a number from the word
+     * or the year before it.
+     */
+    private fun footnote(node: FootnoteReference, marks: Marks, out: MutableList<MarkdownSpan>) {
+        val number = notes.number(node.label)
+        if (number == null) {
+            add(out, "[^${node.label}]", marks, code = false)
+        } else {
+            val before = if (out.lastOrNull()?.raised == true) ",\u00A0" else "\u200A"
+            out += MarkdownSpan("$before$number", raised = true)
         }
     }
 
