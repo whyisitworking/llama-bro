@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.components
 
+import android.graphics.Rect
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -63,7 +65,7 @@ class SliderRowTest {
             { text -> text.toFloatOrNull()?.let(TypedValue::Number) ?: TypedValue.Refused("Type a number.") },
         ) { value = it }
 
-    private fun show(entry: ValueEntry? = this.entry, fontScale: Float = 1f) =
+    private fun show(entry: ValueEntry? = this.entry, fontScale: Float = 1f, detail: String = DETAIL) =
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -76,7 +78,7 @@ class SliderRowTest {
                             0f..2f,
                             steps = 3,
                             onValueChange = { value = it },
-                            detail = DETAIL,
+                            detail = detail,
                             note = "Changed",
                             onReset = { resets++ },
                             entry = entry,
@@ -169,6 +171,23 @@ class SliderRowTest {
         }
     }
 
+    /** A node's accessibility bounds leave out what another node covers (F193), which its layout bounds don't show. */
+    @Test
+    fun theTargetsAreWholeForAScreenReaderUnderAWideText() {
+        show(detail = WIDE_DETAIL)
+        for (name in listOf("Heat, 1.0", "Reset Heat")) {
+            val node = rule.onNodeWithContentDescription(name).fetchSemanticsNode()
+            val view = (node.root as ViewRootForTest).view
+            val bounds = Rect()
+            rule.runOnIdle {
+                checkNotNull(view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id))
+                    .getBoundsInScreen(bounds)
+            }
+            val least = with(rule.density) { DemoSize.target.roundToPx() }
+            assertTrue("$name is ${bounds.height()} px high, not $least", bounds.height() >= least)
+        }
+    }
+
     @Test
     fun withoutAnEntryTheValueIsOnlyText() {
         show(entry = null)
@@ -186,5 +205,6 @@ class SliderRowTest {
 
     private companion object {
         const val DETAIL = "Higher is hotter"
+        const val WIDE_DETAIL = "Higher is hotter, and this text is long enough to reach under the value and wrap"
     }
 }

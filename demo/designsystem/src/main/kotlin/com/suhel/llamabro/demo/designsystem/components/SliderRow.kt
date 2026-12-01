@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -68,13 +69,12 @@ class ValueEntry(val range: String, val read: (String) -> TypedValue, val onValu
  * and the value as [valueText] on one line, under them what it does ([detail]) and where the value comes from ([note]),
  * with Reset beside the note when there is an [onReset], then the slider over the row's width. With an [entry] the
  * value is a text action that opens a field to type it in, in the slider's place. The words keep close: the blank part
- * of the value's and Reset's 48 dp targets is drawn over by the text beside them, which takes no touch, and the targets
- * stay whole. [steps] are the stops between the ends, as Material's slider
- * counts them; the ticks are not drawn, as there can be a hundred. [stop] is the value a place on the slider sets,
- * for a caller whose stops are round numbers, which the slider's own floats are not quite. A [value] past an end of
- * [range] shows as it is, with the thumb at that end. The row keeps the value under the finger while it moves and
- * calls [onValueChange] once, when the finger lifts or a key moves it, so a setting is written once per change, not
- * once per frame.
+ * of the value's and Reset's 48 dp targets lies over the text beside them, so the targets stay whole, for touch and for
+ * a screen reader. [steps] are the stops between the ends, as Material's slider counts them; the ticks are not drawn,
+ * as there can be a hundred. [stop] is the value a place on the slider sets, for a caller whose stops are round
+ * numbers, which the slider's own floats are not quite. A [value] past an end of [range] shows as it is, with the
+ * thumb at that end. The row keeps the value under the finger while it moves and calls [onValueChange] once, when the
+ * finger lifts or a key moves it, so a setting is written once per change, not once per frame.
  */
 @Composable
 fun SliderRow(
@@ -165,6 +165,8 @@ fun SliderRow(
 private fun TitleAndValue(title: String, value: String, onType: (() -> Unit)?) {
     val colors = LocalDemoColors.current
     Row(
+        // over the detail tucked under it: a screen reader is told only the part of the value nothing covers (F193)
+        Modifier.zIndex(1f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
     ) {
@@ -194,7 +196,7 @@ private fun TitleAndValue(title: String, value: String, onType: (() -> Unit)?) {
 }
 
 /**
- * What the value does, drawn over the blank part of the value's target ([overValue]) and Reset's ([overReset]). Both
+ * What the value does, drawn under the blank part of the value's target ([overValue]) and Reset's ([overReset]). Both
  * together are one line of it, so a one-line text is as close to them as a longer one.
  */
 @Composable
@@ -211,7 +213,7 @@ private fun Detail(text: String, overValue: Boolean, overReset: Boolean) {
 }
 
 /**
- * Draws text [top] higher, and what follows it [bottom] higher, into the gap and over a neighbouring text action's own
+ * Draws text [top] higher, and what follows it [bottom] higher, into the gap and under a neighbouring text action's own
  * padding ([DemoSpacing.block]), which is blank at any font size.
  */
 private fun Modifier.tucked(top: Dp, bottom: Dp): Modifier =
