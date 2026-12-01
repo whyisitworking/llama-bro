@@ -368,9 +368,15 @@ private fun Now(page: ServerPage.Serving, actions: ServerActions) {
     Section("Now") {
         GroupedList(Modifier.testTag("server_now")) {
             row { ListRow("Serving", trailing = page.name) }
-            row { ListRow("Requests at once", trailing = ServerFormat.busy(page.busy, page.slots)) }
-            row { ListRow("Speed", trailing = page.speed ?: ServerFormat.noSpeed(page.asked)) }
-            page.heat?.let { heat -> row { ListRow("Heat", trailing = heat) } }
+            row { ListRow("Active requests", trailing = ServerFormat.busy(page.busy, page.slots)) }
+            row {
+                if (page.asked) {
+                    ListRow("Last reply speed", trailing = page.speed ?: ServerFormat.NO_SPEED)
+                } else {
+                    ListRow(ServerFormat.STATUS, trailing = ServerFormat.NO_REQUESTS)
+                }
+            }
+            page.heat?.let { heat -> row { ListRow("Throttling", trailing = heat) } }
             row {
                 ListRow(
                     "Docked view",

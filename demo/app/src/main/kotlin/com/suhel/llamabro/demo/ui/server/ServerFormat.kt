@@ -16,7 +16,12 @@ object ServerFormat {
     /** [key] while it is hidden, in its row and in every snippet: a dot for each character, its dashes kept. */
     fun masked(key: String): String = key.map { if (it == '-') it else '•' }.joinToString("")
 
+    /** What stands for the speed, and over it, before any request has come. */
+    const val STATUS = "Status"
     const val NO_REQUESTS = "No requests yet"
+
+    /** What stands for the speed while no request has written anything. */
+    const val NO_SPEED = "No speed yet"
 
     fun url(address: String, port: Int) = "http://$address:$port"
 
@@ -61,16 +66,13 @@ object ServerFormat {
     /** "18.4 tok/s", from [RequestLog.tokensPerSecond]. */
     fun speed(tokensPerSecond: Double, locale: Locale): String = "${number(tokensPerSecond, locale)} tok/s"
 
-    /** What stands for the speed while there is none: nobody has [asked] yet, or no request has written anything. */
-    fun noSpeed(asked: Boolean): String = if (asked) "No speed yet" else NO_REQUESTS
-
     /** [speed]'s number alone, "18.4", for where the unit is written beside it. */
     fun number(tokensPerSecond: Double, locale: Locale): String = String.format(locale, "%.1f", tokensPerSecond)
 
     /** "1 of 2": the requests being answered of the ones the model takes at once. */
     fun slots(busy: Int, slots: Int) = "$busy of $slots"
 
-    /** Android's thermal status in one word, "Light": what the page and the docked view say under "Heat". */
+    /** Android's thermal status in one word, "Light": what the page and the docked view say under "Throttling". */
     fun heat(thermal: Thermal): String = HEAT.getOrElse(thermal.status) { HEAT.last() }
 
     /** "POST /v1/messages · 200 · 12:04:51": the newest request, in a line. */
@@ -82,7 +84,7 @@ object ServerFormat {
     private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f s", millis / MILLIS_PER_SECOND)
 
     /** `THERMAL_STATUS_NONE` to `THERMAL_STATUS_SHUTDOWN`, in the order of their values. */
-    private val HEAT = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
+    private val HEAT = listOf("None", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
 
     // first match wins: Android's agent says Linux too, and Edge's and Opera's say Chrome
     private val SYSTEMS =

@@ -243,7 +243,7 @@ class ServerViewModelTest {
         val vm = viewModel()
         serving()
         val docked = vm.docked.keepAlive(background)
-        val words = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
+        val words = listOf("None", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
         words.forEachIndexed { status, word ->
             thermal.value = Thermal(status)
             assertEquals(word, (vm.page() as ServerPage.Serving).heat)

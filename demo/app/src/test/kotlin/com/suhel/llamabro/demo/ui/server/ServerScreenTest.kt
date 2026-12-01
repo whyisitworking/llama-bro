@@ -83,18 +83,36 @@ class ServerScreenTest {
     }
 
     @Test fun theHeatIsItsWord() {
-        showServing(serving.copy(heat = "Normal"))
-        val row = rule.onNode(hasText("Heat") and hasAnyAncestor(hasTestTag("server_now")), useUnmergedTree = true)
-        row.assertExists()
-        rule.onNodeWithText("Normal", useUnmergedTree = true).assertExists()
-        rule.onAllNodesWithText("throttl", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        showServing(serving.copy(heat = "None"))
+        inNow("Throttling", "None")
+        rule.onAllNodesWithText("Heat", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test fun onlyAServerNobodyAskedSaysNoRequests() {
         // a request was turned away: there have been requests, but none has a speed
         showServing(serving.copy(speed = null))
         rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(0)
-        rule.onNodeWithText("No speed yet", useUnmergedTree = true).assertExists()
+        rule.onAllNodesWithText("Status", useUnmergedTree = true).assertCountEquals(0)
+        inNow("Last reply speed", "No speed yet")
+        inNow("Active requests", "1 of 2 busy")
+    }
+
+    @Test fun beforeAnyRequestItsStatusSaysSo() {
+        showServing(serving.copy(asked = false, speed = null, log = emptyList()))
+        inNow("Status", "No requests yet")
+        rule.onAllNodesWithText("Last reply speed", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /** The Now group says [label] and, on the same line, [value]. */
+    private fun inNow(label: String, value: String) {
+        val middles =
+            listOf(label, value).map {
+                rule
+                    .onNode(hasText(it) and hasAnyAncestor(hasTestTag("server_now")), useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.center.y
+            }
+        assertEquals(middles.first(), middles.last(), 1f)
     }
 
     @Test fun aFailureSaysItsCauseAndWhatToDo() {

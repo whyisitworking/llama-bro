@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -98,7 +100,8 @@ class DockedScreenTest {
 
     @Test fun eachFigureIsUnderItsLabel() {
         show(showing)
-        for ((label, value) in listOf("Tokens per second" to "16.5", "Requests" to "1 of 2", "Heat" to "Light")) {
+        val figures = listOf("Tokens per second" to "16.5", "Active requests" to "1 of 2", "Throttling" to "Light")
+        for ((label, value) in figures) {
             assertTrue(label, top(value) > top(label))
         }
         rule.onNodeWithText("tokens per second").assertDoesNotExist()
@@ -111,13 +114,15 @@ class DockedScreenTest {
     @Test fun beforeAnyRequestItSaysSoOnce() {
         show(showing.copy(asked = false, speed = null, last = null))
         rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(1)
+        rule.onNode(hasTestTag("docked_speed") and hasText("Status")).assertExists()
+        rule.onAllNodesWithText("Tokens per second").assertCountEquals(0)
         rule.onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test fun aRequestThatWroteNothingIsNotNoRequests() {
         show(showing.copy(speed = null, last = "/v1/models · 401 · 12:04:51"))
         rule.onAllNodesWithText("No requests yet", useUnmergedTree = true).assertCountEquals(0)
-        rule.onNodeWithText("No speed yet", useUnmergedTree = true).assertExists()
+        rule.onNode(hasText("Tokens per second") and hasText("No speed yet")).assertExists()
         rule.onNodeWithText("/v1/models · 401 · 12:04:51").assertExists()
     }
 
@@ -132,7 +137,8 @@ class DockedScreenTest {
     private fun assertNothingIsCut() {
         val fast = showing.copy(speed = "1024.5", busy = "4 of 4", heat = "Emergency")
         show(fast, fontScale = 2f)
-        val shown = listOf("Tokens per second", "1024.5", "Requests", "4 of 4", "Heat", "Emergency", fast.last!!)
+        val shown =
+            listOf("Tokens per second", "1024.5", "Active requests", "4 of 4", "Throttling", "Emergency", fast.last!!)
         for (text in shown + fast.url!!) {
             val layout = layoutOf(text)
             assertFalse("\"$text\" is cut", layout.isCut())

@@ -225,10 +225,10 @@ class OpenChatDeleteTest {
         rule.onNode(row).performTouchInput { longClick() }
         see("Delete")
         rule.onNodeWithText("Delete").performClick()
-        see("Delete $title?")
+        see("Delete “$title”?")
         rule.mainClock.advanceTimeBy(PAST_A_DOUBLE_TAP)
         rule.onNodeWithText("Delete").performClick()
-        rule.waitUntil(WAIT) { rule.onAllNodes(hasText("Delete $title?")).fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(WAIT) { rule.onAllNodes(hasText("Delete “$title”?")).fetchSemanticsNodes().isEmpty() }
         rule.waitForIdle()
     }
 

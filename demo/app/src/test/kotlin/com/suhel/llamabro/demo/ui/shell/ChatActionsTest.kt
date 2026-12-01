@@ -115,6 +115,6 @@ class ChatActionsTest {
     private companion object {
         const val CHAT = 7L
         const val PAST_A_DOUBLE_TAP = 500L
-        const val QUESTION = "Delete Trip plan?"
+        const val QUESTION = "Delete “Trip plan”?"
     }
 }

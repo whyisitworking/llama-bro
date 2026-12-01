@@ -257,7 +257,7 @@ private fun GroupScope.detailStyle(kind: String, style: GlassStyle, onChange: (G
 private fun GroupScope.mainBar(bar: BarGlass, onChange: (BarGlass) -> Unit) {
     length("bar-blur", "Blur", bar.blur, MAX_BAR_BLUR) { onChange(bar.copy(blur = it)) }
     share("bar-veil", "Tint", bar.veil) { onChange(bar.copy(veil = it)) }
-    length("bar-dispersion", "Coloured edges", bar.dispersion, MAX_BAR_SPLIT) { onChange(bar.copy(dispersion = it)) }
+    length("bar-dispersion", "Colour spread", bar.dispersion, MAX_BAR_SPLIT) { onChange(bar.copy(dispersion = it)) }
     if (BarsVeilInstead) share("bar-bare", "Tint without blur", bar.bareVeil) { onChange(bar.copy(bareVeil = it)) }
 }
 

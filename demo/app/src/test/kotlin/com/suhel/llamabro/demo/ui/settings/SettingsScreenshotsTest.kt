@@ -66,7 +66,7 @@ class SettingsScreenshotsTest {
             true,
             "16.5",
             "1 of 2",
-            "Normal",
+            "None",
             "POST /v1/messages · 200 · 12:04:51",
             "http://192.168.1.20:8080",
         )

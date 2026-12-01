@@ -71,7 +71,7 @@ fun ColumnScope.ActionsContent(
         row {
             ConfirmInPlace(
                 asking = asking,
-                question = "Delete $title?",
+                question = "Delete “$title”?",
                 confirm = TextAction("Delete", onDelete),
                 onCancel = { onAskDelete(false) },
                 detail = "Its messages go, with any photos and recordings in them.",

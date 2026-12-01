@@ -146,13 +146,14 @@ internal fun dockedLayoutFor(width: Dp, height: Dp): DockedLayout =
         DockedLayout.Tall
     }
 
-/** The last request's speed, or that there is none to show yet, in words. */
+/** The last request's speed, or in words that there is none yet; before any request, only that there has been none. */
 @Composable
 private fun Speed(docked: Docked.Showing, modifier: Modifier) {
-    Figure("Tokens per second", modifier.testTag("docked_speed")) { color ->
+    val label = if (docked.asked) "Tokens per second" else ServerFormat.STATUS
+    Figure(label, modifier.testTag("docked_speed")) { color ->
         val speed = docked.speed
         if (speed == null) {
-            Value(ServerFormat.noSpeed(docked.asked), color)
+            Value(if (docked.asked) ServerFormat.NO_SPEED else ServerFormat.NO_REQUESTS, color)
         } else {
             // a figure never breaks or loses a digit: one too wide for its place (a large font) is drawn smaller
             Text(
@@ -172,13 +173,13 @@ private fun Speed(docked: Docked.Showing, modifier: Modifier) {
     }
 }
 
-/** The requests being answered and the phone's heat, when it says; stacked where large text needs the width. */
+/** The requests being answered and, when the phone says, how much it throttles; stacked at large text. */
 @Composable
 private fun States(docked: Docked.Showing, modifier: Modifier) {
-    val states = listOfNotNull("Requests" to docked.busy, docked.heat?.let { "Heat" to it })
     val figures: @Composable (Modifier) -> Unit = { each ->
-        for ((label, value) in states) {
-            Figure(label, each.testTag("docked_${label.lowercase()}")) { color -> Value(value, color) }
+        Figure("Active requests", each.testTag("docked_requests")) { color -> Value(docked.busy, color) }
+        docked.heat?.let { heat ->
+            Figure("Throttling", each.testTag("docked_throttling")) { color -> Value(heat, color) }
         }
     }
     if (isLargeText()) {

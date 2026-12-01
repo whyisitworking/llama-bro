@@ -149,7 +149,7 @@ internal fun DockedPreview() {
 @Composable
 internal fun DockedNoRequestsPreview() {
     PreviewFrame {
-        DockedContent(Docked.Showing(false, null, "0 of 2", "Normal", null, URL), onBack = {})
+        DockedContent(Docked.Showing(false, null, "0 of 2", "None", null, URL), onBack = {})
     }
 }
 

@@ -3898,17 +3898,18 @@ Decision:
 - **Default model:** a pinned model that isn't on the phone is the chosen row, off and marked "Not on this phone", and
   another can be picked. New chats still start on it. A pinned key that names no model says what the page is about.
 - **Glass:** the tuner stays for everyone. It starts with the press and with each kind's blur, tint and coloured edges;
-  the rest is under "Advanced". Names are plain, shares are percentages and lengths have no unit. No value, default,
-  range or saved setting changes. "Copy values" is composed in debug builds only. The sample says it is one, and has
-  none of the message bar's buttons.
+  the rest is under "Advanced". Names are plain (the bars' dispersion is "Colour spread"), shares are percentages and
+  lengths have no unit. No value, default, range or saved setting changes. "Copy values" is composed in debug builds
+  only. The sample says it is one, and has none of the message bar's buttons.
 - **Server:** it gives a model's total size (`LibraryModel.totalBytes`), as Models does. The hidden key shows a dot for
-  each character and keeps its dashes. Heat is Android's status in one word, the same on the page and in the docked
-  view; the forecast (`getThermalHeadroom`) is no longer read. In the docked view the speed leads in `glance`, and the
-  others are labels over values in `screenTitle`. "No requests yet" shows only when there have been none, and a
-  request counts from its start. Until one has written something, it says "No speed yet". The log carries whether any
-  request has come and the last speed beside its 200 lines, so neither is lost with a line. It is the app's, so serving
-  again keeps all three. While the first request is being answered, the page has no Requests section. With no chat
-  model here, the page says what Models says, "No chat models on this phone yet." A failure is a typed cause, and
+  each character and keeps its dashes. "Throttling" is Android's thermal status in one word, from "None", the same on
+  the page and in the docked view; the forecast (`getThermalHeadroom`) is no longer read. The page names the requests
+  "Active requests" and the speed "Last reply speed". In the docked view the speed leads in `glance`, and the others are
+  labels over values in `screenTitle`. Before any request, the speed's place on both says "Status" and "No requests
+  yet", and a request counts from its start. Until one has written something, it says "No speed yet". The log carries
+  whether any request has come and the last speed beside its 200 lines, so neither is lost with a line. It is the app's,
+  so serving again keeps all three. While the first request is being answered, the page has no Requests section. With no
+  chat model here, the page says what Models says, "No chat models on this phone yet." A failure is a typed cause, and
   the page says what happened and what to do. No exception text reaches the page, a notification or the log, which has
   the exception's class alone.
 - **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
@@ -3937,7 +3938,7 @@ pill and New chat. The line about a missing photo picker stayed until something 
 drawer's note cut "Models" to "M…".
 Decision:
 
-- **Delete:** its row in the chat's actions turns into a `ConfirmInPlace`: "Delete <title>?", "Its messages go, with any
+- **Delete:** its row in the chat's actions turns into a `ConfirmInPlace`: Delete “<title>”?, "Its messages go, with any
   photos and recordings in them.", Cancel and the filled danger Delete. "Any" keeps the line true for every chat. The
   row is a bin and the word in the danger ink (`ListRowTitle.Danger`). The sheet is at one step at a time. A rotation
   keeps a question asked from the open chat's menu, and closing the sheet forgets it; only the question's answer deletes.

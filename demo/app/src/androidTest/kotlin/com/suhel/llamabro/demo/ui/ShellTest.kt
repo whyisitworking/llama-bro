@@ -263,7 +263,7 @@ class ShellTest {
     private fun answerDelete(title: String) {
         whileItMoves {
             compose.onNodeWithText("Delete").performClick()
-            compose.waitUntilAtLeastOneExists(hasText("Delete $title?"), 10_000)
+            compose.waitUntilAtLeastOneExists(hasText("Delete “$title”?"), 10_000)
         }
         // the question ignores a touch that could be the second of a double tap
         compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())

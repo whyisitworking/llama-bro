@@ -77,7 +77,7 @@ fun VoiceContent(
             "In voice mode, a pause of about a second sends what you said, and talking over a reply stops it.",
             detail = "On the speaker a loud reply can stop itself; headphones avoid that.",
         )
-        Section("Its voice") { ItsVoice(state, onVoice) }
+        Section("Reply voice") { ReplyVoice(state, onVoice) }
         Section("Captions") {
             GroupedList {
                 row {
@@ -104,8 +104,8 @@ fun VoiceContent(
                 onSelect = onDictationLanguage,
             )
             SectionNote(
-                "Tap the mic in a chat to dictate; it stops when you pause. Hold it for a voice message: let go to " +
-                    "send, slide to cancel, or slide up to record hands-free.",
+                "With a model that hears, tap the mic in a chat to dictate; it stops when you pause. Hold it for a " +
+                    "voice message: let go to send, slide to cancel, or slide up to record hands-free.",
             )
         }
     }
@@ -113,7 +113,7 @@ fun VoiceContent(
 
 /** The voices to choose from; until a model that speaks has loaded there are none, and the row says how to get them. */
 @Composable
-private fun ItsVoice(state: VoiceSettingsState, onVoice: (String) -> Unit) {
+private fun ReplyVoice(state: VoiceSettingsState, onVoice: (String) -> Unit) {
     if (state.voices.isEmpty()) {
         GroupedList {
             row {

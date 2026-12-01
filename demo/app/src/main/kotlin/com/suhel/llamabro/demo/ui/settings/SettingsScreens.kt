@@ -90,7 +90,7 @@ fun AppearanceContent(
                 LayoutPreviewCard(
                     LayoutKind.Sidebar,
                     AppLayout.Sidebar.title,
-                    "A sidebar of chats",
+                    "Chats open from the side",
                     layout == AppLayout.Sidebar,
                     onClick = { onLayout(AppLayout.Sidebar) },
                     modifier = Modifier.weight(1f).testTag("layout_sidebar"),
@@ -98,7 +98,7 @@ fun AppearanceContent(
                 LayoutPreviewCard(
                     LayoutKind.ChatList,
                     AppLayout.ChatList.title,
-                    "A list of chats",
+                    "A chats page, with tabs",
                     layout == AppLayout.ChatList,
                     onClick = { onLayout(AppLayout.ChatList) },
                     modifier = Modifier.weight(1f).testTag("layout_chat_list"),

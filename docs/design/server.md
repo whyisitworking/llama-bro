@@ -212,7 +212,7 @@ Failed    "Couldn't start serving." and why, with what to do   [Try again]  [Cho
   two or more. Stopping unloads the model right away, unless a chat turn is generating from it: that turn finishes
   first, and the idle release (leaving the app, Keep loaded) frees the model later. A failed start unloads too; a key
   renewal's restart does not.
-- **Heat:** `PowerManager.currentThermalStatus`, shown as one word, not acted on (the throttle is a separate piece of
+- **Throttling:** `PowerManager.currentThermalStatus`, shown as one word, not acted on (the throttle is a separate piece of
   work).
 - **One model in v1.** `/v1/models` lists the served model, and every request is answered by it whatever its
   `model` names, as upstream's single-model llama-server answers (D164, amended): Claude Code sends its own model's

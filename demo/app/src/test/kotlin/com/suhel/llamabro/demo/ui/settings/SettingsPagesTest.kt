@@ -58,8 +58,8 @@ class SettingsPagesTest {
                 AppearanceContent(AppLayout.Sidebar, ThemeMode.System, {}, {}, onBack = {}, onGlass = {})
             }
         }
-        rule.onNodeWithText("A sidebar of chats").assertExists()
-        rule.onNodeWithText("A list of chats").assertExists()
+        rule.onNodeWithText("Chats open from the side").assertExists()
+        rule.onNodeWithText("A chats page, with tabs").assertExists()
         rule.onAllNodesWithText("Like ", substring = true).assertCountEquals(0)
         rule.onAllNodesWithText("Glass", useUnmergedTree = true).assertCountEquals(1)
         inACard("Glass").assertExists()
@@ -189,7 +189,7 @@ class SettingsPagesTest {
         val order =
             listOf(
                 "In voice mode, a pause of about a second sends what you said, and talking over a reply stops it.",
-                "Its voice",
+                "Reply voice",
                 "No voices yet",
                 "Captions",
                 "Caption what you say",
