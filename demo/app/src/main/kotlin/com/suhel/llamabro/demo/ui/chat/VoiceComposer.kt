@@ -19,6 +19,17 @@ import kotlinx.coroutines.launch
 /** A recording as the bar shows it: [settling] once it is being sent or dropped, when nothing more can be done. */
 data class TakeShown(val take: Take, val settling: Boolean = false)
 
+/** What a voice message takes from the message bar with it. */
+class BarAttachments(
+    val photos: () -> List<String>,
+    /** Null where none can be attached. */
+    val document: DocumentDraft?,
+    /** A send starts. */
+    val onSend: () -> Unit,
+    /** It was taken, with these photos. */
+    val onSent: (photos: List<String>) -> Unit,
+)
+
 /**
  * The message bar's voice messages (D76, D192): recording one for a model that hears, keeping it when the screen is
  * left or the hold is taken away, and sending it, with the photos in the bar, as the message. A view model owns one,
@@ -32,11 +43,8 @@ class VoiceComposer(
     private val canRecord: () -> Boolean,
     /** The bar's own send, so a voice message and a typed one never go at once, and the photos it carries. */
     private val sending: Sending,
-    /** The photos in the bar, which go with the voice message; [onSent] gets the ones that went. */
-    private val photos: () -> List<String>,
-    private val onSent: (photos: List<String>) -> Unit,
-    /** The document in the bar, which goes with it too. */
-    private val document: DocumentDraft?,
+    /** What else is in the bar, which goes with the voice message. */
+    private val bar: BarAttachments,
     /** A recording started. */
     private val onStart: () -> Unit,
     /** A plain line when the microphone can't be opened, or a voice message holds no speech or can't be sent. */
@@ -120,11 +128,12 @@ class VoiceComposer(
      */
     private fun settle(isMessage: suspend () -> Boolean) {
         if (!outcome.compareAndSet(null, Outcome.Settling)) return
-        val sent = photos()
+        bar.onSend()
+        val sent = bar.photos()
         val started =
             sending.start(scope, sent) {
                 // before anything waits: Back meanwhile deletes a document no send has
-                val attached = document?.carry()
+                val attached = bar.document?.carry()
                 var taken = false
                 try {
                     deciding {
@@ -132,7 +141,7 @@ class VoiceComposer(
                         taken = isMessage() && sendTake(sent, attached)
                     }
                 } finally {
-                    document?.ended(taken)
+                    bar.document?.ended(taken)
                 }
             }
         if (!started) {
@@ -181,7 +190,7 @@ class VoiceComposer(
             val taken = voice != null && handle.send("", sent, voice, attached)
             if (taken) {
                 recorder.clear()
-                onSent(sent)
+                bar.onSent(sent)
             }
             taken
         } catch (e: CancellationException) {

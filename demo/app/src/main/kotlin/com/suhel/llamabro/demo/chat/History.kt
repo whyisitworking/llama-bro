@@ -21,7 +21,7 @@ object History {
      * is its caption when voice mode captioned it (D100), else a short note saying one was there (D76). A voice
      * message's text is its caption, never sent beside its audio.
      */
-    fun forModel(messages: List<StoredMessage>, upTo: Int = messages.size, hears: Boolean = true): List<Message> =
+    fun forModel(messages: List<StoredMessage>, upTo: Int = Int.MAX_VALUE, hears: Boolean = true): List<Message> =
         trace("History.forModel") { build(messages, upTo, hears) }
 
     /**
@@ -37,6 +37,14 @@ object History {
      */
     const val VOICE_REPLY = "Reply to this voice message."
 
+    /**
+     * Everything a model reads to answer [asked], for counting it: [seen], then [asked]. A question left unanswered
+     * before it is joined to it, as [forModel] joins two: a template that refuses two user turns in a row (F27) would
+     * refuse to be counted.
+     */
+    fun prompt(seen: List<StoredMessage>, asked: StoredMessage, hears: Boolean): List<Message> =
+        build(seen + asked, Int.MAX_VALUE, hears)
+
     /** [user]'s message for the model: its pictures and voice message as files, then its text (D76, D84). */
     fun userMessage(user: StoredMessage, hears: Boolean): Message = PendingUser.of(user).toMessage(hears)
 
@@ -49,7 +57,7 @@ object History {
             pending = null
         }
         for (m in messages) {
-            if (m.position >= upTo) break
+            if (upTo != Int.MAX_VALUE && m.position >= upTo) break
             when {
                 m.kind == MessageKind.Switch -> {
                     Unit
@@ -137,7 +145,7 @@ object History {
                 val text = m.documentText
                 val documents = if (document != null && text != null) attachment(document, text) else ""
                 val voice = m.voice ?: return PendingUser(m.text, m.images, emptyList(), passages, documents)
-                return PendingUser("", m.images, listOf(Spoken(voice.file, m.text)), passages)
+                return PendingUser("", m.images, listOf(Spoken(voice.file, m.text)), passages, documents)
             }
         }
     }

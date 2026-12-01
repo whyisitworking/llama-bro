@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.chat.ClosedNotes
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.chat.NewChatChoices
+import com.suhel.llamabro.demo.chat.RetryTarget
 import com.suhel.llamabro.demo.chat.StreamingReply
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
@@ -70,6 +71,8 @@ private data class BarInputs(
     val recording: TakeShown? = null,
     val dictation: DictationShown? = null,
     val micHint: Boolean = false,
+    /** The draft's document waits for the embedder. */
+    val needsEmbedder: Boolean = false,
 )
 
 /** The message bar's text and what is attached to it, apart from the list so typing never touches the messages. */
@@ -238,7 +241,7 @@ class ChatViewModel(
 
     /** The document in the bar; null where none can be attached. */
     val document: DocumentDraft? =
-        draftFiles?.let { DocumentDraft(it, savedState, viewModelScope, background, problem) }
+        draftFiles?.let { DocumentDraft(it, savedState, viewModelScope, background, problem, handle::forgetFailure) }
 
     /** The line by the mic (D192). */
     val micHint = MicHint(audio?.micHint ?: flowOf(false), { audio?.onMicHintSeen?.invoke() }, background)
@@ -285,22 +288,24 @@ class ChatViewModel(
                 viewModelScope,
                 canRecord = {
                     hears.value && draft.value.editing == null && dictation?.shown?.value == null &&
-                        !readingDocument()
+                        document?.reading != true && !handle.draftNeedsEmbedder.value
                 },
                 sending = sending,
-                photos = { draft.value.attachments },
-                onSent = { sent ->
-                    updateDraft { it.copy(attachments = it.attachments - sent) }
-                    problem.clear()
-                    micHint.learnt()
-                },
-                document = document,
+                bar =
+                    BarAttachments(
+                        photos = { draft.value.attachments },
+                        document = document,
+                        onSend = { notes.close(null) },
+                        onSent = { sent ->
+                            updateDraft { it.copy(attachments = it.attachments - sent) }
+                            problem.clear()
+                            micHint.learnt()
+                        },
+                    ),
                 onStart = micUsed,
                 problem = problem::show,
             )
         }
-
-    private fun readingDocument() = document?.shown?.value?.let { it.document == null } == true
 
     /**
      * The one limit line shown above the bar: the engine's, else the model's own: gone from the phone, or its
@@ -373,19 +378,20 @@ class ChatViewModel(
     private fun composerStateNow(): ComposerState {
         val d = draft.value
         val bar = barInputs.value
+        val waits = document?.reading == true || bar.needsEmbedder
         return ComposerState(
             text = d.text,
             canAttach = d.editing == null,
             think = bar.think,
             busy = bar.busy,
             hasAttachment = d.attachments.isNotEmpty() || document?.shown?.value != null,
-            canRecord = voice != null && bar.hears && d.editing == null && !readingDocument(),
+            canRecord = voice != null && bar.hears && d.editing == null && !waits,
             recording = bar.recording?.let(::recordingState),
             canTalk = voiceMode.available && bar.talks && d.editing == null,
             dictation = bar.dictation?.let(::dictationBar),
             micHint = bar.micHint,
             attachMenu = true,
-            reading = readingDocument(),
+            reading = waits,
         )
     }
 
@@ -402,8 +408,9 @@ class ChatViewModel(
                 ),
                 dictation?.shown ?: flowOf(null),
                 micHint.shown,
-            ) { inputs, dictating, hint ->
-                inputs.copy(dictation = dictating, micHint = hint)
+                handle.draftNeedsEmbedder,
+            ) { inputs, dictating, hint, waits ->
+                inputs.copy(dictation = dictating, micHint = hint, needsEmbedder = waits)
             }.collect { barInputs.value = it }
         }
         // a new chat's id, once its first message made it: the restored screen reopens it instead of a blank chat
@@ -455,13 +462,15 @@ class ChatViewModel(
      */
     fun send() {
         val d = draft.value
-        if (readingDocument()) return
+        if (document?.reading == true || handle.draftNeedsEmbedder.value) return
         if (d.text.isBlank() && d.attachments.isEmpty() && document?.shown?.value == null) return
         if (d.editing != null) {
             handle.edit(d.editing, d.text)
             updateDraft { ComposerDraft() }
             return
         }
+        // what this send says is new, even when the person closed the same note before
+        notes.close(null)
         sending.start(viewModelScope, d.attachments) {
             var taken = false
             try {
@@ -513,9 +522,18 @@ class ChatViewModel(
 
     fun regenerate(position: Int) = handle.regenerate(position)
 
-    /** Tries again: the model's download if it stopped, else the last question after a failed load or reply. */
+    /**
+     * Tries again: the model's download if it stopped, else what the limit line is about ([RetryTarget]). Only a reply
+     * is ever replaced: a draft that wasn't taken is sent, and a message that waits is answered.
+     */
     fun retry() {
         if (handle.model.value is ChatModelState.DownloadFailed) return handle.retryDownload()
+        when (handle.retryTarget()) {
+            RetryTarget.Draft -> return if (voice?.take?.value != null) voice.send() else send()
+            RetryTarget.Audio -> return handle.forgetFailure()
+            RetryTarget.Held -> return handle.retryHeld()
+            RetryTarget.Reply -> Unit
+        }
         val last = handle.messages.value.lastOrNull() ?: return
         // a failed reply is replaced; a question nobody answered is asked again
         handle.regenerate(if (last.kind == MessageKind.Assistant) last.position else last.position + 1)

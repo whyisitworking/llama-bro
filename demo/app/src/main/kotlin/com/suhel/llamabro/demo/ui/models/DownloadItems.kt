@@ -36,7 +36,7 @@ internal fun ModelLibrary.downloadItems(): Flow<List<DownloadItem>> =
                         val entry = ModelEntry.downloading(key, records[key])
                         val ahead = running?.takeIf { it != key }?.let { ModelEntry.downloading(it, records[it]).name }
                         val bytes = entry.size?.bytes
-                        DownloadViews.of(key, status, bytes, ahead)?.let { view ->
+                        DownloadViews.of(key, status.unlessRetried(key == running), bytes, ahead)?.let { view ->
                             val total = DownloadViews.totalOf(status, bytes)
                             DownloadItem(entry, view, DownloadViews.arrivedOf(status), total)
                         }
@@ -45,9 +45,31 @@ internal fun ModelLibrary.downloadItems(): Flow<List<DownloadItem>> =
             }
         }.distinctUntilChanged()
 
+/**
+ * This state, but for a download the worker still has ([running]) that fell out of it with something the worker tries
+ * again by itself (a dropped connection, work the system stopped): it goes on arriving, with nothing for the person to
+ * do, and its bytes as they were.
+ */
+private fun DownloadStatus.unlessRetried(running: Boolean): DownloadStatus =
+    when {
+        !running -> this
+        this is DownloadStatus.Failed && failure.retryable -> resting(bytesDone, bytesTotal)
+        this is DownloadStatus.Partial -> resting(bytesDone, bytesTotal)
+        else -> this
+    }
+
+// no speed and no time left until it moves again
+private fun resting(done: Long, total: Long) = DownloadStatus.Downloading(done, total, null, null)
+
 /** The downloads in one glance, for the sidebar's note and the Models bar's icon. */
 @Immutable
-data class DownloadsGlance(val arriving: Int = 0, val fraction: Float? = null, val needsYou: Boolean = false) {
+data class DownloadsGlance(
+    val arriving: Int = 0,
+    val fraction: Float? = null,
+    val needsYou: Boolean = false,
+    /** One of them is downloading now; the rest wait or are paused. */
+    val moving: Boolean = false,
+) {
     /** A failure first: it is what needs the person. */
     val note: String
         get() =
@@ -70,6 +92,7 @@ data class DownloadsGlance(val arriving: Int = 0, val fraction: Float? = null, v
                 arriving.size,
                 if (known) (arriving.sumOf { it.done }.toFloat() / totals.sum()).coerceIn(0f, 1f) else null,
                 items.any { it.needsYou },
+                items.any { it.view.stage == DownloadStage.Downloading },
             )
         }
     }

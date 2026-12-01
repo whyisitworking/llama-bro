@@ -166,7 +166,7 @@ data class ComposerVoiceActions(
  * to send and filled with the accent when it can act (D73, D125).
  * The bar is as wide as its parent: a screen puts it on the gutter.
  *
- * [attachments], when there are any, sit inside the bar above the text: the bar grows to hold them, so a picture reads
+ * [document], when there is one, has a line of its own. [attachments], when there are any, sit inside the bar above the text: the bar grows to hold them, so a picture reads
  * as part of the message being written and not as something already sent. They start 16 dp from the bar's top and
  * sides (a 12 dp-cornered thumbnail there is concentric with the bar's 28 dp corner) and scroll sideways when many.
  */
@@ -181,6 +181,7 @@ fun Composer(
     onThink: () -> Unit,
     modifier: Modifier = Modifier,
     attachments: (@Composable () -> Unit)? = null,
+    document: (@Composable () -> Unit)? = null,
     voice: ComposerVoiceActions = ComposerVoiceActions.None,
 ) = ComposerBar(
     state,
@@ -193,6 +194,7 @@ fun Composer(
     rememberMicGesture(),
     modifier,
     attachments,
+    document,
     voice,
 )
 
@@ -209,6 +211,7 @@ internal fun ComposerBar(
     mic: MicGesture,
     modifier: Modifier = Modifier,
     attachments: (@Composable () -> Unit)? = null,
+    document: (@Composable () -> Unit)? = null,
     voice: ComposerVoiceActions = ComposerVoiceActions.None,
 ) {
     val shown = shownRecording(state, mic)
@@ -223,6 +226,18 @@ internal fun ComposerBar(
             // only what grows animates: an animated size clips its content, and the buttons below must keep their whole
             // 48 dp targets while the text area grows, or an accessibility check then reads them smaller
             Column(Modifier.animateContentSize(tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard))) {
+                // on a line of its own, as wide as the bar: beside what scrolls sideways its ✕ could be out of sight. The
+                // field under it takes touches from 48 dp round its one line, so there is room under the ✕
+                if (document != null) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(
+                            start = DemoSpacing.item,
+                            end = DemoSpacing.item,
+                            top = DemoSpacing.item,
+                            bottom = if (attachments == null) DemoSpacing.block else DemoSpacing.none,
+                        ),
+                    ) { document() }
+                }
                 if (attachments != null) {
                     Box(
                         Modifier
@@ -242,7 +257,7 @@ internal fun ComposerBar(
                         .padding(
                             start = DemoSpacing.item,
                             end = DemoSpacing.item,
-                            top = if (attachments != null) DemoSpacing.block else DemoSpacing.item,
+                            top = if (attachments != null || document != null) DemoSpacing.block else DemoSpacing.item,
                             // 8 dp here and the 6 dp a 36 dp circle leaves in its 48 dp target: the buttons sit 14 dp
                             // under the text, and the bar keeps the height it had with 40 dp circles
                             bottom = DemoSpacing.block,

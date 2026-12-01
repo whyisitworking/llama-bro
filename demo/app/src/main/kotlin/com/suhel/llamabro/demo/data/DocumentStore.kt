@@ -91,9 +91,12 @@ class DocumentStore(private val dir: File) {
      */
     suspend fun deleteUnreferenced(referenced: Set<String>) {
         withContext(Dispatchers.IO) {
+            // listed before [sent] is read: a document is in it before it is moved here, so any listed is known
+            val texts = dir.listFiles()?.filter { it.isFile }.orEmpty()
+            val indexed = indexes.listFiles().orEmpty()
             val kept = referenced + sent
-            dir.listFiles()?.filter { it.isFile && it.name !in kept }?.forEach { it.delete() }
-            indexes.listFiles()?.filter { it.name !in kept }?.forEach { it.deleteRecursively() }
+            texts.filter { it.name !in kept }.forEach { it.delete() }
+            indexed.filter { it.name !in kept }.forEach { it.deleteRecursively() }
         }
     }
 

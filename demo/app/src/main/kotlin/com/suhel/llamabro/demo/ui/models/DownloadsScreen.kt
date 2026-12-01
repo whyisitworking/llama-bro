@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
@@ -57,7 +58,7 @@ class DownloadsNav(
 /** What the page's controls do. */
 @Immutable
 class DownloadsActions(
-    val onToggle: (ModelEntry) -> Unit = {},
+    val onToggle: (DownloadItem) -> Unit = {},
     val onCancel: (ModelEntry) -> Unit = {},
     val onRemove: (DownloadItem) -> Unit = {},
     val onDismissProblem: () -> Unit = {},
@@ -72,7 +73,7 @@ fun DownloadsRoute(screens: Screens, nav: DownloadsNav) {
     val question by vm.downloads.question.collectAsStateWithLifecycle()
     val actions =
         remember(vm) {
-            DownloadsActions(vm.downloads::toggle, vm.downloads::cancel, vm::remove, vm::dismissProblem)
+            DownloadsActions(vm::toggle, vm.downloads::cancel, vm::remove, vm::dismissProblem)
         }
     DownloadsScreen(page, problem, nav, actions)
     question?.let { CancelDialog(it, vm.downloads::confirm, vm.downloads::keep) }
@@ -113,7 +114,7 @@ private fun ColumnScope.Arriving(items: List<DownloadItem>, actions: DownloadsAc
     Section(ARRIVING) {
         for (item in items) {
             DownloadCard(item.entry.name) {
-                DownloadPanel(item.view, { actions.onToggle(item.entry) }, { actions.onCancel(item.entry) })
+                DownloadPanel(item.view, { actions.onToggle(item) }, { actions.onCancel(item.entry) })
             }
         }
     }
@@ -142,7 +143,7 @@ private fun ColumnScope.NeedsYou(
                     onCancel = { onAsk(null) },
                     detail = "The part that has arrived will be deleted.",
                 ) {
-                    Stopped(item, { actions.onToggle(item.entry) }, { onAsk(key) })
+                    Stopped(item, { actions.onToggle(item) }, { onAsk(key) })
                 }
             }
         }
@@ -216,7 +217,7 @@ private fun StripRow(item: DownloadItem) {
     }
 }
 
-/** The way to Downloads from the Models bar: ringed while one arrives, with a dot while one needs the person. */
+/** The way to Downloads from the Models bar: ringed while one downloads, with a dot while one needs the person. */
 @Composable
 internal fun DownloadsAction(glance: DownloadsGlance, onOpen: () -> Unit) {
     Box(contentAlignment = Alignment.Center) {
@@ -227,7 +228,10 @@ internal fun DownloadsAction(glance: DownloadsGlance, onOpen: () -> Unit) {
             Modifier.testTag(MODELS_DOWNLOADS),
             mark = NEEDS_YOU.takeIf { glance.needsYou },
         )
-        if (glance.arriving > 0) DownloadRing(glance.fraction ?: 0f, size = DemoSize.target)
+        if (glance.moving) {
+            // its own meaning would cover the button's for a screen reader, which is drawn under it at the same size
+            DownloadRing(glance.fraction ?: 0f, Modifier.clearAndSetSemantics {}, size = DemoSize.target)
+        }
     }
 }
 

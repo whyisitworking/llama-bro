@@ -1,0 +1,117 @@
+package com.suhel.llamabro.demo.ui.chat
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suhel.llamabro.demo.chat.DocumentLimits
+import com.suhel.llamabro.demo.chat.Limit
+import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeMarker
+import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
+import com.suhel.llamabro.demo.designsystem.patterns.chat.LocalCodeMarker
+import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
+import com.suhel.llamabro.demo.ui.Shots
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** A document in the bar and on its message (D225), and a reply's tasks, footnotes and coloured code (D227). */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h1600dp-xhdpi")
+class DocumentScreenshotsTest : Shots() {
+    private val long = "Residential lease agreement for 14 Fern Street, signed copy.pdf"
+    private val lease = MessageDocument("a.txt", "Lease agreement.pdf", pages = 12)
+
+    @Composable
+    private fun Chat(document: DraftDocument?, text: String, limit: Limit? = null, height: Dp = 780.dp) {
+        val data = ChatPreviewData
+        val asked =
+            listOf(
+                data.user(1, 0, "Can I have a cat?").copy(document = labelOf(lease)),
+                data.reply(2, 1, "Yes, with a deposit."),
+                data.user(3, 2, "").copy(document = DocumentLabel(long, "167\u00A0pages")),
+            )
+        Box(Modifier.height(height)) {
+            ChatContent(
+                ChatScreenState(
+                    ChatBar(data.header("Qwen3.5 0.8B"), "Lease", waking = false),
+                    asked,
+                    false,
+                    ChatBottom(readOnly = false, problem = null, limit = limit),
+                ),
+                ChatLive(
+                    streaming = { null },
+                    draft = { ComposerDraft(text) },
+                    composer = {
+                        data.composerIdle.copy(
+                            text = text,
+                            hasAttachment = document != null,
+                            reading = limit != null || (document != null && document.document == null),
+                        )
+                    },
+                    thumbnail = { null },
+                    library = { true },
+                    document = { document },
+                ),
+                ChatScreenActions(),
+                AppLayout.Sidebar,
+                AppLayout.Sidebar.messageStyle(),
+            )
+        }
+    }
+
+    private val reading = DraftDocument(DocumentLabel(long, "Reading page 123 of 167"))
+    private val ready = DraftDocument(labelOf(lease), lease)
+
+    @Test fun reading() = capture("Chat-Document-Reading") { Chat(reading, "Ask about it") }
+
+    @Test fun readingLargeFont() =
+        capture("Chat-Document-Reading-LargeFont", fontScale = 2f) { Chat(reading, "Ask about it", height = 1300.dp) }
+
+    @Test fun tooLongWithoutTheEmbedder() =
+        capture("Chat-Document-NeedsEmbedder") {
+            Chat(ready, "Ask about it", DocumentLimits.needsEmbedder("BGE Small", "36\u00A0MB"))
+        }
+
+    private val text =
+        "## Packing\n\n- [x] Passport\n- [ ] Book the train[^train]\n  - [ ] Both ways\n- A plain item\n\n" +
+            "It leaves early[^train][^2].\n\n```kotlin\n// Who is coming\nval names = listOf(\"Ada\", \"Lin\")\n" +
+            "fun cost(people: Int) = people * 42.5\nval site = \"https://example.com\"\n```\n\n" +
+            "```text\nplain = 1\n```\n\n[^train]: From platform **4**, at 6:10.\n[^2]: Times change in winter.\n"
+
+    private fun markdown(name: String, fontScale: Float = 1f) {
+        // the colours come from another thread, once for each theme: each is waited for
+        val marked = CountDownLatch(2)
+        val marker =
+            CodeMarker { code, language ->
+                CodeMarks.marks(code, language).also { if (language == "kotlin") marked.countDown() }
+            }
+        val before = { marks: Long -> rule.waitUntil(WAIT_MILLIS) { marked.count <= marks } }
+        var themes = 2L
+        capture(name, fontScale, act = { before(--themes) }) {
+            CompositionLocalProvider(LocalCodeMarker provides marker) {
+                MarkdownText(Markdown.parse(text), {}, Modifier.padding(16.dp))
+            }
+        }
+    }
+
+    @Test fun markdown() = markdown("Reply-Notes")
+
+    @Test fun markdownLargeFont() = markdown("Reply-Notes-LargeFont", fontScale = 2f)
+
+    private companion object {
+        const val WAIT_MILLIS = 10_000L
+    }
+}

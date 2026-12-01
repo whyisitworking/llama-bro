@@ -1,8 +1,6 @@
 package com.suhel.llamabro.demo.chat
 
-import android.util.Log
 import androidx.tracing.trace
-import com.suhel.llamabro.MediaSource
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelInfo
 import com.suhel.llamabro.chat.ChatEvent
@@ -21,12 +19,12 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.NewVoice
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.StoredMessage
+import com.suhel.llamabro.demo.data.StoredVoice
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.data.modelForNewChat
 import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.models.Catalog
-import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
@@ -67,6 +65,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -113,6 +112,45 @@ data class StreamingReply(
     val reasoningMillis: Long?,
     val thinking: Boolean,
 )
+
+/** What Try again is for. */
+enum class RetryTarget {
+    /** The message in the bar, which wasn't taken: it is sent again. */
+    Draft,
+
+    /** Dictation or reading aloud, which the person starts again: there is nothing of the chat's to retry. */
+    Audio,
+
+    /** A stored message that waits: it is answered, and nothing is cut. */
+    Held,
+
+    /** The last reply, which is replaced. */
+    Reply,
+}
+
+/** A [limit] line that is about its [target], and not about a message of the chat's. */
+private class Failure(val limit: Limit, val target: RetryTarget)
+
+/** The draft as a message, so that its prompt is counted as it will be sent: the last, and not stored. */
+private fun draftMessage(text: String, images: List<String>, voice: NewVoice?, document: MessageDocument?) =
+    StoredMessage(
+        id = 0,
+        chatId = 0,
+        position = Int.MAX_VALUE,
+        kind = MessageKind.User,
+        text = text,
+        reasoning = null,
+        reasoningMillis = null,
+        // pictures and a recording are only counted here, never read
+        images = images.map(::File),
+        modelKey = null,
+        sentAt = 0,
+        wordsPerSecond = null,
+        state = MessageState.Held,
+        failure = null,
+        voice = voice?.let { StoredVoice(File(it.name), it.millis, it.levels) },
+        document = document,
+    )
 
 /** What asks again after a cut: an edit's new [message], or the question to [askAgain], by id (a regenerate). */
 private class Rewrite(val message: NewMessage? = null, val askAgain: Long? = null)
@@ -443,6 +481,7 @@ class ChatEngine(
         ): Boolean {
             val names = images.take(MAX_IMAGES)
             val empty = text.isBlank() && names.isEmpty() && voice == null && document == null
+            val draft = draftMessage(text.trim(), names, voice, document)
             var sent = document
             var decidedFor: HfModel?
             do {
@@ -450,10 +489,10 @@ class ChatEngine(
                 if (empty || !canTake() || !hasModelFor(names.isNotEmpty(), voice != null)) return false
                 decidedFor = choice.value.key
                 // deciding loads the model: a switch or a rewrite meanwhile has it decided again
-                if (document != null) sent = decided(document, text, names, decidedFor) ?: return false
+                if (document != null) sent = decided(draft, decidedFor) ?: return false
             } while (rewrites.value > 0 || choice.value.key != decidedFor)
             if (!canTake()) return false
-            _limit.value = if (sent?.whole == false) Limits.documentSearched() else null
+            _limit.value = DocumentLimits.searched().takeIf { sent?.whole == false }
             stopped = null
             store(text.trim(), names, voice, sent)
             return true
@@ -468,29 +507,35 @@ class ChatEngine(
         }
 
         /**
-         * The draft's [document] with whether [key]'s model reads it whole, which loads the model; as it is while the
-         * model isn't on the phone, to be decided before it is answered. Null when it can't be sent, the limit line
-         * saying why.
+         * The [draft]'s document with whether [key]'s model reads it whole, which loads the model; as it is while the
+         * model isn't on the phone, to be decided before it is answered. Null when the draft can't be sent: the limit
+         * line says why, and [failure] that it was the draft's.
          */
-        private suspend fun decided(
-            document: MessageDocument,
-            text: String,
-            images: List<String>,
-            key: HfModel?,
-        ): MessageDocument? {
+        private suspend fun decided(draft: StoredMessage, key: HfModel?): MessageDocument? {
             val documents = checkNotNull(documents) { "no documents here" }
+            val document = checkNotNull(draft.document)
             if (key == null || models.library.first().none { it.key == key }) return document
             _limit.value = null
-            val hold = holdUncancelled { holdModel(key, Names.of(key), 1, _limit) } ?: return null
-            try {
-                val content = documents.text(document, draft = true)
-                // only counted, never read
-                val media = images.map { Content.Image(MediaSource.file(it), "image/jpeg") }
-                val message = Message.user(*media.toTypedArray(), Content.Text(text + attachment(document, content)))
-                return decide(documents, document, content, hold.model, key, rows(), message)
-            } finally {
-                hold.release()
+            val hold = holdUncancelled { holdModel(key, Names.of(key), 1, _limit) }
+            val fit =
+                try {
+                    hold?.let { documents.fit(turnOn(it.model, key, rows()), draft, documents.text(document, true)) }
+                } finally {
+                    hold?.release()
+                }
+            fit?.let(DocumentLimits::of)?.let { _limit.value = it }
+            if (fit == DocumentFit.Whole || fit == DocumentFit.Searched) {
+                return document.copy(whole = fit == DocumentFit.Whole)
             }
+            failure.value = _limit.value?.let { Failure(it, RetryTarget.Draft) }
+            return null
+        }
+
+        private suspend fun turnOn(model: Model, key: HfModel, rows: List<StoredMessage>): DocumentTurn {
+            val level = levelFor(key, model.info)
+            val length = settings.settings.first().replyLength
+            val reply = Thinking.replyTokens(level, length) ?: Thinking.replyTokens(level)
+            return DocumentTurn(model, rows, systemPrompt(), reply)
         }
 
         private suspend fun rows(): List<StoredMessage> =
@@ -499,42 +544,36 @@ class ChatEngine(
                 ?.let { chats.messages(it).first() }
                 .orEmpty()
 
-        /** [document] decided on [model], asked after [before] with [message]; null when it can't be read or searched. */
-        @Suppress("LongParameterList") // the document, and the whole prompt it has to fit in
-        private suspend fun decide(
-            documents: ChatDocuments,
-            document: MessageDocument,
-            text: String,
-            model: Model,
-            key: HfModel,
-            before: List<StoredMessage>,
-            message: Message,
-        ): MessageDocument? {
-            val history = History.forModel(documents.withTexts(before), hears = model.info.supportsAudio)
-            val prompt = listOfNotNull(systemPrompt()?.let(Message::system)) + history + message
-            val length = settings.settings.first().replyLength
-            val level = levelFor(key, model.info)
-            val reply = Thinking.replyTokens(level, length) ?: Thinking.replyTokens(level)
-            return when (documents.fit(model, text, prompt, reply)) {
-                DocumentFit.Whole -> {
-                    document.copy(whole = true)
-                }
+        // the engine's own source: what the limit line is about, when it isn't a message of the chat's
+        private val failure = MutableStateFlow<Failure?>(null)
 
-                DocumentFit.Searched -> {
-                    document.copy(whole = false)
-                }
+        /** The draft's document waits for the embedder: until it is on the phone, or the document goes. */
+        val draftNeedsEmbedder: StateFlow<Boolean> =
+            combine(_limit, failure) { now, failed ->
+                failed?.target == RetryTarget.Draft && now === failed.limit && now.action == LimitAction.GetEmbedder
+            }.stateIn(hs, SharingStarted.Eagerly, false)
 
-                DocumentFit.NeedsEmbedder -> {
-                    val embedder = Catalog.embedder
-                    _limit.value = Limits.documentNeedsEmbedder(embedder.realName, Format.size(embedder.modelBytes))
-                    null
-                }
+        /** What Try again is for now: what the limit line is about, else a message that waits, else the last reply. */
+        fun retryTarget(): RetryTarget {
+            val failed = failure.value?.takeIf { it.limit === _limit.value }
+            val waits = messages.value.any { it.kind == MessageKind.User && it.state == MessageState.Held }
+            return failed?.target ?: if (waits) RetryTarget.Held else RetryTarget.Reply
+        }
 
-                DocumentFit.NoMemory -> {
-                    _limit.value = Limits.documentNoMemory()
-                    null
-                }
+        /** Answers the messages that wait, the one whose turn was stopped too; nothing of the chat is cut. */
+        fun retryHeld() {
+            hs.launch {
+                _limit.value = null
+                stopped = null
+                pump()
             }
+        }
+
+        /** The draft's document changed, or an audio feature's line was answered: a line about either goes. */
+        fun forgetFailure() {
+            val failed = failure.value ?: return
+            failure.value = null
+            _limit.update { it.takeUnless { now -> now === failed.limit } }
         }
 
         /**
@@ -591,7 +630,7 @@ class ChatEngine(
                 var documentMoved = false
                 try {
                     if (document != null) {
-                        documentMoved = chats.commitDraftDocument(document.file)
+                        documentMoved = checkNotNull(documents).commit(document)
                         check(documentMoved) { "the document of the message is gone" }
                     }
                     append(
@@ -612,7 +651,7 @@ class ChatEngine(
                 ) {
                     // not stored: the draft gets back what this send moved, never a file a sent message holds
                     chats.returnDraftImages(moved)
-                    if (document != null && documentMoved) chats.returnDraftDocument(document.file)
+                    if (document != null && documentMoved) documents?.uncommit(document)
                     throw e
                 }
                 answererOf(_chatId.value, this@ChatHandle)?.pump()
@@ -827,7 +866,7 @@ class ChatEngine(
             leasedTurn(key) { loaded ->
                 val hears = loaded.info.supportsAudio
                 rememberSenses(settings, key, loaded.info)
-                val attached = attached(loaded, key, chats.messages(id).first(), user) ?: return@leasedTurn
+                val attached = attached(loaded, key, user) ?: return@leasedTurn
                 val rows = attached.rows
                 // the library: the search tool on a model that calls tools, else the passages in the turn
                 val notSearched: (Exception) -> Unit = { _limit.value = Limits.libraryNotSearched() }
@@ -867,47 +906,21 @@ class ChatEngine(
                 }
             }
 
-        /** What [user]'s turn reads: the chat's rows, and the passages its searched documents gave. */
-        private inner class Attached(val rows: List<StoredMessage>, val hits: List<Hit> = emptyList())
-
-        /**
-         * [rows] with the documents that go whole, and the passages of those that are searched; [user]'s own document
-         * is decided first if it wasn't when it was sent. Null when one can't be read or searched: the limit line says
-         * so, [user] stays held, and nothing is answered without it.
-         */
-        private suspend fun attached(
-            loaded: Model,
-            key: HfModel,
-            rows: List<StoredMessage>,
-            user: StoredMessage,
-        ): Attached? {
-            val documents = documents ?: return Attached(rows)
-            return try {
-                val asked = user.document
-                var now = rows
-                if (asked != null && asked.whole == null) {
-                    val before = rows.filter { it.position < user.position }
-                    val text = documents.text(asked)
-                    val message =
-                        History.userMessage(
-                            user.copy(documentText = text),
-                            hears = loaded.info.supportsAudio,
-                        )
-                    val decided = decide(documents, asked, text, loaded, key, before, message) ?: return null
-                    chats.update(user.id, MessageChange(documentWhole = decided.whole))
-                    if (decided.whole == false) _limit.value = Limits.documentSearched()
-                    now = rows.map { if (it.id == user.id) it.copy(document = decided) else it }
+        /** What [user]'s turn on [loaded] reads; null when a document refused it, and [user] then stays held. */
+        private suspend fun attached(loaded: Model, key: HfModel, user: StoredMessage): Attached.Ready? {
+            val rows = chats.messages(user.chatId).first()
+            val documents = documents ?: return Attached.Ready(rows, emptyList(), null)
+            val turn = turnOn(loaded, key, rows)
+            val read = documents.attached(turn, user) { chats.update(user.id, MessageChange(documentWhole = it)) }
+            return when (read) {
+                is Attached.Ready -> {
+                    read.also { it.note?.let { note -> _limit.value = note } }
                 }
-                val hits = documents.search(now.filter { it.position <= user.position }, user.text)
-                Attached(documents.withTexts(now), hits)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                Log.w("ChatEngine", "a document wasn't searched: ${e.javaClass.simpleName}")
-                _limit.value = Limits.documentNotSearched()
-                null
+
+                is Attached.Refused -> {
+                    _limit.value = read.limit
+                    null
+                }
             }
         }
 
@@ -961,13 +974,7 @@ class ChatEngine(
         ): Conversation {
             val madeFor = MadeFor(key, loaded, system, tools = tool != null)
             conversation?.takeIf { tool == null && conversationMadeFor == madeFor }?.let { return it }
-            // what the model has seen: answered rows before this question, and replies; other held questions wait
-            // their turn
-            val seen =
-                rows.filter {
-                    it.id != user.id && it.state != MessageState.Held &&
-                        (it.position < user.position || it.kind == MessageKind.Assistant)
-                }
+            val seen = seenBefore(rows, user)
             return loaded
                 .conversation(system, History.forModel(seen, hears = hears)) {
                     if (tool != null) tool(tool)
@@ -1117,6 +1124,7 @@ class ChatEngine(
         suspend fun holdModel(): ModelHold? {
             val key = choice.value.key ?: return null
             return holdModel(key, Names.of(key), 1, _limit)
+                .also { if (it == null) failure.value = _limit.value?.let { line -> Failure(line, RetryTarget.Audio) } }
         }
 
         /**
@@ -1215,7 +1223,15 @@ class ChatEngine(
 
         init {
             // a model that arrives (a download finishes) answers what was held
-            hs.launch { library.collect { if (it != null) pump() } }
+            hs.launch {
+                library.filterNotNull().collect { models ->
+                    // what waited for the embedder can go on: a held message by itself, a draft by its Send
+                    if (models.any { it.key == Catalog.embedder.key }) {
+                        _limit.update { it?.takeUnless { now -> now.action == LimitAction.GetEmbedder } }
+                    }
+                    pump()
+                }
+            }
             // the hub's values for a model the catalog lacks are looked up once the chat's model is on the phone, so
             // its first reply has them as the later ones do; never before, since the lookup would then read the file's
             // header over the network (D64); it runs in the background and never holds a turn

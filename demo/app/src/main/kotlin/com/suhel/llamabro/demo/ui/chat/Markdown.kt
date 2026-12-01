@@ -441,13 +441,24 @@ private class MarkdownTree(
                     inline(node, marks.copy(link = target(node.destination)), out)
                 }
 
-                // the space keeps two numbers side by side apart
+                // a comma parts two numbers side by side, which would read as one ("12"); what is read aloud or copied
+                // has the space that parts a number from the word or the year before it
                 is FootnoteReference -> {
                     val number = notes.number(node.label)
                     if (number == null) {
                         add(out, "[^${node.label}]", marks, code = false)
                     } else {
-                        out += MarkdownSpan("$number\u200A", raised = true)
+                        out +=
+                            MarkdownSpan(
+                                if (out.lastOrNull()?.raised ==
+                                    true
+                                ) {
+                                    ",\u00A0$number"
+                                } else {
+                                    "\u200A$number"
+                                },
+                                raised = true,
+                            )
                     }
                 }
 

@@ -29,23 +29,31 @@ class MarkdownNotesTest {
                 "[^b]: Second note.\n[^c]: Never named.\n\nAfter."
         val all = blocks(text)
         assertEquals(3, all.size)
-        val named = (all[0] as MarkdownBlock.Paragraph).spans.filter { it.raised }.map { it.text.trim('\u200A') }
+        val named =
+            (all[0] as MarkdownBlock.Paragraph).spans.filter { it.raised }.map {
+                it.text.trim(
+                    '\u200A',
+                    ',',
+                    '\u00A0',
+                )
+            }
         assertEquals("by first naming, whatever the case", listOf("1", "2", "1"), named)
         assertEquals("After.", words(all[1]))
         val notes = (all[2] as MarkdownBlock.Footnotes).notes
         assertEquals(listOf("Second note.", "First note."), notes.map { words(it.single()) })
     }
 
-    @Test fun twoNumbersSideBySideStayApart() {
-        val spans = (blocks("Both[^1][^2].\n\n[^1]: a\n[^2]: b").first() as MarkdownBlock.Paragraph).spans
-        assertEquals(listOf("1\u200A", "2\u200A"), spans.filter { it.raised }.map(MarkdownSpan::text))
+    @Test fun twoNumbersSideBySideHaveACommaAndOneAfterAYearASpace() {
+        val spans = (blocks("In 2020[^1][^2].\n\n[^1]: a\n[^2]: b").first() as MarkdownBlock.Paragraph).spans
+        assertEquals(listOf("\u200A1", ",\u00A02"), spans.filter { it.raised }.map(MarkdownSpan::text))
+        assertEquals("In 2020\u200A1,\u00A02.", spans.joinToString("") { it.text })
     }
 
     @Test fun aNoteNamedInAnotherComesAfterThoseInTheTextAndARingOfThemEnds() {
         val notes = notes("One[^a] two[^b].\n\n[^a]: See[^c].\n[^b]: Two.\n[^c]: Back to[^a].").single().notes
         assertEquals(3, notes.size)
-        assertEquals("See3\u200A.", words(notes[0].single()))
-        assertEquals("Back to1\u200A.", words(notes[2].single()))
+        assertEquals("See\u200A3.", words(notes[0].single()))
+        assertEquals("Back to\u200A1.", words(notes[2].single()))
     }
 
     @Test fun aNumberWithNoNoteStaysAsTyped() {

@@ -156,6 +156,62 @@ class DownloadsViewModelTest {
             assertEquals("Needs you", note())
         }
 
+    @Test fun oneTheWorkerTriesAgainByItselfIsStillArrivingAndItsControlPausesIt() =
+        runTest(main) {
+            val partial = DownloadStatus.Partial(GB / 2, GB)
+            for (fallen in listOf(dropped, partial)) {
+                queue(deep to fallen)
+                library.running.value = deep
+                val vm = viewModel()
+                open(vm)
+                val item = vm.shown().arriving.single()
+                assertEquals("$fallen", DownloadStage.Downloading, item.view.stage)
+                assertEquals("with its bytes", GB / 2, item.done)
+                online.value = false
+                assertEquals(
+                    "Waiting for a connection",
+                    vm.page
+                        .first {
+                            !it!!
+                                .arriving
+                                .single()
+                                .view.detail
+                                .contains("GB")
+                        }!!
+                        .arriving
+                        .single()
+                        .view.detail,
+                )
+                online.value = true
+                library.paused.clear()
+                vm.toggle(item)
+                assertEquals("its control is Pause", listOf(deep), library.paused)
+                assertTrue(library.got.isEmpty())
+            }
+            library.running.value = null
+            queue(deep to dropped)
+            assertEquals("the worker gave up", 1, viewModel().shown().needsYou.size)
+            queue(deep to partial)
+            val paused = viewModel().shown().arriving.single()
+            assertEquals("the person paused it", DownloadStage.Paused, paused.view.stage)
+        }
+
+    @Test fun oneThatCantBeTriedAgainNeedsYouEvenWhileTheWorkerHasIt() =
+        runTest(main) {
+            val full = DownloadFailure(DownloadFailure.Kind.InsufficientStorage, false)
+            queue(deep to DownloadStatus.Failed(full, GB / 2, GB))
+            library.running.value = deep
+            assertEquals(1, viewModel().shown().needsYou.size)
+        }
+
+    @Test fun onlyOneThatIsDownloadingMovesTheBarsRing() =
+        runTest(main) {
+            queue(writer to DownloadStatus.Partial(GB / 2, GB), deep to DownloadStatus.Absent)
+            assertFalse(DownloadsGlance.of(library.downloadItems().first()).moving)
+            queue(swift to running(GB / 4), writer to DownloadStatus.Partial(GB / 2, GB))
+            assertTrue(DownloadsGlance.of(library.downloadItems().first()).moving)
+        }
+
     private companion object {
         const val GB = 1_000_000_000L
         const val FREE = 4 * GB

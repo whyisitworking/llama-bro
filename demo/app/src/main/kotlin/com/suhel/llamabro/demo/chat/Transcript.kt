@@ -10,6 +10,17 @@ import com.suhel.llamabro.hub.HfModel
 internal fun switchNotice(key: HfModel, name: String, now: Long) =
     NewMessage(MessageKind.Switch, "Switched to $name", modelKey = key.toString(), sentAt = now)
 
+/**
+ * Of a chat's [rows], what a model has seen when it is asked [asked]: the answered rows before it, and every reply,
+ * which can be stored after it when messages were held together. Other held questions wait their turn. Counting a
+ * prompt and answering it both read this one.
+ */
+internal fun seenBefore(rows: List<StoredMessage>, asked: StoredMessage): List<StoredMessage> =
+    rows.filter {
+        it.id != asked.id && it.state != MessageState.Held &&
+            (it.position < asked.position || it.kind == MessageKind.Assistant)
+    }
+
 /** Whether choosing a model now switches from another one: only once the chat has a question in it. */
 internal fun isSwitch(rows: List<StoredMessage>): Boolean = rows.any { it.kind == MessageKind.User }
 

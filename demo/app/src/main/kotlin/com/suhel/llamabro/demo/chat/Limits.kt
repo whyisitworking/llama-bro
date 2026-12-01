@@ -1,8 +1,10 @@
 package com.suhel.llamabro.demo.chat
 
 import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.NotOnPhone
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -169,35 +171,6 @@ object Limits {
             dismissible = true,
         )
 
-    /** The document is too long to send whole, and nothing on the phone can search it yet: the draft stays. */
-    fun documentNeedsEmbedder(embedder: String, size: String) =
-        Limit(
-            "This document is too long to send whole. Get $embedder to search it.",
-            LimitAction.GetEmbedder,
-            "Get $embedder · $size",
-        )
-
-    /** As [documentNeedsEmbedder], with the embedder here and no room for it. */
-    fun documentNoMemory() =
-        Limit(
-            "This document is too long to send whole, and there isn't enough memory to search it.",
-            LimitAction.Dismiss,
-            "Got it",
-            dismissible = true,
-        )
-
-    /** The document was taken and is searched rather than read whole: a note. */
-    fun documentSearched() =
-        Limit(
-            "This document is too long to send whole. The model will search it instead.",
-            LimitAction.Dismiss,
-            "Got it",
-            dismissible = true,
-        )
-
-    /** A document couldn't be read or searched, so nothing was answered: the question waits. */
-    fun documentNotSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
-
     fun modelGone(name: String) = Limit("$name isn't on this phone any more.", LimitAction.SwitchModel, "Switch model")
 
     /** The line for a model that failed to load or a reply that failed, or null when it needs none. */
@@ -252,4 +225,44 @@ object Limits {
         }
 
     fun forDownload(status: DownloadStatus.Failed): Limit = forDownload(status.failure)
+}
+
+/** The lines of a chat's attached documents (D225). */
+object DocumentLimits {
+    /** The document is too long to send whole, and nothing on the phone can search it yet: the draft stays. */
+    fun needsEmbedder(embedder: String, size: String) =
+        Limit(
+            "This document is too long to send whole. Get $embedder to search it.",
+            LimitAction.GetEmbedder,
+            "Get $embedder · $size",
+        )
+
+    /** As [needsEmbedder], with the embedder here and no room for it. */
+    fun noMemory() =
+        Limit(
+            "This document is too long to send whole, and there isn't enough memory to search it.",
+            LimitAction.Dismiss,
+            "Got it",
+            dismissible = true,
+        )
+
+    /** The document was taken and is searched rather than read whole: a note. */
+    fun searched() =
+        Limit(
+            "This document is too long to send whole. The model will search it instead.",
+            LimitAction.Dismiss,
+            "Got it",
+            dismissible = true,
+        )
+
+    /** A document couldn't be read or searched, so nothing was answered: the question waits. */
+    fun notSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
+
+    /** Why a document with this [fit] can't be read yet; null when it can. */
+    fun of(fit: DocumentFit): Limit? =
+        when (fit) {
+            DocumentFit.Whole, DocumentFit.Searched -> null
+            DocumentFit.NeedsEmbedder -> Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
+            DocumentFit.NoMemory -> noMemory()
+        }
 }

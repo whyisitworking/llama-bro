@@ -36,7 +36,7 @@ class DocumentStorageTest {
     /** A sent document with its index. */
     private suspend fun sent(name: String): MessageDocument {
         val file = store.save("the text of $name")
-        assertTrue(chats.commitDraftDocument(file))
+        assertTrue(store.commit(file))
         File(store.index(file), "vectors.bin").apply { parentFile!!.mkdirs() }.writeText("1")
         return MessageDocument(file, name, pages = 12)
     }
@@ -135,11 +135,31 @@ class DocumentStorageTest {
 
     @Test fun aDocumentGoneFromTheDraftIsNotSentAndOneNotStoredComesBack() =
         runBlocking {
-            assertFalse(chats.commitDraftDocument("gone.txt"))
+            assertFalse(store.commit("gone.txt"))
             val file = store.save("text")
-            assertTrue(chats.commitDraftDocument(file))
-            chats.returnDraftDocument(file)
+            assertTrue(store.commit(file))
+            store.uncommit(file)
             assertEquals("text", store.draftFile(file).readText())
             assertFalse(store.file(file).exists())
+        }
+
+    @Test fun aDocumentSentAsTheStartsSweepListsTheFolderIsKept() =
+        runBlocking {
+            lateinit var sweeping: DocumentStore
+            var name: String? = null
+            val watched =
+                object : File(dir.path) {
+                    override fun listFiles(): Array<File>? {
+                        // it is sent at the last moment it can still be listed
+                        name?.let { runBlocking { assertTrue(sweeping.commit(it)) } }
+                        name = null
+                        return super.listFiles()
+                    }
+                }
+            sweeping = DocumentStore(watched)
+            val sent = sweeping.save("text")
+            name = sent
+            sweeping.deleteUnreferenced(emptySet())
+            assertTrue("its row is about to name it", sweeping.file(sent).exists())
         }
 }

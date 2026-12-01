@@ -33,12 +33,14 @@ import com.suhel.llamabro.rag.EmbeddingFormat
 import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.testing.FakeLlamaBro
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -57,7 +59,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /** A chat with attached documents: whole or searched, decided once, and never answered without them. */
 class ChatDocumentsTest {
@@ -108,7 +109,7 @@ class ChatDocumentsTest {
             block: suspend (Library) -> T,
         ): T {
             check(!broken) { "the index broke" }
-            val library = indexed[document.file] ?: libraryOf(document.file, document.name, text())
+            val library = indexed[document.file] ?: libraryOf(document.file, document.name, text().take(SAMPLE))
             indexed[document.file] = library
             fake.embeddings(unit(0)) // the query
             return block(library)
@@ -116,6 +117,9 @@ class ChatDocumentsTest {
     }
 
     private val indexes = Indexes()
+
+    /** Runs once, as the next reply ends and before the next question is looked at. */
+    private var afterReply: () -> Unit = {}
 
     private val engine by lazy {
         ChatEngine(
@@ -139,6 +143,13 @@ class ChatDocumentsTest {
                     override suspend fun documentText(documentId: String): String? = null
                 },
             documents = ChatDocuments(store, indexes),
+            // raw answers are used before replies, so a later question's counts are queued once the reply is in
+            streamer = { convo, text, media, options ->
+                sdkStream(convo, text, media, options).onCompletion {
+                    afterReply()
+                    afterReply = {}
+                }
+            },
             callsTools = { _: ModelInfo -> true },
         )
     }
@@ -221,7 +232,7 @@ class ChatDocumentsTest {
                 assertTrue(chat.send("Can I have a cat?", document = draft()))
                 answered(chat, 1)
                 assertEquals("$document of $prompt", false, rows(chat).first().document?.whole)
-                assertEquals(Limits.documentSearched(), chat.limit.value)
+                assertEquals(DocumentLimits.searched(), chat.limit.value)
                 chat.close()
             }
         }
@@ -265,10 +276,10 @@ class ChatDocumentsTest {
             val size =
                 com.suhel.llamabro.demo.models.Format
                     .size(Catalog.embedder.modelBytes)
-            assertNotTaken(chat, Limits.documentNeedsEmbedder(Catalog.embedder.realName, size))
+            assertNotTaken(chat, DocumentLimits.needsEmbedder(Catalog.embedder.realName, size))
             indexes.embedderHere = true
             indexes.room = false
-            assertNotTaken(chat, Limits.documentNoMemory())
+            assertNotTaken(chat, DocumentLimits.noMemory())
             chat.close()
         }
 
@@ -278,7 +289,7 @@ class ChatDocumentsTest {
             indexes.broken = true
             counts(document = 5_000)
             assertTrue(chat.send("Can I have a cat?", document = draft()))
-            eventually("the line") { chat.limit.value == Limits.documentNotSearched() }
+            eventually("the line") { chat.limit.value == DocumentLimits.notSearched() }
             assertEquals(listOf(MessageState.Held), rows(chat).map { it.state })
             assertEquals("the model wasn't asked", 0, fake.chatRequests.size)
             indexes.broken = false
@@ -331,4 +342,113 @@ class ChatDocumentsTest {
             assertTrue(asked(1).single().startsWith("Can I have a dog?\n\n--- PDF File: Lease.pdf ---"))
             chat.close()
         }
+
+    @Test fun aFailedDocumentsTryAgainKeepsTheReplyThatCameAfterIt() =
+        runBlocking {
+            val chat = newChat(installed = false)
+            assertTrue(chat.send("first"))
+            assertTrue(chat.send("second", document = draft()))
+            indexes.broken = true
+            fake.reply { content("First's answer.") }
+            afterReply = { counts(document = 5_000) }
+            install()
+            eventually("the line") { chat.limit.value == DocumentLimits.notSearched() }
+            assertEquals(listOf("first", "second", "First's answer."), rows(chat).map { it.text })
+            assertEquals(RetryTarget.Held, chat.retryTarget())
+            indexes.broken = false
+            fake.reply { content("Second's answer.") }
+            chat.retryHeld()
+            answered(chat, 2)
+            assertEquals(
+                listOf("first", "second", "First's answer.", "Second's answer."),
+                rows(chat).map { it.text },
+            )
+            chat.close()
+        }
+
+    /** The messages of the last prompt that was counted, as roles and words. */
+    private fun counted(): List<Pair<String, String>> =
+        Json
+            .parseToJsonElement(fake.rawRequests.last { "messages" in it.body }.body)
+            .jsonObject
+            .getValue("messages")
+            .jsonArray
+            .map { it.jsonObject }
+            .map { it.getValue("role").jsonPrimitive.content to it.getValue("content").jsonPrimitive.content }
+
+    @Test fun whatIsCountedIsWhatIsSentWithARepliedQuestionsReplyWhereverItWasStored() =
+        runBlocking {
+            val chat = newChat(installed = false)
+            assertTrue(chat.send("first"))
+            assertTrue(chat.send("second", document = draft()))
+            fake.reply { content("First's answer.") }
+            fake.reply { content("Second's answer.") }
+            afterReply = { counts(document = 10, prompt = 100) }
+            install()
+            answered(chat, 2)
+            assertEquals(listOf("user", "assistant", "user"), counted().map { it.first })
+            assertEquals("the turn is sent what was counted", counted().map { it.second }, asked(1))
+            chat.close()
+        }
+
+    @Test fun aQuestionThatStillWaitsIsNotCountedWithADraft() =
+        runBlocking {
+            val chat = newChat()
+            fake.reply { content("Yes.") }
+            chat.send("first")
+            answered(chat, 1)
+            dao.append(
+                dao.messagesOf(chat.chatId.value).first().copy(id = 0, text = "waits", state = "held"),
+                now = 1,
+                title = null,
+            )
+            counts(document = 5_000)
+            indexes.embedderHere = false
+            chat.send("third", document = draft())
+            counts(document = 10, prompt = 100)
+            chat.send("fourth", document = draft())
+            assertEquals(listOf("user", "assistant", "user"), counted().map { it.first })
+            assertTrue(counted().none { "waits" in it.second })
+            chat.close()
+        }
+
+    @Test fun aLongTextIsCountedInSlicesAndNoFurtherThanItMustBe() =
+        runBlocking {
+            val chat = newChat()
+            repeat(2) { counts(document = 3_000) }
+            fake.reply { content("Yes [1].") }
+            assertTrue(chat.send("What is it?", document = draft(text = "word ".repeat(20_000))))
+            answered(chat, 1)
+            val slices = fake.rawRequests.filter { "\"content\"" in it.body && "messages" !in it.body }
+            assertEquals("past half the context after two", 2, slices.size)
+            assertTrue(slices.all { it.body.length < 20_000 })
+            assertEquals(false, rows(chat).first().document?.whole)
+            chat.close()
+        }
+
+    @Test fun theEmbeddersArrivalTakesItsLineAwayAndADocumentsChangeTakesItsOwn() =
+        runBlocking {
+            val chat = newChat()
+            indexes.embedderHere = false
+            counts(document = 5_000)
+            assertFalse(chat.send("What is it?", document = draft()))
+            eventually("send waits") { chat.draftNeedsEmbedder.value }
+            assertEquals(RetryTarget.Draft, chat.retryTarget())
+            testHub.install(Catalog.embedder.key)
+            models.changed()
+            eventually("it is here") { chat.limit.value == null && !chat.draftNeedsEmbedder.value }
+
+            counts(document = 5_000)
+            assertFalse(chat.send("What is it?", document = draft()))
+            eventually("send waits again") { chat.draftNeedsEmbedder.value }
+            chat.forgetFailure()
+            assertEquals(null, chat.limit.value)
+            eventually("send no longer waits") { !chat.draftNeedsEmbedder.value }
+            chat.close()
+        }
+
+    private companion object {
+        /** Enough for one passage, which is all the fake embedder has a vector for. */
+        const val SAMPLE = 40
+    }
 }

@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.ui.library.reading
 import com.suhel.llamabro.demo.ui.library.refusal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -54,6 +55,8 @@ class DocumentDraft(
     private val scope: CoroutineScope,
     private val background: CoroutineScope,
     private val problem: ProblemLine,
+    /** The bar's document was taken away or replaced: what was said of it is said no more. */
+    private val onChanged: () -> Unit,
 ) {
     // a read's end, a send's and the person's actions come on different threads: each change is made under it
     private val lock = Any()
@@ -61,6 +64,9 @@ class DocumentDraft(
     // user input: the document picked, until it is sent or taken away
     private val _shown = mutableStateOf<DraftDocument?>(null)
     val shown: State<DraftDocument?> = _shown
+
+    /** It is still being read. */
+    val reading: Boolean get() = _shown.value?.let { it.document == null } == true
 
     private var read: Job? = null
     private var carried: MessageDocument? = null
@@ -82,7 +88,7 @@ class DocumentDraft(
     fun attach(uri: Uri) {
         lateinit var job: Job
         job =
-            scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     val name = files.nameOf(uri)
                     update(job) { DraftDocument(DocumentLabel(name, "Reading")) }
@@ -107,6 +113,7 @@ class DocumentDraft(
                 if (closed) return
                 take().also { read = job }
             }
+        onChanged()
         delete(replaced)
         job.start()
     }
@@ -140,7 +147,11 @@ class DocumentDraft(
         }
 
     /** Takes the document out of the bar. */
-    fun remove() = delete(synchronized(lock) { take() })
+    fun remove() {
+        val taken = synchronized(lock) { take() }
+        onChanged()
+        delete(taken)
+    }
 
     /** The document a send takes, which is then the send's until it [ended]. */
     fun carry(): MessageDocument? = synchronized(lock) { _shown.value?.document.also { carried = it } }

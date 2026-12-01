@@ -505,10 +505,14 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
             modifier = Modifier.testTag("composer"),
             voice = actions.voice,
             attachments =
-                if (draft.attachments.isEmpty() && !library && document == null) {
+                if (draft.attachments.isEmpty() && !library) {
                     null
                 } else {
-                    { AttachedRow(draft.attachments, library, document, live.thumbnail, actions) }
+                    { AttachedRow(draft.attachments, library, live.thumbnail, actions.onRemovePhoto) }
+                },
+            document =
+                document?.let {
+                    { DocumentChip(it.label, Modifier.testTag("draft_document"), actions.onRemoveDocument) }
                 },
         )
     }
@@ -516,22 +520,18 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
 
 /**
  * What is attached to the message being written, inside the bar: "Library" while the chat answers from it (turned off
- * in the **+** menu), then the document and a small picture each, with a ✕ to take it back.
+ * in the **+** menu), then a small picture each, with a ✕ to take it back.
  */
 @Composable
 private fun AttachedRow(
     names: List<String>,
     library: Boolean,
-    document: DraftDocument?,
     thumbnail: suspend (String) -> ImageBitmap?,
-    actions: ChatScreenActions,
+    onRemove: (String) -> Unit,
 ) {
-    // the text field under it takes touches from 48 dp round its one line, which would cover the bottom of the chip's ✕
-    val clear = if (document == null) DemoSpacing.none else DemoSpacing.block
-    Inline(DemoSpacing.block, Modifier.padding(bottom = clear).testTag("attachments")) {
+    Inline(DemoSpacing.block, Modifier.testTag("attachments")) {
         if (library) EdgeChip("Library", Modifier.testTag("library_on"))
-        document?.let { DocumentChip(it.label, Modifier.testTag("draft_document"), actions.onRemoveDocument) }
-        for (name in names) PhotoThumb(name, thumbnail, actions.onRemovePhoto)
+        for (name in names) PhotoThumb(name, thumbnail, onRemove)
     }
 }
 

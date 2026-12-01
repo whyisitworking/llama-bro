@@ -235,6 +235,7 @@ class SettingsPagesTest {
                 Licence.Figtree to "The Figtree Project Authors",
                 Licence.SourceSerif to "Source",
                 Licence.Jetpack to "How to apply the Apache License to your work",
+                Licence.Highlights to "How to apply the Apache License to your work",
                 Licence.CommonMark to "Atlassian Pty Ltd",
             )
 

@@ -167,27 +167,6 @@ class ChatRepository(
         return dao.append(message.toEntity(chatId, now), now, message.title())
     }
 
-    /** A user message's words as a title; null for any other row. */
-    private fun NewMessage.title(): String? =
-        if (kind == MessageKind.User) titleFrom(text, images.isNotEmpty(), voice != null, document?.name) else null
-
-    private fun NewMessage.toEntity(chatId: Long, now: Long) =
-        MessageEntity(
-            chatId = chatId,
-            position = 0,
-            kind = kind.key,
-            text = text,
-            reasoning = reasoning,
-            images = images.joinToString("\n"),
-            modelKey = modelKey,
-            sentAt = sentAt ?: now,
-            state = state.key,
-            audio = voice?.name,
-            audioMillis = voice?.millis,
-            audioLevels = voice?.levels?.let(Levels::encode),
-            document = document,
-        )
-
     /**
      * What the model titles the chat from: its first finished reply and the question it answers, whose words are
      * "Voice message" or "Image" when it has none. Null once the title is closed, and while no reply has finished with
@@ -220,21 +199,6 @@ class ChatRepository(
     suspend fun update(id: Long, change: MessageChange) {
         dao.modify(id, if (change.state != null) clock() else null) { it.changed(change) }
     }
-
-    private fun MessageEntity.changed(change: MessageChange) =
-        copy(
-            text = change.text ?: text,
-            reasoning = change.reasoning ?: reasoning,
-            reasoningMillis = change.reasoningMillis ?: reasoningMillis,
-            wordsPerSecond = change.wordsPerSecond ?: wordsPerSecond,
-            stats = change.stats ?: stats,
-            sources = change.sources?.let(SourcesColumn::encode) ?: sources,
-            passages = if (change.passages == null) passages else change.passages.ifEmpty { null },
-            document = document?.let { it.copy(whole = change.documentWhole ?: it.whole) },
-            state = change.state?.key ?: state,
-            failure =
-                change.failure ?: if (change.state != null && change.state != MessageState.Failed) null else failure,
-        )
 
     /**
      * Removes the message at [position] and everything after it, and the voice messages among them: a voice message is
@@ -340,14 +304,6 @@ class ChatRepository(
     /** Puts the [names] a commit moved back in the draft folder: the message was not stored. */
     suspend fun returnDraftImages(names: List<String>) = imageStore.uncommit(names)
 
-    /** As [commitDraftImages], for a message's document; false when it is no longer in the draft. */
-    suspend fun commitDraftDocument(name: String): Boolean = documentStore?.commit(name) == true
-
-    /** Puts the document [name] back in the draft folder: the message was not stored. */
-    suspend fun returnDraftDocument(name: String) {
-        documentStore?.uncommit(name)
-    }
-
     private fun MessageEntity.toStored() =
         StoredMessage(
             id = id,
@@ -387,6 +343,42 @@ class ChatRepository(
         fun imageNames(joined: String): List<String> = joined.split('\n').filter { it.isNotEmpty() }
     }
 }
+
+/** A user message's words as a title; null for any other row. */
+private fun NewMessage.title(): String? =
+    if (kind == MessageKind.User) titleFrom(text, images.isNotEmpty(), voice != null, document?.name) else null
+
+private fun NewMessage.toEntity(chatId: Long, now: Long) =
+    MessageEntity(
+        chatId = chatId,
+        position = 0,
+        kind = kind.key,
+        text = text,
+        reasoning = reasoning,
+        images = images.joinToString("\n"),
+        modelKey = modelKey,
+        sentAt = sentAt ?: now,
+        state = state.key,
+        audio = voice?.name,
+        audioMillis = voice?.millis,
+        audioLevels = voice?.levels?.let(Levels::encode),
+        document = document,
+    )
+
+private fun MessageEntity.changed(change: MessageChange) =
+    copy(
+        text = change.text ?: text,
+        reasoning = change.reasoning ?: reasoning,
+        reasoningMillis = change.reasoningMillis ?: reasoningMillis,
+        wordsPerSecond = change.wordsPerSecond ?: wordsPerSecond,
+        stats = change.stats ?: stats,
+        sources = change.sources?.let(SourcesColumn::encode) ?: sources,
+        passages = if (change.passages == null) passages else change.passages.ifEmpty { null },
+        document = document?.let { it.copy(whole = change.documentWhole ?: it.whole) },
+        state = change.state?.key ?: state,
+        failure =
+            change.failure ?: if (change.state != null && change.state != MessageState.Failed) null else failure,
+    )
 
 private val MessageKind.key get() = name.lowercase()
 private val MessageState.key get() = name.lowercase()

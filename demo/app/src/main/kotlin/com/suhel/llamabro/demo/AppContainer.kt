@@ -32,6 +32,7 @@ import com.suhel.llamabro.demo.chat.ChatDocuments
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
+import com.suhel.llamabro.demo.chat.DocumentIndexes
 import com.suhel.llamabro.demo.chat.HostState
 import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.ModelMemory
@@ -52,6 +53,7 @@ import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.data.db.ChatDatabase
+import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.library.ChatBeside
 import com.suhel.llamabro.demo.library.EmbedderEstimate
 import com.suhel.llamabro.demo.library.EmbedderFit
@@ -437,12 +439,26 @@ class AppContainer(
             override suspend fun documentText(id: String, limit: Int?) = library.documentText(id, limit)
         }
 
+    private val longDocuments =
+        LongDocuments(FileSystem.SYSTEM, documents, embedders, Catalog.embedder.key, onPhone = {
+            models.library.first().any { it.key == Catalog.embedder.key }
+        })
+
+    /** A chat's attached documents, and the indexes of its long ones. */
     private val chatDocuments =
         ChatDocuments(
             documents,
-            LongDocuments(FileSystem.SYSTEM, documents, embedders, Catalog.embedder.key, onPhone = {
-                models.library.first().any { it.key == Catalog.embedder.key }
-            }),
+            object : DocumentIndexes {
+                override suspend fun hasEmbedder() = longDocuments.hasEmbedder()
+
+                override suspend fun fits() = longDocuments.fits()
+
+                override suspend fun <T> use(
+                    document: MessageDocument,
+                    text: suspend () -> String,
+                    block: suspend (Library) -> T,
+                ): T = longDocuments.use(document, text, block)
+            },
         )
 
     /** Runs every chat (one handle per open chat); the chat screens read it. */
@@ -491,7 +507,7 @@ class AppContainer(
      * Creates the SDK's download worker on this container's hub (D75), so a download runs with the app's token and
      * its progress is the hub's [ModelRepository] reads; the notifications speak in the app's words.
      */
-    val workers: WorkerFactory by lazy { LlamaBroWorkerFactory(hub, ModelNotifications()) }
+    val workers: WorkerFactory by lazy { LlamaBroWorkerFactory(hub, ModelNotifications(MainActivity::downloads)) }
 
     @Volatile private var facts: DeviceFacts? = null
 

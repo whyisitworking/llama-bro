@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.StoredVoice
+import com.suhel.llamabro.demo.data.db.MessageDocument
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -148,5 +149,30 @@ class HistoryTest {
         assertEquals("About me: a nurse", Instructions.system("a nurse", ""))
         assertEquals("How to answer: short", Instructions.system("", "short"))
         assertEquals("About me: a nurse\n\nHow to answer: short", Instructions.system("a nurse", "short"))
+    }
+
+    @Test
+    fun aVoiceMessagesWholeDocumentGoesWithItHeardOrNot() {
+        val document = MessageDocument("a.txt", "Lease.txt", whole = true)
+        val voice = voiceRow(0, "a.wav").copy(document = document, documentText = "Pets are allowed.")
+        for (hears in listOf(true, false)) {
+            for (message in listOf(
+                History.userMessage(voice, hears),
+                History.forModel(listOf(voice), hears = hears).single(),
+            )) {
+                val words =
+                    (message as Message.User).content.filterIsInstance<Content.Text>().joinToString(
+                        "",
+                    ) { it.text }
+                assertTrue(words, words.endsWith("--- File: Lease.txt ---\nPets are allowed."))
+            }
+        }
+    }
+
+    @Test
+    fun aReplyWhosePlaceIsPastTheListsLengthIsKept() {
+        // the row between them waits, and is left out
+        val rows = listOf(row(0, MessageKind.User, "a"), row(2, MessageKind.Assistant, "b"))
+        assertEquals(listOf("U:a", "A:b"), texts(History.forModel(rows)))
     }
 }

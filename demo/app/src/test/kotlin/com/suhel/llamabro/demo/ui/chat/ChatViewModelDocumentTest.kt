@@ -2,7 +2,11 @@ package com.suhel.llamabro.demo.ui.chat
 
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.demo.chat.DocumentLimits
+import com.suhel.llamabro.demo.chat.RetryTarget
 import com.suhel.llamabro.demo.data.MessageKind
+import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
@@ -167,5 +171,88 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             val later = viewModel(saved = saved)
             assertNull(label(later))
             assertEquals(ChatProblem("The document in your draft is gone."), later.problem.shown.value)
+        }
+
+    @Test fun aDraftThatWasntTakenIsSentByTryAgainAndTheLastReplyStays() =
+        runBlocking {
+            val vm = attached()
+            short()
+            reply("Yes.")
+            vm.onText("Can I have a cat?")
+            vm.send()
+            eventually(
+                "answered",
+            ) {
+                vm.handle.messages.value
+                    .any { it.text == "Yes." && it.state == MessageState.Done }
+            }
+            eventually("it leaves the bar") { label(vm) == null }
+            host.release()
+            fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "it broke")
+            vm.attachDocument(lease)
+            eventually("read") { label(vm) == DocumentLabel("Lease.pdf", "12\u00A0pages") }
+            vm.onText("And a dog?")
+            vm.send()
+            eventually("its line") { vm.handle.limit.value != null && vm.handle.retryTarget() == RetryTarget.Draft }
+            short()
+            reply("Also yes.")
+            vm.retry()
+            eventually("the draft is sent") {
+                vm.handle.messages.value
+                    .any { it.text == "Also yes." }
+            }
+            assertEquals(
+                listOf("Can I have a cat?", "Yes.", "And a dog?", "Also yes."),
+                chats.messages(vm.handle.chatId.value).first().map { it.text },
+            )
+        }
+
+    @Test fun anAudioFeaturesFailedLoadIsOnlyPutAwayByTryAgain() =
+        runBlocking {
+            reply("Yes.")
+            val vm = viewModel()
+            vm.onText("Can I have a cat?")
+            vm.send()
+            eventually(
+                "answered",
+            ) {
+                vm.handle.messages.value
+                    .any { it.text == "Yes." && it.state == MessageState.Done }
+            }
+            host.release()
+            fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "it broke")
+            assertNull(vm.handle.holdModel())
+            assertEquals(RetryTarget.Audio, vm.handle.retryTarget())
+            vm.retry()
+            letAWrongActionLand()
+            assertNull(vm.handle.limit.value)
+            assertEquals(
+                listOf("Can I have a cat?", "Yes."),
+                chats.messages(vm.handle.chatId.value).first().map { it.text },
+            )
+        }
+
+    @Test fun aLongDocumentMakesSendWaitUntilItIsTakenAway() =
+        runBlocking {
+            val vm = attached()
+            fake.raw(200, """{"tokens":${List(5_000) { 1 }}}""")
+            vm.onText("Can I have a cat?")
+            vm.send()
+            eventually("send waits") { !vm.composerState.value.canAct }
+            vm.document!!.remove()
+            eventually("it can be sent without it") { vm.composerState.value.canAct }
+            assertNull("and the line about it is gone", vm.handle.limit.value)
+        }
+
+    @Test fun aNoteThatWasClosedIsShownAgainByTheNextSend() =
+        runBlocking {
+            val vm = viewModel()
+            val note = DocumentLimits.noMemory()
+            vm.notes.close(note)
+            assertEquals(note, vm.notes.closed.value)
+            reply("Yes.")
+            vm.onText("Hi")
+            vm.send()
+            assertNull(vm.notes.closed.value)
         }
 }

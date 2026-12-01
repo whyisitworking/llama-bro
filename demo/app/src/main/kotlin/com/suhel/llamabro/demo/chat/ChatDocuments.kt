@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.chat
 
+import android.util.Log
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.chat.Content
@@ -10,12 +11,12 @@ import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.rag.search
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -41,6 +42,23 @@ interface DocumentIndexes {
 enum class DocumentFit { Whole, Searched, NeedsEmbedder, NoMemory }
 
 /**
+ * What a document is decided for: the loaded [model], the chat's [rows], its [system] prompt, and how long a [reply] may
+ * be.
+ */
+class DocumentTurn(val model: Model, val rows: List<StoredMessage>, val system: String?, val reply: Int)
+
+/** What a turn reads, or why it can't start. */
+sealed interface Attached {
+    /**
+     * The chat's [rows], with the documents that go whole, and the passages its searched ones gave. [note] says that
+     * this question's was just found to be one of those.
+     */
+    class Ready(val rows: List<StoredMessage>, val hits: List<Hit>, val note: Limit?) : Attached
+
+    class Refused(val limit: Limit) : Attached
+}
+
+/**
  * A chat's attached documents: whether each goes whole or is searched, its text, and the passages a question finds in
  * those that are searched.
  */
@@ -51,23 +69,84 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
             (if (draft) store.draftFile(document.file) else store.file(document.file)).readText()
         }
 
+    /** Moves the draft's [document] to its message; false when the draft no longer has it. */
+    suspend fun commit(document: MessageDocument): Boolean = store.commit(document.file)
+
+    /** Undoes [commit]: the message wasn't stored. */
+    suspend fun uncommit(document: MessageDocument) = store.uncommit(document.file)
+
     /**
-     * Whether [model] reads a document of [text] whole: when it takes at most half the context, and [prompt], the whole
-     * chat with the document in it, leaves [reply] tokens for the reply. Both are the model's own counts, of the text
-     * alone; a picture or a recording is counted as [MEDIA_TOKENS].
+     * Whether [on]'s model reads the document of [asked] whole, its text being [text]: when that takes at most half the
+     * context, and the whole prompt, as the turn will send it, leaves room for the reply. Both are the model's own
+     * counts, of the text alone; a picture or a recording is counted as [MEDIA_TOKENS].
      */
-    suspend fun fit(model: Model, text: String, prompt: List<Message>, reply: Int): DocumentFit {
-        val context = model.loadReport.contextSize
-        val whole =
-            tokens(model, text) <= context / 2 &&
-                tokens(model, prompt) + minOf(reply, context / REPLY_SHARE) <= context
+    suspend fun fit(on: DocumentTurn, asked: StoredMessage, text: String): DocumentFit {
+        val context = on.model.loadReport.contextSize
         return when {
-            whole -> DocumentFit.Whole
-            !indexes.hasEmbedder() -> DocumentFit.NeedsEmbedder
-            !indexes.fits() -> DocumentFit.NoMemory
-            else -> DocumentFit.Searched
+            isShort(on.model, text, context / 2) && hasRoom(on, asked.copy(documentText = text), context) -> {
+                DocumentFit.Whole
+            }
+
+            !indexes.hasEmbedder() -> {
+                DocumentFit.NeedsEmbedder
+            }
+
+            !indexes.fits() -> {
+                DocumentFit.NoMemory
+            }
+
+            else -> {
+                DocumentFit.Searched
+            }
         }
     }
+
+    private suspend fun hasRoom(on: DocumentTurn, asked: StoredMessage, context: Int): Boolean {
+        val seen = withTexts(seenBefore(on.rows, asked))
+        val prompt =
+            listOfNotNull(on.system?.let(Message::system)) +
+                History.prompt(seen, asked, hears = on.model.info.supportsAudio)
+        return tokens(on.model, prompt) + minOf(on.reply, context / REPLY_SHARE) <= context
+    }
+
+    /**
+     * What [user]'s turn reads. Its own document is decided first when it wasn't as it was sent, and [decided] then
+     * stores that. A document that can't be read or searched refuses the turn: nothing is answered without it.
+     */
+    suspend fun attached(on: DocumentTurn, user: StoredMessage, decided: suspend (whole: Boolean) -> Unit): Attached =
+        try {
+            val document = user.document
+            val fit = document?.takeIf { it.whole == null }?.let { fit(on, user, text(it)) }
+            val refusal = fit?.let(DocumentLimits::of)
+            if (refusal != null) {
+                Attached.Refused(refusal)
+            } else {
+                val whole = fit?.let { it == DocumentFit.Whole }
+                if (whole != null) decided(whole)
+                val rows =
+                    on.rows.map {
+                        if (it.id == user.id &&
+                            whole != null
+                        ) {
+                            it.copy(document = document.copy(whole = whole))
+                        } else {
+                            it
+                        }
+                    }
+                Attached.Ready(
+                    withTexts(rows),
+                    search(rows.filter { it.position <= user.position }, user.text),
+                    DocumentLimits.searched().takeIf { whole == false },
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            Log.w("ChatDocuments", "a document wasn't read: ${e.javaClass.simpleName}")
+            Attached.Refused(DocumentLimits.notSearched())
+        }
 
     /** [rows] with the text of each document that goes whole, as [History] sends it. */
     suspend fun withTexts(rows: List<StoredMessage>): List<StoredMessage> = rows.map { withText(it) }
@@ -91,11 +170,23 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
             }.numbered()
     }
 
-    private suspend fun tokens(model: Model, text: String): Int =
-        ask(model, Endpoint.Tokenize, buildJsonObject { put("content", text) })
-            .getValue("tokens")
-            .jsonArray
-            .size
+    /**
+     * Whether [text] is at most [most] of [model]'s tokens. It is counted a slice at a time and no further than it must
+     * be: an answer lists every token, and a whole 8 MB document's would not fit in the app's memory. A slice's edge
+     * can split a token in two, which only counts the text a little long.
+     */
+    private suspend fun isShort(model: Model, text: String, most: Int): Boolean {
+        var count = 0
+        var start = 0
+        while (start < text.length && count <= most) {
+            var end = minOf(start + SLICE_CHARS, text.length)
+            if (end < text.length && text[end - 1].isHighSurrogate()) end--
+            val slice = buildJsonObject { put("content", text.substring(start, end)) }
+            count += ask(model, Endpoint.Tokenize, slice).getValue("tokens").jsonArray.size
+            start = end
+        }
+        return count <= most
+    }
 
     private suspend fun tokens(model: Model, prompt: List<Message>): Int {
         var media = 0
@@ -128,6 +219,7 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
         /** The reply's room is at most this share of the context, or a small context would send nothing whole. */
         const val REPLY_SHARE = 4
 
+        const val SLICE_CHARS = 16_384
         const val PASSAGES = 6
         const val FEWEST = 2
     }

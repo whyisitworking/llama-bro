@@ -75,7 +75,7 @@ class DownloadsViewModel(
     private val _problem = MutableStateFlow<Problem?>(null)
     val problem: StateFlow<Problem?> = _problem.asStateFlow()
 
-    /** Pause, resume, try again and cancel, as a model's row does them. */
+    /** Cancel and its question, as a model's row has them. */
     val downloads =
         RowDownloads(models, viewModelScope, { current().mapNotNull { it.entry.key } }) { _problem.value = it }
 
@@ -83,6 +83,19 @@ class DownloadsViewModel(
 
     fun dismissProblem() {
         _problem.value = null
+    }
+
+    /**
+     * The ring's control on [item], by what it shows: one that will be tried again by itself offers Pause, though the
+     * last try failed.
+     */
+    fun toggle(item: DownloadItem) {
+        val key = item.entry.key ?: return
+        when (item.view.stage) {
+            DownloadStage.Downloading -> models.pause(key)
+            DownloadStage.Paused, DownloadStage.Stopped -> models.get(key)
+            DownloadStage.Waiting -> Unit
+        }
     }
 
     /** Removes a download that stopped, with the part that arrived; the page has asked. */
