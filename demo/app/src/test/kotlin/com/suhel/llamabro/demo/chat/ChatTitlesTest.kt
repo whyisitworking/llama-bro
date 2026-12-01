@@ -207,6 +207,24 @@ class ChatTitlesTest : ChatTitlesFixture() {
             chat.close()
         }
 
+    @Test fun aSmallModelIsNotAskedAndALargerOneTitlesTheChatAfterItsReply() =
+        runBlocking {
+            writesTitles = false
+            val chat = answeredChat()
+            letAWrongActionLand()
+            assertEquals("the small model isn't asked", 0, asked.size)
+            assertEquals("Plan my week", title(chat.chatId.value))
+            writesTitles = true
+            fake.reply { content("And Tuesday.") }
+            chat.send("And Tuesday?")
+            answered(chat, 2)
+            val request = askedFor(1)
+            assertTrue("about the first exchange", request.prompt.contains("User: Plan my week"))
+            request.answer.complete("A calm week")
+            eventually("titled") { title(chat.chatId.value) == "A calm week" }
+            chat.close()
+        }
+
     @Test fun aSwitchedModelTitlesTheChatAfterItsOwnReply() =
         runBlocking {
             val chat = answeredChat()

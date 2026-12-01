@@ -37,6 +37,13 @@ class ChatTitleTest {
         assertEquals("a \"quoted\" word stays", "Why \"why\" matters", ChatTitle.of("Why \"why\" matters"))
     }
 
+    @Test fun onlyAModelOfABillionParametersOrMoreWritesTitles() {
+        assertFalse("Qwen3.5 0.8B's are often poor", ChatTitle.isWrittenBy(800_000_000L))
+        assertFalse(ChatTitle.isWrittenBy(999_999_999L))
+        assertTrue(ChatTitle.isWrittenBy(1_000_000_000L))
+        assertTrue("Qwen3.5 4B", ChatTitle.isWrittenBy(4_000_000_000L))
+    }
+
     @Test fun anAnswerIsOneLine() {
         assertEquals("Weekend plans", ChatTitle.of("\n\n\"Weekend plans\"\n\nThis title says what it is about."))
         assertEquals("Weekend plans", ChatTitle.of("Title:\nWeekend plans"))

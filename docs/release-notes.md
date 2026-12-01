@@ -16,8 +16,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   said, it ends after 10 s.
 - **Demo: a chat exists from its first message, and the model titles it** (D220). An unused new chat leaves nothing in
   the history, and empty "New chat" entries from earlier versions are cleared out unless you renamed
-  them or set their sampling. After a reply, the model writes the chat's title in the background; a title you set always
-  stays.
+  them or set their sampling. After a reply, a model of at least 1 billion parameters writes the chat's title in the
+  background; a title you set always stays. A chat of a smaller model keeps its first words.
 - **Demo: an edit or a regenerate can no longer lose a message.** The old messages go and what replaces them is stored
   in one step, so closing the app or leaving the chat in between changes nothing.
 - **Demo: attach a PDF, text or Markdown file to a message** (D225). It goes whole when it fits, and is searched when it

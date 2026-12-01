@@ -2698,7 +2698,8 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   or the cache; chats longer than about 1,700 tokens, such as one with a whole document; other models; a CPU or GPU;
   and the app's own queue. The 4B file and its image reader aren't the uploads the demo downloads (2,834,975,040 bytes
   against 2,740,937,888), so its titles may differ.
-- **Means:** The slow case is a message sent during a title, within the wait D220 expected from F9 and F23.
+- **Means:** The slow case is a message sent during a title, within the wait D220 expected from F9 and F23, and
+  within its limit of 1.5 s more. A model under 1 billion parameters writes no titles.
 - **Feeds:** D220.
 
 ## Index by ID

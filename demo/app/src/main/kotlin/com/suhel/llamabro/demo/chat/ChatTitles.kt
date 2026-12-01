@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.chat
 
 import android.util.Log
 import com.suhel.llamabro.Model
+import com.suhel.llamabro.ModelInfo
 import com.suhel.llamabro.chat
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.ChatRequest
@@ -58,6 +59,15 @@ internal object ChatTitle {
     /** Ours: longer than any title of the 6 to 8 words asked for. */
     private const val MAX_CHARS = 80
 
+    /** The smallest model that writes titles: a 0.8B's were often wrong, or copied the chat's words (F206). */
+    private const val MIN_PARAMETERS = 1_000_000_000L
+
+    /** Whether the model in [info] is big enough to write a title; a chat of a smaller one keeps its first words. */
+    fun isWrittenBy(info: ModelInfo): Boolean = isWrittenBy(info.parameterCount)
+
+    /** The same, for a model of [parameters]. */
+    fun isWrittenBy(parameters: Long): Boolean = parameters >= MIN_PARAMETERS
+
     private val prefix = Regex("^(Title:|Subject:|Topic:)\\s*", RegexOption.IGNORE_CASE)
     private val quotes = Regex("^\"|\"$")
 
@@ -86,12 +96,14 @@ internal object ChatTitle {
  * request at a time, for the chat whose reply finished last ([want]), and only while nothing else has a use for the
  * model: no turn or audio hold, no held message about to be answered ([heldBack]), nothing [served]. When that changes
  * the request is cancelled, and it starts again once the model is free. It runs on [scope], the app's, so it goes on
- * when its chat is left (amends D56). With no [ask] there are no titles.
+ * when its chat is left (amends D56). With no [ask] there are no titles, and a model that [writesTitles] refuses is
+ * never asked: its chat stays open to one from a later reply's model.
  */
 internal class ChatTitles(
     private val chats: ChatRepository,
     private val host: ModelHost,
     private val ask: TitleAsker?,
+    private val writesTitles: (ModelInfo) -> Boolean,
     activeTurns: Flow<Int>,
     served: Flow<HfModel?>,
     scope: CoroutineScope,
@@ -156,7 +168,11 @@ internal class ChatTitles(
             if (wanted.value !== chat) return
             try {
                 val exchange = chats.exchangeToTitle(chat.chatId)
-                if (exchange != null) host.borrow(chat.key) { model -> title(chat.chatId, exchange, model, ask) }
+                if (exchange != null) {
+                    host.borrow(chat.key) { model ->
+                        if (writesTitles(model.info)) title(chat.chatId, exchange, model, ask)
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e // still wanted: it starts again when the model is free
             } catch (

@@ -191,13 +191,15 @@ class ChatEngine(
      * Asks the model for a chat's title (D220); null writes none, as in tests whose scripted replies are the chat's.
      */
     askTitle: TitleAsker? = null,
+    /** Whether a model is asked for titles at all, by what its load says of it (F206). */
+    writesTitles: (ModelInfo) -> Boolean = ChatTitle::isWrittenBy,
 ) {
     private val leases = ModelLeases(host, settings) { served.value }
 
     /** Stores each model's header senses once it is on the phone, for every chat (D155). */
     private val sensesReader = SensesReader(settings, readSenses)
     private val activeTurns get() = leases.activeTurns
-    private val titles = ChatTitles(chats, host, askTitle, activeTurns, served, scope)
+    private val titles = ChatTitles(chats, host, askTitle, writesTitles, activeTurns, served, scope)
 
     /**
      * A reply is being loaded for or written, in any chat: the model can't be unloaded now, and a reply that goes on

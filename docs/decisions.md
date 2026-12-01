@@ -3991,7 +3991,8 @@ catalog model's name is whole in both layouts, at the usual font and at twice it
 <a id="d220"></a>
 ### D220. A chat exists from its first message, and the model titles it
 
-Status: Decided (2026-11-30); released only once the phone measurement below passes. Amends D56 and D100.
+Status: Decided (2026-11-30); the size rule and the wait limit were decided on 2026-12-01, from F206. Amends D56 and
+D100.
 
 Context: A typed message already created its chat, but the first Get on a fresh install, choosing a model in a new chat
 and opening voice mode each made one before anything was said, and a first message that couldn't be stored left one too.
@@ -4009,7 +4010,10 @@ Decision:
   while it is open. Once a reply finishes, the model that wrote it is asked with upstream's prompt, word for word, about
   the chat's first finished reply and the question before it. The answer is cleaned as upstream cleans it. It must fit
   in 32 tokens (small models can loop, F113), and its first non-empty line must be 3 to 80 characters. An answer that
-  doesn't, or a request that fails, settles the chat on the words it has. It is always on, with no setting.
+  doesn't, or a request that fails, settles the chat on the words it has. There is no setting.
+- **Small models write no titles.** A model of under 1 billion parameters is never asked. Its chat keeps its first
+  words, and stays open to a larger model's later reply. A 0.8B's titles were often wrong or copied the chat (F206).
+  Only a 0.8B and a 4B were measured, so where the line falls between them is a judgement.
 - **A title is background work, not a turn.** It isn't counted as a reply, so the bar keeps Send, no "Writing a reply…"
   shows, and the model can be unloaded. It runs only while no turn, audio hold, rewrite or queue of held messages needs
   the model and nothing is served. Otherwise it is cancelled, and may start again when the model is free. It goes on
@@ -4017,19 +4021,21 @@ Decision:
   block is cancelled as soon as that model stops being the one in use, so an unload or another load waits only for that
   cancellation (F195).
 - **A person's title wins.** `chats.titleOpen` (database version 9) says the model may still title the chat. A rename
-  closes it, even when the words stay the same. The title is written by one conditional update, which leaves
-  `updatedAt` alone. A delete, an edit and a regenerate end the chat's title request before they touch its rows.
+  closes it, even when the words stay the same. The title is written by one conditional update, which leaves `updatedAt`
+  alone. A delete, an edit and a regenerate end the chat's title request before they touch its rows.
 - **Upgrade.** Existing chats keep their titles, closed. A chat with nothing but dividers is deleted only if it is still
   called "New chat" and has no sampling of its own. One kept because of its sampling takes its first message's words.
-Departures from upstream: titles are on by default; a message that is waiting is answered before the title, not after;
-a rename is never overwritten; a question without words, for which upstream asks for no title, is "Voice message" or
-"Image" in the prompt, since those chats would otherwise all look alike; and the limits above.
+Departures from upstream: titles are on by default; a model under 1 billion parameters writes none (F206); a message
+that is waiting is answered before the title, not after; a rename is never overwritten; a question without words, for
+which upstream asks for no title, is "Voice message" or "Image" in the prompt, since those chats would otherwise all
+look alike; and the limits above.
 Consequences: The history holds only chats somebody wrote in. With one slot (D17), the title's prompt takes the chat's
-place in it. By the server's code the chat is saved to the RAM cache and loaded back for the next turn; its cost there
-is unmeasured. A message sent during a title cancels it and doesn't wait for it to finish, but does wait for the slot:
-0.37-0.44 s on the NPU while a prompt is read (F9), and up to about 1 s for the cancel to be noticed (F23). The phone
-measurement must accept that wait, and its limit is recorded with it. A model that thinks even when asked not to may
-use up the 32 tokens and leave the first words.
+place in it. By the server's code the chat is saved to the RAM cache and loaded back for the next turn. After a finished
+title the next reply started at most 71 ms later (F206). A message sent during a title cancels it and doesn't wait for
+it to finish, but does wait for the slot: 0.37-0.44 s on the NPU while a prompt is read (F9), and up to about 1 s for
+the cancel to be noticed (F23). The accepted limit is 1.5 s more than without a title; nothing in the app enforces it.
+The most measured is 1.36 s, on a 4B (F206), which lists the cases that weren't measured. A model that thinks even when
+asked not to may use up the 32 tokens and leave the first words.
 
 <a id="d225"></a>
 ### D225. A message can hold a document, sent whole or searched, whose private copies go with it

@@ -58,6 +58,9 @@ abstract class ChatTitlesFixture {
     protected val host by lazy { ModelHost(fake.llamaBro, { onSource(it) }, scope) }
     protected val models by lazy { ModelRepository(testHub.hub, settings, FakeScheduler(), scope, host) }
     protected var streamer: Streamer = ::sdkStream
+
+    /** Whether the loaded model is big enough to be asked; the fake's models have no size of their own. */
+    protected var writesTitles = true
     protected val engine by lazy {
         ChatEngine(
             chats,
@@ -69,6 +72,7 @@ abstract class ChatTitlesFixture {
             streamer = streamer,
             served = served,
             askTitle = ::ask,
+            writesTitles = { writesTitles },
         )
     }
 
