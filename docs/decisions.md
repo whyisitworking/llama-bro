@@ -3906,7 +3906,8 @@ Decision:
   the page says what happened and what to do. No exception text reaches the page, a notification or the log, which has
   the exception's class alone.
 - **Pages:** Voice and the Server are labels over cards, with other text in `PageIntro` or `SectionNote`, and captions
-  are a switch. The token page can open Hugging Face's token page, and the licences open texts kept in the app.
+  are a switch. The token page can open Hugging Face's token page, and its Remove asks in place
+  (`ConfirmInPlace`). The licences open texts kept in the app.
   `QuietButtonStyle.Danger` is underlined text in the danger ink, for an action that removes something.
   The licences include commonmark-java's and the whole Apache licence.
 - **Links:** where its words go in a wider target is the caller's choice (`QuietButtonAlign`): centred, at the end for

@@ -125,7 +125,7 @@ internal fun DefaultModelContentPreview(
     PreviewFrame { DefaultModelContent(p.state, onPin = {}, onBack = {}) }
 }
 
-internal data class TokenPreview(val name: String, val hasToken: Boolean, val text: String) {
+internal data class TokenPreview(val name: String, val hasToken: Boolean, val text: String, val removing: Boolean = false) {
     override fun toString() = name
 }
 
@@ -135,6 +135,7 @@ internal class TokenStates : PreviewParameterProvider<TokenPreview> {
             TokenPreview("No token", hasToken = false, text = ""),
             TokenPreview("Typing a token", hasToken = false, text = "hf_abc123"),
             TokenPreview("A token is saved", hasToken = true, text = ""),
+            TokenPreview("Removing the token", hasToken = true, text = "", removing = true),
         )
 }
 
@@ -149,6 +150,8 @@ internal fun TokenContentPreview(
             p.text,
             onText = {},
             onSave = {},
+            removing = p.removing,
+            onAskRemove = {},
             onRemove = {},
             onGetToken = {},
             onBack = {},

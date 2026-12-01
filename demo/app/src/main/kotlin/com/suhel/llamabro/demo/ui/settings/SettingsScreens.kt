@@ -1,8 +1,10 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.ChoiceRow
+import com.suhel.llamabro.demo.designsystem.components.ConfirmInPlace
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
@@ -25,6 +28,7 @@ import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.QuietText
 import com.suhel.llamabro.demo.designsystem.components.SecretField
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TextArea
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -33,6 +37,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
+import com.suhel.llamabro.demo.designsystem.patterns.models.AcrossGutter
 import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutKind
 import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutPreviewCard
 import com.suhel.llamabro.demo.models.Format
@@ -253,7 +258,10 @@ internal const val LAST_USED = "Last used"
 fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val hasToken by viewModel.hasToken.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
+    var removing by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
+    // Back withdraws the question before it leaves the page
+    BackHandler(enabled = removing) { removing = false }
     TokenContent(
         hasToken,
         text,
@@ -262,7 +270,12 @@ fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             viewModel.saveToken(text)
             text = ""
         },
-        onRemove = viewModel::removeToken,
+        removing = removing,
+        onAskRemove = { removing = it },
+        onRemove = {
+            removing = false
+            viewModel.removeToken()
+        },
         onGetToken = { openTokenPage(uri) },
         onBack = onBack,
     )
@@ -282,7 +295,8 @@ private fun openTokenPage(uri: UriHandler) {
 
 /**
  * Where the user pastes a Hugging Face token, with the way to get one ([onGetToken]); a saved one is never shown
- * again, only that it exists.
+ * again, only that it exists. While [removing], its line and Remove are the question [onRemove] answers;
+ * [onAskRemove] opens it (true) and cancels it (false).
  */
 @Composable
 fun TokenContent(
@@ -290,6 +304,8 @@ fun TokenContent(
     text: String,
     onText: (String) -> Unit,
     onSave: () -> Unit,
+    removing: Boolean,
+    onAskRemove: (Boolean) -> Unit,
     onRemove: () -> Unit,
     onGetToken: () -> Unit,
     onBack: () -> Unit,
@@ -314,12 +330,27 @@ fun TokenContent(
                 Modifier.offset(x = -DemoSpacing.block).testTag("token_get"),
             )
         }
-        if (hasToken) {
-            Stack(DemoSpacing.block) {
+        if (hasToken) SavedToken(removing, onAskRemove, onRemove)
+    }
+}
+
+/** That a token is saved, and Remove, which asks in their place. */
+@Composable
+private fun SavedToken(removing: Boolean, onAskRemove: (Boolean) -> Unit, onRemove: () -> Unit) {
+    // the question's own inset then lies on the gutter, where the page's text and buttons end
+    AcrossGutter {
+        ConfirmInPlace(
+            asking = removing,
+            question = "Remove your Hugging Face token?",
+            confirm = TextAction("Remove", onRemove),
+            onCancel = { onAskRemove(false) },
+            detail = "You'll need to add one again to download models that need you to sign in.",
+        ) {
+            Stack(DemoSpacing.block, Modifier.padding(horizontal = DemoSpacing.gutter)) {
                 QuietText("Saved privately on this phone", Modifier.testTag("token_saved"))
                 QuietButton(
                     "Remove",
-                    onRemove,
+                    { onAskRemove(true) },
                     Modifier.offset(x = -DemoSpacing.block).testTag("token_remove"),
                     QuietButtonStyle.Danger,
                 )

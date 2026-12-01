@@ -186,6 +186,10 @@ class ShellTest {
         compose.onNodeWithTag("token_save").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Saved privately on this phone"), 10_000)
         compose.onNodeWithTag("token_remove").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Remove your Hugging Face token?"), 10_000)
+        // the question ignores a touch that could be the second of a double tap
+        compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
+        compose.onNodeWithText("Remove").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Paste your token"), 10_000)
     }
 

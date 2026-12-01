@@ -111,8 +111,9 @@ class SettingsPagesTest {
         assertEquals(listOf<String?>(DefaultModelPreviewModels[0].key.toString()), picked)
     }
 
-    @Test fun aTokenCanBeFetchedOnlyByATapAndRemoved() {
+    @Test fun aTokenCanBeFetchedOnlyByATapAndRemovedOnlyByItsQuestionsAnswer() {
         val did = mutableListOf<String>()
+        var removing by mutableStateOf(false)
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 TokenContent(
@@ -120,6 +121,8 @@ class SettingsPagesTest {
                     text = "",
                     onText = {},
                     onSave = {},
+                    removing = removing,
+                    onAskRemove = { removing = it },
                     onRemove = { did += "remove" },
                     onGetToken = { did += "get" },
                     onBack = {},
@@ -129,7 +132,18 @@ class SettingsPagesTest {
         rule.waitForIdle()
         assertEquals(emptyList<String>(), did)
         rule.onNodeWithText("Get a token on Hugging Face").performClick()
-        rule.onNodeWithTag("token_remove").performClick()
+        rule.onNodeWithTag("token_remove").performScrollTo().performClick()
+        rule.onNodeWithText("Remove your Hugging Face token?").assertExists()
+        rule
+            .onNodeWithText("You'll need to add one again to download models that need you to sign in.")
+            .assertExists()
+        rule.onNodeWithText("Cancel").performScrollTo().performClick()
+        assertEquals("asking and cancelling remove nothing", listOf("get"), did)
+        rule.onNodeWithTag("token_remove").performScrollTo().performClick()
+        rule.onNodeWithText("Remove").performScrollTo().performClick()
+        assertEquals("a double tap's second tap removes nothing", listOf("get"), did)
+        rule.mainClock.advanceTimeBy(PAST_A_DOUBLE_TAP)
+        rule.onNodeWithText("Remove").performClick()
         assertEquals(listOf("get", "remove"), did)
         assertEquals("https://huggingface.co/settings/tokens", TOKEN_PAGE)
     }
@@ -241,5 +255,10 @@ class SettingsPagesTest {
                 .getResources("META-INF/LICENSE.txt")
                 .toList()
         assertTrue(jars.any { it.readText() == textOf(Licence.CommonMark) })
+    }
+
+    private companion object {
+        /** Longer than a double tap: the question's answer takes touch again. */
+        const val PAST_A_DOUBLE_TAP = 500L
     }
 }

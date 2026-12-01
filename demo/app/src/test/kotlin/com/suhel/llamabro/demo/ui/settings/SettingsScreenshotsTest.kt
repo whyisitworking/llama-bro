@@ -151,10 +151,28 @@ class SettingsScreenshotsTest {
             VoiceContent(VoiceSettingsStates().values.first(), onVoice = {}, onCaption = {}, onBack = {})
         }
 
-    @Test fun token() =
-        capture("Settings-Token") {
-            TokenContent(true, "", onText = {}, onSave = {}, onRemove = {}, onGetToken = {}, onBack = {})
-        }
+    @Test fun token() = capture("Settings-Token") { Token(removing = false) }
+
+    @Test fun removingTheToken() = capture("Settings-Token-Removing") { Token(removing = true) }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h1300dp-xhdpi")
+    fun removingTheTokenLargeFont() =
+        capture("Settings-LargeFont-Token-Removing", fontScale = 2f) { Token(removing = true) }
+
+    @Composable
+    private fun Token(removing: Boolean) =
+        TokenContent(
+            hasToken = true,
+            text = "",
+            onText = {},
+            onSave = {},
+            removing = removing,
+            onAskRemove = {},
+            onRemove = {},
+            onGetToken = {},
+            onBack = {},
+        )
 
     @Test fun appearance() =
         capture("Settings-Appearance") {
