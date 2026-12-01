@@ -127,7 +127,7 @@ page has two modes on one surface.
 
 1. Top bar "Models" (Back when something is under it, in search too; with nothing under it, search adds none, and the
    field's clear ✕ leaves search as the system's Back does, D222).
-2. On a fresh install only: one muted line, "Pick a model to talk to. It runs on this phone, private and offline.", and
+2. On a fresh install only: an introduction, "Pick a model to talk to. It runs on this phone, private and offline.", and
    "What's a model?".
 3. The search field.
 4. **Downloading** (when any), **On this phone** (when any), **Suggested for this phone**. Storage is the "On this phone"
@@ -247,9 +247,9 @@ the same place in every state, and its height is reserved from the first frame:
      frozen at the bytes kept around a Try again icon, "Stopped" in the failure colour over the reason and the bytes kept,
      "The connection dropped · 0.9 of 3.4 GB kept". Every progress figure is one string: both numbers in
      the total's unit, "0.9 of 3.4 GB", or "35 of 740 MB" for a total under a gigabyte; the panel, the row's footer and
-     the cancel question ("0.9 of 3.4 GB has arrived") say it alike, and the ring's arc moves in the same frame as its
+     the cancel question ("Gemma 3 4B: 0.9 of 3.4 GB has arrived") say it alike, and the ring's arc moves in the same frame as its
      words, starting with the new stage's words, never under the old ones. Cancel asks
-     first once more than 300 MB have arrived, whether or not the total is known ("420 MB has arrived" without one), in the row or the
+     first once more than 300 MB have arrived, whether or not the total is known ("Gemma 3 4B: 420 MB has arrived" without one), in the row or the
      foot. A stopped download always asks, "Remove this download?". Both icons are 48 dp targets with descriptions, offset so the ring's
      edge and the ✕'s glyph meet the gutters; the ring's progress is announced. The ✕ stays quiet (muted); the
      confirm that deletes ("Cancel download") is in danger.

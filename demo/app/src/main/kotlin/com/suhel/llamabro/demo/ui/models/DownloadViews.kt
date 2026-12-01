@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -97,16 +98,21 @@ object DownloadViews {
 
     /**
      * What a ✕ on [key]'s download asks, on a row and on the card; null when it cancels at once. One that [stopped]
-     * always asks, as its ✕ removes it. Any other asks past [CANCEL_ASKS_BYTES] arrived: "0.9 of 3.4 GB has arrived.
-     * Cancelling deletes it.", in the one progress string ([Format.arrived]), or, with no total known, what arrived
-     * alone ("420 MB has arrived."), so the question is never skipped.
+     * always asks, as its ✕ removes it. Any other asks past [CANCEL_ASKS_BYTES] arrived: "Gemma 3 4B: 0.9 of 3.4 GB has
+     * arrived. Cancelling deletes it.", in the one progress string ([Format.arrived]), or, with no total known, what
+     * arrived alone ("420 MB has arrived."), so the question is never skipped.
      */
     fun question(key: HfModel, status: DownloadStatus, recordBytes: Long?, stopped: Boolean): CancelQuestion? {
-        if (stopped) return CancelQuestion(key, "The part that has arrived will be deleted.", stopped = true)
+        val name = Names.of(key)
+        if (stopped) return CancelQuestion(key, removing(name, arrivedOf(status) > 0), stopped = true)
         val done = arrivedOf(status).takeIf { it > CANCEL_ASKS_BYTES } ?: return null
         val arrived = totalOf(status, recordBytes)?.let { Format.arrived(done, it) } ?: Format.size(done)
-        return CancelQuestion(key, "$arrived has arrived. Cancelling deletes it.", stopped = false)
+        return CancelQuestion(key, "$name: $arrived has arrived. Cancelling deletes it.", stopped = false)
     }
+
+    /** What removing the stopped download of [name] deletes: the part that has [arrived], if any has. */
+    fun removing(name: String, arrived: Boolean): String =
+        if (arrived) "$name: the part that has arrived will be deleted." else "$name: nothing has arrived yet."
 
     /** The bytes a download has on the phone, in any state. */
     fun arrivedOf(status: DownloadStatus): Long =

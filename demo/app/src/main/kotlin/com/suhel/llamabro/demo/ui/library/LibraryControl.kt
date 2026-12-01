@@ -47,6 +47,9 @@ interface EmbedderControl {
     /** Starts the embedder's download, or resumes it. */
     fun get()
 
+    /** Pauses the download, which [get] resumes. */
+    fun pause()
+
     /** Stops the download and deletes what arrived; false when its work couldn't be told to stop. */
     suspend fun stop(): Boolean
 

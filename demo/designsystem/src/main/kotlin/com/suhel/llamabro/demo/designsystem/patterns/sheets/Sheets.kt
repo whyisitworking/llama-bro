@@ -273,23 +273,27 @@ fun ColumnScope.ChoiceBody(title: String, content: SheetSections.() -> Unit) {
     Sections(content)
 }
 
-/** Options that apply at once; [reset], while something can be, puts them all back, at the end. */
+/**
+ * Options that apply at once, with [reset] at the end, which puts them all back. It is off and not gone while there is
+ * nothing to put back ([canReset]): a link that came and went would move the sheet under the finger that changes it.
+ */
 @Composable
 fun OptionsSheet(
     title: String,
     onDismiss: () -> Unit,
-    reset: TextAction?,
+    reset: TextAction,
+    canReset: Boolean,
     modifier: Modifier = Modifier,
     content: OptionSections.() -> Unit,
 ) {
-    DemoSheet(onDismissRequest = onDismiss, modifier = modifier) { OptionsBody(title, reset, content) }
+    DemoSheet(onDismissRequest = onDismiss, modifier = modifier) { OptionsBody(title, reset, canReset, content) }
 }
 
 /** An [OptionsSheet] without its window. */
 @Composable
-fun ColumnScope.OptionsBody(title: String, reset: TextAction?, content: OptionSections.() -> Unit) {
+fun ColumnScope.OptionsBody(title: String, reset: TextAction, canReset: Boolean, content: OptionSections.() -> Unit) {
     SheetHeader(title)
-    Sections(content, reset?.let { { LinkUnder(it) } })
+    Sections(content) { LinkUnder(reset, enabled = canReset) }
 }
 
 /** Facts under their [title], a label and its value on each row. */

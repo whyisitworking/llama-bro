@@ -8,7 +8,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -144,7 +147,13 @@ class ModelsFiltersTest {
         rule.waitForIdle()
         choice("Most downloaded").assertIsSelected()
         choice("Fits this phone").assertIsSelected()
+        // the reset is there from the start, off, so nothing moves under the finger that makes the first choice
+        rule.onNodeWithText("Reset to defaults").assertIsNotEnabled()
+        val before = choice("Newest").getBoundsInRoot()
         choice("Newest").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Reset to defaults").assertIsEnabled()
+        assertEquals(before, choice("Newest").getBoundsInRoot())
         choice("Any size").performClick()
         rule.onNodeWithText("Sees images").performClick()
         rule.waitForIdle()

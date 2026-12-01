@@ -20,6 +20,8 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
    starts where its rows' text does (`DividerInset`). In one list every row has something before its text, or none has.
    Chats, messages, the drawer's links and the two layout pictures are not card lists.
 5. **Height.** What is at either end of a row is centred on up to two lines of text, and is on the first line of more.
+   The one exception is Advanced's table of sizes: its three columns stay on one line, with "Recommended" or "On phone"
+   under the name, and in large text its radio mark is centred beside all its lines.
 6. **Large text.** Text wraps. Buttons side by side stack with the main one first, and a message's link goes under its
    words.
 
@@ -28,7 +30,8 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
 7. **Kinds.** A row opens a page (chevron), does something, starts a deletion (red), is a switch, shows a value, copies
    one, opens in place (down arrow), sets a number (slider, tap to type), is a choice, is a thing (a model, a download, a
    document), or asks a question in its own place. There are no others.
-8. **Things.** One that can be opened opens from its whole row. Other actions are at the row's end.
+8. **Things.** One with a page, a sheet or a card of its own there opens it from its whole row. A row on Downloads has
+   none. Other actions are at the row's end.
 
 ## Choosing
 
@@ -45,12 +48,13 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
     reason is above it, unless the page makes it plain (an empty field). The only other one is the pick's small button,
     in its card.
 13. **Other actions.** An underlined link at the end of a row or a line, or under text, starting where the text does
-    (`LinkUnder`). No button is outlined.
+    (`LinkUnder`). Those under a model card's main button are centred (rule 29). No button is outlined.
 14. **Icon buttons.** In top bars, search fields, the message bar, replies, code and row ends, each with a name for a
     screen reader. The one floating button is New chat, in Chat list.
 15. **Reset.** A value's is in its row, and a section's is beside its name. A whole page's or sheet's is a link at its
-    end: "Reset to the model's defaults" for a model's values, else "Reset to defaults". The line that names a search's
-    filters has its own "Reset".
+    end: "Reset to the model's defaults" for a model's values, else "Reset to defaults". A sheet's is always there, and
+    off when there is nothing to reset, so that nothing moves. The line that names a search's filters has its own
+    "Reset".
 
 ## Removing, and asking first
 
@@ -69,16 +73,21 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
     empty chat has its greeting.
 21. **Loading.** A thin line for a page, a search or a model, and a ring for an item. Nothing flashes for a quick load.
     Words only where it isn't clear without them ("Reading page 3 of 12").
-22. **Failed.** What the person did: what failed in red, then why in grey, and ✕. What didn't load: grey, with "Try
-    again". A wrong value: red under its field, which keeps it. An item: in its row, "Stopped" or "Couldn't add." in red,
-    then why.
-23. **A stopped download** is the same on every screen: its ring tries again, and its ✕ asks "Remove this download?",
-    however little has arrived. The strip on Models has no controls.
+22. **Failed.** What the person did: what failed in red, then why in grey, and ✕. If it can be tried again (starting the
+    server), "Try again" is in place of ✕ until it works; any other way forward is a link under it, and the reason
+    doesn't repeat what the links say. What didn't load: grey, with "Try again". A wrong value: red under its field,
+    which keeps it. An item: in its row, "Stopped" or "Couldn't add." in red, then why.
+23. **A download** is the same on every screen, BGE Small's too (`DownloadRow`): its ring pauses, resumes or tries
+    again, and its ✕ cancels or removes it. Cancelling asks only once enough has arrived: "Gemma 3 4B: 0.9 of 3.4 GB has
+    arrived. Cancelling deletes it." A stopped one always asks "Remove this download?", over "Gemma 3 4B: the part that
+    has arrived will be deleted." or "Gemma 3 4B: nothing has arrived yet." The strip on Models has no controls.
 24. **In a chat and in voice mode.** One line in a card over the message bar or the microphone (`LimitLine`), with at
-    most two links, or ✕. A failed reply's line is under the reply.
+    most two links. It has ✕ too when the person can act on it or just close it. "Editing your message" with "Cancel"
+    uses the same card. A failed reply's line is under the reply.
 25. **Closing and retrying.** ✕ closes every message (`Notice.onClose`, `CloseAction`, `Limit.note`). One that something
-    waits on has no ✕. "Got it" is only a pop-up's that explains. Retrying is always "Try again". Nothing says that
-    something worked: the screen shows it.
+    waits on has no ✕. Nor does one about how things are now ("No Wi-Fi address found…"): it goes when they change. "Got
+    it" is only a pop-up's that explains. Retrying is always "Try again". Nothing says that something worked: the screen
+    shows it.
 
 ## Sheets
 
@@ -90,9 +99,9 @@ There are five kinds, all with the same title. The general `DemoSheet` is the de
     belong to the choice.
 28. **Options** (`OptionsSheet`). They apply at once, and the reset is at the end: the search's filters, and a chat's
     own values.
-29. **Details** (`DetailsSheet`). Facts. A model's card (`ModelDetailsSheet`) adds its main button and links, and is the
-    one sheet that takes a layout, as it holds a model's page; only `ModelSheet.kt` may use it. **Reading**
-    (`ReadingSheet`) is text only: documents, sources and licences.
+29. **Details** (`DetailsSheet`). Facts. A model's card (`ModelDetailsSheet`) adds its main button, with centred links
+    under it, and is the one sheet that takes a layout, as it holds a model's page; only `ModelSheet.kt` may use it.
+    **Reading** (`ReadingSheet`) is text only: documents, sources and licences.
 
 ## Parts with one use
 
@@ -136,10 +145,10 @@ There are five kinds, all with the same title. The general `DemoSheet` is the de
 - **Types.** The sheets take what they show, and the general sheet, card, question and radio mark are internal to the
   design system.
 - **Lint** (`DemoOwnDesign` in `demo/lint`). An error when a screen draws a surface, takes a gesture, or opens a window
-  or a toast itself, and when a part with one use is used in another file. A main button is one of those parts, so a
-  page's is its `PageActionBar`.
+  or a toast itself, by a call or a reference, and when a part with one use is used in any file but its own, which is
+  known by its package and name. A main button is one of those parts, so a page's is its `PageActionBar`.
 - **The gallery.** `SampleGroups` is the one list of what the debug gallery shows and what the screenshots record: each
   group in light and dark, at normal and at large text. Voice mode has a screenshot of each state instead.
-  `GalleryCoverageTest` fails when a public part is in no sample.
+  `GalleryCoverageTest` follows what the gallery calls, and fails when that never reaches a public part.
 - **Design reviews.** Lint can't tell whether a pattern suits its situation, so each review checks the changed screens
   against this document.

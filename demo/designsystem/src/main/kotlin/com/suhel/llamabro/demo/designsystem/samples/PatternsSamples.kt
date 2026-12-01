@@ -166,7 +166,7 @@ internal fun SheetKindSamples() {
             }
         }
         SheetFrame {
-            OptionsBody("Options", reset = TextAction("Reset to defaults") {}) {
+            OptionsBody("Options", reset = TextAction("Reset to defaults") {}, canReset = true) {
                 chips(
                     "Size",
                     listOf("Fits this phone", "Any size", "Custom"),

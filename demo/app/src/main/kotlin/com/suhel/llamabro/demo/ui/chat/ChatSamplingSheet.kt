@@ -21,7 +21,7 @@ fun ChatSamplingSheet(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    OptionsSheet(SAMPLING_TITLE, onDismiss, samplingReset(layers, onReset)) {
+    OptionsSheet(SAMPLING_TITLE, onDismiss, samplingReset(onReset), !layers.chat.isEmpty) {
         samplingValues(layers, thinks, onChange)
     }
 }
@@ -37,10 +37,11 @@ fun ColumnScope.ChatSamplingContent(
     thinks: Boolean,
     onChange: (Knob, Float?) -> Unit,
     onReset: () -> Unit,
-) = OptionsBody(SAMPLING_TITLE, samplingReset(layers, onReset)) { samplingValues(layers, thinks, onChange) }
+) = OptionsBody(SAMPLING_TITLE, samplingReset(onReset), !layers.chat.isEmpty) {
+    samplingValues(layers, thinks, onChange)
+}
 
-private fun samplingReset(layers: SamplingLayers, onReset: () -> Unit) =
-    TextAction("Reset to the model's defaults", onReset).takeIf { !layers.chat.isEmpty }
+private fun samplingReset(onReset: () -> Unit) = TextAction("Reset to the model's defaults", onReset)
 
 private fun OptionSections.samplingValues(layers: SamplingLayers, thinks: Boolean, onChange: (Knob, Float?) -> Unit) {
     val values = layers.resolve(thinks)

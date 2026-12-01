@@ -125,11 +125,11 @@ class ServerScreenTest {
             mapOf(
                 ServingFailure.NotEnoughMemory to
                     "This model needs more memory than is free. Close other apps, or choose a smaller model.",
-                ServingFailure.NotOnPhone to "This model is no longer on this phone. Choose another model.",
-                ServingFailure.LoadFailed to "The model couldn't be loaded. Try again, or choose another model.",
+                ServingFailure.NotOnPhone to "This model is no longer on this phone.",
+                ServingFailure.LoadFailed to "The model couldn't be loaded.",
                 ServingFailure.NoPort to
-                    "The phone couldn't open a connection for the server. Check its Wi-Fi, then try again.",
-                ServingFailure.Other to "Something went wrong. Try again, or restart Llama Bro.",
+                    "The phone couldn't open a connection for the server. Check its Wi-Fi.",
+                ServingFailure.Other to "Something went wrong. Restarting Llama Bro may help.",
             )
         for (each in ServingFailure.entries) {
             cause = each

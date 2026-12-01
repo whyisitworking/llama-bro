@@ -99,6 +99,7 @@ import com.suhel.llamabro.demo.ui.models.DownloadsViewModel
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.ModelSheetViewModel
 import com.suhel.llamabro.demo.ui.models.ModelsViewModel
+import com.suhel.llamabro.demo.ui.models.shown
 import com.suhel.llamabro.demo.ui.server.PhoneFacts
 import com.suhel.llamabro.demo.ui.server.ServerControl
 import com.suhel.llamabro.demo.ui.server.ServerViewModel
@@ -356,7 +357,7 @@ class AppContainer(
 
             // the Models panel's own words for every stage, so a paused or stopped download is never "Get"
             override val download =
-                combine(onPhone, models.state(key), models.downloading.map { key in it }) { onPhone, status, queued ->
+                combine(onPhone, models.shown(key), models.downloading.map { key in it }) { onPhone, status, queued ->
                     when {
                         onPhone || status is DownloadStatus.Complete -> {
                             EmbedderDownload.OnPhone
@@ -402,6 +403,8 @@ class AppContainer(
             override val inUse = embedders.inUse
 
             override fun get() = models.get(key)
+
+            override fun pause() = models.pause(key)
 
             override suspend fun stop() = models.cancel(key).await()
 

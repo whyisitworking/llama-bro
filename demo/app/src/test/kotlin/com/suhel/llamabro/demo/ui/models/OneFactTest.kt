@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Guess
+import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.keepArrived
 import com.suhel.llamabro.hub.HfModel
@@ -66,7 +67,7 @@ class OneFactTest {
         val panel = DownloadViews.of(deep.key, status, 3_400_000_000)!!.detail
         val question = DownloadViews.question(deep.key, status, 3_400_000_000, stopped = false)!!
         assertEquals("0.9 of 3.4\u00A0GB", panel)
-        assertEquals("$panel has arrived. Cancelling deletes it.", question.detail)
+        assertEquals("${Names.of(deep.key)}: $panel has arrived. Cancelling deletes it.", question.detail)
     }
 
     /** The remove dialog's title never breaks a name from its size. */

@@ -4,9 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,9 +38,14 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRemoval
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRow
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentState
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.library.TextImport
+import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.PassageSheet
+import com.suhel.llamabro.demo.ui.models.CancelQuestion
+import com.suhel.llamabro.demo.ui.models.DownloadViews
 
 /** What the Library page's controls do. */
 class LibraryActions(
@@ -60,7 +68,10 @@ class LibraryActions(
     val onDismissFailure: (String) -> Unit = {},
     val onRebuild: () -> Unit = {},
     val onGetEmbedder: () -> Unit = {},
+    val onPauseEmbedder: () -> Unit = {},
     val onStopEmbedder: () -> Unit = {},
+    /** Asks whether to remove the embedder's stopped download (true), or not to (false). */
+    val onAskStopEmbedder: (Boolean) -> Unit = {},
     val onUnload: () -> Unit = {},
     /** Asks the search to run again. */
     val onRetrySearch: () -> Unit = {},
@@ -70,8 +81,50 @@ class LibraryActions(
     val onBack: (() -> Unit)? = null,
 )
 
-/** The questions the page is asking now: which document, or the embedder, is about to be removed. */
-data class Asking(val document: String? = null, val embedder: Boolean = false)
+/**
+ * The questions the page is asking now: which document, the embedder, or its stopped [download], is about to be
+ * removed. The last two are apart, so that a download that lands never turns its question into the model's.
+ */
+data class Asking(val document: String? = null, val embedder: Boolean = false, val download: Boolean = false)
+
+/** Whether what is asked about is still on [page]. */
+private fun Asking.standsOn(page: LibraryPage): Boolean =
+    when {
+        document != null -> page.items.any { it.id == document }
+        embedder -> page.embedder is EmbedderCard.Ready
+        download -> (page.embedder as? EmbedderCard.Arriving)?.stopped == true
+        else -> true
+    }
+
+/** The one question the page asks now, kept across rotation. */
+@Stable
+internal class LibraryQuestions(asking: Asking) {
+    // the person's input: what they asked to remove, until it is answered or what it is about goes
+    var asking by mutableStateOf(asking)
+
+    companion object {
+        val Saver =
+            listSaver<LibraryQuestions, Any?>(
+                save = { listOf(it.asking.document, it.asking.embedder, it.asking.download) },
+                restore = { LibraryQuestions(Asking(it[0] as String?, it[1] as Boolean, it[2] as Boolean)) },
+            )
+    }
+}
+
+/**
+ * The questions of [page], each of which goes with what it is about: a document, the embedder on the phone, or its
+ * stopped download. One left behind would be asked of the next, or turn into another. Nothing goes before the page is
+ * read, so that a rotation keeps it.
+ */
+@Composable
+internal fun rememberQuestions(page: LibraryPage?): LibraryQuestions {
+    val questions = rememberSaveable(saver = LibraryQuestions.Saver) { LibraryQuestions(Asking()) }
+    val asking = questions.asking
+    val stands =
+        page == null || asking.standsOn(page)
+    LaunchedEffect(stands) { if (!stands) questions.asking = Asking() }
+    return questions
+}
 
 /**
  * The Library page, stateful (docs/design/demo-app.md §4): the library through its view model, the system's file
@@ -84,25 +137,21 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?, onChangeDefault: () -
     val page by vm.page.collectAsStateWithLifecycle()
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), vm::import)
-    var document by rememberSaveable { mutableStateOf<String?>(null) }
-    var embedder by rememberSaveable { mutableStateOf(false) }
+    val questions = rememberQuestions(page)
     // a question is answered or withdrawn: Back withdraws it before it leaves the page
-    BackHandler(enabled = document != null || embedder) {
-        document = null
-        embedder = false
-    }
+    BackHandler(enabled = questions.asking != Asking()) { questions.asking = Asking() }
     val actions =
-        remember(vm, picker, onBack, onChangeDefault) {
+        remember(vm, picker, questions, onBack, onChangeDefault) {
             LibraryActions(
                 onImport = { picker.launch(TextImport.PICKER_TYPES) },
-                onAskRemove = { document = it },
+                onAskRemove = { questions.asking = Asking(document = it) },
                 onRemove = {
-                    document = null
+                    questions.asking = Asking()
                     vm.remove(it)
                 },
-                onAskRemoveEmbedder = { embedder = it },
+                onAskRemoveEmbedder = { questions.asking = Asking(embedder = it) },
                 onRemoveEmbedder = {
-                    embedder = false
+                    questions.asking = Asking()
                     vm.removeEmbedder()
                 },
                 onOpen = vm::open,
@@ -112,7 +161,12 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?, onChangeDefault: () -
                 onDismissFailure = vm::dismissFailure,
                 onRebuild = vm::rebuild,
                 onGetEmbedder = vm::getEmbedder,
-                onStopEmbedder = vm::stopEmbedder,
+                onPauseEmbedder = vm::pauseEmbedder,
+                onStopEmbedder = {
+                    questions.asking = Asking()
+                    vm.stopEmbedder()
+                },
+                onAskStopEmbedder = { questions.asking = Asking(download = it) },
                 onUnload = vm::unloadChatModel,
                 onRetrySearch = vm::retrySearch,
                 onChangeDefault = onChangeDefault,
@@ -120,10 +174,8 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?, onChangeDefault: () -
                 onBack = onBack,
             )
         }
-    // a document that goes (removed on another page, say) takes its question with it
-    val asking = Asking(document?.takeIf { id -> page?.items?.any { it.id == id } == true }, embedder)
     val query by vm.query.collectAsStateWithLifecycle()
-    LibraryContent(page, actions, asking = asking, query = query)
+    LibraryContent(page, actions, asking = questions.asking, query = query)
     val found by vm.passage.collectAsStateWithLifecycle()
     found?.let { PassageSheet(it, onDismiss = { vm.openHit(null) }) }
     val opened by vm.document.collectAsStateWithLifecycle()
@@ -312,21 +364,12 @@ private fun GroupScope.embedderRows(card: EmbedderCard, asking: Asking, actions:
 @Composable
 private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: LibraryActions) {
     when (card) {
-        is EmbedderCard.Getting -> {
-            val stop = "Stop getting ${card.name}"
-            DocumentRow(
-                card.name,
-                DocumentState.Adding(card.detail, card.progress, actions.onStopEmbedder, cancelLabel = stop),
-            )
+        is EmbedderCard.Arriving -> {
+            ArrivingRow(card, asking.download && card.stopped, actions)
         }
 
         is EmbedderCard.Rebuilding -> {
             DocumentRow(card.name, DocumentState.Adding(card.detail, card.progress, onCancel = null))
-        }
-
-        is EmbedderCard.Stalled -> {
-            val restart = TextAction(card.action, actions.onGetEmbedder)
-            DocumentRow(card.name, DocumentState.Stalled(card.detail, card.progress, restart))
         }
 
         is EmbedderCard.Ready -> {
@@ -337,6 +380,24 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
             EmbedderRow(card)
         }
     }
+}
+
+/** The embedder's download, as Downloads has every other: one that stopped asks before it is removed. */
+@Composable
+private fun ArrivingRow(card: EmbedderCard.Arriving, asking: Boolean, actions: LibraryActions) {
+    val question =
+        CancelQuestion(
+            Catalog.embedder.key,
+            DownloadViews.removing(card.name, arrived = card.view.fraction > 0f),
+            stopped = true,
+        ).asked(actions.onStopEmbedder, onKeep = { actions.onAskStopEmbedder(false) })
+    DownloadRow(
+        card.name,
+        card.view,
+        onToggle = if (card.view.stage == DownloadStage.Downloading) actions.onPauseEmbedder else actions.onGetEmbedder,
+        onCancel = { if (card.stopped) actions.onAskStopEmbedder(true) else actions.onStopEmbedder() },
+        question = question.takeIf { asking },
+    )
 }
 
 @Composable

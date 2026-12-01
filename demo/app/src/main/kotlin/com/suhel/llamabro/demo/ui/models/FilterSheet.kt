@@ -132,20 +132,22 @@ internal sealed interface RangeCheck {
 @Composable
 internal fun FilterSheet(filters: SearchFilters, onFilters: (FiltersChange) -> Unit, onDismiss: () -> Unit) {
     val options = rememberFilterOptions(filters, onFilters)
-    OptionsSheet(FILTERS_TITLE, onDismiss, options.reset, Modifier.testTag(FILTER_SHEET)) { options.draw(this) }
+    OptionsSheet(FILTERS_TITLE, onDismiss, options.reset, !filters.isDefault, Modifier.testTag(FILTER_SHEET)) {
+        options.draw(this)
+    }
 }
 
 /** The sheet's contents, without the window. */
 @Composable
 internal fun ColumnScope.FilterSheetContent(filters: SearchFilters, onFilters: (FiltersChange) -> Unit) {
     val options = rememberFilterOptions(filters, onFilters)
-    OptionsBody(FILTERS_TITLE, options.reset) { options.draw(this) }
+    OptionsBody(FILTERS_TITLE, options.reset, !filters.isDefault) { options.draw(this) }
 }
 
 private const val FILTERS_TITLE = "Search filters"
 
-/** The sheet's sections, and its reset while a filter isn't at its default. */
-private class FilterOptions(val reset: TextAction?, val draw: OptionSections.() -> Unit)
+/** The sheet's sections, and its reset. */
+private class FilterOptions(val reset: TextAction, val draw: OptionSections.() -> Unit)
 
 /**
  * The filters as the sheet's sections. The only state is what the range's fields hold ([RangeDraft]); the chosen
@@ -164,7 +166,7 @@ private fun rememberFilterOptions(filters: SearchFilters, onFilters: (FiltersCha
             draft = RangeDraft()
             onFilters { SearchFilters() }
         }
-    return FilterOptions(reset.takeIf { !filters.isDefault }) {
+    return FilterOptions(reset) {
         chips("Sort", SearchOrder.entries.map { it.words }, filters.sort.ordinal, { index ->
             onFilters { it.copy(sort = SearchOrder.entries[index]) }
         })

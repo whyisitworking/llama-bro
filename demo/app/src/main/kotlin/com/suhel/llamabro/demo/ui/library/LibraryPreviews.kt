@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.suhel.llamabro.demo.data.Source
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
@@ -94,28 +96,19 @@ internal val libraryStates =
         LibraryPreview(
             "GettingEmbedder",
             waitingForEmbedder(
-                EmbedderCard.Getting(
-                    EMBEDDER,
-                    Format.dotted("Downloading", "12 of 36\u00A0MB", "1\u00A0min left"),
-                    0.33f,
-                ),
+                arriving(DownloadStage.Downloading, Format.dotted("12 of 36\u00A0MB", "1\u00A0min left")),
             ),
         ),
         LibraryPreview(
             "EmbedderPaused",
             waitingForEmbedder(
-                EmbedderCard.Stalled(EMBEDDER, Format.dotted("Paused", "12 of 36\u00A0MB"), 0.33f, "Resume"),
+                arriving(DownloadStage.Paused, "12 of 36\u00A0MB"),
             ),
         ),
         LibraryPreview(
             "EmbedderStopped",
             waitingForEmbedder(
-                EmbedderCard.Stalled(
-                    EMBEDDER,
-                    Format.dotted("The connection dropped", "12 of 36\u00A0MB kept"),
-                    0.33f,
-                    "Try again",
-                ),
+                arriving(DownloadStage.Stopped, Format.dotted("The connection dropped", "12 of 36\u00A0MB kept")),
             ),
         ),
         LibraryPreview(
@@ -268,3 +261,7 @@ internal fun LibraryContentPreview(
 ) {
     PreviewFrame { LibraryContent(p.page, LibraryActions(onBack = {}), asking = p.asking, query = p.query) }
 }
+
+/** The embedder a third of the way, at [stage]. */
+private fun arriving(stage: DownloadStage, detail: String) =
+    EmbedderCard.Arriving(EMBEDDER, DownloadView(stage, "Q8_0", 0.33f, detail))

@@ -221,6 +221,8 @@ class LibraryViewModel(
 
     fun getEmbedder() = embedder.get()
 
+    fun pauseEmbedder() = embedder.pause()
+
     fun stopEmbedder() {
         background.launch {
             if (!embedder.stop()) {

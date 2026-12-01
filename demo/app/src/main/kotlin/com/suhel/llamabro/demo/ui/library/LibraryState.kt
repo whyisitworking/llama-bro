@@ -2,6 +2,8 @@ package com.suhel.llamabro.demo.ui.library
 
 import androidx.compose.runtime.Immutable
 import com.suhel.llamabro.demo.data.Source
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 
 /**
  * The Library page (docs/design/demo-app.md §4, the demo), as it draws: the embedder's card, the [items] of the
@@ -38,16 +40,13 @@ sealed interface EmbedderCard {
     /** Not on the phone: the bar gets it. */
     data class Missing(override val name: String, override val detail: String) : EmbedderCard
 
-    /** Arriving or waiting its turn: a ring at [progress] (0 to 1) and a ✕ that stops it. */
-    data class Getting(override val name: String, override val detail: String, val progress: Float) : EmbedderCard
+    /** Being got, in any stage, as every screen shows a download. */
+    data class Arriving(override val name: String, val view: DownloadView) : EmbedderCard {
+        override val detail: String get() = view.detail
 
-    /** Paused or stopped by a failure, the ring frozen at [progress]: [action] ("Resume", "Try again") restarts it. */
-    data class Stalled(
-        override val name: String,
-        override val detail: String,
-        val progress: Float,
-        val action: String,
-    ) : EmbedderCard
+        /** It stopped: its ✕ removes it, and asks first. */
+        val stopped: Boolean get() = view.stage == DownloadStage.Stopped
+    }
 
     /**
      * On the phone, its fit not read yet, or ([rechecking]) a cause that named a chat model in memory has stopped being

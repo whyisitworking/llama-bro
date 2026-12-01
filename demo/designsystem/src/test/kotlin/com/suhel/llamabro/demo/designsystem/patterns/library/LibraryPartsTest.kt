@@ -214,31 +214,6 @@ class LibraryPartsTest {
     }
 
     @Test
-    fun aStalledRowFreezesItsRingAndEndsItsActionOnTheTextEdge() {
-        var resumed = 0
-        show {
-            DocumentRow(
-                "BGE Small",
-                DocumentState.Stalled("Paused · 12 of 36 MB", 0.33f, TextAction("Resume") { resumed++ }),
-                Modifier.testTag("row"),
-            )
-        }
-        val info =
-            rule
-                .onNodeWithText("BGE Small")
-                .fetchSemanticsNode()
-                .config
-                .getOrNull(SemanticsProperties.ProgressBarRangeInfo)
-        assertEquals(0.33f, info?.current)
-        rule.onNodeWithContentDescription("Stop adding BGE Small").assertDoesNotExist()
-        rule.onNodeWithText("Resume").performClick()
-        assertEquals(1, resumed)
-        val row = rule.onNodeWithTag("row").getBoundsInRoot()
-        val words = rule.onNodeWithText("Resume", useUnmergedTree = true).getBoundsInRoot()
-        assertEquals(DemoSpacing.textEdge.value, row.right.value - words.right.value, 0.5f)
-    }
-
-    @Test
     fun aShortLinkEndsItsLabelOnTheTextEdgeNotInsideItsTarget() {
         show {
             ListRow(

@@ -89,7 +89,7 @@ private fun TextStyle.underlined(): TextStyle = copy(textDecoration = TextDecora
  * on the gutter, where those do.
  */
 @Composable
-fun LinkUnder(action: TextAction, modifier: Modifier = Modifier, inset: Boolean = true) {
+fun LinkUnder(action: TextAction, modifier: Modifier = Modifier, inset: Boolean = true, enabled: Boolean = true) {
     QuietButton(
         action.label,
         action.onClick,
@@ -99,6 +99,7 @@ fun LinkUnder(action: TextAction, modifier: Modifier = Modifier, inset: Boolean 
         } else {
             modifier.offset(x = -DemoSpacing.block)
         },
+        enabled = enabled,
         maxLines = LINK_LINES,
         align = QuietButtonAlign.Start,
     )

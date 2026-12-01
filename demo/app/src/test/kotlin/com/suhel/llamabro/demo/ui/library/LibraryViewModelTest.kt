@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.library
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.EmbedderDoesNotFit
 import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.ImportFailure
@@ -42,10 +43,9 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         embedder.download.value =
             arriving(DownloadStage.Downloading, 1f / 3, dotted("12 of 36\u00A0MB", "1\u00A0min left"))
         val page = viewModel().page()
-        assertEquals(
-            EmbedderCard.Getting(EMBEDDER, dotted("Downloading", "12 of 36\u00A0MB", "1\u00A0min left"), 1f / 3),
-            page.embedder,
-        )
+        val view =
+            DownloadView(DownloadStage.Downloading, "Q8_0", 1f / 3, dotted("12 of 36\u00A0MB", "1\u00A0min left"))
+        assertEquals(EmbedderCard.Arriving(EMBEDDER, view), page.embedder)
         assertEquals(
             LibraryBar(LibraryBar.Kind.Add, "Add a document", "You can add documents once BGE Small is here."),
             page.bar,
@@ -54,17 +54,15 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
 
     @Test fun anEmbedderWaitingItsTurnIsNotGet() {
         embedder.download.value = arriving(DownloadStage.Waiting, 0f, "Waiting to start")
-        assertEquals(EmbedderCard.Getting(EMBEDDER, "Waiting to start", 0f), viewModel().page().embedder)
+        val view = DownloadView(DownloadStage.Waiting, "Q8_0", 0f, "Waiting to start")
+        assertEquals(EmbedderCard.Arriving(EMBEDDER, view), viewModel().page().embedder)
     }
 
     @Test fun aPausedDownloadIsResumedNeverOfferedAsGet() {
         embedder.download.value = arriving(DownloadStage.Paused, 1f / 3, "12 of 36\u00A0MB")
         val vm = viewModel()
         val page = vm.page()
-        assertEquals(
-            EmbedderCard.Stalled(EMBEDDER, dotted("Paused", "12 of 36\u00A0MB"), 1f / 3, "Resume"),
-            page.embedder,
-        )
+        assertEquals(DownloadStage.Paused, (page.embedder as EmbedderCard.Arriving).view.stage)
         assertEquals(LibraryBar.Kind.Add, page.bar.kind)
         assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy)
         vm.getEmbedder()
@@ -72,17 +70,18 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
 
         // resumed: the same download arrives again
         embedder.download.value = arriving(DownloadStage.Downloading, 0.4f, "14 of 36\u00A0MB")
-        assertEquals(
-            EmbedderCard.Getting(EMBEDDER, dotted("Downloading", "14 of 36\u00A0MB"), 0.4f),
-            vm.page().embedder,
-        )
+        assertEquals(DownloadStage.Downloading, (vm.page().embedder as EmbedderCard.Arriving).view.stage)
+        vm.pauseEmbedder()
+        assertEquals(1, embedder.pauses)
     }
 
     @Test fun aFailedDownloadSaysWhyAndOffersTryAgain() {
         val why = dotted("The connection dropped", "12 of 36\u00A0MB kept")
         embedder.download.value = arriving(DownloadStage.Stopped, 1f / 3, why)
         val page = viewModel().page()
-        assertEquals(EmbedderCard.Stalled(EMBEDDER, why, 1f / 3, "Try again"), page.embedder)
+        val card = page.embedder as EmbedderCard.Arriving
+        assertTrue(card.stopped)
+        assertEquals(why, card.view.detail)
         assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy)
     }
 

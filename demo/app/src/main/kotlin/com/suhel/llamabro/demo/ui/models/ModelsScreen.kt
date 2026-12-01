@@ -41,8 +41,10 @@ import com.suhel.llamabro.demo.designsystem.components.GroupPlace
 import com.suhel.llamabro.demo.designsystem.components.GroupRow
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
+import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
+import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.RowFoldMark
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SearchField
@@ -618,11 +620,11 @@ private fun ModelsList(
     LazyStack(DemoSpacing.none, Modifier.fillMaxSize().testTag("model_list"), state = state, padding = bars) {
         if (intro) {
             item(key = INTRO, contentType = INTRO) {
-                Notice(
-                    MODELS_INTRO,
-                    Modifier.listItemMotion(this),
-                    action = TextAction("What's a model?", onWhatsAModel),
-                )
+                Column(Modifier.listItemMotion(this)) {
+                    GapAbove(DemoSpacing.item)
+                    PageIntro(MODELS_INTRO)
+                    LinkUnder(TextAction("What's a model?", onWhatsAModel), inset = false)
+                }
             }
         }
         items.forEachIndexed { index, entry ->

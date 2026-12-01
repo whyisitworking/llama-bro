@@ -59,6 +59,7 @@ abstract class LibraryViewModelFixture {
         // what the fit says when it is asked again: the memory as it is now
         var memory: EmbedderFit? = EmbedderFit.Fits
         var gets = 0
+        var pauses = 0
         var stopped = true
         var removed = true
         var unloads = 0
@@ -74,6 +75,10 @@ abstract class LibraryViewModelFixture {
 
         override fun get() {
             gets++
+        }
+
+        override fun pause() {
+            pauses++
         }
 
         override suspend fun stop() = stopped

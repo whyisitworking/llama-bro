@@ -4140,10 +4140,14 @@ Decision:
   "Current". Two to four short names are one bar.
 - **Questions** are asked in the row, card or foot they are about, and go when their download ends: one left in a row
   would be asked of the file's next download. A dialog explains, or asks what no row can. A stopped download always
-  asks, "Remove this download?", and its row is the same on every screen.
-- **Messages** close with ✕ and retry with "Try again". An empty section is a line and never a card.
+  asks, "Remove this download?", naming the model and whether any of it has arrived. A download's row is the same on
+  every screen, and BGE Small's is one.
+- **Messages** close with ✕ and retry with "Try again". A failed action that can be tried again has no ✕ until it
+  works, and nor has a line about how things are now. An empty section is a line and never a card.
 - **Buttons:** a main button is in the page's bar or the sheet's foot. No button is outlined.
 - **Sheets:** menu, choice, options, details and reading. They take what they show. Only a model's card takes a layout.
+  An options sheet's reset is always there, off when there is nothing to reset: one that appeared with the first change
+  moved the sheet.
 - **Enforcement:** the general sheet, card, question and radio mark are internal. Lint's `DemoOwnDesign` refuses a
   screen's own surface, gesture, window or toast, and a one-use part outside its files. The gallery and its screenshots
   come from one list, and a test fails when a public part is missing from it.

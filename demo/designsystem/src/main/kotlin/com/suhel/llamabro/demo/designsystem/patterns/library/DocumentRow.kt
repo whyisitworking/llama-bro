@@ -33,7 +33,6 @@ import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
-import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.isTall
 import com.suhel.llamabro.demo.designsystem.components.onFirstLine
@@ -63,13 +62,6 @@ sealed interface DocumentState {
         /** What a screen reader calls the ✕; null is "Clear the failed import of <title>". */
         val dismissLabel: String? = null,
     ) : DocumentState
-
-    /**
-     * A download that is not moving ([detail]: "Paused · 12 of 36 MB"): the ring frozen in the muted ink at [progress],
-     * as the Models panel draws it, and the [action] ("Resume", "Try again") at the end, a text action on the text
-     * edge.
-     */
-    data class Stalled(val detail: String, val progress: Float, val action: TextAction) : DocumentState
 
     /** Work under way on a row, in a ring where the glyph is, with a ✕ that stops it. */
     sealed interface Underway : DocumentState {
@@ -118,8 +110,7 @@ data class DocumentRemoval(
  * which is named for its document for a screen reader ("Remove Fern care guide", "Stop adding Fern care guide").
  * The glyph and the words are one node for a screen reader; the button is its own. A long [title] wraps to three lines
  * and at large font the words wrap beside the button, which keeps its 48 dp. Removal asks in place, on the text's line,
- * with no dialog (D185). The Library's rule for removing is here: a document is removed with a delete glyph, the one
- * embedder model with a text action. A ready document with an [onOpen] is a button on its words ("Open"): it reads the
+ * with no dialog (D185). A ready document with an [onOpen] is a button on its words ("Open"): it reads the
  * document, and the delete glyph beside it stays its own button.
  */
 @Composable
@@ -149,16 +140,14 @@ private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Uni
     // past two lines of text the glyph and the button stay by the first line instead of centring on all of them
     val tall = isTall(titleLines + detailLines)
     val top = rowAlignment(tall)
-    // a text action ends on the text edge, 16 dp (the row's inset) and its button's own 8 dp from the card; an icon
-    // button's drawing is brought there by [TrailingIconEnd]
-    val stalled = state as? DocumentState.Stalled
+    // an icon button's drawing is brought to the text edge by [TrailingIconEnd]
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = DemoSize.rowTwoLine)
             .padding(
                 start = DemoSpacing.item,
-                end = if (stalled != null) DemoSpacing.item else TrailingIconEnd,
+                end = TrailingIconEnd,
                 top = rowPadding(tall),
                 bottom = rowPadding(tall),
             ),
@@ -192,27 +181,13 @@ private fun DocumentLine(title: String, state: DocumentState, onOpen: (() -> Uni
                     detail(state),
                     color = colors.muted,
                     style = DemoType.bodyMedium,
-                    // a stopped download says why and how much is kept: a sentence that must not be cut
-                    maxLines =
-                        if (stalled != null) {
-                            Int.MAX_VALUE
-                        } else if (large) {
-                            DETAIL_LINES_LARGE
-                        } else {
-                            DETAIL_LINES
-                        },
+                    maxLines = if (large) DETAIL_LINES_LARGE else DETAIL_LINES,
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = { detailLines = it.lineCount },
                 )
-                // at large font a text action moves under the words, which keep the width
-                if (stalled != null && large) RowAction(stalled.action)
             }
         }
-        if (stalled != null) {
-            if (!large) Box(Modifier.onFirstLine(tall)) { RowAction(stalled.action) }
-        } else {
-            Trailing(title, state, tall)
-        }
+        Trailing(title, state, tall)
     }
 }
 
@@ -228,8 +203,6 @@ private fun Leading(state: DocumentState) {
 
         // empty, and not 0%: the words say it is waiting
         is DocumentState.Waiting -> DownloadRing(0f, Modifier.clearAndSetSemantics {}, size = DemoSize.rowRing)
-
-        is DocumentState.Stalled -> DownloadRing(state.progress, size = DemoSize.rowRing, frozen = true)
     }
 }
 
@@ -252,10 +225,6 @@ private fun detail(state: DocumentState): AnnotatedString {
         is DocumentState.Underway -> {
             AnnotatedString(state.detail)
         }
-
-        is DocumentState.Stalled -> {
-            AnnotatedString(state.detail)
-        }
     }
 }
 
@@ -274,11 +243,6 @@ private fun Trailing(title: String, state: DocumentState, tall: Boolean) {
                     state.dismissLabel ?: stringResource(R.string.ds_dismiss_failed_import, title),
                     state.onDismiss,
                 )
-            }
-
-            // the action is drawn by the row, not here
-            is DocumentState.Stalled -> {
-                return
             }
 
             is DocumentState.Underway -> {

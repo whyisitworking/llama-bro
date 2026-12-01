@@ -1,8 +1,6 @@
 package com.suhel.llamabro.demo.ui.library
 
 import com.suhel.llamabro.demo.data.Source
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.ImportFailure
 import com.suhel.llamabro.demo.library.ImportRefused
@@ -93,7 +91,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             }
 
             download is EmbedderDownload.Arriving -> {
-                arriving(download.view)
+                EmbedderCard.Arriving(embedderName, download.view)
             }
 
             work is LibraryWork.Rebuild -> {
@@ -128,26 +126,6 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             }
         }
     }
-
-    // the Models panel's own words, in the ring row's place
-    private fun arriving(view: DownloadView): EmbedderCard =
-        when (view.stage) {
-            DownloadStage.Downloading -> {
-                EmbedderCard.Getting(embedderName, Format.dotted("Downloading", view.detail), view.fraction)
-            }
-
-            DownloadStage.Waiting -> {
-                EmbedderCard.Getting(embedderName, view.detail, 0f)
-            }
-
-            DownloadStage.Paused -> {
-                EmbedderCard.Stalled(embedderName, Format.dotted("Paused", view.detail), view.fraction, "Resume")
-            }
-
-            DownloadStage.Stopped -> {
-                EmbedderCard.Stalled(embedderName, view.detail, view.fraction, "Try again")
-            }
-        }
 
     // the estimate's budget is what is left after the room kept for the default model, so the words say which it is
     private fun cause(fit: EmbedderFit.DoesNotFit): String {
@@ -200,7 +178,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
                 LibraryBar(LibraryBar.Kind.Get, "Get ${Format.dotted(embedderName, Format.size(embedderBytes))}")
             }
 
-            is EmbedderCard.Getting, is EmbedderCard.Stalled -> {
+            is EmbedderCard.Arriving -> {
                 LibraryBar(LibraryBar.Kind.Add, ADD, "You can add documents once $embedderName is here.")
             }
 

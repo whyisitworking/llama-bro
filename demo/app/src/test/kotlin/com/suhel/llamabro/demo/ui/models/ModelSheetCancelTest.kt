@@ -61,7 +61,7 @@ class ModelSheetCancelTest {
             models.queue.value = listOf(deepQ4)
             models.status(deepQ4).value = DownloadStatus.Downloading(310_000_000, whole, null, null)
             val vm = viewModel()
-            val line = "0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it."
+            val line = "Qwen3.5 4B: 0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it."
             val question = CancelQuestion(deepQ4, line, stopped = false)
             assertEquals(CancelAsk.Confirm(question), vm.cancel())
             assertEquals(question, vm.asking.value)

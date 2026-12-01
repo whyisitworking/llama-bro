@@ -236,7 +236,7 @@ private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
     }
 }
 
-/** Why serving didn't start, and what to do about it. */
+/** Why serving didn't start; the links under it say what to do, so this doesn't. */
 private val ServingFailure.text: String
     get() =
         when (this) {
@@ -245,19 +245,19 @@ private val ServingFailure.text: String
             }
 
             ServingFailure.NotOnPhone -> {
-                "This model is no longer on this phone. Choose another model."
+                "This model is no longer on this phone."
             }
 
             ServingFailure.LoadFailed -> {
-                "The model couldn't be loaded. Try again, or choose another model."
+                "The model couldn't be loaded."
             }
 
             ServingFailure.NoPort -> {
-                "The phone couldn't open a connection for the server. Check its Wi-Fi, then try again."
+                "The phone couldn't open a connection for the server. Check its Wi-Fi."
             }
 
             ServingFailure.Other -> {
-                "Something went wrong. Try again, or restart Llama Bro."
+                "Something went wrong. Restarting Llama Bro may help."
             }
         }
 

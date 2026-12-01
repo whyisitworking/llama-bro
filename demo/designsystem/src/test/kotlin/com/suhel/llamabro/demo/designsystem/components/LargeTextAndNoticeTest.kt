@@ -371,10 +371,22 @@ class LargeTextAndNoticeTest {
         // beside the line at 2x the action left the words a column a few letters wide, breaking them mid-word
         val line = "Qwen3.5 4B is using more memory than was free. Android may close apps in the background."
         show(fontScale = 2f) {
-            LimitLine(line, TextAction("Smaller size") {}, modifier = Modifier.width(328.dp), onDismiss = {})
+            LimitLine(
+                line,
+                TextAction("Smaller size") {},
+                modifier = Modifier.width(328.dp),
+                secondAction = TextAction("New chat") {},
+                onDismiss = {},
+            )
         }
         val text = rule.onNodeWithText(line).getBoundsInRoot()
-        assertTrue(rule.onNodeWithText("Smaller size").getBoundsInRoot().top >= text.bottom)
-        assertTrue(rule.onNodeWithContentDescription("Dismiss").getBoundsInRoot().top >= text.bottom)
+        val main = rule.onNodeWithText("Smaller size", useUnmergedTree = true).getBoundsInRoot()
+        val second = rule.onNodeWithText("New chat", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("under the words", main.top >= text.bottom)
+        assertTrue("the main one first", second.top >= main.bottom)
+        assertEquals("where the words start", text.left.value, main.left.value, 1f)
+        assertEquals("where the words start", text.left.value, second.left.value, 1f)
+        val close = rule.onNodeWithContentDescription("Dismiss").getBoundsInRoot()
+        assertTrue("beside the words", close.left >= text.right && close.top < text.bottom)
     }
 }

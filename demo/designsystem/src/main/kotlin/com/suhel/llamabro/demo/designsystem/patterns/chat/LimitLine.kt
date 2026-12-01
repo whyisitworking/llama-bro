@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.suhel.llamabro.demo.designsystem.components.CloseAction
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
+import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -27,8 +28,8 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
  * An honest limit, said once in one plain line with its fix (demo design §4.4): the [text] and, when there is one,
- * an [action] button. With [onDismiss] the line is a note the person can close: a small ✕ at its end. Two actions, or
- * one at large font ([isLargeText]), sit on their own row under the line.
+ * an [action] link. With [onDismiss] the line can also be closed: a small ✕ at its end. Two links sit on their own row
+ * under the line; at large font ([isLargeText]) any link is under the words and starts where they do.
  */
 @Composable
 fun LimitLine(
@@ -49,9 +50,23 @@ fun LimitLine(
                 bottom = DemoSpacing.block,
             ),
     ) {
-        // two actions do not fit beside the line, nor one at large font, where beside it the words get a column a few
-        // letters wide: the line, then the actions on the end of their own row
-        if (action != null && (secondAction != null || isLargeText())) {
+        // at large text the words keep the width, and the links are under them where they start, the main one first
+        if (isLargeText() && action != null) {
+            Column {
+                Row {
+                    Text(
+                        text,
+                        Modifier.weight(1f).padding(top = DemoSpacing.block),
+                        color = colors.ink,
+                        style = DemoType.bodyMedium,
+                    )
+                    if (onDismiss != null) CloseAction(onDismiss)
+                }
+                LinkUnder(action, inset = false)
+                if (secondAction != null) LinkUnder(secondAction, inset = false)
+            }
+        } else if (action != null && secondAction != null) {
+            // two actions do not fit beside the line: they are on the end of their own row
             Column {
                 Text(
                     text,
@@ -64,14 +79,12 @@ fun LimitLine(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (secondAction != null) {
-                        QuietButton(
-                            text = secondAction.label,
-                            onClick = secondAction.onClick,
-                            align = QuietButtonAlign.End,
-                        )
-                        Spacer(Modifier.width(DemoSpacing.block))
-                    }
+                    QuietButton(
+                        text = secondAction.label,
+                        onClick = secondAction.onClick,
+                        align = QuietButtonAlign.End,
+                    )
+                    Spacer(Modifier.width(DemoSpacing.block))
                     QuietButton(text = action.label, onClick = action.onClick, align = QuietButtonAlign.End)
                     if (onDismiss != null) CloseAction(onDismiss)
                 }
