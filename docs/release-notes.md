@@ -26,6 +26,10 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 - **Changed: `Conversation.send` puts pictures and clips before the words** (D232), as llama.cpp's own web client does.
   It also leaves out an empty text beside them. Code that reads a message's parts by their position must change. Saved
   conversations stay as they were.
+- **Demo: a document goes whole only when everything sent with it fits** (D233). Pictures, recordings, the library's
+  tool and its passages are counted exactly.
+- **Demo: after a reply failed, the next message no longer reaches the model as two in a row** (D233), which some
+  models refuse. A typed message after voice mode now has what was said there.
 - **Demo: a model being removed can't be loaded until its files are gone, and a download started during a cancel is
   kept** (D231). A deletion that fails now says so.
 - **Demo: attach a PDF, text or Markdown file to a message** (D225). It goes whole when it fits, and is searched when it

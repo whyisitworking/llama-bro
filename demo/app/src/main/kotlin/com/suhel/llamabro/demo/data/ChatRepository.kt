@@ -301,6 +301,12 @@ class ChatRepository(
      */
     suspend fun commitDraftImages(names: List<String>): List<String>? = imageStore.commit(names, clock())
 
+    /** The draft's picture [name], not sent yet. */
+    fun draftImage(name: String): File = imageStore.draftFile(name)
+
+    /** The recording [name], sent or not. */
+    fun recording(name: String): File = audioStore?.file(name) ?: File(name)
+
     /** Puts the [names] a commit moved back in the draft folder: the message was not stored. */
     suspend fun returnDraftImages(names: List<String>) = imageStore.uncommit(names)
 
@@ -322,7 +328,7 @@ class ChatRepository(
             stats = stats,
             voice =
                 audio?.let { name ->
-                    StoredVoice(audioStore?.file(name) ?: File(name), audioMillis ?: 0, Levels.decode(audioLevels))
+                    StoredVoice(recording(name), audioMillis ?: 0, Levels.decode(audioLevels))
                 },
             sources = SourcesColumn.decode(sources),
             passages = passages,

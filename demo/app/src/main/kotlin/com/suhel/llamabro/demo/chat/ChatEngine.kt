@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.chat
 
-import androidx.tracing.trace
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelInfo
 import com.suhel.llamabro.chat.ChatEvent
@@ -29,10 +28,6 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
-import com.suhel.llamabro.rag.SearchArgs
-import com.suhel.llamabro.typed.TypedTool
-import com.suhel.llamabro.typed.tool
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +54,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -90,11 +84,17 @@ internal fun sdkStream(
     media: Array<Content>,
     options: TurnOptions,
 ): Flow<ChatEvent> {
-    val configure: RequestOptions.Builder.() -> Unit = {
+    val configure = options.configure()
+    return if (options.continues) convo.resume(configure) else convo.send(text, *media, options = configure)
+}
+
+/** These options in a request, streamed or counted. */
+internal fun TurnOptions.configure(): RequestOptions.Builder.() -> Unit {
+    val options = this
+    return {
         options.level?.let { level -> reasoning { Thinking.configure(level, this) } }
         sampling = options.sampling
     }
-    return if (options.continues) convo.resume(configure) else convo.send(text, *media, options = configure)
 }
 
 /** The reply being written right now. It is not in [ChatHandle.messages] until the row changes state. */
@@ -108,25 +108,29 @@ data class StreamingReply(
 )
 
 /** The draft as a message, so that its prompt is counted as it will be sent: the last, and not stored. */
-private fun draftMessage(text: String, images: List<String>, voice: NewVoice?, document: MessageDocument?) =
-    StoredMessage(
-        id = 0,
-        chatId = 0,
-        position = Int.MAX_VALUE,
-        kind = MessageKind.User,
-        text = text,
-        reasoning = null,
-        reasoningMillis = null,
-        // pictures and a recording are only counted here, never read
-        images = images.map(::File),
-        modelKey = null,
-        sentAt = 0,
-        wordsPerSecond = null,
-        state = MessageState.Held,
-        failure = null,
-        voice = voice?.let { StoredVoice(File(it.name), it.millis, it.levels) },
-        document = document,
-    )
+private fun ChatRepository.draftMessage(
+    text: String,
+    images: List<String>,
+    voice: NewVoice?,
+    document: MessageDocument?,
+) = StoredMessage(
+    id = 0,
+    chatId = 0,
+    position = Int.MAX_VALUE,
+    kind = MessageKind.User,
+    text = text,
+    reasoning = null,
+    reasoningMillis = null,
+    // the count opens them
+    images = images.map(::draftImage),
+    modelKey = null,
+    sentAt = 0,
+    wordsPerSecond = null,
+    state = MessageState.Held,
+    failure = null,
+    voice = voice?.let { StoredVoice(recording(it.name), it.millis, it.levels) },
+    document = document,
+)
 
 /** What asks again after a cut: an edit's new [message], or the question to [askAgain], by id (a regenerate). */
 private class Rewrite(val message: NewMessage? = null, val askAgain: Long? = null)
@@ -287,7 +291,7 @@ class ChatEngine(
     @OptIn(ExperimentalCoroutinesApi::class)
     inner class ChatHandle internal constructor(initialChatId: Long, choices: NewChatChoices) {
         /**
-         * One thread at a time for everything this handle runs: [running], [conversation] and [conversationKey] are
+         * One thread at a time for everything this handle runs: [running] and [prompts] are
          * plain fields, read and written only on it, so a turn, a stop and an edit never see each other half done.
          */
         private val confined: CoroutineDispatcher =
@@ -358,7 +362,12 @@ class ChatEngine(
         /** The chat's use of the library: its "Use my library", and what a turn gets from it. */
         private val libraryUse = ChatLibraryUse(chats, chatLibrary, callsTools, choices.useLibrary)
 
-        private val replies = ReplyWriter(chats, _streaming, libraryUse.found, clock, frameMillis, writeMillis)
+        private val replies =
+            ReplyStream(
+                streamer,
+                ReplyWriter(chats, _streaming, libraryUse.found, clock, frameMillis, writeMillis),
+                hs,
+            )
 
         // user input: the model a new chat was opened on or switched to; null while it is the one for new chats
         private val newChatModel = MutableStateFlow(choices.model)
@@ -378,10 +387,9 @@ class ChatEngine(
 
         /** The turn under way, load and reply both; volatile only because [stop] cancels it from the UI's thread. */
         @Volatile private var running: Job? = null
-        private var conversation: Conversation? = null
 
-        /** What [conversation] was made for: a turn asking with anything else builds a new one ([MadeFor]). */
-        private var conversationMadeFor: MadeFor? = null
+        private val prompts =
+            ChatPrompts(::systemPrompt) { turnOptions(it.id, it.key, levelFor(it.key, it.model.info), false) }
 
         // ---- the user's actions -------------------------------------------------------------------------
 
@@ -409,7 +417,7 @@ class ChatEngine(
         ): Boolean {
             val names = images.take(MAX_IMAGES)
             val empty = text.isBlank() && names.isEmpty() && voice == null && document == null
-            val draft = draftMessage(text.trim(), names, voice, document)
+            val draft = chats.draftMessage(text.trim(), names, voice, document)
             var sent = document
             var decidedFor: HfModel?
             do {
@@ -440,32 +448,54 @@ class ChatEngine(
          * the limit line says why, and [failure] that it was the draft's.
          */
         private suspend fun decided(draft: StoredMessage, key: HfModel?): MessageDocument? {
-            val documents = checkNotNull(documents) { "no documents here" }
             val document = checkNotNull(draft.document)
             if (key == null || !isLoaded(key) || models.library.first().none { it.key == key }) return document
             _limit.value = null
-            val hold = holdUncancelled { holdModel(key, Names.of(key), 1, _limit) }
-            val fit =
+            // the turn after it says the load's notes
+            val hold = holdUncancelled { leases.hold(key, Names.of(key), 1, _limit, notes = false) }
+            val choice =
                 try {
-                    hold?.let { documents.fit(turnOn(it.model, key, rows()), draft, documents.text(document, true)) }
+                    hold?.let { choiceForDraft(it.model, key, draft, document) }
                 } finally {
                     hold?.release()
                 }
-            fit?.let(DocumentLimits::of)?.let { _limit.value = it }
-            if (fit == DocumentFit.Whole || fit == DocumentFit.Searched) {
-                return document.copy(whole = fit == DocumentFit.Whole)
+            when (choice) {
+                is DocumentChoice.Made -> return document.copy(whole = choice.whole)
+                DocumentChoice.InTheTurn -> return document
+                is DocumentChoice.Refused -> _limit.value = choice.limit
+                null -> Unit // the load's line says why
             }
             failure.isAbout(RetryTarget.Draft)
             return null
         }
 
+        private suspend fun choiceForDraft(
+            model: Model,
+            key: HfModel,
+            draft: StoredMessage,
+            document: MessageDocument,
+        ): DocumentChoice {
+            val documents = checkNotNull(documents) { "no documents here" }
+            val id = _chatId.value
+            val rows = rows()
+            return documents.choiceForDraft(document, rows, model, libraryUse.givesPassages(id, model.info)) { text ->
+                val whole = draft.copy(document = document.copy(whole = true), documentText = text)
+                val read = documents.withTexts(rows)
+                libraryUse.forTurn(id, model.info, draft.text, emptyList(), onFailure = {}) { library ->
+                    prompts
+                        .of(Asking(id, key, model), read, libraryUse.ask(whole, library), library)
+                        .room(model, replyLimit(key, model))
+                }
+            }
+        }
+
         private fun isLoaded(key: HfModel): Boolean = (host.state.value as? HostState.Ready)?.key == key
 
-        private suspend fun turnOn(model: Model, key: HfModel, rows: List<StoredMessage>): DocumentTurn {
+        /** The most tokens a reply may take. */
+        private suspend fun replyLimit(key: HfModel, model: Model): Int {
             val level = levelFor(key, model.info)
             val length = settings.settings.first().replyLength
-            val reply = Thinking.replyTokens(level, length) ?: Thinking.replyTokens(level)
-            return DocumentTurn(model, rows, systemPrompt(), reply)
+            return Thinking.replyTokens(level, length) ?: Thinking.replyTokens(level)
         }
 
         private suspend fun rows(): List<StoredMessage> =
@@ -588,7 +618,7 @@ class ChatEngine(
                 val switching = isSwitch(messages.value)
                 // the in-memory model changes first, so a message sent right after is answered by the new one, and
                 // creates a new chat on it
-                invalidate()
+                prompts.forget()
                 _limit.value = null
                 choice.value = ModelChoice.Chosen(key)
                 newChatModel.value = key
@@ -637,7 +667,7 @@ class ChatEngine(
                 // a title made from the rows about to go must not be written after they are gone
                 titles.forget(id)
                 chats.rewriteFrom(id, position, listOfNotNull(notice, change.message), change.askAgain)
-                invalidate()
+                prompts.forget()
                 true
             }
         }
@@ -675,11 +705,6 @@ class ChatEngine(
                     rewrites.value--
                 }
             }
-        }
-
-        private fun invalidate() {
-            conversation = null
-            conversationMadeFor = null
         }
 
         /**
@@ -741,58 +766,96 @@ class ChatEngine(
             }
         }
 
-        /** Answers [user]; [onReply] runs once the reply row exists (the load worked and was not stopped). */
+        /**
+         * Answers [user]; [onReply] runs once the reply row exists (the load worked and was not stopped). A document
+         * not decided yet goes whole if its turn then leaves room for the reply, and is searched if it doesn't.
+         */
         private suspend fun answer(id: Long, key: HfModel, user: StoredMessage, onReply: () -> Unit) =
             leasedTurn(key) { loaded ->
-                val hears = loaded.info.supportsAudio
                 rememberSenses(settings, key, loaded.info)
-                val attached = attached(loaded, key, user) ?: return@leasedTurn
-                val rows = attached.rows
-                // the library: the search tool on a model that calls tools, else the passages in the turn
-                val notSearched: (Exception) -> Unit = { _limit.value = Limits.libraryNotSearched() }
-                libraryUse.forTurn(id, loaded.info, user.text, attached.hits, notSearched) { library ->
-                    val asked = libraryUse.ask(rows.first { it.id == user.id }, library)
-                    val convo = conversationFor(loaded, key, rows, asked, hears, systemPrompt(), library.tool)
-                    val replyId =
-                        chats.append(id, replyStarted(key, clock()))
-                    onReply()
-                    // a model that can't hear gets a note for each voice message, and the line says so (D76)
-                    if (!hears && rows.any { it.voice != null && it.position <= user.position }) {
-                        _limit.value = Limits.cantHear(currentName())
+                val asking = Asking(id, key, loaded)
+                val open = user.document?.takeIf { it.whole == null }
+                if (documents == null || open == null) {
+                    respond(asking, user, whole = null, onReply)
+                } else {
+                    when (documents.isShort(open, loaded)) {
+                        true -> {
+                            respond(asking, user, whole = true, onReply) ||
+                                respond(asking, user, whole = false, onReply)
+                        }
+
+                        false -> {
+                            respond(asking, user, whole = false, onReply)
+                        }
+
+                        null -> {
+                            _limit.value = DocumentLimits.notSearched()
+                        }
                     }
-                    val parts = (History.userMessage(asked, hears) as Message.User).content
-                    val text = parts.filterIsInstance<Content.Text>().joinToString("") { it.text }
-                    val media = parts.filterNot { it is Content.Text }.toTypedArray()
-                    val report = loaded.loadReport
-                    val draft = ReplyDraft(clock, report.device.label, contextSize = report.contextSize)
-                    stream(
-                        convo,
-                        replyId,
-                        user,
-                        text,
-                        media,
-                        turnOptions(id, key, levelFor(key, loaded.info), continues = false),
-                        draft,
-                    )
                 }
             }
 
-        /** What [user]'s turn on [loaded] reads; null when a document refused it, and [user] then stays held. */
-        private suspend fun attached(loaded: Model, key: HfModel, user: StoredMessage): Attached.Ready? {
+        /**
+         * Answers [user] with its document as [whole] says (null: as it was decided), and stores that. False, with
+         * nothing stored or asked, when it would go whole and leave no room for the reply. When something can't be
+         * read or searched, the limit line says so and [user] stays held.
+         */
+        private suspend fun respond(
+            asking: Asking,
+            user: StoredMessage,
+            whole: Boolean?,
+            onReply: () -> Unit,
+        ): Boolean {
+            val attached = attached(user, whole) ?: return true
+            val rows = attached.rows
+            val stored = rows.first { it.id == user.id }
+            val model = asking.model
+            // the library: the search tool on a model that calls tools, else the passages in the turn
+            val notSearched: (Exception) -> Unit = { _limit.value = Limits.libraryNotSearched() }
+            return libraryUse.forTurn(asking.id, model.info, user.text, attached.hits, notSearched) { library ->
+                val asked = libraryUse.ask(stored, library)
+                val prompt = prompts.of(asking, rows, asked, library)
+                if (whole == true) {
+                    when (val room = prompt.room(model, replyLimit(asking.key, model))) {
+                        Room.Enough -> {
+                            chats.update(user.id, MessageChange(documentWhole = true))
+                        }
+
+                        Room.TooLittle -> {
+                            return@forTurn false
+                        }
+
+                        is Room.Unknown -> {
+                            _limit.value = room.limit
+                            return@forTurn true
+                        }
+                    }
+                }
+                libraryUse.keep(stored, asked)
+                prompts.keep(prompt)
+                val replyId = chats.append(asking.id, replyStarted(asking.key, clock()))
+                onReply()
+                // a model that can't hear gets a note for each voice message, and the line says so (D76)
+                if (!model.info.supportsAudio && rows.any { it.voice != null && it.position <= user.position }) {
+                    _limit.value = Limits.cantHear(currentName())
+                }
+                val report = model.loadReport
+                stream(prompt, replyId, user, ReplyDraft(clock, report.device.label, contextSize = report.contextSize))
+                true
+            }
+        }
+
+        /** What [user]'s turn reads ([ChatDocuments.attached]); null when a document refused it: the line says why. */
+        private suspend fun attached(user: StoredMessage, whole: Boolean?): Attached.Ready? {
             val rows = chats.messages(user.chatId).first()
-            val documents = documents ?: return Attached.Ready(rows, emptyList(), null)
-            val turn = turnOn(loaded, key, rows)
-            val read = documents.attached(turn, user) { chats.update(user.id, MessageChange(documentWhole = it)) }
-            return when (read) {
-                is Attached.Ready -> {
-                    read.also { it.note?.let { note -> _limit.value = note } }
-                }
-
-                is Attached.Refused -> {
-                    _limit.value = read.limit
-                    null
-                }
+            val read =
+                documents?.attached(rows, user, whole) { chats.update(user.id, MessageChange(documentWhole = false)) }
+            when (read) {
+                null -> return Attached.Ready(rows, emptyList())
+                is Attached.Refused -> _limit.value = read.limit
+                is Attached.Ready -> if (whole == false) _limit.value = DocumentLimits.searched()
             }
+            return read as? Attached.Ready
         }
 
         /**
@@ -825,34 +888,6 @@ class ChatEngine(
             running = job
             withContext(NonCancellable) { job.join() }
             if (running === job) running = null
-        }
-
-        /**
-         * The conversation for [user]'s turn: the one kept from the last turn while the model, its load, the system
-         * prompt ([system], the instructions) and its tools are
-         * the same, else a new one from [rows]. A turn with the library's search [tool] always gets a new one: the tool
-         * is made for the turn, so its numbers start at [1] (D172).
-         */
-        @Suppress("LongParameterList") // the turn's model, rows and what it is asked with
-        private fun conversationFor(
-            loaded: Model,
-            key: HfModel,
-            rows: List<StoredMessage>,
-            user: StoredMessage,
-            hears: Boolean,
-            system: String?,
-            tool: TypedTool<SearchArgs, String>?,
-        ): Conversation {
-            val madeFor = MadeFor(key, loaded, system, tools = tool != null)
-            conversation?.takeIf { tool == null && conversationMadeFor == madeFor }?.let { return it }
-            val seen = seenBefore(rows, user)
-            return loaded
-                .conversation(system, History.forModel(seen, hears = hears)) {
-                    if (tool != null) tool(tool)
-                }.also {
-                    conversation = it
-                    conversationMadeFor = madeFor
-                }
         }
 
         /**
@@ -890,10 +925,11 @@ class ChatEngine(
                 History.forModel(read, upTo = reply.position, hears = loaded.info.supportsAudio) +
                     Message.Assistant(content = reply.text, reasoning = reply.reasoning)
             // a one-off: kept, this conversation would hold the reply twice once the next message is sent
-            invalidate()
+            prompts.forget()
             // the reply keeps the sources it has: a continue searches nothing
             libraryUse.found.clear()
-            val convo = loaded.conversation(systemPrompt(), history)
+            val options = turnOptions(id, key, levelFor(key, loaded.info), continues = true)
+            val prompt = TurnPrompt(loaded.conversation(systemPrompt(), history), Message.User(emptyList()), options)
             chats.update(reply.id, MessageChange(state = MessageState.Streaming))
             val draft =
                 ReplyDraft(
@@ -902,57 +938,26 @@ class ChatEngine(
                     ReplyDraft.Continued(reply.text, reply.reasoning, reply.reasoningMillis),
                     loaded.loadReport.contextSize,
                 )
-            stream(
-                convo,
-                reply.id,
-                user,
-                "",
-                emptyArray(),
-                turnOptions(id, key, levelFor(key, loaded.info), continues = true),
-                draft,
-            )
-            invalidate()
+            stream(prompt, reply.id, user, draft)
+            prompts.forget()
         }
 
-        private suspend fun stream(
-            convo: Conversation,
-            replyId: Long,
-            user: StoredMessage,
-            text: String,
-            media: Array<Content>,
-            options: TurnOptions,
-            draft: ReplyDraft,
-        ) {
-            val ticker = hs.launch { replies.showAndSave(draft, replyId) }
+        private suspend fun stream(prompt: TurnPrompt, replyId: Long, user: StoredMessage, draft: ReplyDraft) {
+            var whole = false
             try {
-                streamer(convo, text, media, options).collect { trace("ChatEngine.onDelta") { draft.accept(it) } }
-                ticker.cancel()
-                if (draft.filledContext) {
-                    // no room to continue: it ends as a chat too long for the model, with its way out
-                    val limit = Limits.contextExceeded(currentName())
-                    replies.finish(replyId, user, draft.failed(limit.line))
-                    _limit.value = limit
-                    invalidate()
-                } else {
-                    replies.finish(replyId, user, draft.ended(MessageState.Done))
-                    // still this turn's model: a switch changes it only once the turn has ended
-                    choice.value.key?.let { titles.want(user.chatId, it) }
+                when (val end = replies.run(prompt, replyId, user, draft, ::currentName)) {
+                    ReplyEnd.Whole -> {
+                        whole = true
+                        // still this turn's model: a switch changes it only once the turn has ended
+                        choice.value.key?.let { titles.want(user.chatId, it) }
+                    }
+
+                    is ReplyEnd.Failed -> {
+                        _limit.value = end.limit
+                    }
                 }
-            } catch (e: CancellationException) {
-                ticker.cancel()
-                withContext(NonCancellable) {
-                    replies.finish(replyId, user, draft.ended(MessageState.Stopped))
-                }
-                invalidate()
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                ticker.cancel()
-                val limit = Limits.forLoadFailure(currentName(), e)
-                replies.finish(replyId, user, draft.failed(limit?.line ?: "That didn't work."))
-                _limit.value = limit
-                invalidate()
+            } finally {
+                if (!whole) prompts.forget()
             }
         }
 
@@ -985,6 +990,8 @@ class ChatEngine(
                 val key = modelKey() ?: return@withContext null
                 VoiceChat(key, Names.of(key)) { row ->
                     append(row).also {
+                        // the kept conversation doesn't have what was said: the next turn is made from the rows
+                        withContext(confined + NonCancellable) { prompts.forget() }
                         if (row.kind == MessageKind.Assistant && row.state == MessageState.Done) {
                             titles.want(_chatId.value, key)
                         }
@@ -1085,14 +1092,6 @@ class ChatEngine(
             hs.launch { chosen.onPhone.collectLatest { sensesReader.ensure(it) } }
         }
     }
-
-    /**
-     * What a chat's conversation was made for: the model's [key]; its [loaded] model (a conversation lives inside one
-     * load: after a release the same key loads a new model and the old conversation is closed with the old one, so it
-     * is rebuilt from the stored rows); the [system] prompt (Settings › Instructions opens over the chat, which stays
-     * open, so a changed setting applies at the next turn); and whether it has the library's search [tools].
-     */
-    private data class MadeFor(val key: HfModel, val loaded: Model, val system: String?, val tools: Boolean)
 
     /** A held message, with the chat and the model that answers it. */
     private class Held(val chatId: Long, val key: HfModel, val message: StoredMessage)

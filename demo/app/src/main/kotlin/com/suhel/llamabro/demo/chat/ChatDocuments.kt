@@ -3,8 +3,6 @@ package com.suhel.llamabro.demo.chat
 import android.util.Log
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.Model
-import com.suhel.llamabro.chat.Content
-import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.demo.data.DocumentStore
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
@@ -18,13 +16,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 
 /** The indexes of documents too long to send whole, each a library of its own that holds that document alone. */
 interface DocumentIndexes {
@@ -35,22 +29,10 @@ interface DocumentIndexes {
     suspend fun <T> use(document: MessageDocument, text: suspend () -> String, block: suspend (Library) -> T): T
 }
 
-/** How a model gets a document, or why it can't yet. */
-enum class DocumentFit { Whole, Searched, NeedsEmbedder }
-
-/**
- * What a document is decided for: the loaded [model], the chat's [rows], its [system] prompt, and how long a [reply]
- * may be.
- */
-class DocumentTurn(val model: Model, val rows: List<StoredMessage>, val system: String?, val reply: Int)
-
 /** What a turn reads, or why it can't start. */
 sealed interface Attached {
-    /**
-     * The chat's [rows], with the documents that go whole, and the passages its searched ones gave. [note] says that
-     * this question's was just found to be one of those.
-     */
-    class Ready(val rows: List<StoredMessage>, val hits: List<Hit>, val note: Limit?) : Attached
+    /** The chat's [rows], with the documents that go whole, and the passages its searched ones gave. */
+    class Ready(val rows: List<StoredMessage>, val hits: List<Hit>) : Attached
 
     class Refused(val limit: Limit) : Attached
 }
@@ -73,72 +55,85 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
     suspend fun uncommit(document: MessageDocument) = store.uncommit(document.file)
 
     /**
-     * Whether [on]'s model reads the document of [asked] whole, its text being [text]: when that takes at most half the
-     * context, and the whole prompt, as the turn will send it, leaves room for the reply. Both are the model's own
-     * counts, of the text alone; a picture or a recording is counted as [MEDIA_TOKENS].
+     * How the [document] of a draft goes, in a chat with [rows], on [model]. It goes whole when its text is short and
+     * [room], asked with that text, is enough. Otherwise it is searched, which needs the embedder. The turn decides
+     * when it reads passages: the library's ([readsPassages]), or those of a document the chat searches already.
      */
-    suspend fun fit(on: DocumentTurn, asked: StoredMessage, text: String): DocumentFit {
-        val context = on.model.loadReport.contextSize
-        return when {
-            isShort(on.model, text, context / 2) && hasRoom(on, asked.copy(documentText = text), context) -> {
-                DocumentFit.Whole
-            }
-
-            !indexes.hasEmbedder() -> {
-                DocumentFit.NeedsEmbedder
-            }
-
-            else -> {
-                DocumentFit.Searched
-            }
+    suspend fun choiceForDraft(
+        document: MessageDocument,
+        rows: List<StoredMessage>,
+        model: Model,
+        readsPassages: Boolean,
+        room: suspend (text: String) -> Room,
+    ): DocumentChoice {
+        val text = text(document, draft = true)
+        if (!isShort(model, text, model.loadReport.contextSize / 2)) return searched()
+        if (readsPassages || rows.any { it.document?.whole == false }) return DocumentChoice.InTheTurn
+        return when (val left = room(text)) {
+            Room.Enough -> DocumentChoice.Made(whole = true)
+            Room.TooLittle -> searched()
+            is Room.Unknown -> DocumentChoice.Refused(left.limit)
         }
     }
 
-    private suspend fun hasRoom(on: DocumentTurn, asked: StoredMessage, context: Int): Boolean {
-        val seen = withTexts(seenBefore(on.rows, asked))
-        val prompt =
-            listOfNotNull(on.system?.let(Message::system)) +
-                History.prompt(seen, asked, hears = on.model.info.supportsAudio)
-        return tokens(on.model, prompt) + minOf(on.reply, context / REPLY_SHARE) <= context
-    }
+    private suspend fun searched(): DocumentChoice =
+        cantSearch()?.let(DocumentChoice::Refused) ?: DocumentChoice.Made(whole = false)
+
+    /** Whether the sent [document]'s text is at most half of [model]'s context; null when it can't be read. */
+    suspend fun isShort(document: MessageDocument, model: Model): Boolean? =
+        orNull { isShort(model, text(document), model.loadReport.contextSize / 2) }
+
+    /** Why no document can be searched now; null when one can. */
+    suspend fun cantSearch(): Limit? = if (indexes.hasEmbedder()) null else DocumentLimits.needsEmbedder()
 
     /**
-     * What [user]'s turn reads. Its own document is decided first when it wasn't as it was sent, and [decided] then
-     * stores that. A document that can't be read or searched refuses the turn: nothing is answered without it.
+     * What [user]'s turn reads of [rows]' documents, its own as [whole] says (null: as it was decided). One that can't
+     * be read or searched refuses the turn: nothing is answered without it. [searches] runs once the turn's own is to
+     * be searched, before it is, so that a search that fails is tried again as a search.
      */
-    suspend fun attached(on: DocumentTurn, user: StoredMessage, decided: suspend (whole: Boolean) -> Unit): Attached =
-        try {
-            val document = user.document
-            val fit = document?.takeIf { it.whole == null }?.let { fit(on, user, text(it)) }
-            val refusal = fit?.let(DocumentLimits::of)
-            if (refusal != null) {
-                Attached.Refused(refusal)
+    suspend fun attached(
+        rows: List<StoredMessage>,
+        user: StoredMessage,
+        whole: Boolean?,
+        searches: suspend () -> Unit,
+    ): Attached {
+        if (whole == false) {
+            cantSearch()?.let { return Attached.Refused(it) }
+            searches()
+        }
+        val read =
+            if (whole == null) {
+                rows
             } else {
-                val whole = fit?.let { it == DocumentFit.Whole }
-                if (whole != null) decided(whole)
-                val rows =
-                    on.rows.map {
-                        if (it.id == user.id &&
-                            whole != null
-                        ) {
-                            it.copy(document = document.copy(whole = whole))
-                        } else {
-                            it
-                        }
-                    }
-                Attached.Ready(
-                    withTexts(rows),
-                    search(rows.filter { it.position <= user.position }, user.text),
-                    DocumentLimits.searched().takeIf { whole == false },
-                )
+                rows.map { if (it.id == user.id) it.copy(document = it.document?.copy(whole = whole)) else it }
             }
+        return read(read, user)
+    }
+
+    private suspend fun read(rows: List<StoredMessage>, user: StoredMessage): Attached =
+        orNull {
+            val before = rows.filter { it.position <= user.position }
+            val refusal = if (before.any { it.document?.whole == false }) cantSearch() else null
+            if (refusal ==
+                null
+            ) {
+                Attached.Ready(withTexts(rows), search(before, user.text))
+            } else {
+                Attached.Refused(refusal)
+            }
+        } ?: Attached.Refused(DocumentLimits.notSearched())
+
+    /** [block]'s answer; null when a document couldn't be read or searched, whatever failed. */
+    private suspend fun <T : Any> orNull(block: suspend () -> T): T? =
+        try {
+            block()
         } catch (e: CancellationException) {
             throw e
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             Log.w("ChatDocuments", "a document wasn't read: ${e.javaClass.simpleName}")
-            Attached.Refused(DocumentLimits.notSearched())
+            null
         }
 
     /**
@@ -190,57 +185,25 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
             var end = minOf(start + SLICE_CHARS, text.length)
             if (end < text.length && text[end - 1].isHighSurrogate()) end--
             val slice = buildJsonObject { put("content", text.substring(start, end)) }
-            count += ask(model, Endpoint.Tokenize, slice).getValue("tokens").jsonArray.size
+            count += tokenize(model, slice)
             start = end
         }
         return count <= most
     }
 
-    private suspend fun tokens(model: Model, prompt: List<Message>): Int {
-        var media = 0
-        val body =
-            buildJsonObject {
-                putJsonArray("messages") {
-                    for (message in prompt) {
-                        val (role, parts) = message.roleAndParts()
-                        media += parts.count { it !is Content.Text }
-                        add(
-                            buildJsonObject {
-                                put("role", role)
-                                put("content", parts.filterIsInstance<Content.Text>().joinToString("") { it.text })
-                            },
-                        )
-                    }
-                }
-                putJsonObject("chat_template_kwargs") { put("enable_thinking", false) }
-            }
-        return ask(model, Endpoint.CountTokens, body).getValue("input_tokens").jsonPrimitive.int + media * MEDIA_TOKENS
-    }
-
-    private suspend fun ask(model: Model, endpoint: Endpoint, body: JsonObject): JsonObject =
-        Json.parseToJsonElement(model.rawRequest(endpoint, body.toString()).toList().joinToString("")).jsonObject
+    private suspend fun tokenize(model: Model, body: JsonObject): Int =
+        Json
+            .parseToJsonElement(model.rawRequest(Endpoint.Tokenize, body.toString()).toList().joinToString(""))
+            .jsonObject
+            .getValue("tokens")
+            .jsonArray.size
 
     private companion object {
-        /** More than most pictures take, so one that takes less is never why a prompt doesn't fit. */
-        const val MEDIA_TOKENS = 1_536
-
-        /** The reply's room is at most this share of the context, or a small context would send nothing whole. */
-        const val REPLY_SHARE = 4
-
         const val SLICE_CHARS = 16_384
         const val PASSAGES = 6
         const val FEWEST = 2
     }
 }
-
-private fun Message.roleAndParts(): Pair<String, List<Content>> =
-    when (this) {
-        is Message.System -> "system" to listOf(Content.Text(text))
-        is Message.User -> "user" to content
-        is Message.Assistant -> "assistant" to listOf(Content.Text(content.orEmpty()))
-        is Message.ToolResult -> "user" to listOf(Content.Text(content))
-        is Message.Compaction -> "user" to listOf(Content.Text(summary))
-    }
 
 /** These passages as one list, numbered from 1 in its order: a citation's number then names one of them. */
 internal fun List<Hit>.numbered(): List<Hit> = mapIndexed { index, hit -> hit.copy(rank = index + 1) }

@@ -37,13 +37,17 @@ object History {
      */
     const val VOICE_REPLY = "Reply to this voice message."
 
+    /** What a model reads to answer a question: the [history], then the [question] itself. */
+    class Turn(val history: List<Message>, val question: Message.User)
+
     /**
-     * Everything a model reads to answer [asked], for counting it: [seen], then [asked]. A question left unanswered
-     * before it is joined to it, as [forModel] joins two: a template that refuses two user turns in a row (F27) would
-     * refuse to be counted.
+     * The turn that answers [asked] after [seen]. A question left unanswered just before it is joined to it, as
+     * [forModel] joins two: some templates refuse two user turns in a row (F27).
      */
-    fun prompt(seen: List<StoredMessage>, asked: StoredMessage, hears: Boolean): List<Message> =
-        build(seen + asked, Int.MAX_VALUE, hears)
+    fun turn(seen: List<StoredMessage>, asked: StoredMessage, hears: Boolean): Turn {
+        val all = build(seen + asked, Int.MAX_VALUE, hears)
+        return Turn(all.dropLast(1), all.last() as Message.User)
+    }
 
     /** [user]'s message for the model: its pictures and voice message as files, then its text (D76, D84). */
     fun userMessage(user: StoredMessage, hears: Boolean): Message = PendingUser.of(user).toMessage(hears)

@@ -78,8 +78,15 @@ internal class ModelLeases(
      * (F128), or on another chip than the one chosen, [limit] says so on every load of it: the note travels with the
      * loaded model into every turn, so a turn on a model already loaded doesn't say it again. The turn releases the
      * lease when it ends: until then the model stays open, and another chat's load of another model waits for it.
+     * Without [notes] a load that works says nothing and leaves its note to the next.
      */
-    suspend fun load(key: HfModel, name: String, limit: MutableStateFlow<Limit?>, slots: Int = 1): ModelHost.Lease? {
+    suspend fun load(
+        key: HfModel,
+        name: String,
+        limit: MutableStateFlow<Limit?>,
+        slots: Int = 1,
+        notes: Boolean = true,
+    ): ModelHost.Lease? {
         // another model while one is served: its load would wait for serving to stop, and every server request would
         // queue behind it, so it fails at once and says why
         served()?.takeIf { it != key }?.let { other ->
@@ -118,7 +125,7 @@ internal class ModelLeases(
                 } else {
                     report.fallbackFrom(lease.config.policy)?.let { Limits.chipFallback(name, it) }
                 }
-            if (note != null && firstNote(loaded)) limit.value = note
+            if (notes && note != null && firstNote(loaded)) limit.value = note
             handedOver = true
             return lease
         } finally {
@@ -135,12 +142,18 @@ internal class ModelLeases(
     }
 
     /** The hold behind [ChatEngine.holdModel]; it counts as a turn until [ModelHold.release]. */
-    suspend fun hold(key: HfModel, name: String, slots: Int, limit: MutableStateFlow<Limit?>): ModelHold? {
+    suspend fun hold(
+        key: HfModel,
+        name: String,
+        slots: Int,
+        limit: MutableStateFlow<Limit?>,
+        notes: Boolean = true,
+    ): ModelHold? {
         activeTurns.update { it + 1 }
         var lease: ModelHost.Lease? = null
         var handedOver = false
         try {
-            lease = load(key, name, limit, slots) ?: return null
+            lease = load(key, name, limit, slots, notes) ?: return null
             rememberSenses(settings, key, lease.model.info)
             handedOver = true
         } finally {

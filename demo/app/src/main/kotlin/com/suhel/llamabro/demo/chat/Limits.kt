@@ -251,10 +251,9 @@ object DocumentLimits {
     /** A document couldn't be read or searched, so nothing was answered: the question waits. */
     fun notSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
 
-    /** Why a document with this [fit] can't be read yet; null when it can. */
-    fun of(fit: DocumentFit): Limit? =
-        when (fit) {
-            DocumentFit.Whole, DocumentFit.Searched -> null
-            DocumentFit.NeedsEmbedder -> Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
-        }
+    /** A picture or recording of a chat with a document can't be read, so its prompt can't be measured. */
+    fun unreadableMedia() = Limit("Couldn't read a photo or recording in this chat.", LimitAction.Retry, "Try again")
+
+    /** [needsEmbedder], for the catalog's. */
+    fun needsEmbedder() = Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
 }

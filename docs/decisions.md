@@ -250,7 +250,7 @@ its amendments to know what holds now.
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
 | [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226), [D228](#d228) |
 | [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | [D229](#d229) |
-| [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | [D230](#d230) |
+| [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | [D230](#d230), [D233](#d233) |
 | [D226](#d226) Models offers one pick and each model by what it is best for, and Downloads is a page of its own | 2026-12-01 | [D228](#d228) |
 | [D227](#d227) Replies have task lists, footnotes and coloured code; maths stays text | 2026-12-01 | |
 | [D228](#d228) Each situation in the demo has one pattern, and a screen has no design of its own | 2026-12-01 | [D229](#d229) |
@@ -258,6 +258,7 @@ its amendments to know what holds now.
 | [D230](#d230) No memory estimate keeps BGE Small out, and a search the app ended in waits for Try again | 2026-12-02 | |
 | [D231](#d231) Removing a model is one operation, and nothing loads it until it ends | 2026-12-02 | |
 | [D232](#d232) Core counts a prompt's tokens, and a conversation sends media before the words | 2026-12-02 | |
+| [D233](#d233) A document goes whole when the very prompt that will be sent leaves room for the reply | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4045,7 +4046,7 @@ asked not to may use up the 32 tokens and leave the first words.
 <a id="d225"></a>
 ### D225. A message can hold a document, sent whole or searched, whose private copies go with it
 
-Status: Decided (2026-12-01). Builds on D194. Amended by D230.
+Status: Decided (2026-12-01). Builds on D194. Amended by D230 and D233.
 
 Context: D194 chose the PDF reader and said a document that doesn't fit a chat is searched. It left open what "fits"
 means, where the copies live and what happens when nothing on the phone can search.
@@ -4264,3 +4265,32 @@ Decision:
 
 Consequences: A conversation's first media message changes its prompt from earlier versions, so a saved slot of one
 doesn't match there. Neither the cost of the old mismatch nor any effect on the answers was measured.
+
+<a id="d233"></a>
+### D233. A document goes whole when the very prompt that will be sent leaves room for the reply
+
+Status: Decided (2026-12-02). Amends D225.
+
+Context: D225 counted a picture or a recording as 1,536 tokens, which was a guess. Its count also left out the library's
+tool, its passages and those of other searched documents, and always had thinking off. A question whose reply had failed
+was joined to the next one in the count, but the turn sent two messages, which some templates refuse (F27). Messages
+saved by voice mode weren't in the conversation kept for the next typed one.
+Decision:
+
+- **One prompt.** `TurnPrompt` is the conversation, the message and the options of a turn. Its count and its reply both
+  use it, so what is counted is what is sent: pictures and recordings (F207, D232), the Think level, and the library's
+  tool or passages. Its message has any unanswered question before it joined to it. The rest of D225's rule stands: at
+  most half the context for the text, and room for the reply of up to a quarter.
+- **When.** A draft is still decided before it is taken, with the model loaded. If its turn reads passages, which aren't
+  known before the search, the message is taken and the turn decides. That is with the library on and a model that
+  can't call tools, or when the chat already has a searched document. A document too long to go whole that nothing can
+  search still stays in the bar. A turn that decides tries the document whole, and stores and asks nothing if the reply
+  has no room; then the document is searched.
+- **Failures.** When the count fails, each picture and recording is counted on its own. If one can't be read, the line
+  is "Couldn't read a photo or recording in this chat." Any other failure says what it did before. A searched document
+  without BGE Small offers it, and the message is answered when it arrives.
+- **Notes.** Deciding a draft leaves the load's own note (D72, F128) to the turn, which shows it once for each load.
+- **Voice mode** ends the kept conversation as it stores a message, so the next turn is made from the rows.
+
+Consequences: A turn that decides can search the library and other documents twice, once for each try. Counting a
+picture decodes it, which took about 10 ms for one on a Mac and hasn't been measured on a phone (F207).

@@ -92,6 +92,13 @@ internal class ChatLibraryUse(
         if (id == 0L) pending.value = on else chats.setUseLibrary(id, on)
     }
 
+    /** The library, when chat [id] (0: not created yet) answers from it. */
+    private suspend fun inUse(id: Long): ChatLibrary? =
+        library?.takeIf { (if (id == 0L) pending.value else chats.useLibrary(id).first()) && it.hasDocuments.first() }
+
+    /** Whether chat [id]'s next turn reads passages of the library: nobody knows them before they are searched for. */
+    suspend fun givesPassages(id: Long, info: ModelInfo): Boolean = inUse(id) != null && !callsTools(info)
+
     /**
      * Runs chat [id]'s turn, [turn], on a model whose load says [info], answering [question]: with nothing while "Use
      * my library" is off or the library is empty; on a model that calls tools, with the SDK's search tool, the
@@ -110,7 +117,7 @@ internal class ChatLibraryUse(
         turn: suspend (TurnLibrary) -> T,
     ): T {
         found.clear()
-        val library = library?.takeIf { chats.useLibrary(id).first() && it.hasDocuments.first() }
+        val library = inUse(id)
         if (documents.isNotEmpty() || (library != null && !callsTools(info))) {
             val hits = (documents + library?.let { searched(it, question, onFailure) }.orEmpty()).numbered()
             found.add(hits)
@@ -136,13 +143,18 @@ internal class ChatLibraryUse(
     }
 
     /**
-     * [user]'s question as [turn] asks it: with its passages, which ride before the words and are kept on its row for
-     * the history; a question asked again without them (a regenerate with the library off) loses the old ones.
+     * [user]'s question as [turn] asks it: with its passages, which ride before the words. [keep] keeps them.
      */
-    suspend fun ask(user: StoredMessage, turn: TurnLibrary): StoredMessage {
-        val passages = turn.passages.orEmpty()
+    fun ask(user: StoredMessage, turn: TurnLibrary): StoredMessage =
+        user.copy(passages = turn.passages?.takeIf { it.isNotEmpty() })
+
+    /**
+     * Keeps [asked]'s passages on [user]'s row for the history; a question asked again without them (a regenerate with
+     * the library off) loses the old ones.
+     */
+    suspend fun keep(user: StoredMessage, asked: StoredMessage) {
+        val passages = asked.passages.orEmpty()
         if (passages != user.passages.orEmpty()) chats.update(user.id, MessageChange(passages = passages))
-        return user.copy(passages = passages.ifEmpty { null })
     }
 
     private suspend fun searched(library: ChatLibrary, question: String, onFailure: (Exception) -> Unit): List<Hit> {

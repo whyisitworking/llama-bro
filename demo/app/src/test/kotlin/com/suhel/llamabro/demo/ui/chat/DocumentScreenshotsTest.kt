@@ -83,6 +83,9 @@ class DocumentScreenshotsTest : Shots() {
             Chat(ready, "Ask about it", DocumentLimits.needsEmbedder("BGE Small", "36\u00A0MB"))
         }
 
+    @Test fun unreadableMedia() =
+        capture("Chat-Document-UnreadableMedia") { Chat(ready, "Ask about it", DocumentLimits.unreadableMedia()) }
+
     private val text =
         "## Packing\n\n- [x] Passport\n- [ ] Book the train[^train]\n  - [ ] Both ways\n- A plain item\n\n" +
             "It leaves early[^train][^2].\n\n```kotlin\n// Who is coming\nval names = listOf(\"Ada\", \"Lin\")\n" +
