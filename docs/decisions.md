@@ -3970,7 +3970,11 @@ Decision:
   percentage are in it. When the two don't fit beside the name they go on a line of their own under it, so the name is
   never cut to make room. The percentage is always one line. The pill's corners stop at 28 dp, or a tall title's would
   cut into its words and the ring. At a large font the model's name may take two lines in Chat list too, as in Sidebar.
-  The ring and percentage stay a stop of their own for a screen reader.
+  The ring and percentage stay a stop of their own for a screen reader. At a large font (`isLargeText`), in both
+  layouts, the title is the model's name alone while the model downloads, as big as it is under a chat's title, and a
+  strip under the bar has the ring and "Downloading · 42%" (the ring alone for a download that isn't moving). The whole
+  strip is one button, at least 48 dp tall, that opens the model switcher. A screen reader hears the time left too. It
+  is part of the floating bar, so messages start below it.
 - **Problem line:** "This phone has no photo picker." has a ✕. The line about a refused microphone also goes when the
   person comes back with the microphone allowed. The problems above the bar are `ProblemLine`'s, and each
   says whether it can be closed.

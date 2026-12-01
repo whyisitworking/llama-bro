@@ -64,6 +64,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.MessageColumn
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.bottomOnly
+import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Composer
 import com.suhel.llamabro.demo.designsystem.patterns.chat.InitialAvatar
 import com.suhel.llamabro.demo.designsystem.patterns.chat.JumpToLatest
@@ -96,7 +97,9 @@ fun ChatContent(
     FloatingFrame(
         top = {
             Column {
-                ChatTopBar(state.bar, layout, actions)
+                val strip = if (isLargeText()) StripDownload.of(state.bar.header) else null
+                ChatTopBar(state.bar, layout, actions, nameAlone = strip != null)
+                Reveal(strip) { DownloadStrip(it, actions.onSwitcher) }
                 WakeHairline(state.bar.waking, progress = state.bar.wakeProgress)
             }
         },
@@ -147,17 +150,28 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
 /**
  * The model's name (a switcher on tap), the way back or to the chats, the download's ring, a new chat, and last the
  * chat's own menu (D224). A chat that isn't stored has nothing to rename or delete, so it has no menu: a stored chat's
- * title is never empty.
+ * title is never empty. While the download is in the strip under the bar ([nameAlone]), the title is the
+ * model's name alone.
  */
 @Composable
-private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActions) {
+private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActions, nameAlone: Boolean) {
     val sidebar = layout == AppLayout.Sidebar
+    // the name is as big as it is under a chat's title, so every name has the room it has there
+    val titled = if (nameAlone) bar.copy(header = ChatHeader(bar.header.name, null, null), title = "") else bar
     TopBar(
         title = {
             if (sidebar) {
-                SidebarTitle(bar, actions.onSwitcher)
+                SidebarTitle(
+                    titled,
+                    actions.onSwitcher,
+                    if (nameAlone) TopBarTitleSize.Small else TopBarTitleSize.Compact,
+                )
             } else {
-                ChatListTitle(bar, actions.onSwitcher)
+                ChatListTitle(
+                    titled,
+                    actions.onSwitcher,
+                    if (nameAlone) TopBarTitleSize.Compact else TopBarTitleSize.Page,
+                )
             }
         },
         start = {
@@ -186,14 +200,14 @@ private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActio
  * lines if it needs them: which model answers must be read, not guessed (D150).
  */
 @Composable
-private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit) {
+private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit, size: TopBarTitleSize) {
     val modelName = bar.header.name
     TopBarTitle(
         bar.title.ifEmpty { modelName },
         subtitle = modelName.takeIf { bar.title.isNotEmpty() },
         onClick = onSwitcher,
         lines = if (bar.title.isEmpty()) 2 else 1,
-        size = TopBarTitleSize.Compact,
+        size = size,
         modifier = Modifier.testTag("model_title"),
         trailing = downloadIndicator(bar.header),
     )
@@ -201,7 +215,7 @@ private fun SidebarTitle(bar: ChatBar, onSwitcher: () -> Unit) {
 
 /** The chat list layout's title: the chat's own title over the model's name, beside the model's initial. */
 @Composable
-private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
+private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit, size: TopBarTitleSize) {
     val modelName = bar.header.name
     Inline(DemoSpacing.block) {
         InitialAvatar(modelName.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?")
@@ -210,6 +224,7 @@ private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit) {
             subtitle = if (bar.title.isEmpty()) null else modelName,
             onClick = onSwitcher,
             modifier = Modifier.weight(1f).testTag("model_title"),
+            size = size,
             trailing = downloadIndicator(bar.header),
         )
     }

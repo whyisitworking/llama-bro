@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalBackdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalGlassChips
@@ -33,8 +34,15 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.layout.vertical
 
-/** How big a [TopBarTitle] is: a [Page]'s name in [DemoType.screenTitle], or a [Compact] chat title (D159). */
-enum class TopBarTitleSize { Page, Compact }
+/**
+ * How big a [TopBarTitle] is: a [Page]'s name in [DemoType.screenTitle], a [Compact] chat title (D159), or a [Small]
+ * name alone, as big as a compact title's second line, where a large font leaves it little room (D224).
+ */
+enum class TopBarTitleSize(internal val title: TextStyle, internal val subtitle: TextStyle) {
+    Page(DemoType.screenTitle, DemoType.bodyMedium),
+    Compact(DemoType.label, DemoType.bodySmall),
+    Small(DemoType.bodySmall, DemoType.bodySmall),
+}
 
 /**
  * The title of a [TopBar]: [title] ("Qwen3.5 0.8B", "Portfolio bio") with an optional [subtitle] ("On this phone",
@@ -62,7 +70,6 @@ fun TopBarTitle(
      */
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val compact = size == TopBarTitleSize.Compact
     val colors = LocalDemoColors.current
     // on a floating bar a title that opens something is a raised pill of its own (D148); a page's name is just text
     val backdrop = LocalBackdrop.current.takeIf { onClick != null && LocalGlassChips.current }
@@ -96,16 +103,16 @@ fun TopBarTitle(
             chevron,
             chevronOnTitle = chevron && subtitle == null,
             lines,
-            compact,
+            size,
             trailing.takeIf { subtitle == null },
         )
-        if (subtitle != null) TopBarSubtitle(subtitle, chevron, compact, trailing)
+        if (subtitle != null) TopBarSubtitle(subtitle, chevron, size, trailing)
     }
 }
 
 /**
  * A [TopBarTitle]'s first line: the [title], filling the line when it is [tappable], with the ⌄ after it when
- * [chevronOnTitle] (no subtitle to carry it); [lines], [compact] and [trailing] as there.
+ * [chevronOnTitle] (no subtitle to carry it); [lines], [size] and [trailing] as there.
  */
 @Composable
 private fun TopBarTitleLine(
@@ -113,7 +120,7 @@ private fun TopBarTitleLine(
     tappable: Boolean,
     chevronOnTitle: Boolean,
     lines: Int,
-    compact: Boolean,
+    size: TopBarTitleSize,
     trailing: (@Composable () -> Unit)?,
 ) {
     val colors = LocalDemoColors.current
@@ -124,7 +131,7 @@ private fun TopBarTitleLine(
             Text(
                 title,
                 color = colors.ink,
-                style = if (compact) DemoType.label else DemoType.screenTitle,
+                style = size.title,
                 maxLines = maxOf(lines, if (isLargeText()) 2 else 1),
                 overflow = TextOverflow.Ellipsis,
             )
@@ -140,16 +147,21 @@ private fun TopBarTitleLine(
     }
 }
 
-/** A [TopBarTitle]'s dimmer second line, then its [chevron] if it has one; [compact] and [trailing] as there. */
+/** A [TopBarTitle]'s dimmer second line, then its [chevron] if it has one; [size] and [trailing] as there. */
 @Composable
-private fun TopBarSubtitle(subtitle: String, chevron: Boolean, compact: Boolean, trailing: (@Composable () -> Unit)?) {
+private fun TopBarSubtitle(
+    subtitle: String,
+    chevron: Boolean,
+    size: TopBarTitleSize,
+    trailing: (@Composable () -> Unit)?,
+) {
     val colors = LocalDemoColors.current
     Row(if (chevron) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
         WithTrailing(Modifier.weight(1f, fill = chevron), trailing) {
             Text(
                 subtitle,
                 color = colors.muted,
-                style = if (compact) DemoType.bodySmall else DemoType.bodyMedium,
+                style = size.subtitle,
                 maxLines = if (isLargeText()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -10,12 +10,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescriptionExactly
@@ -42,6 +44,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,7 +54,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The chat's top bar on a 360 dp phone (D224): the menu only a stored chat has, and the title's pill with the model's
- * name whole and the download's ring inside it, in both layouts, at the usual font size and at twice it.
+ * name whole, in both layouts, at the usual font size and at twice it; and the download's ring, inside the pill or, at
+ * a large font, in a strip under the bar.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w800dp-h800dp")
@@ -59,7 +63,13 @@ import org.robolectric.annotation.GraphicsMode
 class ChatTopBarTest {
     @get:Rule val rule = createComposeRule()
 
-    private data class Shown(val layout: AppLayout, val bar: ChatBar, val fontScale: Float, val width: Dp = WIDTH)
+    private data class Shown(
+        val layout: AppLayout,
+        val bar: ChatBar,
+        val fontScale: Float,
+        val width: Dp = WIDTH,
+        val rows: List<ChatItem> = emptyList(),
+    )
 
     private fun bar(
         layout: AppLayout,
@@ -83,7 +93,7 @@ class ChatTopBarTest {
                 DemoTheme(ThemeMode.Light) {
                     Box(Modifier.width(shown.width).height(780.dp)) {
                         ChatContent(
-                            ChatScreenState(shown.bar, emptyList(), false, ChatBottom(false, null, null)),
+                            ChatScreenState(shown.bar, shown.rows, false, ChatBottom(false, null, null)),
                             ChatLive({ null }, { ComposerDraft() }, { ChatPreviewData.composerThinking }, { null }),
                             actions,
                             shown.layout,
@@ -98,6 +108,11 @@ class ChatTopBarTest {
     private fun bounds(tag: String): DpRect = rule.onNodeWithTag(tag, useUnmergedTree = true).getBoundsInRoot()
 
     private fun assertWhole(text: String, where: String) {
+        val layout = titleLayout(text)
+        assertFalse("$text is cut: $where", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+    }
+
+    private fun titleLayout(text: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
         rule
             .onNode(hasText(text) and hasAnyAncestor(hasTestTag("model_title")), useUnmergedTree = true)
@@ -106,8 +121,7 @@ class ChatTopBarTest {
             .getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(results)
-        val layout = results.single()
-        assertFalse("$text is cut: $where", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        return results.single()
     }
 
     @Test fun aStoredChatHasItsMenuInBothLayouts() {
@@ -175,24 +189,114 @@ class ChatTopBarTest {
     @Test fun theRingIsInsideTheTitlesPill() {
         show(bar(AppLayout.Sidebar, "Trip plan", downloading = true))
         for (layout in AppLayout.entries) {
-            for (fontScale in listOf(1f, 2f)) {
+            for (title in listOf("Trip plan", "")) {
+                shown = bar(layout, title, downloading = true)
+                val pill = bounds("model_title")
+                val ring = bounds("download_ring")
+                val at = "$layout, title \"$title\": $ring in $pill"
+                assertTrue(at, ring.left >= pill.left && ring.right <= pill.right)
+                assertTrue(at, ring.top >= pill.top && ring.bottom <= pill.bottom)
+                rule.onNodeWithTag("download_strip").assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test fun atALargeFontThePillHoldsOnlyTheModelsNameWhileItDownloads() {
+        show(bar(AppLayout.Sidebar, "Trip plan", downloading = true, fontScale = 2f))
+        for (layout in AppLayout.entries) {
+            for (fontScale in LARGE) {
                 for (title in listOf("Trip plan", "")) {
                     shown = bar(layout, title, downloading = true, fontScale = fontScale)
-                    val pill = bounds("model_title")
-                    val ring = bounds("download_ring")
-                    val at = "$layout, font $fontScale, title \"$title\": $ring in $pill"
-                    assertTrue(at, ring.left >= pill.left && ring.right <= pill.right)
-                    assertTrue(at, ring.top >= pill.top && ring.bottom <= pill.bottom)
+                    rule.onNodeWithTag("model_title").assertTextEquals("Qwen3.5 0.8B")
+                    rule.onNodeWithTag("download_ring", useUnmergedTree = true).assertDoesNotExist()
+                }
+                rule.onNodeWithContentDescription("Chat options").assertDoesNotExist()
+                // the chat's name comes back once the model is here, and its menu never went
+                shown = bar(layout, "Trip plan", downloading = true, fontScale = fontScale)
+                rule.onNodeWithContentDescription("Chat options").assertIsDisplayed()
+                shown = bar(layout, "Trip plan", fontScale = fontScale)
+                rule.onNodeWithTag("model_title").assertTextEquals("Trip plan", "Qwen3.5 0.8B")
+                rule.onNodeWithTag("download_strip").assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test fun atALargeFontNoModelsNameBreaksInsideAWordWhileItDownloads() {
+        show(bar(AppLayout.Sidebar, "Trip plan"))
+        for (layout in AppLayout.entries) {
+            for (fontScale in LARGE) {
+                for (model in Catalog.suggested.map { it.realName }) {
+                    shown = bar(layout, "Trip plan", model, downloading = true, fontScale = fontScale)
+                    val lines = titleLayout(model)
+                    val breaks = (0 until lines.lineCount - 1).map { model[lines.getLineEnd(it) - 1] }
+                    assertTrue("$model, $layout, font $fontScale", breaks.all { it == ' ' })
                 }
             }
         }
+    }
+
+    @Test fun atALargeFontTheStripUnderTheBarIsAWholeButtonThatOpensTheSwitcher() {
+        var opened = 0
+        val actions = ChatScreenActions(onSwitcher = { opened++ })
+        show(bar(AppLayout.Sidebar, "Trip plan", downloading = true, fontScale = 2f), actions)
+        for (layout in AppLayout.entries) {
+            for (fontScale in LARGE) {
+                shown = bar(layout, "Trip plan", downloading = true, fontScale = fontScale)
+                val strip = rule.onNodeWithTag("download_strip")
+                val at = strip.getBoundsInRoot()
+                assertTrue("$at is a whole target", at.height >= DemoSize.target && at.width >= DemoSize.target)
+                assertTrue("$at is under the pill", at.top >= bounds("model_title").bottom)
+                strip
+                    .assert(hasContentDescriptionExactly("Downloading · $ARRIVING"))
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                    .assert(
+                        SemanticsMatcher.expectValue(
+                            SemanticsProperties.ProgressBarRangeInfo,
+                            ProgressBarRangeInfo(0.41f, 0f..1f),
+                        ),
+                    ).performClick()
+                bounds("download_words")
+            }
+        }
+        assertEquals(AppLayout.entries.size * LARGE.size, opened)
+    }
+
+    @Test fun messagesStartBelowTheStrip() {
+        show(bar(AppLayout.Sidebar, "Trip plan", downloading = true, fontScale = 2f))
+        for (layout in AppLayout.entries) {
+            shown =
+                bar(layout, "Trip plan", downloading = true, fontScale = 2f).copy(rows = ChatPreviewData.held)
+            rule.waitForIdle()
+            assertTrue("$layout", bounds("user_message").top >= bounds("download_strip").bottom)
+        }
+    }
+
+    @Test fun theStripsWordsAreWholeOnASmallPhone() {
+        show(bar(AppLayout.Sidebar, "Trip plan"))
+        for (fontScale in LARGE) {
+            val header = ChatPreviewData.header("Qwen3.5 0.8B", 1f, "100% · about 1 s")
+            shown = Shown(AppLayout.Sidebar, ChatBar(header, "Trip plan", waking = false), fontScale, SMALLEST)
+            val words = bounds("download_words")
+            assertTrue("$words, font $fontScale", words.right <= SMALLEST - DemoSpacing.gutter)
+        }
+    }
+
+    @Test fun theStripSaysHowFarTheDownloadIsAndAStillOneHasItsRingAlone() {
+        val arriving = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f, "42% · about 2 min")
+        assertEquals(
+            StripDownload(0.42f, "Downloading · 42%", "Downloading · 42% · about 2 min"),
+            StripDownload.of(arriving),
+        )
+        val still = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f)
+        assertEquals(StripDownload(0.42f, null, "Arriving"), StripDownload.of(still))
+        assertNull(StripDownload.of(ChatPreviewData.header("Qwen3.5 0.8B")))
     }
 
     @Test fun thePercentageIsOneWholeLineAtAnyFontAndProgress() {
         show(bar(AppLayout.Sidebar, "Trip plan"))
         val names = Catalog.suggested.map { it.realName }
         for (layout in AppLayout.entries) {
-            for (fontScale in listOf(1f, 1.3f, 2f)) {
+            for (fontScale in listOf(0.85f, 1f, 1.2f)) {
                 for (percent in listOf("41%", "100%")) {
                     for (model in names) assertPercentageWhole(layout, fontScale, percent, model)
                 }
@@ -239,6 +343,9 @@ class ChatTopBarTest {
     private companion object {
         val WIDTH: Dp = 360.dp
         val SMALLEST: Dp = 320.dp
+
+        /** Where the app's large-text layouts start, and the largest font Android has. */
+        val LARGE = listOf(1.3f, 2f)
         const val ARRIVING = "41% · about 2 min"
     }
 }

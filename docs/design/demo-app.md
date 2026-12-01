@@ -156,7 +156,8 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   private and offline.", with **What's a model?**: two plain lines and the five fit symbols with their words. The first
   Get of a chat model then starts the download and opens a new chat on that model at once, and first run is seen; searching doesn't
   mark it seen, and every later Get stays on the page. In that chat the download is a ring with a percentage beside the
-  model's name in the top bar (D50); the first message can be typed now and is held until the model is ready ("<Name>
+  model's name in the top bar (D50), or, at a large font, in a strip under it ("Downloading · 42%") that opens the
+  model switcher, the bar's title then the model's name alone (D224); the first message can be typed now and is held until the model is ready ("<Name>
   will answer the moment it's here"); leaving the app keeps the download going, with a notification. While the model
   loads, a fine accent line under the top bar fills with the SDK's load progress (a sweep before the first report, no
   spinner and no number, still with animations off); then the held message is answered.
