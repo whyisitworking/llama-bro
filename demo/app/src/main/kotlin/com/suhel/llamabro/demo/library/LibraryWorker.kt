@@ -189,10 +189,6 @@ private val Exception.reason: ImportFailure.Reason
                 }
             }
 
-            is EmbedderDoesNotFit -> {
-                ImportFailure.Reason.NoMemory
-            }
-
             is IndexMismatch -> {
                 ImportFailure.Reason.NeedsRebuild
             }

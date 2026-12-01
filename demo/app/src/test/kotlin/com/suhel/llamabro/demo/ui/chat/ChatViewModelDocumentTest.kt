@@ -286,7 +286,7 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
     @Test fun aNoteThatWasClosedIsShownAgainByTheNextSend() =
         runBlocking {
             val vm = viewModel()
-            val note = DocumentLimits.noMemory()
+            val note = DocumentLimits.searched()
             vm.notes.close(note)
             assertEquals(note, vm.notes.closed.value)
             reply("Yes.")

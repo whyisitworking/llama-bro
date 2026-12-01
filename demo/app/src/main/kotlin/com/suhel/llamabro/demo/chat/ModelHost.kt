@@ -127,9 +127,6 @@ class ModelHost(
                         _state.update { s ->
                             if (s is HostState.Waking && s.outgoing?.model === open) s.copy(outgoing = null) else s
                         }
-                        // counted here, by the close itself, whoever waits for it: a waiter that is cancelled leaves
-                        // the close going, and it still counts
-                        _closes.update { it + 1 }
                     }
                 } finally {
                     previous?.closed?.await()
@@ -318,14 +315,4 @@ class ModelHost(
     }
 
     private suspend fun retire(load: Load) = load.closed.await()
-
-    private val _closes = MutableStateFlow(0)
-
-    /**
-     * How many models have been closed, each counted by its own close once `closeAndJoin` has returned (and whatever it
-     * threw is dealt with), however many callers wait for it and whether or not they are cancelled. [state] says
-     * [HostState.Idle] first, so an ask on [state] may run before the close; only an ask triggered by this count is
-     * guaranteed to come after it, and the SDK's estimate then waits for the memory to come back (F124).
-     */
-    val closes: StateFlow<Int> = _closes.asStateFlow()
 }

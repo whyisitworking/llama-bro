@@ -1,6 +1,9 @@
 package com.suhel.llamabro.demo.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -17,6 +20,11 @@ import java.util.concurrent.ConcurrentHashMap
 class DocumentStore(private val dir: File) {
     private val drafts = File(dir, DRAFT_DIR)
     private val indexes = File(dir, INDEX_DIR)
+    private val marks = File(dir, MARK_DIR)
+
+    // how many searches of each document run in this process; guards the marks too
+    private val searches = mutableMapOf<String, Int>()
+    private val marking = Mutex()
 
     // sent in this process: one of them may not be named by its row yet, so a sweep leaves it
     private val sent = ConcurrentHashMap.newKeySet<String>()
@@ -46,12 +54,55 @@ class DocumentStore(private val dir: File) {
     /** The folder of [name]'s search index, made by the first search. */
     fun index(name: String): File = File(indexes, name)
 
+    /**
+     * Runs [block], a search of [name] that may load the embedder and make its index, with a mark on disk until it
+     * ends, however it does. Only the app's own end leaves the mark ([interrupted]).
+     */
+    suspend fun <T> searching(name: String, block: suspend () -> T): T {
+        var marked = false
+        try {
+            withContext(Dispatchers.IO) {
+                marking.withLock {
+                    marks.mkdirs()
+                    File(marks, name).createNewFile()
+                    searches.merge(name, 1, Int::plus)
+                    marked = true
+                }
+            }
+            return block()
+        } finally {
+            if (marked) {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    marking.withLock {
+                        if (searches.merge(name, -1) { now, less -> (now + less).takeIf { it > 0 } } == null) {
+                            File(marks, name).delete()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether the app ended in the middle of a search of any of [names], and [forgetInterrupted] hasn't cleared it. */
+    suspend fun interrupted(names: List<String>): Boolean =
+        withContext(Dispatchers.IO) {
+            marking.withLock { names.any { it !in searches && File(marks, it).exists() } }
+        }
+
+    /** Lets [names] be searched again. */
+    suspend fun forgetInterrupted(names: List<String>) {
+        withContext(Dispatchers.IO) {
+            marking.withLock { names.filter { it !in searches }.forEach { File(marks, it).delete() } }
+        }
+    }
+
     /** Deletes messages' documents, each with its index. */
     suspend fun delete(names: List<String>) {
         withContext(Dispatchers.IO) {
             names.forEach { name ->
                 file(name).delete()
                 index(name).deleteRecursively()
+                File(marks, name).delete()
             }
         }
     }
@@ -94,14 +145,17 @@ class DocumentStore(private val dir: File) {
             // listed before [sent] is read: a document is in it before it is moved here, so any listed is known
             val texts = dir.listFiles()?.filter { it.isFile }.orEmpty()
             val indexed = indexes.listFiles().orEmpty()
+            val marked = marks.listFiles().orEmpty()
             val kept = referenced + sent
             texts.filter { it.name !in kept }.forEach { it.delete() }
             indexed.filter { it.name !in kept }.forEach { it.deleteRecursively() }
+            marked.filter { it.name !in kept }.forEach { it.delete() }
         }
     }
 
     private companion object {
         const val DRAFT_DIR = "draft"
         const val INDEX_DIR = "index"
+        const val MARK_DIR = "searching"
     }
 }

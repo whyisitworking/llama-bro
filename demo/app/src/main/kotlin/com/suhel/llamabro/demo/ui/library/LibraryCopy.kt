@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.ui.library
 
 import com.suhel.llamabro.demo.data.Source
-import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.ImportFailure
 import com.suhel.llamabro.demo.library.ImportRefused
 import com.suhel.llamabro.demo.library.LibraryActivity
@@ -14,23 +13,8 @@ import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.IngestProgress
 
-/**
- * What decides the embedder's card, besides the library: its download, its fit, the chat model in memory, a reply under
- * way, and its use.
- */
-internal class Conditions(
-    val download: EmbedderDownload,
-    val fit: EmbedderFit?,
-    val chat: String?,
-    val replying: Boolean,
-    val inUse: Boolean,
-) {
-    /**
-     * The fit names a chat model as the one in memory and that model is not: the cause has gone stale, since the
-     * answer that said it was given before it was unloaded (or another model loaded), and a new answer is on its way.
-     */
-    val stale: Boolean get() = fit is EmbedderFit.DoesNotFit && fit.besideLoaded && fit.beside != chat
-}
+/** What decides the embedder's card, besides the library: its download, and whether something uses it. */
+internal class Conditions(val download: EmbedderDownload, val inUse: Boolean)
 
 /** What the page is built from: the embedder's card, the documents, and what the imports are doing. */
 internal data class Snapshot(
@@ -41,19 +25,8 @@ internal data class Snapshot(
     val pages: Map<String, Int> = emptyMap(),
 ) {
     /** What a search runs over; null while there is nothing to search, and the field is not drawn. */
-    val searched: Searched? =
-        if (documents.isEmpty() || !card.searchable) {
-            null
-        } else {
-            Searched(documents, (card as? EmbedderCard.DoesNotFit)?.detail)
-        }
+    val searched: List<DocumentInfo>? = documents.takeIf { it.isNotEmpty() && card is EmbedderCard.Ready }
 }
-
-/**
- * All that a search depends on besides its words: the [documents], and the cause when there is [noRoom] for the
- * embedder. Never whether the embedder can be removed, which a search changes by holding it.
- */
-internal data class Searched(val documents: List<DocumentInfo>, val noRoom: String?)
 
 /**
  * Every word of the Library page and the shape it is drawn from: the state table of docs/design/demo-app.md §4 as
@@ -64,7 +37,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
         val (card, documents, activity) = snapshot
         val work = activity.work
         // a write needs the embedder on hand and the folder whole: a rebuild owns it, another embedder's can't open
-        val removable = card is EmbedderCard.Ready || card is EmbedderCard.Checking
+        val removable = card is EmbedderCard.Ready
         val items =
             documents.map { document(it, removable, snapshot.pages[it.id]) } +
                 listOfNotNull((work as? LibraryWork.Import)?.let(::adding)) +
@@ -99,10 +72,6 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
                 EmbedderCard.Rebuilding(embedderName, detail, progress)
             }
 
-            c.fit is EmbedderFit.DoesNotFit && !c.stale -> {
-                EmbedderCard.DoesNotFit(embedderName, cause(c.fit), remedy(c.fit, c.replying))
-            }
-
             mismatch != null -> {
                 EmbedderCard.Mismatch(
                     embedderName,
@@ -110,10 +79,6 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
                     "Rebuilding indexes your ${count(documents, "document")} again with $embedderName. " +
                         "Nothing is deleted.",
                 )
-            }
-
-            c.fit == null || c.stale -> {
-                EmbedderCard.Checking(embedderName, "Checking it fits in memory.", rechecking = c.stale)
             }
 
             // only what nothing holds can go: an import, a rebuild, a search or a chat's turn holds it
@@ -127,51 +92,6 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
         }
     }
 
-    // the estimate's budget is what is left after the room kept for the default model, so the words say which it is
-    private fun cause(fit: EmbedderFit.DoesNotFit): String {
-        val need = "Needs ${Format.size(fit.needBytes)} of memory"
-        val free = fit.budgetBytes?.let { Format.size(it) }
-        val isFree = free?.let { "$it is" } ?: "there isn't that much"
-        return when {
-            fit.beside == null -> {
-                "$need, and $isFree free."
-            }
-
-            fit.besideLoaded -> {
-                "$need, and $isFree free beside ${fit.beside}."
-            }
-
-            else -> {
-                val left = free?.let { "$it is left" } ?: "there isn't that much left"
-                "$need. With room kept for ${fit.beside}, $left."
-            }
-        }
-    }
-
-    private fun remedy(fit: EmbedderFit.DoesNotFit, replying: Boolean): Remedy? =
-        when {
-            fit.beside == null -> {
-                null
-            }
-
-            fit.besideLoaded -> {
-                Remedy(
-                    Remedy.Kind.Unload,
-                    "${fit.beside} is in memory",
-                    if (replying) REPLY_HOLDS_IT else "The next chat loads it again.",
-                    action = "Unload".takeUnless { replying },
-                )
-            }
-
-            else -> {
-                Remedy(
-                    Remedy.Kind.ChangeDefault,
-                    "Change the default model",
-                    "Room is kept for it, so a chat can load.",
-                )
-            }
-        }
-
     private fun bar(card: EmbedderCard): LibraryBar =
         when (card) {
             is EmbedderCard.Missing -> {
@@ -182,22 +102,12 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
                 LibraryBar(LibraryBar.Kind.Add, ADD, "You can add documents once $embedderName is here.")
             }
 
-            is EmbedderCard.DoesNotFit -> {
-                LibraryBar(LibraryBar.Kind.Add, ADD, "Adding needs room in memory for $embedderName.")
-            }
-
             is EmbedderCard.Mismatch -> {
                 LibraryBar(LibraryBar.Kind.Rebuild, "Rebuild the index")
             }
 
             is EmbedderCard.Rebuilding -> {
                 LibraryBar(LibraryBar.Kind.Add, ADD, "You can add documents once the rebuild is done.")
-            }
-
-            // the answer a refusal left stands no longer, and adding was off for it: off for a reason that is true now
-            is EmbedderCard.Checking -> {
-                val checking = "Checking that $embedderName fits in memory.".takeIf { card.rechecking }
-                LibraryBar(LibraryBar.Kind.Add, ADD, checking)
             }
 
             // adding stays on while one is added: more files wait their turn
@@ -225,9 +135,6 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
 
     // fixed sentences: no exception's text reaches the screen
 
-    /** Why an import, a search or a rebuild was refused for room. */
-    fun noMemory() = "Not enough memory for $embedderName."
-
     private fun reason(reason: ImportFailure.Reason): String =
         when (reason) {
             ImportFailure.Reason.Unsupported -> refusal(ImportRefused.Reason.Unsupported)
@@ -240,7 +147,6 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             ImportFailure.Reason.NoPdfReader -> refusal(ImportRefused.Reason.NoPdfReader)
             ImportFailure.Reason.RebuildRunning -> "The library is being rebuilt."
             ImportFailure.Reason.NeedsRebuild -> "Rebuild the index first."
-            ImportFailure.Reason.NoMemory -> noMemory()
             ImportFailure.Reason.Other -> "Something went wrong while indexing it."
         }
 }
@@ -261,7 +167,6 @@ internal fun refusal(reason: ImportRefused.Reason): String =
 private const val ADD = "Add a document"
 private const val SNIPPET_LINES = 2
 private const val FAILED_LEAD = "Couldn't add."
-private const val REPLY_HOLDS_IT = "A reply is using it."
 private val MAX_SIZE = "${TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB}\u00A0MB"
 
 // "Reading page 3 of 12" and its ring, for a PDF; any other file is read at once

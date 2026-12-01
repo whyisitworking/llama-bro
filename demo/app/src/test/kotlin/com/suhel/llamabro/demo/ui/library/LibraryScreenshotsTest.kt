@@ -48,7 +48,6 @@ class LibraryScreenshotsTest {
             "ReadyEmpty",
             "Importing",
             "FailedImport",
-            "DoesNotFitLoaded",
             "AnotherEmbedderBuiltIt",
             "RemovingADocument",
             "Searching",

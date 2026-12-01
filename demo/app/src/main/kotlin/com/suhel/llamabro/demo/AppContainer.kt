@@ -19,7 +19,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import com.suhel.llamabro.LlamaBro
 import com.suhel.llamabro.Model
-import com.suhel.llamabro.ModelTask
 import com.suhel.llamabro.demo.audio.MediaVoicePlayer
 import com.suhel.llamabro.demo.audio.Microphone
 import com.suhel.llamabro.demo.audio.SampleSource
@@ -33,15 +32,12 @@ import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.DocumentIndexes
-import com.suhel.llamabro.demo.chat.HostState
 import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.chat.Streamer
 import com.suhel.llamabro.demo.chat.TitleAsker
 import com.suhel.llamabro.demo.chat.VoiceChat
-import com.suhel.llamabro.demo.chat.fitKey
-import com.suhel.llamabro.demo.chat.loaded
 import com.suhel.llamabro.demo.chat.recommendedCard
 import com.suhel.llamabro.demo.chat.sdkStream
 import com.suhel.llamabro.demo.chat.sdkTitle
@@ -54,9 +50,6 @@ import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.MessageDocument
-import com.suhel.llamabro.demo.library.ChatBeside
-import com.suhel.llamabro.demo.library.EmbedderEstimate
-import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.EmbedderHost
 import com.suhel.llamabro.demo.library.LibraryRepository
 import com.suhel.llamabro.demo.library.LongDocuments
@@ -72,7 +65,6 @@ import com.suhel.llamabro.demo.models.ModelDiscovery
 import com.suhel.llamabro.demo.models.ModelNotifications
 import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.ModelRepository
-import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.WorkDownloadScheduler
 import com.suhel.llamabro.demo.models.connection
@@ -118,7 +110,6 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -130,7 +121,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -283,7 +273,7 @@ class AppContainer(
 
     /**
      * The Library's embedder (docs/design/rag.md), in its own host beside the chat model's: under the chip chosen in
-     * Settings › Processor (D72), after a fit estimate that keeps room for the chat model.
+     * Settings › Processor (D72).
      */
     val embedders: EmbedderHost =
         EmbedderHost(
@@ -294,36 +284,8 @@ class AppContainer(
                     .first()
                     .chip.policy
             },
-            estimate = { key, policy, reserveBytes ->
-                val fit =
-                    llamaBro.estimateFit(hub.installedModel(key)) {
-                        task = ModelTask.Embedding()
-                        devicePolicy = policy
-                        memoryReserveMib += (reserveBytes / BYTES_PER_MIB).toInt()
-                    }
-                EmbedderEstimate(fit.fits, fit.bytesAtMinimum, fit.budgetBytes)
-            },
-            beside = ::chatBeside,
             scope = scope,
         )
-
-    /**
-     * The chat model the embedder loads beside: the one in memory, which the free memory already leaves out, or else
-     * the default model, whose files' size is kept free for the next chat.
-     */
-    private suspend fun chatBeside(): ChatBeside? =
-        when (val state = host.state.value) {
-            is HostState.Ready -> {
-                ChatBeside(Names.of(state.key), reserveBytes = 0, loaded = true)
-            }
-
-            else -> {
-                models.library
-                    .first()
-                    .firstOrNull { it.isDefault }
-                    ?.let { ChatBeside(it.name, it.totalBytes, loaded = false) }
-            }
-        }
 
     private val importer = TextImport(app.contentResolver)
 
@@ -375,31 +337,6 @@ class AppContainer(
                     }
                 }.distinctUntilChanged()
 
-            // what decides the fit: the chat model in memory, the default model whose room is kept, whether the
-            // embedder is in memory, and the chip it loads under. It is also asked again when a load is refused for
-            // room, and when a chat model's close has returned, as its memory comes back (the estimate waits for it)
-            private val changes =
-                combine(
-                    host.state.map { it.fitKey() }.distinctUntilChanged(),
-                    models.library.map { all -> all.firstOrNull { it.isDefault }?.let { it.key to it.totalBytes } },
-                    embedders.loaded,
-                    settings.settings.map { it.chip }.distinctUntilChanged(),
-                ) { _, _, _, _ -> }
-
-            // the newest ask reads the memory as it is now, so its answer stands and an older ask is dropped
-            @OptIn(ExperimentalCoroutinesApi::class)
-            override val fit: Flow<EmbedderFit?> =
-                combine(onPhone, changes, host.closes, embedders.refusals) { onPhone, _, _, _ -> onPhone }
-                    .mapLatest { onPhone -> if (onPhone) embedders.fit(key) else null }
-
-            override val chatModel =
-                host.state
-                    .map { state ->
-                        state.loaded()?.key?.let(Names::of)
-                    }.distinctUntilChanged()
-
-            override val replying get() = memory.replying
-
             override val inUse = embedders.inUse
 
             override fun get() = models.get(key)
@@ -411,10 +348,6 @@ class AppContainer(
             // refused while a use holds the embedder; otherwise it is let go and no use can hold it until the file is
             // gone, which is one operation of the host's (a lease taken between the two would map the deleted file)
             override suspend fun remove(): Boolean = embedders.removing { models.remove(key) } ?: false
-
-            override suspend fun unloadChatModel() {
-                memory.unload()
-            }
         }
 
     /** The library as the Library page drives it. */
@@ -453,8 +386,6 @@ class AppContainer(
             documents,
             object : DocumentIndexes {
                 override suspend fun hasEmbedder() = longDocuments.hasEmbedder()
-
-                override suspend fun fits() = longDocuments.fits()
 
                 override suspend fun <T> use(
                     document: MessageDocument,
@@ -752,8 +683,6 @@ class AppContainer(
  * The app scope's last resort: background work that fails with nothing to catch it (a full disk, a database error) is
  * logged and ends only itself. Unhandled, it would reach the thread's handler and close the app.
  */
-private const val BYTES_PER_MIB = 1024L * 1024
-
 private val logFailures =
     CoroutineExceptionHandler { _, e -> Log.e("AppContainer", "background work failed", e) }
 

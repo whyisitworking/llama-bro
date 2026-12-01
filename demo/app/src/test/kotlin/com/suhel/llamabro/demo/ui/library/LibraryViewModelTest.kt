@@ -4,8 +4,6 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
-import com.suhel.llamabro.demo.library.EmbedderDoesNotFit
-import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.ImportFailure
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
@@ -96,13 +94,6 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
             PageNotice("Couldn't stop getting BGE Small.", "The download is still going."),
             vm.page().notice,
         )
-    }
-
-    @Test fun checkingTheFitStillLetsYouAdd() {
-        embedder.ask(null)
-        val page = viewModel().page()
-        assertEquals(EmbedderCard.Checking(EMBEDDER, "Checking it fits in memory."), page.embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document"), page.bar)
     }
 
     @Test fun readyAndEmptyExplainsItself() {
@@ -254,7 +245,6 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
                 ImportFailure.Reason.Unreadable to "It couldn't be opened.",
                 ImportFailure.Reason.RebuildRunning to "The library is being rebuilt.",
                 ImportFailure.Reason.NeedsRebuild to "Rebuild the index first.",
-                ImportFailure.Reason.NoMemory to "Not enough memory for BGE Small.",
                 ImportFailure.Reason.Other to "Something went wrong while indexing it.",
             )
         val vm = viewModel()
@@ -291,203 +281,6 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
                 failures = listOf(ImportFailure("f", "bad.pdf", ImportFailure.Reason.Unsupported)),
             )
         assertEquals(listOf("a", "w", "q", "f"), viewModel().page().items.map { it.id })
-    }
-
-    // --- the three causes of "doesn't fit", each with the one fix that matches it
-
-    @Test fun doesNotFitBesideTheLoadedChatModelSaysItIsInMemoryAndOffersToUnloadIt() {
-        // the chat model the cause names is in memory
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 30_000_000, besideLoaded = true))
-        val vm = viewModel()
-        val page = vm.page()
-        assertEquals(
-            EmbedderCard.DoesNotFit(
-                EMBEDDER,
-                "Needs 44\u00A0MB of memory, and 30\u00A0MB is free beside Qwen3.5 0.8B.",
-                Remedy(
-                    Remedy.Kind.Unload,
-                    "Qwen3.5 0.8B is in memory",
-                    "The next chat loads it again.",
-                    action = "Unload",
-                ),
-            ),
-            page.embedder,
-        )
-        assertEquals("Adding needs room in memory for BGE Small.", page.bar.blockedBy)
-        vm.unloadChatModel()
-        assertEquals(1, embedder.unloads)
-    }
-
-    @Test fun unloadingWaitsForAReplyAndTheCardClearsOnceTheFitIsAskedAgain() {
-        // the chat model the cause names is in memory
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 30_000_000, besideLoaded = true))
-        embedder.replying.value = true
-        val vm = viewModel()
-        val remedy = (vm.page().embedder as EmbedderCard.DoesNotFit).remedy ?: error("no remedy")
-        assertEquals("A reply is using it.", remedy.detail)
-        assertNull("nothing to press while a reply holds it", remedy.action)
-
-        // the reply ended and the chat model was unloaded: the fit is asked again, and fits
-        embedder.replying.value = false
-        embedder.ask(EmbedderFit.Fits)
-        assertEquals(ready, vm.page().embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document"), vm.page().bar)
-    }
-
-    @Test fun aRefusalThenTheCauseFixedShowsFitsAndAddEnabled() {
-        // the chat model the cause names is in memory
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        val vm = viewModel()
-        vm.page()
-        // an import found no room beside the chat model
-        embedder.memory = EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 30_000_000, besideLoaded = true)
-        embedder.refused()
-        assertTrue(vm.page().embedder is EmbedderCard.DoesNotFit)
-        assertEquals("Adding needs room in memory for BGE Small.", vm.page().bar.blockedBy)
-
-        // Unload: the chat model goes, the fit is asked again
-        vm.unloadChatModel()
-        embedder.memory = EmbedderFit.Fits
-        embedder.ask(embedder.memory)
-        assertEquals(ready, vm.page().embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document"), vm.page().bar)
-    }
-
-    @Test fun aLateRefusalFromBeforeTheUnloadStillEndsWithTheFreshAnswer() {
-        // the chat model the cause names is in memory
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        val vm = viewModel()
-        vm.page()
-        embedder.memory = EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 30_000_000, besideLoaded = true)
-        embedder.refused()
-        vm.unloadChatModel()
-        embedder.memory = EmbedderFit.Fits
-        embedder.ask(embedder.memory)
-        // an import that began before the unload is refused only now: it asks again, and the memory is what it is
-        embedder.refused()
-        assertEquals(ready, vm.page().embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document"), vm.page().bar)
-    }
-
-    @Test fun unloadingTheDefaultModelCanEndInChangeTheDefaultModelAndTheCopyStaysTrue() {
-        // the chat model the cause names is in memory
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        val vm = viewModel()
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 1_000_000, besideLoaded = true))
-        assertEquals(Remedy.Kind.Unload, ((vm.page().embedder as EmbedderCard.DoesNotFit).remedy)?.kind)
-
-        // it was the default model: once it is out of memory its room is kept for it, which still leaves too little
-        vm.unloadChatModel()
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 1_000_000, besideLoaded = false))
-        val card = vm.page().embedder as EmbedderCard.DoesNotFit
-        assertEquals("Needs 44\u00A0MB of memory. With room kept for Qwen3.5 0.8B, 1\u00A0MB is left.", card.detail)
-        assertEquals(
-            Remedy(Remedy.Kind.ChangeDefault, "Change the default model", "Room is kept for it, so a chat can load."),
-            card.remedy,
-        )
-    }
-
-    // --- a cause that names the chat model in memory is true only while that model is in memory
-
-    private val qwenInMemory = EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 30_000_000, besideLoaded = true)
-
-    @Test fun afterAnUnloadTheCauseIsNotShownUntilTheNewAnswerComesAndThenFitsReplacesIt() {
-        val vm = viewModel()
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        embedder.ask(qwenInMemory)
-        assertEquals(Remedy.Kind.Unload, (vm.page().embedder as EmbedderCard.DoesNotFit).remedy?.kind)
-
-        // Unload: the host says nothing is loaded, the new answer has not come
-        embedder.chatModel.value = null
-        val checking = vm.page().embedder
-        assertEquals(EmbedderCard.Checking(EMBEDDER, "Checking it fits in memory.", rechecking = true), checking)
-        assertEquals(
-            "Add stays off, for a true reason, and no Unload does nothing",
-            LibraryBar(LibraryBar.Kind.Add, "Add a document", "Checking that BGE Small fits in memory."),
-            vm.page().bar,
-        )
-
-        embedder.ask(EmbedderFit.Fits)
-        assertEquals(ready, vm.page().embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document"), vm.page().bar)
-    }
-
-    @Test fun afterAnUnloadOfTheDefaultModelTheNewAnswerCanBeChangeTheDefaultModel() {
-        val vm = viewModel()
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        embedder.ask(qwenInMemory)
-        embedder.chatModel.value = null
-        assertTrue((vm.page().embedder as EmbedderCard.Checking).rechecking)
-
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 1_000_000, besideLoaded = false))
-        val card = vm.page().embedder as EmbedderCard.DoesNotFit
-        assertEquals(Remedy.Kind.ChangeDefault, card.remedy?.kind)
-    }
-
-    @Test fun aDifferentModelLoadingInBetweenAlsoStopsTheCauseFromShowing() {
-        val vm = viewModel()
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        embedder.ask(qwenInMemory)
-        embedder.chatModel.value = "Gemma 3 4B"
-        assertTrue((vm.page().embedder as EmbedderCard.Checking).rechecking)
-
-        embedder.ask(EmbedderFit.DoesNotFit("Gemma 3 4B", 44_000_000, 10_000_000, besideLoaded = true))
-        val remedy = (vm.page().embedder as EmbedderCard.DoesNotFit).remedy
-        assertEquals("Gemma 3 4B is in memory", remedy?.title)
-    }
-
-    @Test fun aRefusalFromBeforeAnUnloadStillShowsNothingStaleWhileTheModelIsOut() {
-        val vm = viewModel()
-        embedder.chatModel.value = null
-        // the answer names a model that is not in memory (it came from before the unload)
-        embedder.ask(qwenInMemory)
-        assertTrue(vm.page().embedder is EmbedderCard.Checking)
-    }
-
-    @Test fun aRefusalIsNotReplayedWhenThePageIsOpenedAgain() {
-        val first = viewModel()
-        first.page()
-        embedder.memory = EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000)
-        embedder.refused()
-        // the page comes back: the fit is asked afresh, and its newest answer is what shows
-        embedder.memory = EmbedderFit.Fits
-        embedder.ask(embedder.memory)
-        val back = viewModel()
-        assertEquals(ready, back.page().embedder)
-    }
-
-    @Test fun doesNotFitWithRoomKeptForTheDefaultModelOffersToChangeIt() {
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 1_000_000))
-        assertEquals(
-            EmbedderCard.DoesNotFit(
-                EMBEDDER,
-                "Needs 44\u00A0MB of memory. With room kept for Qwen3.5 0.8B, 1\u00A0MB is left.",
-                Remedy(
-                    Remedy.Kind.ChangeDefault,
-                    "Change the default model",
-                    "Room is kept for it, so a chat can load.",
-                ),
-            ),
-            viewModel().page().embedder,
-        )
-    }
-
-    @Test fun doesNotFitWithNoChatModelOffersNothingItCouldDo() {
-        embedder.ask(EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000))
-        assertEquals(
-            EmbedderCard.DoesNotFit(EMBEDDER, "Needs 44\u00A0MB of memory, and 1\u00A0MB is free.", remedy = null),
-            viewModel().page().embedder,
-        )
-    }
-
-    @Test fun doesNotFitWithAnUnknownBudgetDoesNotInventAFigure() {
-        // the chat model the cause names is in memory
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, null, besideLoaded = true))
-        val card = viewModel().page().embedder as EmbedderCard.DoesNotFit
-        assertEquals("Needs 44\u00A0MB of memory, and there isn't that much free beside Qwen3.5 0.8B.", card.detail)
     }
 
     // --- another embedder built the index, and the rebuild
@@ -529,36 +322,6 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         rebuilt.complete(Unit)
         assertEquals(ready, vm.page().embedder)
         assertEquals(listOf(true, true), vm.page().items.map { (it as LibraryItem.Document).removable })
-    }
-
-    @Test fun aRebuildRefusedForRoomSaysSoWhenTheNewAskSaysItFits() {
-        library.mismatch.value = Mismatch(built = "other", wanted = EMBEDDER)
-        library.rebuilding = {
-            embedder.refused()
-            throw EmbedderDoesNotFit(EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000))
-        }
-        embedder.memory = EmbedderFit.Fits
-        val vm = viewModel()
-        vm.rebuild()
-        assertEquals(
-            PageNotice("Couldn't rebuild the index.", "Not enough memory for BGE Small."),
-            vm.page().notice,
-        )
-        assertEquals("nothing retries by itself", 1, library.rebuilds)
-        assertEquals(LibraryBar.Kind.Rebuild, vm.page().bar.kind)
-    }
-
-    @Test fun aRebuildRefusedForRoomShowsTheNoticeAndTheNoRoomCardWhenTheNewAskSaysSo() {
-        library.mismatch.value = Mismatch(built = "other", wanted = EMBEDDER)
-        library.rebuilding = {
-            embedder.refused()
-            throw EmbedderDoesNotFit(EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000))
-        }
-        embedder.memory = EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000)
-        val vm = viewModel()
-        vm.rebuild()
-        assertTrue(vm.page().embedder is EmbedderCard.DoesNotFit)
-        assertEquals("Couldn't rebuild the index.", vm.page().notice?.lead)
     }
 
     @Test fun aRebuildThatFailsSaysSoAndKeepsOfferingIt() {

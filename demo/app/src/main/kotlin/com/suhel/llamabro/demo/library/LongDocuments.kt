@@ -32,9 +32,6 @@ class LongDocuments(
     /** Whether the embedder is on the phone. */
     suspend fun hasEmbedder(): Boolean = onPhone()
 
-    /** Whether it fits in memory beside the chat's model now. */
-    suspend fun fits(): Boolean = embedders.fit(embedder) !is EmbedderFit.DoesNotFit
-
     /** Runs [block] on [document]'s index, made from [text] the first time; the embedder is held until it ends. */
     suspend fun <T> use(document: MessageDocument, text: suspend () -> String, block: suspend (Library) -> T): T =
         embedders.use(embedder) { model ->

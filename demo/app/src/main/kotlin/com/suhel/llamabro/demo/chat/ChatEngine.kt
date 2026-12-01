@@ -451,7 +451,7 @@ class ChatEngine(
                 } finally {
                     hold?.release()
                 }
-            fit?.let { DocumentLimits.of(it, sent = false) }?.let { _limit.value = it }
+            fit?.let(DocumentLimits::of)?.let { _limit.value = it }
             if (fit == DocumentFit.Whole || fit == DocumentFit.Searched) {
                 return document.copy(whole = fit == DocumentFit.Whole)
             }
@@ -486,6 +486,7 @@ class ChatEngine(
         /** Answers the messages that wait, the one whose turn was stopped too; nothing of the chat is cut. */
         fun retryHeld() {
             hs.launch {
+                documents?.tryAgain(rows())
                 _limit.value = null
                 stopped = null
                 pump()
@@ -708,11 +709,16 @@ class ChatEngine(
             if (deleting || rewrites.value > 0) return null
             val id = _chatId.value.takeIf { it != 0L } ?: return null
             val key = choice.value.key?.takeIf { key -> library.value?.any { it.key == key } == true } ?: return null
-            return chats
-                .messages(id)
-                .first()
-                .firstOrNull { it.kind == MessageKind.User && it.state == MessageState.Held && it.id != stopped }
-                ?.let { Held(id, key, it) }
+            val rows = chats.messages(id).first()
+            val next =
+                rows.firstOrNull { it.kind == MessageKind.User && it.state == MessageState.Held && it.id != stopped }
+                    ?: return null
+            // before the chat's model loads: that takes far more memory than the search does
+            if (documents?.interrupted(rows, next) == true) {
+                _limit.value = DocumentLimits.notSearched()
+                return null
+            }
+            return Held(id, key, next)
         }
 
         /** Answers the held messages one after another from [first], under [turn]. */

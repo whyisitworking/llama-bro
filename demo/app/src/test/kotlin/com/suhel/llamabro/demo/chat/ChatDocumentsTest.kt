@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -31,11 +32,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -100,19 +104,20 @@ class ChatDocumentsTest {
     /** The long documents' indexes, over the fake engine's embedder. */
     private inner class Indexes : DocumentIndexes {
         var embedderHere = true
-        var room = true
         var broken = false
         val indexed = mutableMapOf<String, Library>()
 
-        override suspend fun hasEmbedder() = embedderHere
+        /** Whether each search was marked while it ran. */
+        val marked = mutableListOf<Boolean>()
 
-        override suspend fun fits() = room
+        override suspend fun hasEmbedder() = embedderHere
 
         override suspend fun <T> use(
             document: MessageDocument,
             text: suspend () -> String,
             block: suspend (Library) -> T,
         ): T {
+            marked += mark(document.file).exists()
             check(!broken) { "the index broke" }
             val library = indexed[document.file] ?: libraryOf(document.file, document.name, text().take(SAMPLE))
             indexed[document.file] = library
@@ -122,6 +127,9 @@ class ChatDocumentsTest {
     }
 
     private val indexes = Indexes()
+
+    /** What says that a search of [name] began and hasn't ended. */
+    private fun mark(name: String) = File(folder.root, "documents/searching/$name")
 
     /** Runs once, as the next reply ends and before the next question is looked at. */
     private var afterReply: () -> Unit = {}
@@ -286,9 +294,6 @@ class ChatDocumentsTest {
                 com.suhel.llamabro.demo.models.Format
                     .size(Catalog.embedder.modelBytes)
             assertNotTaken(chat, DocumentLimits.needsEmbedder(Catalog.embedder.realName, size))
-            indexes.embedderHere = true
-            indexes.room = false
-            assertNotTaken(chat, DocumentLimits.noMemory())
             chat.close()
         }
 
@@ -349,27 +354,78 @@ class ChatDocumentsTest {
             chat.close()
         }
 
-    @Test fun aSentDocumentWithNoRoomToSearchWaitsForTryAgain() =
+    /**
+     * Android can end the app for the memory a search takes, and then open the same chat again. Had that started the
+     * search, it could have ended the app each time.
+     */
+    @Test fun aSearchTheAppEndedInWaitsForTryAgainAndLoadsNothing() =
         runBlocking {
             val chat = newChat(installed = false)
-            indexes.room = false
             assertTrue(chat.send("Can I have a cat?", document = draft()))
-            counts(document = 5_000)
+            val file = checkNotNull(rows(chat).single().document).file
+            // the app ended in the middle: the process that marked it is gone
+            mark(file).apply { parentFile?.mkdirs() }.createNewFile()
             install()
-            eventually("the line") { chat.limit.value?.line == DocumentLimits.noMemory().line }
-            val line = checkNotNull(chat.limit.value)
-            assertEquals(LimitAction.Retry to "Try again", line.action to line.actionLabel)
-            assertFalse("it can't be closed", line.dismissible)
+            eventually("the line") { chat.limit.value == DocumentLimits.notSearched() }
+            models.changed() // anything else that would start what waits
+            assertTrue("a message of its own starts nothing either", chat.send("Are you there?"))
+            letAWrongActionLand()
+            assertEquals("not even the chat's model loaded", 0, fake.openModels)
             assertEquals(RetryTarget.Held, chat.retryTarget())
-            assertEquals(listOf(MessageState.Held), rows(chat).map { it.state })
-            assertEquals("the model wasn't asked", 0, fake.chatRequests.size)
-            indexes.room = true
+            assertEquals(setOf(MessageState.Held), rows(chat).map { it.state }.toSet())
+            assertEquals(emptyList<Boolean>(), indexes.marked)
+
             counts(document = 5_000)
             fake.reply { content("Yes [1].") }
+            fake.reply { content("I am [1].") }
             chat.retryHeld()
-            answered(chat, 1)
-            assertEquals(false, rows(chat).first().document?.whole)
+            answered(chat, 2)
+            assertEquals("each search was marked while it ran", listOf(true, true), indexes.marked)
+            assertFalse("and no longer is", mark(file).exists())
             chat.close()
+        }
+
+    @Test fun aSearchesMarkGoesHoweverItEndsAndOnlyAnotherProcessTakesItForCutOff() =
+        runBlocking {
+            val name = "lease.txt"
+            val nextProcess = DocumentStore(File(folder.root, "documents"))
+
+            suspend fun whileMarked() {
+                assertTrue(mark(name).exists())
+                assertFalse("its own search", store.interrupted(listOf(name)))
+                assertTrue(nextProcess.interrupted(listOf(name)))
+            }
+            store.searching(name) { whileMarked() }
+            assertFalse("it ended well", mark(name).exists())
+            runCatching { store.searching(name) { error("it broke") } }
+            assertFalse("it failed", mark(name).exists())
+
+            val begun = CompletableDeferred<Unit>()
+            val stopped =
+                launch(Dispatchers.Default) {
+                    store.searching(name) {
+                        begun.complete(Unit)
+                        awaitCancellation()
+                    }
+                }
+            begun.await()
+            stopped.cancelAndJoin()
+            assertFalse("it was stopped", mark(name).exists())
+
+            store.searching(name) {
+                store.searching(name) { }
+                whileMarked() // the other one ended, and this one goes on
+            }
+
+            mark(name).createNewFile()
+            assertTrue(store.interrupted(listOf("other.txt", name)))
+            store.delete(listOf(name))
+            assertFalse("the mark goes with the document", mark(name).exists())
+            mark(name).createNewFile()
+            store.deleteUnreferenced(setOf(name))
+            assertTrue(mark(name).exists())
+            store.deleteUnreferenced(emptySet())
+            assertFalse("so does one a crash left", mark(name).exists())
         }
 
     @Test fun aSentDocumentIsAnsweredOnceItsEmbedderArrives() =

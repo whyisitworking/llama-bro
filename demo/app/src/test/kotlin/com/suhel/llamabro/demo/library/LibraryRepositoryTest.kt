@@ -56,14 +56,11 @@ class LibraryRepositoryTest {
     private val dir = "/data/no_backup/library".toPath()
     private val fake = FakeLlamaBro()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var fits: Boolean? = true
     private val host =
         EmbedderHost(
             fake.llamaBro,
             source = { ModelSource.file("/fake/${it.repo}.gguf") },
             policy = { DevicePolicy.Auto },
-            estimate = { _, _, _ -> EmbedderEstimate(fits, needBytes = 90_000_000, budgetBytes = 40_000_000) },
-            beside = { ChatBeside("Gemma 3 4B", reserveBytes = 0, loaded = true) },
             scope = scope,
         )
 
@@ -403,21 +400,6 @@ class LibraryRepositoryTest {
             assertEquals("Para 00 text.", repository.documentText("a"))
         }
 
-    @Test fun eachFileThatFindsNoRoomIsAFailureAndAsksTheFitAgain() =
-        runBlocking {
-            fits = false
-            val names = listOf("a.md", "b.md", "c.md")
-            names.forEach { repository.import(file(it, "Para 00 text."), it) }
-            reads.first { it == names.size }
-            assertEquals(
-                names.map { ImportFailure("content://files/$it", it, ImportFailure.Reason.NoMemory) },
-                repository.idle().failures,
-            )
-            assertEquals(names.size, host.refusals.value)
-            assertEquals(0, fake.openModels)
-            assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
-        }
-
     @Test fun removeDropsIt() =
         runBlocking {
             fake.embeddings(unit(0))
@@ -498,8 +480,6 @@ class LibraryRepositoryTest {
                     fake.llamaBro,
                     source = { ModelSource.file("/fake/${it.repo}.gguf") },
                     policy = { DevicePolicy.Auto },
-                    estimate = { _, _, _ -> EmbedderEstimate(true, needBytes = 90_000_000, budgetBytes = null) },
-                    beside = { null },
                     scope = scope,
                     idleMillis = 50,
                 )

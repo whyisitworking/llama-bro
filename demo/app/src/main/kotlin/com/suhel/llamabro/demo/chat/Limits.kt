@@ -165,7 +165,7 @@ object Limits {
         )
 
     /**
-     * "Use my library" is on but the library couldn't be searched (its embedder doesn't fit or failed, or another
+     * "Use my library" is on but the library couldn't be searched (its embedder failed, or another
      * built it): the reply goes on without it, so this is a note.
      */
     fun libraryNotSearched() =
@@ -242,15 +242,6 @@ object DocumentLimits {
             "Get $embedder · $size",
         )
 
-    /** As [needsEmbedder], with the embedder here and no room for it. */
-    fun noMemory() =
-        Limit.note(
-            "This document is too long to send whole, and there isn't enough memory to search it.",
-        )
-
-    /** As [noMemory], of a sent message, which waits and can be tried again: the line stays while it does. */
-    fun sentNoMemory() = Limit(noMemory().line, LimitAction.Retry, "Try again")
-
     /** The document was taken and is searched rather than read whole: a note. */
     fun searched() =
         Limit.note(
@@ -260,11 +251,10 @@ object DocumentLimits {
     /** A document couldn't be read or searched, so nothing was answered: the question waits. */
     fun notSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
 
-    /** Why a document with this [fit], [sent] or still in the bar, can't be read yet; null when it can. */
-    fun of(fit: DocumentFit, sent: Boolean): Limit? =
+    /** Why a document with this [fit] can't be read yet; null when it can. */
+    fun of(fit: DocumentFit): Limit? =
         when (fit) {
             DocumentFit.Whole, DocumentFit.Searched -> null
             DocumentFit.NeedsEmbedder -> Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
-            DocumentFit.NoMemory -> if (sent) sentNoMemory() else noMemory()
         }
 }

@@ -2,7 +2,6 @@ package com.suhel.llamabro.demo.ui.library
 
 import android.net.Uri
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
-import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.rag.DocumentInfo
@@ -20,26 +19,9 @@ sealed interface EmbedderDownload {
     data object OnPhone : EmbedderDownload
 }
 
-/** The Library's embedder as the page reads and drives it: its download, whether it fits, and what frees room. */
+/** The Library's embedder as the page reads and drives it: its download, and whether something uses it. */
 interface EmbedderControl {
     val download: Flow<EmbedderDownload>
-
-    /**
-     * Whether the embedder fits beside the chat model, asked afresh whenever what decides it changes (the chat model
-     * loaded or unloaded, the default model, the embedder itself loaded or let go) and whenever an import, a rebuild
-     * or a search is refused for room; null while the embedder isn't on the phone. The newest ask's answer stands,
-     * and an ask still running when a newer one starts is dropped.
-     */
-    val fit: Flow<EmbedderFit?>
-
-    /**
-     * The chat model in memory now, by the name a cause of "doesn't fit" gives it (null when none is): a cause that
-     * names a chat model is true only while that same model is in memory.
-     */
-    val chatModel: Flow<String?>
-
-    /** A reply is under way, so the chat model can't be unloaded now. */
-    val replying: Flow<Boolean>
 
     /** Something holds the embedder in memory (an import, a rebuild, a search, a chat's turn): its file isn't to go. */
     val inUse: Flow<Boolean>
@@ -55,9 +37,6 @@ interface EmbedderControl {
 
     /** Deletes the embedder from the phone; false when its download's work couldn't be told to stop. */
     suspend fun remove(): Boolean
-
-    /** Frees the chat model in memory, unless a reply holds it. */
-    suspend fun unloadChatModel()
 }
 
 /** The library as the Library page reads and drives it: the app's repository, a fake in the tests. */

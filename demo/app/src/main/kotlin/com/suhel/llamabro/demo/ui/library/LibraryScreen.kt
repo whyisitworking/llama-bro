@@ -24,7 +24,6 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
-import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.RowDeleteAction
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.SearchField
@@ -72,11 +71,9 @@ class LibraryActions(
     val onStopEmbedder: () -> Unit = {},
     /** Asks whether to remove the embedder's stopped download (true), or not to (false). */
     val onAskStopEmbedder: (Boolean) -> Unit = {},
-    val onUnload: () -> Unit = {},
     /** Asks the search to run again. */
     val onRetrySearch: () -> Unit = {},
     /** Opens Settings › Default model. */
-    val onChangeDefault: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
 )
@@ -128,11 +125,10 @@ internal fun rememberQuestions(page: LibraryPage?): LibraryQuestions {
 
 /**
  * The Library page, stateful (docs/design/demo-app.md §4): the library through its view model, the system's file
- * picker and the questions Remove asks, kept across rotation. [onBack] is null where the page is a tab;
- * [onChangeDefault] opens Settings › Default model.
+ * picker and the questions Remove asks, kept across rotation. [onBack] is null where the page is a tab.
  */
 @Composable
-fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?, onChangeDefault: () -> Unit) {
+fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?) {
     val vm = viewModel(key = "library") { screens.libraryViewModel() }
     val page by vm.page.collectAsStateWithLifecycle()
     val picker =
@@ -141,7 +137,7 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?, onChangeDefault: () -
     // a question is answered or withdrawn: Back withdraws it before it leaves the page
     BackHandler(enabled = questions.asking != Asking()) { questions.asking = Asking() }
     val actions =
-        remember(vm, picker, questions, onBack, onChangeDefault) {
+        remember(vm, picker, questions, onBack) {
             LibraryActions(
                 onImport = { picker.launch(TextImport.PICKER_TYPES) },
                 onAskRemove = { questions.asking = Asking(document = it) },
@@ -167,9 +163,7 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?, onChangeDefault: () -
                     vm.stopEmbedder()
                 },
                 onAskStopEmbedder = { questions.asking = Asking(download = it) },
-                onUnload = vm::unloadChatModel,
                 onRetrySearch = vm::retrySearch,
-                onChangeDefault = onChangeDefault,
                 onDismissNotice = vm::dismissNotice,
                 onBack = onBack,
             )
@@ -357,8 +351,6 @@ private fun removal(item: LibraryItem.Document, actions: LibraryActions) =
 
 private fun GroupScope.embedderRows(card: EmbedderCard, asking: Asking, actions: LibraryActions) {
     row { EmbedderCardRow(card, asking, actions) }
-    val remedy = (card as? EmbedderCard.DoesNotFit)?.remedy
-    if (remedy != null) row { RemedyRow(remedy, actions) }
 }
 
 @Composable
@@ -376,7 +368,7 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
             ReadyRow(card, asking.embedder && card.removable, actions)
         }
 
-        is EmbedderCard.Missing, is EmbedderCard.Checking, is EmbedderCard.DoesNotFit, is EmbedderCard.Mismatch -> {
+        is EmbedderCard.Missing, is EmbedderCard.Mismatch -> {
             EmbedderRow(card)
         }
     }
@@ -412,33 +404,6 @@ private fun ReadyRow(card: EmbedderCard.Ready, asking: Boolean, actions: Library
     AskInPlace(question.takeIf { asking }, inset = DividerInset.Text) {
         val bin = @Composable { RowDeleteAction("Remove ${card.name}", { actions.onAskRemoveEmbedder(true) }) }
         EmbedderRow(card, control = bin.takeIf { card.removable })
-    }
-}
-
-@Composable
-private fun RemedyRow(remedy: Remedy, actions: LibraryActions) {
-    when (remedy.kind) {
-        // the chat model's state, and a text action that frees it
-        Remedy.Kind.Unload -> {
-            ListRow(
-                remedy.title,
-                subtitle = remedy.detail,
-                leading = DemoIcons.Chats,
-                end = remedy.action?.let { label -> { RowAction(TextAction(label, actions.onUnload)) } },
-                wrapSubtitle = true,
-            )
-        }
-
-        Remedy.Kind.ChangeDefault -> {
-            ListRow(
-                remedy.title,
-                subtitle = remedy.detail,
-                leading = DemoIcons.Settings,
-                onClick = actions.onChangeDefault,
-                chevron = true,
-                wrapSubtitle = true,
-            )
-        }
     }
 }
 

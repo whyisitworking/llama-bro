@@ -460,11 +460,7 @@ private fun Graph(
         composable(Routes.LIBRARY) { entry ->
             // Back only when something is under the page: in Chat list it is a tab of its own
             val under = remember(entry) { nav.previousBackStackEntry != null }
-            LibraryScreen(
-                screens,
-                onBack = if (under) back else null,
-                onChangeDefault = { nav.navigate(Routes.DEFAULT_MODEL) { launchSingleTop = true } },
-            )
+            LibraryScreen(screens, onBack = if (under) back else null)
         }
         composable(Routes.SETTINGS) {
             SettingsHomeScreen(settings, back, onOpen = { route ->

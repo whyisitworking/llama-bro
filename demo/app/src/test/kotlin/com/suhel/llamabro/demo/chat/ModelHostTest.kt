@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class ModelHostTest {
     private companion object {
         const val TIMEOUT = 10_000L
+        const val POLL_MILLIS = 10L
     }
 
     private val a = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
@@ -60,53 +62,35 @@ class ModelHostTest {
             true
         }
 
-    @Test fun closesStaysZeroWhileALeaseHoldsTheModelAndCountsOnceItIsClosed() =
+    @Test fun aReleaseWaitsForTheLeaseThatHoldsTheModel() =
         runBlocking {
             withTimeout(TIMEOUT) {
                 val lease = host.hold(a, LoadConfig())
                 val releasing = scope.launch(start = CoroutineStart.UNDISPATCHED) { host.release() }
-                // the state says Idle at once, and the model is still open under its lease: nothing is counted
+                // the state says Idle at once, and the model is still open under its lease
                 try {
                     assertEquals(HostState.Idle, host.state.value)
-                    assertEquals(0, host.closes.value)
                     assertTrue(releasing.isActive)
                     assertFalse(isClosed(lease.model))
                 } finally {
                     lease.release()
                 }
                 releasing.join()
-                assertEquals(1, host.closes.value)
-                assertTrue("the model is closed when the count says so", isClosed(lease.model))
+                assertTrue("the model is closed when the release returns", isClosed(lease.model))
             }
         }
 
-    @Test fun aCancelledWaitStillSeesTheCloseCounted() =
+    @Test fun aCancelledWaitStillClosesTheModel() =
         runBlocking {
             withTimeout(TIMEOUT) {
                 val lease = host.hold(a, LoadConfig())
                 val releasing = scope.launch(start = CoroutineStart.UNDISPATCHED) { host.release() }
                 releasing.cancelAndJoin()
-                try {
-                    assertEquals(0, host.closes.value)
-                } finally {
-                    lease.release()
-                }
+                assertFalse(isClosed(lease.model))
+                lease.release()
 
-                // nobody waits for the close any more; the host closes the model itself, and counts it
-                host.closes.first { it == 1 }
-                assertTrue(isClosed(lease.model))
-            }
-        }
-
-    @Test fun aLoadThatFailsChangesWhatTheFitIsAskedAbout() =
-        runBlocking {
-            withTimeout(TIMEOUT) {
-                onSource = { throw IOException("no file") }
-                assertThrows(IOException::class.java) { runBlocking { host.use(a, LoadConfig()) } }
-                host.state.first { it is HostState.Failed }
-                // a failed load takes the host from Idle to Failed with nothing loaded: the key says it changed
-                assertNotEquals(HostState.Idle.fitKey(), host.state.value.fitKey())
-                assertEquals(null to a, host.state.value.fitKey())
+                // nobody waits for the close any more; the host closes the model itself
+                while (!isClosed(lease.model)) delay(POLL_MILLIS)
             }
         }
 

@@ -2,8 +2,6 @@ package com.suhel.llamabro.demo.ui.library
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.library.EmbedderDoesNotFit
-import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.rag.DocumentInfo
@@ -115,12 +113,6 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         main.scheduler.runCurrent()
     }
 
-    // the host asks the fit again as it refuses
-    private fun refuseSearches() {
-        library.whileSearching = { if (!it && library.searchFails is EmbedderDoesNotFit) embedder.refused() }
-        library.searchFails = EmbedderDoesNotFit(EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000))
-    }
-
     private fun withDocuments() {
         library.documents.value = listOf(DocumentInfo("doc-1", "Fern care guide", "fern.md", 6))
     }
@@ -224,32 +216,6 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         assertTrue(vm.page().search is SearchOutcome.Found)
     }
 
-    @Test fun theCheckingThatFollowsAnUnloadNeverStartsOrRestartsASearch() {
-        withDocuments()
-        library.hits = listOf(hit(1, "Fern care guide"))
-        embedder.chatModel.value = "Qwen3.5 0.8B"
-        val vm = viewModel()
-        type(vm, "fern")
-        letTimePass()
-        assertEquals(1, library.startedSearches)
-        assertTrue(vm.page().search is SearchOutcome.Found)
-
-        // a cause naming a model that is not in memory: the card is Checking, for as long as no new answer comes
-        embedder.chatModel.value = null
-        embedder.ask(EmbedderFit.DoesNotFit("Qwen3.5 0.8B", 44_000_000, 30_000_000, besideLoaded = true))
-        letTimePass()
-        assertTrue(vm.page().embedder is EmbedderCard.Checking)
-        assertTrue("the field and what it found stay", vm.page().search is SearchOutcome.Found)
-        assertEquals("checking started no search and cancelled none", 1, library.startedSearches)
-
-        // the new answer is Fits, the same as the search was running under: nothing starts it again
-        embedder.ask(EmbedderFit.Fits)
-        letTimePass()
-        assertEquals(1, library.startedSearches)
-        assertEquals(1, library.finishedSearches)
-        assertTrue(vm.page().search is SearchOutcome.Found)
-    }
-
     @Test fun noSearchRunsWhileTheFieldIsNotDrawn() {
         withDocuments()
         library.mismatch.value = Mismatch("other", EMBEDDER)
@@ -284,60 +250,6 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         vm.retrySearch()
         letTimePass()
         assertTrue(vm.page().search is SearchOutcome.Found)
-    }
-
-    @Test fun aSearchThatFindsNoRoomLeavesTheFieldAndShowsTheDoesNotFitNoticeAndCard() {
-        withDocuments()
-        val vm = viewModel()
-        embedder.memory = EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000)
-        refuseSearches()
-        type(vm, "b")
-        assertTrue("the card says so too", vm.page().embedder is EmbedderCard.DoesNotFit)
-        val search = vm.page().search as SearchOutcome.Failed
-        assertEquals(
-            PageNotice("Couldn't search your documents.", "Needs 44\u00A0MB of memory, and 1\u00A0MB is free."),
-            search.notice,
-        )
-        assertFalse("the card has the fix; trying again would not", search.retryable)
-
-        // the cause is fixed: the fit is asked again and the search runs again
-        library.searchFails = null
-        library.hits = listOf(hit(1, "Fern care guide"))
-        embedder.memory = EmbedderFit.Fits
-        embedder.ask(embedder.memory)
-        letTimePass()
-        assertTrue(vm.page().search is SearchOutcome.Found)
-    }
-
-    @Test fun aRefusedSearchThatTheNewAskSaysFitsIsRetryableAndNeverEmpty() {
-        withDocuments()
-        val vm = viewModel()
-        // the search is refused for room, but the memory says it fits when the fit is asked again
-        refuseSearches()
-        embedder.memory = EmbedderFit.Fits
-        type(vm, "water")
-        val failed = vm.page().search as SearchOutcome.Failed
-        assertEquals(PageNotice("Couldn't search your documents.", "Not enough memory for BGE Small."), failed.notice)
-        assertTrue("Try again is offered", failed.retryable)
-        assertEquals("the card does not say it doesn't fit", ready, vm.page().embedder)
-
-        // Try again is the person's: it searches once more, and finds
-        library.searchFails = null
-        library.hits = listOf(hit(1, "Fern care guide"))
-        vm.retrySearch()
-        letTimePass()
-        assertTrue(vm.page().search is SearchOutcome.Found)
-    }
-
-    @Test fun aRefusedSearchThatTheNewAskSaysDoesNotFitShowsTheNoRoomNoticeInstead() {
-        withDocuments()
-        val vm = viewModel()
-        embedder.memory = EmbedderFit.DoesNotFit(null, 44_000_000, 1_000_000)
-        refuseSearches()
-        type(vm, "water")
-        val failed = vm.page().search as SearchOutcome.Failed
-        assertEquals("Needs 44\u00A0MB of memory, and 1\u00A0MB is free.", failed.notice.text)
-        assertFalse(failed.retryable)
     }
 
     @Test fun aFoundPassageOpensInItsDocumentWithoutACitationNumber() {

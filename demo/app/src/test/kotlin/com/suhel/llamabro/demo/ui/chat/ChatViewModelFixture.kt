@@ -141,8 +141,6 @@ abstract class ChatViewModelFixture {
     private object NoIndexes : DocumentIndexes {
         override suspend fun hasEmbedder() = false
 
-        override suspend fun fits() = false
-
         override suspend fun <T> use(
             document: MessageDocument,
             text: suspend () -> String,

@@ -4,7 +4,6 @@ import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.Names
-import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,13 +34,6 @@ private const val TOKENS_PER_K = 1_024
  * until its reply ends); null when idle, failed or waking with nothing loaded.
  */
 fun HostState.loaded(): HostState.Ready? = this as? HostState.Ready ?: (this as? HostState.Waking)?.outgoing
-
-/**
- * What changes the memory the next fit is asked about: the loaded model's key and the key of a load that failed. A load
- * that fails (`Waking` with nothing loaded, then `Failed`) frees what it had taken as it throws, and the fit is asked
- * again then, after the native load has returned.
- */
-fun HostState.fitKey(): Pair<HfModel?, HfModel?> = loaded()?.key to (this as? HostState.Failed)?.key
 
 /**
  * What [HostState] holds in memory: a loaded model, or nothing (idle, waking with nothing loaded, failed). [totalBytes]

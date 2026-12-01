@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.suhel.llamabro.demo.data.Source
-import com.suhel.llamabro.demo.library.EmbedderDoesNotFit
 import com.suhel.llamabro.demo.library.LibraryBusy
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.demo.ui.chat.PassageView
@@ -29,7 +28,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -70,15 +68,7 @@ class LibraryViewModel(
     // bumped by Try again, so the same words are searched again
     private val retries = MutableStateFlow(0)
 
-    private val conditions =
-        combine(
-            embedder.download,
-            embedder.fit.onStart { emit(null) },
-            embedder.chatModel,
-            embedder.replying,
-            embedder.inUse,
-            ::Conditions,
-        )
+    private val conditions = combine(embedder.download, embedder.inUse, ::Conditions)
 
     // everything about the library and the embedder that more than one part of the page is built from
     private val snapshots: Flow<Snapshot?> =
@@ -188,8 +178,6 @@ class LibraryViewModel(
                 throw e
             } catch (_: LibraryBusy) {
                 notice.value = PageNotice("Couldn't rebuild the index.", "Adding is still under way.")
-            } catch (_: EmbedderDoesNotFit) {
-                notice.value = PageNotice("Couldn't rebuild the index.", copy.noMemory())
             } catch (
                 @Suppress("TooGenericExceptionCaught") _: Exception,
             ) {
@@ -240,10 +228,6 @@ class LibraryViewModel(
         }
     }
 
-    fun unloadChatModel() {
-        background.launch { embedder.unloadChatModel() }
-    }
-
     fun dismissNotice() {
         notice.value = null
     }
@@ -259,22 +243,9 @@ class LibraryViewModel(
         return DocumentView(info.title, info.source, blocks, note)
     }
 
-    // what a search shows: nothing while the field is not drawn, the cause while there is no room, else its hits
-    private fun search(words: String, searched: Searched?): Flow<SearchOutcome> =
-        when {
-            searched == null || words.isEmpty() -> {
-                flowOf(SearchOutcome.Idle)
-            }
-
-            searched.noRoom != null -> {
-                val notice = PageNotice("Couldn't search your documents.", searched.noRoom)
-                flowOf(SearchOutcome.Failed(notice, retryable = false))
-            }
-
-            else -> {
-                runSearch(words)
-            }
-        }
+    // what a search shows: nothing while the field is not drawn, else its hits
+    private fun search(words: String, searched: List<DocumentInfo>?): Flow<SearchOutcome> =
+        if (searched == null || words.isEmpty()) flowOf(SearchOutcome.Idle) else runSearch(words)
 
     private fun runSearch(words: String): Flow<SearchOutcome> =
         flow {
@@ -289,10 +260,6 @@ class LibraryViewModel(
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: EmbedderDoesNotFit) {
-                    // the fit is asked again: when there is still no room its cause replaces this, and when there is
-                    // this stands, and trying again is the person's
-                    unavailable(copy.noMemory())
                 } catch (_: LibraryBusy) {
                     unavailable("The library is being rebuilt.")
                 } catch (_: IndexMismatch) {

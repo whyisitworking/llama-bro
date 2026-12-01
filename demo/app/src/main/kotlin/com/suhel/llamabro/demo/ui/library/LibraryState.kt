@@ -31,12 +31,6 @@ sealed interface EmbedderCard {
     val name: String
     val detail: String
 
-    /**
-     * The documents can be searched, or this says why there is no room to. While the fit is checked they can: a search
-     * checks it itself.
-     */
-    val searchable: Boolean get() = this is Ready || this is Checking || this is DoesNotFit
-
     /** Not on the phone: the bar gets it. */
     data class Missing(override val name: String, override val detail: String) : EmbedderCard
 
@@ -48,33 +42,14 @@ sealed interface EmbedderCard {
         val stopped: Boolean get() = view.stage == DownloadStage.Stopped
     }
 
-    /**
-     * On the phone, its fit not read yet, or ([rechecking]) a cause that named a chat model in memory has stopped being
-     * true (it was unloaded, or another loaded) and the new answer has not come.
-     */
-    data class Checking(override val name: String, override val detail: String, val rechecking: Boolean = false) :
-        EmbedderCard
-
-    /** On the phone and it loads; [removable] while nothing is using it. */
+    /** On the phone; [removable] while nothing is using it. */
     data class Ready(override val name: String, override val detail: String, val removable: Boolean) : EmbedderCard
-
-    /** It won't load: the [detail] says the cause and [remedy], when one matches it, offers the fix. */
-    data class DoesNotFit(override val name: String, override val detail: String, val remedy: Remedy?) : EmbedderCard
 
     /** Another embedder built the library: the [detail] says so, the [note] says what the rebuild does. */
     data class Mismatch(override val name: String, override val detail: String, val note: String) : EmbedderCard
 
     /** Rebuilding the library: a ring at [progress]. */
     data class Rebuilding(override val name: String, override val detail: String, val progress: Float) : EmbedderCard
-}
-
-/**
- * The one fix that matches a [EmbedderCard.DoesNotFit] cause. [Kind.Unload] says the chat model is in memory with an
- * [action] ("Unload") that is null while a reply holds it; [Kind.ChangeDefault] is a row that opens Settings.
- */
-@Immutable
-data class Remedy(val kind: Kind, val title: String, val detail: String, val action: String? = null) {
-    enum class Kind { Unload, ChangeDefault }
 }
 
 /** A line of the documents area. [id] is stable, so a row keeps its place while its words change. */

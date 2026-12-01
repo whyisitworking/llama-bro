@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
-import com.suhel.llamabro.demo.library.EmbedderFit
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
@@ -23,7 +22,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
@@ -48,30 +46,12 @@ abstract class LibraryViewModelFixture {
 
     class FakeEmbedder : EmbedderControl {
         override val download = MutableStateFlow<EmbedderDownload>(EmbedderDownload.OnPhone)
-
-        // as the real one asks: each ask is an emission, the first when the page starts collecting, never a null while
-        // the embedder is on the phone
-        override val fit = MutableSharedFlow<EmbedderFit?>(replay = 1).also { it.tryEmit(EmbedderFit.Fits) }
-        override val replying = MutableStateFlow(false)
-        override val chatModel = MutableStateFlow<String?>(null)
         override val inUse = MutableStateFlow(false)
 
-        // what the fit says when it is asked again: the memory as it is now
-        var memory: EmbedderFit? = EmbedderFit.Fits
         var gets = 0
         var pauses = 0
         var stopped = true
         var removed = true
-        var unloads = 0
-
-        fun ask(answer: EmbedderFit?) {
-            fit.tryEmit(answer)
-        }
-
-        // a load refused for room only asks the fit again, as the host does: the answer is what the memory is now
-        fun refused() {
-            ask(memory)
-        }
 
         override fun get() {
             gets++
@@ -84,10 +64,6 @@ abstract class LibraryViewModelFixture {
         override suspend fun stop() = stopped
 
         override suspend fun remove() = removed
-
-        override suspend fun unloadChatModel() {
-            unloads++
-        }
     }
 
     class FakeLibrary : LibraryControl {

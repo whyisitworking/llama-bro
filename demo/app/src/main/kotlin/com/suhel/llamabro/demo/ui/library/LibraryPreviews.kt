@@ -67,13 +67,6 @@ private fun waitingForEmbedder(embedder: EmbedderCard) =
 
 private val withoutDelete = ready3.map { it.copy(removable = false) }
 
-private fun doesNotFit(detail: String, remedy: Remedy?) =
-    page(
-        EmbedderCard.DoesNotFit(EMBEDDER, detail, remedy),
-        emptyList(),
-        add("Add a document", "Adding needs room in memory for $EMBEDDER."),
-    )
-
 internal data class LibraryPreview(
     val name: String,
     val page: LibraryPage,
@@ -110,10 +103,6 @@ internal val libraryStates =
             waitingForEmbedder(
                 arriving(DownloadStage.Stopped, Format.dotted("The connection dropped", "12 of 36\u00A0MB kept")),
             ),
-        ),
-        LibraryPreview(
-            "CheckingFit",
-            page(EmbedderCard.Checking(EMBEDDER, "Checking it fits in memory."), emptyList()),
         ),
         LibraryPreview("ReadyEmpty", page(items = emptyList())),
         LibraryPreview("Documents", page()),
@@ -157,30 +146,6 @@ internal val libraryStates =
             ),
         ),
         LibraryPreview(
-            "DoesNotFitLoaded",
-            doesNotFit(
-                "Needs 44\u00A0MB of memory, and 30\u00A0MB is free beside Qwen3.5 0.8B.",
-                Remedy(
-                    Remedy.Kind.Unload,
-                    "Qwen3.5 0.8B is in memory",
-                    "The next chat loads it again.",
-                    action = "Unload",
-                ),
-            ),
-        ),
-        LibraryPreview(
-            "DoesNotFitDefault",
-            doesNotFit(
-                "Needs 44\u00A0MB of memory. With room kept for Qwen3.5 0.8B, 1\u00A0MB is left.",
-                Remedy(
-                    Remedy.Kind.ChangeDefault,
-                    "Change the default model",
-                    "Room is kept for it, so a chat can load.",
-                ),
-            ),
-        ),
-        LibraryPreview("DoesNotFitAlone", doesNotFit("Needs 44\u00A0MB of memory, and 1\u00A0MB is free.", null)),
-        LibraryPreview(
             "AnotherEmbedderBuiltIt",
             page(
                 EmbedderCard.Mismatch(
@@ -221,26 +186,6 @@ internal val libraryStates =
                         PageNotice("Couldn't search your documents.", "Your documents are unchanged."),
                         retryable = true,
                     ),
-            ),
-            query = "water",
-        ),
-        LibraryPreview(
-            "SearchNeedsRoom",
-            page(
-                EmbedderCard.DoesNotFit(
-                    EMBEDDER,
-                    "Needs 44\u00A0MB of memory, and 1\u00A0MB is free.",
-                    remedy = null,
-                ),
-                search =
-                    SearchOutcome.Failed(
-                        PageNotice(
-                            "Couldn't search your documents.",
-                            "Needs 44\u00A0MB of memory, and 1\u00A0MB is free.",
-                        ),
-                        retryable = false,
-                    ),
-                bar = add("Add a document", "Adding needs room in memory for $EMBEDDER."),
             ),
             query = "water",
         ),

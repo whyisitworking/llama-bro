@@ -36,7 +36,6 @@ data class ImportFailure(val id: String, val name: String, val reason: Reason) {
         NoPdfReader,
         RebuildRunning,
         NeedsRebuild,
-        NoMemory,
         Other,
     }
 }

@@ -246,15 +246,16 @@ its amendments to know what holds now.
 | [D194](#d194) PDFs are read with the platform's text API, on Android 12 and later | 2026-11-30 | [D225](#d225) |
 | [D220](#d220) A chat exists from its first message, and the model titles it | 2026-11-30 | |
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
-| [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | |
+| [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | [D230](#d230) |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | |
 | [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226), [D228](#d228) |
 | [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | [D229](#d229) |
-| [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | |
+| [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | [D230](#d230) |
 | [D226](#d226) Models offers one pick and each model by what it is best for, and Downloads is a page of its own | 2026-12-01 | [D228](#d228) |
 | [D227](#d227) Replies have task lists, footnotes and coloured code; maths stays text | 2026-12-01 | |
 | [D228](#d228) Each situation in the demo has one pattern, and a screen has no design of its own | 2026-12-01 | [D229](#d229) |
 | [D229](#d229) Each kind of glass has its own tab; message times and rows that change have fixed places | 2026-12-02 | |
+| [D230](#d230) No memory estimate keeps BGE Small out, and a search the app ended in waits for Try again | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4042,7 +4043,7 @@ asked not to may use up the 32 tokens and leave the first words.
 <a id="d225"></a>
 ### D225. A message can hold a document, sent whole or searched, whose private copies go with it
 
-Status: Decided (2026-12-01). Builds on D194.
+Status: Decided (2026-12-01). Builds on D194. Amended by D230.
 
 Context: D194 chose the PDF reader and said a document that doesn't fit a chat is searched. It left open what "fits"
 means, where the copies live and what happens when nothing on the phone can search.
@@ -4065,8 +4066,7 @@ Decision:
 - **When:** with the model loaded, before the message is taken, so the draft stays when nothing can search it.
   Otherwise the message is taken at once, as one without a document is, and the choice is made before it is answered: no
   draft waits in the bar for a load. The choice is stored, and an edit keeps it. A document that can't be read or
-  searched answers nothing: the message waits, and so do those after it. With no room to search it, a waiting message's
-  line has "Try again" and stays; a draft's has "Got it".
+  searched answers nothing: the message waits, and so do those after it.
 - **Try again** is for what its line is about: a draft that wasn't taken is sent, a message that waits is answered, and
   only a reply that failed is replaced.
 - **Copies:** the text is a file outside backups, since a long one could be too big for a database row to be read back.
@@ -4075,7 +4075,7 @@ Decision:
   a crash left, whatever its age, except what was sent in that process. The picked file isn't kept. A draft's document
   belongs to a send from its start, also while a recording is finished.
 
-Consequences: Searching needs the embedder and room for it. The first question about a long document waits for its
+Consequences: Searching needs the embedder. The first question about a long document waits for its
 index. An index is opened for each question, so none of it stays in memory between them.
 
 <a id="d226"></a>
@@ -4189,3 +4189,30 @@ Decision:
 
 Consequences: These rows have an empty line when their words take one, so that they don't move when they take two. Glass
 has no tint colour: it stays neutral.
+
+<a id="d230"></a>
+### D230. No memory estimate keeps BGE Small out, and a search the app ended in waits for Try again
+
+Status: Decided (2026-12-02). Amends D219 and D225.
+
+Context: The embedder loaded only when `estimateFit` said that it fits. With the SDK's defaults, that takes the prompt
+cache (1,024 MiB) and the reserve (512 MiB) off the free memory (F66), after a chat model whose own context was fitted
+to leave the same room (D33), and doesn't count swap. So a 36 MB model could be refused with about 2 GB free, and a
+document that was searched one day was refused the next. With no chat model loaded, the Library kept the default model's
+whole size free as well. A chat model that doesn't fit its estimate loads, with a line that says so (D57).
+Decision:
+
+- **No estimate** decides whether the embedder loads, in a chat or in the Library. Only a load or a search that fails
+  keeps it from working, and it says so as any other failure does. `EmbedderFit`, the causes and their fixes, the card's
+  "Checking it fits in memory." and the count of closed models (`ModelHost.closes`) are gone. The Library searches
+  whenever BGE Small is on the phone and built its index.
+- **No prompt cache** for the embedder (`ramCacheMib = 0`): it is for chats.
+- **A search the app ended in isn't started again by itself.** A chat's search, which may load the embedder and index
+  the document, is marked on disk until it ends, whether it works, fails or is stopped. A mark left by an earlier
+  process means that the app ended in the middle, perhaps for its memory. Opening a chat answers what waits there (D56,
+  D221), and Android can open the same chat again, so without this the app could end each time. The message waits with
+  "Couldn't search the document.", and only Try again starts it. That is checked before the chat's model loads.
+
+Consequences: Short on memory, a search can be slow, and Android may close other apps or this one. After an update or a
+force stop in the middle of a search, the message waits for Try again too. The mark covers a chat's search, not its
+model's load or its reply, nor the Library's own work.

@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.library
 
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.DevicePolicy
+import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.eventually
@@ -22,22 +23,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * The embedder's own host: loaded for embeddings beside the chat model under Settings › Processor's chip, checked for
- * fit before it loads, and let go after a while unused.
+ * The embedder's own host: loaded for embeddings beside the chat model under Settings › Processor's chip, whatever
+ * memory is free, and let go after a while unused.
  */
 class EmbedderHostTest {
     private val bge = HfModel.parse("ggml-org/bge-small-en-v1.5-Q8_0-GGUF:Q8_0")
     private val fake = FakeLlamaBro()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var policy: DevicePolicy = DevicePolicy.Auto
-    private var estimate = EmbedderEstimate(fits = true, needBytes = 80_000_000, budgetBytes = 2_000_000_000)
-    private var beside: ChatBeside? = ChatBeside("Gemma 3 4B", reserveBytes = 0, loaded = true)
-    private val reserved = mutableListOf<Long>()
     private val sources = mutableListOf<HfModel>()
 
     private fun host(idleMillis: Long = 60_000) =
@@ -48,11 +45,6 @@ class EmbedderHostTest {
                 ModelSource.file("/fake/${it.repo}.gguf")
             },
             policy = { policy },
-            estimate = { _, _, reserve ->
-                reserved += reserve
-                estimate
-            },
-            beside = { beside },
             scope = scope,
             idleMillis = idleMillis,
         )
@@ -169,30 +161,19 @@ class EmbedderHostTest {
             eventually("released after the last use") { fake.openModels == 0 }
         }
 
-    @Test fun doesNotFitSaysSoAndLoadsNothing() =
+    /** Only a load that fails keeps the embedder out, and the next use tries again. */
+    @Test fun aLoadThatFailsIsTriedAgainByTheNextUse() =
         runBlocking {
-            estimate = EmbedderEstimate(fits = false, needBytes = 600_000_000, budgetBytes = 250_000_000)
-            beside = ChatBeside("Gemma 3 4B", reserveBytes = 3_341_145_472, loaded = false)
             val host = host()
-
-            val fit = host.fit(bge)
-            assertEquals(EmbedderFit.DoesNotFit("Gemma 3 4B", 600_000_000, 250_000_000), fit)
-            assertEquals(listOf(3_341_145_472L), reserved)
+            val noMemory = LlamaBroException.ModelLoadFailed.Reason.InsufficientMemory
+            fake.failLoad(noMemory, times = Int.MAX_VALUE)
             try {
                 host.use(bge) { }
-                fail("an embedder that doesn't fit loaded")
-            } catch (e: EmbedderDoesNotFit) {
-                assertEquals(fit, e.fit)
+                fail("a load that failed was used")
+            } catch (_: LlamaBroException.ModelLoadFailed) {
+                assertEquals(false, host.inUse.value)
             }
-            assertEquals(0, fake.openModels)
-            assertTrue(sources.isEmpty())
-        }
-
-    @Test fun anUnknownFitDoesNotStopTheLoad() =
-        runBlocking {
-            estimate = EmbedderEstimate(fits = null, needBytes = 80_000_000, budgetBytes = null)
-            val host = host()
-            assertEquals(EmbedderFit.Fits, host.fit(bge))
+            fake.failLoad(noMemory, times = 0)
             host.use(bge) { }
             assertEquals(1, fake.openModels)
             host.release()

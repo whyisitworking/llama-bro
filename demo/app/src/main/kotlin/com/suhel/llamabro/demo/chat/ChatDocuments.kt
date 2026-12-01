@@ -31,15 +31,12 @@ interface DocumentIndexes {
     /** Whether the embedder is on the phone. */
     suspend fun hasEmbedder(): Boolean
 
-    /** Whether the embedder fits in memory beside the chat's model now. */
-    suspend fun fits(): Boolean
-
     /** Runs [block] on [document]'s index, made from [text] the first time; the embedder is held until it ends. */
     suspend fun <T> use(document: MessageDocument, text: suspend () -> String, block: suspend (Library) -> T): T
 }
 
 /** How a model gets a document, or why it can't yet. */
-enum class DocumentFit { Whole, Searched, NeedsEmbedder, NoMemory }
+enum class DocumentFit { Whole, Searched, NeedsEmbedder }
 
 /**
  * What a document is decided for: the loaded [model], the chat's [rows], its [system] prompt, and how long a [reply]
@@ -91,10 +88,6 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
                 DocumentFit.NeedsEmbedder
             }
 
-            !indexes.fits() -> {
-                DocumentFit.NoMemory
-            }
-
             else -> {
                 DocumentFit.Searched
             }
@@ -117,7 +110,7 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
         try {
             val document = user.document
             val fit = document?.takeIf { it.whole == null }?.let { fit(on, user, text(it)) }
-            val refusal = fit?.let { DocumentLimits.of(it, sent = true) }
+            val refusal = fit?.let(DocumentLimits::of)
             if (refusal != null) {
                 Attached.Refused(refusal)
             } else {
@@ -148,6 +141,19 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
             Attached.Refused(DocumentLimits.notSearched())
         }
 
+    /**
+     * Whether the app ended while it searched a document that [asked]'s turn searches too. Nothing starts that by
+     * itself again ([tryAgain]): short on memory, Android could end the app each time the chat opened.
+     */
+    suspend fun interrupted(rows: List<StoredMessage>, asked: StoredMessage): Boolean =
+        store.interrupted(rows.filter { it.position <= asked.position }.searchable())
+
+    /** The person asks for what was [interrupted] in [rows]. */
+    suspend fun tryAgain(rows: List<StoredMessage>) = store.forgetInterrupted(rows.searchable())
+
+    private fun List<StoredMessage>.searchable(): List<String> =
+        mapNotNull { row -> row.document?.takeIf { it.whole != true }?.file }
+
     /** [rows] with the text of each document that goes whole, as [History] sends it. */
     suspend fun withTexts(rows: List<StoredMessage>): List<StoredMessage> = rows.map { withText(it) }
 
@@ -166,7 +172,9 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
             .flatMap { document ->
                 // a document sent without words is asked about by its name
                 val words = question.ifBlank { document.name.substringBeforeLast('.') }
-                indexes.use(document, { text(document) }) { it.search(words, limit = each) }
+                store.searching(document.file) {
+                    indexes.use(document, { text(document) }) { it.search(words, limit = each) }
+                }
             }.numbered()
     }
 

@@ -29,7 +29,7 @@ interface ChatLibrary {
     /**
      * Runs [block] with the library open on its embedder, which stays loaded until [block] ends: a search, or a whole
      * turn whose model may call the search tool.
-     * @throws Exception when the library can't be opened (its embedder doesn't fit or failed, another embedder built
+     * @throws Exception when the library can't be opened (its embedder failed, another embedder built
      * it); [block] doesn't run then.
      */
     suspend fun <T> use(block: suspend (Library) -> T): T
