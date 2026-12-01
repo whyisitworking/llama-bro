@@ -38,7 +38,7 @@ class OrphanFilesTest {
             val id = chats.createChat("org/model:Q4_K_M", first).chatId
             chats.append(id, NewMessage(MessageKind.Assistant, "reply"))
             chats.append(id, NewMessage(MessageKind.User, "second", listOf("gone.jpg", "reused.jpg")))
-            chats.truncateFrom(id, 2, keepImages = setOf("reused.jpg"))
+            chats.rewriteFrom(id, 2, listOf(NewMessage(MessageKind.User, "edited", listOf("reused.jpg"))))
             assertTrue(survivor.exists())
             assertFalse(gone.exists())
             assertTrue(reused.exists())

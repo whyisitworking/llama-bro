@@ -109,6 +109,9 @@ data class StreamingReply(
     val thinking: Boolean,
 )
 
+/** What asks again after a cut: an edit's new [message], or the question to [askAgain], by id (a regenerate). */
+private class Rewrite(val message: NewMessage? = null, val askAgain: Long? = null)
+
 private fun StoredMessage.isUserBefore(position: Int) = this.position < position && kind == MessageKind.User
 
 /**
@@ -532,35 +535,27 @@ class ChatEngine(
 
         /** Asks again from [position]. */
         fun regenerate(position: Int) {
-            rewriteFrom(
-                position,
-                // the user's message first: with none before this reply there is nothing to ask again
-                keep = { rows -> emptySet<String>().takeIf { rows.any { row -> row.isUserBefore(position) } } },
-            ) { _, before ->
-                val user = before.last { it.isUserBefore(position) }
-                chats.update(user.id, MessageChange(state = MessageState.Held))
+            // with no user message before this reply there is nothing to ask again
+            rewriteFrom(position) { rows ->
+                rows.lastOrNull { it.isUserBefore(position) }?.let { Rewrite(askAgain = it.id) }
             }
         }
 
         fun edit(position: Int, text: String) {
             if (text.isBlank()) return
-            rewriteFrom(
-                position,
-                keep = { rows ->
-                    rows.firstOrNull { it.position == position }?.images?.mapTo(mutableSetOf()) { it.name }
-                },
-            ) { id, before ->
-                val old = before.first { it.position == position }
-                chats.append(
-                    id,
-                    NewMessage(
-                        MessageKind.User,
-                        text.trim(),
-                        old.images.map { it.name },
-                        state = MessageState.Held,
-                        sentAt = clock(),
-                    ),
-                )
+            rewriteFrom(position) { rows ->
+                rows.firstOrNull { it.position == position }?.let { old ->
+                    Rewrite(
+                        message =
+                            NewMessage(
+                                MessageKind.User,
+                                text.trim(),
+                                old.images.map { it.name },
+                                state = MessageState.Held,
+                                sentAt = clock(),
+                            ),
+                    )
+                }
             }
         }
 
@@ -605,31 +600,24 @@ class ChatEngine(
         // ---- the engine ----------------------------------------------------------------------------------
 
         /**
-         * Cuts the chat from [position] and asks again (an edit, a regenerate): stops the turn, then, with [keep]
-         * saying which pictures of the cut rows stay (null: nothing to rewrite), cuts, says "Switched to" again
-         * where the cut removed it ([modelToRestate]), runs [then] with the chat's id and the rows before the cut,
-         * and answers what is held.
+         * Cuts the chat from [position] and asks again (an edit, a regenerate): stops the turn, then, in one
+         * transaction, cuts, says "Switched to" again where the cut removed it ([modelToRestate]) and does what
+         * [rewrite] makes of the rows before the cut (null: nothing to rewrite), and answers what is held.
          */
-        private fun rewriteFrom(
-            position: Int,
-            keep: (List<StoredMessage>) -> Set<String>?,
-            then: suspend (id: Long, before: List<StoredMessage>) -> Unit,
-        ) {
+        private fun rewriteFrom(position: Int, rewrite: (List<StoredMessage>) -> Rewrite?) {
             rewriting {
-                beforeTurn() // startup recovery must not run between the cut and the append
+                beforeTurn() // startup recovery changes rows and deletes files nothing names
                 if (deleting) return@rewriting false
                 _limit.value = null
                 val id = _chatId.value.takeIf { it != 0L } ?: return@rewriting false
                 val before = messages.value
-                val kept = keep(before) ?: return@rewriting false
+                val change = rewrite(before) ?: return@rewriting false
+                val switched = modelToRestate(before, position, choice.value.key)
+                val notice = switched?.let { switchNotice(it, Names.of(it), clock()) }
                 // a title made from the rows about to go must not be written after they are gone
                 titles.forget(id)
-                chats.truncateFrom(id, position, keepImages = kept)
+                chats.rewriteFrom(id, position, listOfNotNull(notice, change.message), change.askAgain)
                 invalidate()
-                modelToRestate(before, position, choice.value.key)?.let {
-                    chats.append(id, switchNotice(it, Names.of(it), clock()))
-                }
-                then(id, before)
                 true
             }
         }

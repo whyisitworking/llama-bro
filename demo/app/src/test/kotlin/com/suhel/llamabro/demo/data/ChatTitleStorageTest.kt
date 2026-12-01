@@ -94,13 +94,13 @@ class ChatTitleStorageTest {
             val open = chats.start("Plan my week")
             chats.append(open, NewMessage(MessageKind.User, "a second question"))
             assertEquals("a later message doesn't", "Plan my week", db.chatDao().chat(open)!!.title)
-            chats.truncateFrom(open, 0)
+            chats.rewriteFrom(open, 0)
             chats.append(open, NewMessage(MessageKind.User, "Plan my month"))
             assertEquals("Plan my month", db.chatDao().chat(open)!!.title)
 
             val titled = chats.start("Plan my day")
             chats.writeTitle(titled, "A calm day")
-            chats.truncateFrom(titled, 0)
+            chats.rewriteFrom(titled, 0)
             chats.append(titled, NewMessage(MessageKind.User, "Plan my night"))
             assertEquals("A calm day", db.chatDao().chat(titled)!!.title)
         }

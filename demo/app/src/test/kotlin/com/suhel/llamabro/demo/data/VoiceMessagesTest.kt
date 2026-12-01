@@ -61,7 +61,7 @@ class VoiceMessagesTest {
             val id = chats.createChat("org/model:Q4_K_M", NewMessage(MessageKind.User, "", voice = kept)).chatId
             chats.append(id, NewMessage(MessageKind.Assistant, "heard you"))
             chats.append(id, NewMessage(MessageKind.User, "", voice = cut))
-            chats.truncateFrom(id, 2)
+            chats.rewriteFrom(id, 2)
             assertTrue(audio.file(kept.name).exists())
             assertFalse(audio.file(cut.name).exists())
         }

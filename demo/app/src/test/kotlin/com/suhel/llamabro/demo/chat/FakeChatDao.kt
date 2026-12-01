@@ -213,6 +213,26 @@ class FakeChatDao : ChatDao() {
     /** Awaited before a chat is cut from a position: a test holds an edit's or a regenerate's cut open. */
     var beforeDeleteFrom: suspend () -> Unit = {}
 
+    /** As Room's transaction: a failure or a cancellation puts back what was there. */
+    override suspend fun rewriteFrom(
+        chatId: Long,
+        position: Int,
+        added: List<MessageEntity>,
+        now: Long,
+        title: String?,
+        askAgain: Long?,
+        hold: (MessageEntity) -> MessageEntity,
+    ) {
+        val before = tables.value
+        var done = false
+        try {
+            super.rewriteFrom(chatId, position, added, now, title, askAgain, hold)
+            done = true
+        } finally {
+            if (!done) tables.value = before
+        }
+    }
+
     override suspend fun deleteFrom(chatId: Long, position: Int) {
         beforeDeleteFrom()
         updateMessages { list -> list.filterNot { it.chatId == chatId && it.position >= position } }

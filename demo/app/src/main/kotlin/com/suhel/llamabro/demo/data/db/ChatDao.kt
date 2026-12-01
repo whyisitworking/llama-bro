@@ -147,6 +147,26 @@ abstract class ChatDao {
     }
 
     /**
+     * Rewrites chat [chatId] from [position], all of it or nothing: removes its rows from there on, appends [added] in
+     * their place as [append] does ([title] is the new user message's), and changes row [askAgain] with [hold].
+     * Apart, a crash or a cancellation between the steps would lose the message.
+     */
+    @Transaction
+    open suspend fun rewriteFrom(
+        chatId: Long,
+        position: Int,
+        added: List<MessageEntity>,
+        now: Long,
+        title: String?,
+        askAgain: Long?,
+        hold: (MessageEntity) -> MessageEntity,
+    ) {
+        deleteFrom(chatId, position)
+        added.forEach { append(it, now, title) }
+        if (askAgain != null) modify(askAgain, now, hold)
+    }
+
+    /**
      * Writes the model's [title] and closes it, unless it was closed meanwhile (a rename) or the chat is gone, in one
      * statement. `updatedAt` stays, so the chat doesn't move in the list.
      */

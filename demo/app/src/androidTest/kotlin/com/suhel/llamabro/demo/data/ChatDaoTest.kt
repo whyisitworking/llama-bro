@@ -40,6 +40,22 @@ class ChatDaoTest {
             }
         }
 
+    @Test fun aRewriteThatFailsAtItsLastStepChangesNothing() =
+        runBlocking<Unit> {
+            val a = chat("a", 1)
+            val question = dao.append(message(a), 1, null)
+            dao.append(message(a, "reply").copy(kind = "assistant"), 1, null)
+            val rows = dao.messagesOf(a)
+            val stored = dao.chat(a)
+            assertThrows(IllegalStateException::class.java) {
+                runBlocking {
+                    dao.rewriteFrom(a, 1, listOf(message(a, "edited")), 2, null, question) { error("the app died") }
+                }
+            }
+            assertEquals(rows, dao.messagesOf(a))
+            assertEquals(stored, dao.chat(a))
+        }
+
     @Test fun deletingAChatCascadesToItsMessages() =
         runBlocking<Unit> {
             val a = chat("a", 1)

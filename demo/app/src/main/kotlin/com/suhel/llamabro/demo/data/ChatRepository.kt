@@ -204,32 +204,49 @@ class ChatRepository(
 
     /** Only a change of [MessageChange.state] counts as activity (streaming text does not reorder the Chat list). */
     suspend fun update(id: Long, change: MessageChange) {
-        dao.modify(id, if (change.state != null) clock() else null) { old ->
-            old.copy(
-                text = change.text ?: old.text,
-                reasoning = change.reasoning ?: old.reasoning,
-                reasoningMillis = change.reasoningMillis ?: old.reasoningMillis,
-                wordsPerSecond = change.wordsPerSecond ?: old.wordsPerSecond,
-                stats = change.stats ?: old.stats,
-                sources = change.sources?.let(SourcesColumn::encode) ?: old.sources,
-                passages = if (change.passages == null) old.passages else change.passages.ifEmpty { null },
-                state = change.state?.key ?: old.state,
-                failure =
-                    change.failure
-                        ?: if (change.state != null && change.state != MessageState.Failed) null else old.failure,
-            )
-        }
+        dao.modify(id, if (change.state != null) clock() else null) { it.changed(change) }
     }
 
+    private fun MessageEntity.changed(change: MessageChange) =
+        copy(
+            text = change.text ?: text,
+            reasoning = change.reasoning ?: reasoning,
+            reasoningMillis = change.reasoningMillis ?: reasoningMillis,
+            wordsPerSecond = change.wordsPerSecond ?: wordsPerSecond,
+            stats = change.stats ?: stats,
+            sources = change.sources?.let(SourcesColumn::encode) ?: sources,
+            passages = if (change.passages == null) passages else change.passages.ifEmpty { null },
+            state = change.state?.key ?: state,
+            failure =
+                change.failure ?: if (change.state != null && change.state != MessageState.Failed) null else failure,
+        )
+
     /**
-     * Removes the message at [position] and everything after it (edit, regenerate), and the voice messages among them:
-     * a voice message is never edited or sent again, so its recording goes with its row. The removed rows' pictures go
-     * too, except the names in [keepImages]: the ones a row that replaces them (an edit) still shows.
+     * Removes the message at [position] and everything after it, and the voice messages among them: a voice message is
+     * never edited or sent again, so its recording goes with its row. In the same transaction it appends [added] (an
+     * edit's message) and holds the question [askAgain] (a regenerate), so a crash never leaves one without the other.
+     * The files of the removed rows go only after it, except the pictures an [added] row still shows; what a crash
+     * leaves is cleared at the next start.
      */
-    suspend fun truncateFrom(chatId: Long, position: Int, keepImages: Set<String> = emptySet()) {
+    suspend fun rewriteFrom(
+        chatId: Long,
+        position: Int,
+        added: List<NewMessage> = emptyList(),
+        askAgain: Long? = null,
+    ) {
+        val kept = added.flatMapTo(mutableSetOf()) { it.images }
         val recordings = dao.audioFrom(chatId, position)
-        val names = dao.imagesFrom(chatId, position).flatMap(::imageNames).filterNot { it in keepImages }
-        dao.deleteFrom(chatId, position)
+        val names = dao.imagesFrom(chatId, position).flatMap(::imageNames).filterNot { it in kept }
+        val now = clock()
+        dao.rewriteFrom(
+            chatId,
+            position,
+            added.map { it.toEntity(chatId, now) },
+            now,
+            title = added.firstNotNullOfOrNull { it.title() },
+            askAgain,
+            hold = { it.changed(MessageChange(state = MessageState.Held)) },
+        )
         audioStore?.delete(recordings)
         imageStore.delete(names)
     }

@@ -135,7 +135,7 @@ class ChatRepositoryTest {
             chats.append(id, NewMessage(MessageKind.Assistant, "two"))
             chats.append(id, NewMessage(MessageKind.User, "three"))
             chats.append(id, NewMessage(MessageKind.Assistant, "four"))
-            chats.truncateFrom(id, 2)
+            chats.rewriteFrom(id, 2)
             assertEquals(listOf("one", "two"), chats.messages(id).first().map { it.text })
             val next = chats.append(id, NewMessage(MessageKind.User, "again"))
             assertEquals(

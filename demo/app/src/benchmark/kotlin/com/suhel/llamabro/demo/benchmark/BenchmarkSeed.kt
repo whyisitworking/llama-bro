@@ -61,7 +61,7 @@ object BenchmarkSeed {
                 .first()
                 .firstOrNull { it.title == BIG_CHAT_TITLE }
                 ?: return
-        container.chats.truncateFrom(big.id, BIG_CHAT_MESSAGES)
+        container.chats.rewriteFrom(big.id, BIG_CHAT_MESSAGES)
     }
 
     /** About [words] words of markdown: a sentence, a list, a code block, in that order, repeated. */
