@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.lint
 
+import com.android.tools.lint.checks.infrastructure.TestFiles.java
 import com.android.tools.lint.checks.infrastructure.TestFiles.kotlin
 import com.android.tools.lint.checks.infrastructure.TestLintTask.lint
 import org.junit.Test
@@ -43,6 +44,86 @@ class DesignTokensDetectorTest {
                 @Composable fun Scaffold(content: () -> Unit) {}
                 """,
             ).indented(),
+            // the tests run without the Android SDK
+            java(
+                """
+                package android.widget;
+                public class Toast {
+                    public static final int LENGTH_SHORT = 0;
+                    public static Toast makeText(Object context, CharSequence text, int duration) { return null; }
+                    public void show() {}
+                }
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.ui
+                interface Modifier { companion object : Modifier }
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.foundation
+                import androidx.compose.runtime.Composable
+                import androidx.compose.ui.Modifier
+                fun Modifier.background(color: Long): Modifier = this
+                fun Modifier.border(width: Long): Modifier = this
+                fun Modifier.clickable(onClick: () -> Unit): Modifier = this
+                fun Modifier.combinedClickable(onClick: () -> Unit): Modifier = this
+                @Composable fun Canvas(modifier: Modifier) {}
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.foundation.layout
+                import androidx.compose.ui.Modifier
+                fun Modifier.fillMaxWidth(): Modifier = this
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.ui.draw
+                import androidx.compose.ui.Modifier
+                fun Modifier.clip(shape: Long): Modifier = this
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.ui.input.pointer
+                import androidx.compose.ui.Modifier
+                fun Modifier.pointerInput(key: Any): Modifier = this
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package androidx.compose.ui.window
+                import androidx.compose.runtime.Composable
+                @Composable fun Dialog(onDismissRequest: () -> Unit) {}
+                @Composable fun Popup(onDismissRequest: () -> Unit) {}
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package com.suhel.llamabro.demo.designsystem.components
+                import androidx.compose.runtime.Composable
+                @Composable fun DemoDialog(title: String) {}
+                @Composable fun ListRow(title: String) {}
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package com.suhel.llamabro.demo.designsystem.patterns.sheets
+                import androidx.compose.runtime.Composable
+                @Composable fun ModelDetailsSheet(facts: () -> Unit) {}
+                """,
+            ).indented(),
+            kotlin(
+                """
+                package com.suhel.llamabro.demo.designsystem.patterns.models
+                import androidx.compose.runtime.Composable
+                @Composable fun PickCard(name: String) {}
+                """,
+            ).indented(),
         )
 
     // each source declares `package x`, replaced with the package its path names
@@ -62,6 +143,88 @@ class DesignTokensDetectorTest {
             fun none() = 0.dp
             """,
         ).run().expectErrorCount(1).expectContains("DemoRawSize")
+    }
+
+    @Test fun aScreensOwnSurfaceOrGestureIsReportedAndItsLayoutIsNot() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/ui/Screen.kt",
+            """
+            package x
+            import androidx.compose.foundation.Canvas
+            import androidx.compose.foundation.background
+            import androidx.compose.foundation.border
+            import androidx.compose.foundation.clickable
+            import androidx.compose.foundation.combinedClickable
+            import androidx.compose.foundation.layout.fillMaxWidth
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+            import androidx.compose.ui.draw.clip
+            import androidx.compose.ui.input.pointer.pointerInput
+            val card = Modifier.clip(1).background(2).border(3)
+            val button = Modifier.clickable {}
+            val held = Modifier.combinedClickable {}
+            val dragged = Modifier.pointerInput(1)
+            val wide = Modifier.fillMaxWidth()
+            @Composable fun Drawing() = Canvas(Modifier)
+            """,
+        ).run().expectErrorCount(7).expectContains("DemoOwnDesign")
+    }
+
+    @Test fun aScreensOwnWindowOrToastIsReported() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/ui/Screen.kt",
+            """
+            package x
+            import android.widget.Toast
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.window.Dialog
+            import androidx.compose.ui.window.Popup
+            @Composable fun Windows() {
+                Dialog {}
+                Popup {}
+            }
+            fun say(context: Any) = Toast.makeText(context, "Saved", Toast.LENGTH_SHORT).show()
+            """,
+        ).run().expectErrorCount(3).expectContains("DemoOwnDesign")
+    }
+
+    @Test fun aPartWithOneUseIsReportedAnywhereElse() {
+        val source =
+            """
+            package x
+            import androidx.compose.runtime.Composable
+            import com.suhel.llamabro.demo.designsystem.components.DemoDialog
+            import com.suhel.llamabro.demo.designsystem.components.ListRow
+            import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
+            import com.suhel.llamabro.demo.designsystem.patterns.sheets.ModelDetailsSheet
+            @Composable fun Parts() {
+                DemoDialog("What's a model?")
+                ModelDetailsSheet {}
+                PickCard("Qwen3.5 4B")
+                ListRow("A row")
+            }
+            """
+        check("src/main/kotlin/com/suhel/llamabro/demo/ui/Screen.kt", source)
+            .run()
+            .expectErrorCount(3)
+            .expectContains("DemoOwnDesign")
+        // each file may use its own part, and not the others'
+        for (file in listOf("WhatsAModel", "ModelSheet", "ModelsScreen")) {
+            check("src/main/kotlin/com/suhel/llamabro/demo/ui/models/$file.kt", source).run().expectErrorCount(2)
+        }
+    }
+
+    @Test fun theDesignSystemDrawsItsOwnParts() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/designsystem/components/Card.kt",
+            """
+            package x
+            import androidx.compose.foundation.background
+            import androidx.compose.foundation.clickable
+            import androidx.compose.ui.Modifier
+            val card = Modifier.background(1).clickable {}
+            """,
+        ).run().expectClean()
     }
 
     @Test fun aNegativeOrParenthesisedNumberIsReportedLikeAnyOther() {

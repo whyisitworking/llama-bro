@@ -4119,3 +4119,36 @@ meets the licence rule (F205).
 Consequences: A streaming reply with a footnote is parsed whole on each append once its note has begun. Marking about
 20,000 characters took 17 to 25 ms on the development Mac. The time on a phone and the release APK's growth aren't
 measured.
+
+<a id="d228"></a>
+### D228. Each situation in the demo has one pattern, and a screen has no design of its own
+
+Status: Decided (2026-12-01). Amends D113, D123, D183, D184, D185, D216, D218, D222 and D226.
+
+Context: D113 made every size, colour and type role a token, but nothing said which component a situation uses. "Add to
+your message" was one card with dividers and the model switcher a card for each model, both from the design system.
+`RowCard` was for choices that are each a card, against D183. A model's removal asked in a dialog after a swipe and in
+place on its card. A message closed with "OK", "Got it" or ✕, and an empty section was a card on one page and a line on
+another. Sheets took any layout, so each screen composed its own. Lint saw none of this.
+Decision:
+
+- **One pattern for each situation**, in [design-system.md](design/design-system.md), which also says what to use for
+  what the app doesn't have. With no pattern, or two that could fit, the owner approves one first.
+- **Lists:** one card with dividers, for models, downloads and sizes too. They start at the text. A lazy list draws each
+  row as its part of the card (`GroupRow`), so rows still move, swipe and load one by one. Every card has 12 dp corners.
+- **Choices:** a radio mark before the text and no outline, for sizes and for the chat's model, where it replaces
+  "Current". Two to four short names are one bar.
+- **Questions** are asked in the row, card or foot they are about, and go when their download ends: one left in a row
+  would be asked of the file's next download. A dialog explains, or asks what no row can. A stopped download always
+  asks, "Remove this download?", and its row is the same on every screen.
+- **Messages** close with ✕ and retry with "Try again". An empty section is a line and never a card.
+- **Buttons:** a main button is in the page's bar or the sheet's foot. No button is outlined.
+- **Sheets:** menu, choice, options, details and reading. They take what they show. Only a model's card takes a layout.
+- **Enforcement:** the general sheet, card, question and radio mark are internal. Lint's `DemoOwnDesign` refuses a
+  screen's own surface, gesture, window or toast, and a one-use part outside its files. The gallery and its screenshots
+  come from one list, and a test fails when a public part is missing from it.
+
+Consequences: A new part needs a sample, which brings its screenshots, and a new use of a one-use part needs a change to
+the lint rule. Lint can't tell whether a pattern suits a situation, so design reviews check that. The large-text
+screenshots of every group found that a notice's and a section label's link started 8 dp after its words there; both now
+use `LinkUnder`.

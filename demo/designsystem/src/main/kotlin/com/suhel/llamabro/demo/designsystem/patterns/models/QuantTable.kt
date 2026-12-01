@@ -125,7 +125,14 @@ fun QuantRow(
     val colors = LocalDemoColors.current
     val grid = rememberQuantGrid()
     val name: @Composable () -> Unit = {
-        Text(quant, color = colors.ink, style = DemoType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            quant,
+            color = colors.ink,
+            style = DemoType.label,
+            // "Image reader" takes a second line on a narrow sheet, where a row with no note has the room
+            maxLines = if (note == null) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     val noteLine: @Composable () -> Unit = {
         if (note != null) {

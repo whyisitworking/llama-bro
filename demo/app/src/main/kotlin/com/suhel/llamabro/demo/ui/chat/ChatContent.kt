@@ -65,6 +65,7 @@ import com.suhel.llamabro.demo.designsystem.layout.MessageColumn
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.bottomOnly
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatDownloadStrip
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Composer
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentChip
 import com.suhel.llamabro.demo.designsystem.patterns.chat.InitialAvatar
@@ -100,7 +101,11 @@ fun ChatContent(
             Column {
                 val strip = if (isLargeText()) StripDownload.of(state.bar.header) else null
                 ChatTopBar(state.bar, layout, actions, nameAlone = strip != null)
-                Reveal(strip) { DownloadStrip(it, actions.onSwitcher) }
+                Reveal(strip) {
+                    // the switcher opens, as the title opens it
+                    val tag = Modifier.testTag("download_strip")
+                    ChatDownloadStrip(it.fraction, it.words, it.label, actions.onSwitcher, tag)
+                }
                 WakeHairline(state.bar.waking, progress = state.bar.wakeProgress)
             }
         },

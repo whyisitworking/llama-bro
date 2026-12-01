@@ -1,4 +1,4 @@
-package com.suhel.llamabro.demo.ui.chat
+package com.suhel.llamabro.demo.designsystem.patterns.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
@@ -20,40 +19,29 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 
-/** A download as its strip shows it: the ring's [fraction], the [words] beside it, and the [label] read aloud. */
-data class StripDownload(val fraction: Float, val words: String?, val label: String) {
-    companion object {
-        /** The download in [header], null when there is none. One that isn't moving has its ring and no words. */
-        fun of(header: ChatHeader): StripDownload? {
-            val fraction = header.downloadFraction ?: return null
-            val progress = header.downloadLabel ?: return StripDownload(fraction, null, "Arriving")
-            return StripDownload(
-                fraction,
-                "Downloading · ${progress.substringBefore(" ·")}",
-                "Downloading · $progress",
-            )
-        }
-    }
-}
-
 /**
- * The model's download at a large font (D224), under the top bar, whose title has no room for it there: the ring and
- * the percentage. The whole strip is one button that opens the model switcher, as the title does.
+ * The model's download at a large font (D224), under the top bar, whose title has no room for it there: the ring at
+ * [fraction] and the [words]. The ring says the whole of it aloud ([label]). The strip is one button ([onClick]).
  */
 @Composable
-fun DownloadStrip(download: StripDownload, onSwitcher: () -> Unit) {
+fun ChatDownloadStrip(
+    fraction: Float,
+    words: String?,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        Modifier
-            .testTag("download_strip")
+        modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onSwitcher)
+            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = DemoSize.target)
             .padding(horizontal = DemoSpacing.gutter, vertical = DemoSpacing.inline),
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DownloadRing(download.fraction, label = download.label, size = DemoSize.rowRing)
-        download.words?.let {
+        DownloadRing(fraction, label = label, size = DemoSize.rowRing)
+        words?.let {
             // the ring says it, with the time left
             Text(
                 it,

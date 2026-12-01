@@ -20,7 +20,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Every sample group the debug gallery shows, light and dark, recorded to `src/test/snapshots` and compared on
+ * What the gallery's groups don't show ([SampleGroupsTest] records those): voice mode's states, and the message bar
+ * right to left. Light and dark, recorded to `src/test/snapshots` and compared on
  * `verifyRoborazziDebug` (D178). Each capture is 360 dp wide at 2x and as tall as its group, up to 2,400 dp: a group
  * that fills the height (a screen, a scroll) takes all of it. Animations are off (the duration scale is 0), so a capture is one fixed frame. Robolectric's
  * native graphics may draw a shader-backed surface (the glass) as its plain fill; the goldens are that rendering.
@@ -35,95 +36,12 @@ class SampleSnapshotsTest {
     private fun capture(name: String, samples: @Composable () -> Unit) =
         rule.captureLightAndDark(name, content = samples)
 
-    @Test fun theme() = capture("Theme") { ThemeSamples() }
-
-    @Test fun brand() = capture("Brand") { BrandSamples() }
-
-    @Test fun surfaces() = capture("Surfaces") { SurfacesSamples() }
-
-    @Test fun sheet() = capture("Sheet") { SheetSamples() }
-
-    @Test fun fit() = capture("Fit") { FitSamples() }
-
-    @Test fun fitSymbols() = capture("FitSymbols") { FitSymbolSamples() }
-
-    @Test fun modelRows() = capture("ModelRows") { ModelRowSamples() }
-
-    @Test fun downloadPanel() = capture("DownloadPanel") { DownloadPanelSamples() }
-
-    @Test fun quantTable() = capture("QuantTable") { QuantTableSamples() }
-
-    @Test fun quantTableLargeFont() =
-        capture("QuantTable-LargeFont") {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) { QuantTableSamples() }
-        }
-
-    @Test fun actions() = capture("Actions") { ActionsSamples() }
-
-    @Test fun input() = capture("Input") { InputSamples() }
-
-    @Test fun composerVoice() = capture("ComposerVoice") { ComposerVoiceSamples() }
-
-    @Test fun composerHeld() = capture("ComposerVoice-Held") { ComposerHeldSamples() }
-
-    @Test fun composerVoiceLargeFont() =
-        capture("ComposerVoice-LargeFont") {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                SampleFrame {
-                    MicSamples()
-                    HeldSamples()
-                }
-            }
-        }
-
     @Test fun composerHeldRightToLeft() =
         capture("ComposerVoice-Rtl") {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 ComposerHeldSamples()
             }
         }
-
-    @Test fun lists() = capture("Lists") { ListsSamples() }
-
-    @Test fun navRowLargeFont() =
-        capture("NavRow-LargeFont") {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) { NavRowSamples() }
-        }
-
-    @Test fun listsSheet() = capture("ListsSheet") { ListsSheetSamples() }
-
-    @Test fun removal() = capture("Removal") { RemovalSamples() }
-
-    @Test fun chatOpen() = capture("ChatOpen") { ChatOpenSamples() }
-
-    @Test fun chatBubbles() = capture("ChatBubbles") { ChatBubbleSamples() }
-
-    @Test fun photoViewer() = capture("PhotoViewer") { PhotoViewerSamples() }
-
-    @Test fun progress() = capture("Progress") { ProgressSamples() }
-
-    @Test fun layout() = capture("Layout") { LayoutSamples() }
-
-    @Test fun gaps() = capture("Gaps") { GapSamples() }
-
-    @Test fun rows() = capture("Rows") { RowsSamples() }
-
-    @Test fun rowsSheet() = capture("RowsSheet") { RowsSheetSamples() }
-
-    @Test fun screen() = capture("Screen") { ScreenSamples() }
-
-    @Test fun library() = capture("Library") { LibrarySamples() }
-
-    @Test fun libraryLargeFont() =
-        capture("Library-LargeFont") {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) { LibrarySamples() }
-        }
-
-    @Test fun libraryBar() = capture("Library-Bar") { LibraryBarSamples() }
 
     @Test fun voiceOpening() = voice(VoiceSampleState.Opening)
 

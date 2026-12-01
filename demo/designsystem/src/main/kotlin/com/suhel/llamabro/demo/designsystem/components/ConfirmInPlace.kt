@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
  * and foot, where a row's first line starts, so that line stays put as the row turns into its question.
  */
 @Composable
-fun ConfirmInPlace(
+internal fun ConfirmInPlace(
     asking: Boolean,
     question: String,
     confirm: TextAction,

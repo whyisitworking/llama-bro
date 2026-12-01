@@ -22,24 +22,17 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
  * model?") or a [note] there instead ("6.1 GB · 120 GB free", what the section's models take): [DemoType.quietLabel],
  * Medium, in sentence case and the soft ink, with no tracking (D123, D217). It is inset by the
  * cards' and rows' own padding ([DemoSpacing.item]), on a screen and on a sheet alike, so it starts where the text of
- * the cards and rows under it starts, not on the edge of their surface; [inset] false puts it on the gutter, where a
- * sheet's own lines start. At large font ([isLargeText]) the heading wraps
- * and the action or the note moves under it, so the heading is never the part that is cut.
+ * the cards and rows under it starts, not on the edge of their surface.
+ * At large font ([isLargeText]) the heading wraps and the action or the note moves under it, so the heading is never the part that is cut.
  */
 @Composable
-fun SectionLabel(
-    text: String,
-    modifier: Modifier = Modifier,
-    action: TextAction? = null,
-    note: String? = null,
-    inset: Boolean = true,
-) {
+fun SectionLabel(text: String, modifier: Modifier = Modifier, action: TextAction? = null, note: String? = null) {
     val colors = LocalDemoColors.current
-    val edge = modifier.fillMaxWidth().padding(start = if (inset) DemoSpacing.item else 0.dp)
+    val edge = modifier.fillMaxWidth().padding(start = DemoSpacing.item)
     if (isLargeText()) {
         Column(edge) {
             Text(text, color = colors.soft, style = DemoType.quietLabel)
-            if (action != null) QuietButton(text = action.label, onClick = action.onClick)
+            if (action != null) LinkUnder(action, inset = false) // the label's own edge is inset already
             if (note != null) Text(note, color = colors.soft, style = DemoType.bodySmall)
         }
         return

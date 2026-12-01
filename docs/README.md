@@ -10,6 +10,7 @@
 | [testing.md](testing.md) | The verification gates, what each proves, what it needs, and the performance budgets |
 | [publishing.md](publishing.md) | How a version of the SDK is staged, checked and released on Maven Central, and the one-time setup |
 | [design/demo-app.md](design/demo-app.md) | The demo app's design reference: experience, naming, limits, design system |
+| [design/design-system.md](design/design-system.md) | The demo's patterns: the one to use in each situation, and how that is enforced (D228) |
 | [design/models-page.md](design/models-page.md) | The Models page: one offline-first page for suggested, downloaded and searched models (D130) |
 | [design/models-search.md](design/models-search.md) | Searching Hugging Face from the Models page: paging (D127) and filters (D128) |
 | [design/models-audit.md](design/models-audit.md) | The critic's audit of the Models screen; its findings (S, M, R IDs) are cited from code and marked fixed or ruled out |

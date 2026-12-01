@@ -174,18 +174,19 @@ Two lines and the fit symbol, typed slots, one meaning per slot (the maintainer'
 | Line | Content |
 |---|---|
 | 1 | the name (`title`, 16 sp Medium, ink, never the first thing cut; D180) |
-| 2 | one muted line: "maker · size" (bodySmall, muted), then the capability icons (light outline weight, soft, no words; none for a model that can't chat, whose symbol says so), then, quietest, a Hugging Face result's downloads ("· 1.2M downloads") and the state's small mark ("· Default" for a model on the phone, "· Current" in the switcher, "· On phone" for a row not under "On this phone" whose repo has a file here; soft bodySmall, never a pill; none while the download footer is there, which says the state itself) |
+| 2 | one muted line: "maker · size" (bodySmall, muted), then the capability icons (light outline weight, soft, no words; none for a model that can't chat, whose symbol says so), then, quietest, a Hugging Face result's downloads ("· 1.2M downloads") and the state's small mark ("· Default" for a model on the phone,  "· On phone" for a row not under "On this phone" whose repo has a file here; soft bodySmall, never a pill; none while the download footer is there, which says the state itself) |
 | right | the fit symbol (reserved box, filled when known), centred on both lines, so the row is balanced; the switcher's info action sits just before it |
 | footer | the download panel at row size, reserved in every download state: the ring around Pause / Resume / an hourglass / Try again, "0.9 of 3.4 GB · 4 min" or the reason, and a quiet ✕ (the card's pinned panel, smaller) |
 
-No row says when a model was last used, and only a Hugging Face result says its downloads. Rows are a little roomier
-than a card (an 18 dp inset, 16 dp corners, 12 dp apart).
+No row says when a model was last used, and only a Hugging Face result says its downloads. A list's rows are one card
+with dividers (D228): a 16 dp inset, 12 dp corners, and each lazy row drawn as its part of the card.
 
 - Line 2's size is the suggested file's (or the file on the phone, or the one downloading), with its image reader; a
   Hub row's is guessed whenever its parameter count is known (the GGUF header's, else the one its name carries, "7B").
   With no maker and no size known, line 2 says the repo's owner, so it is never empty (P2-2).
 - Line 2's fact and mark fade through when they change (a landing's footer folds away and "Default" fades in).
-- A model on the phone swipes to remove; a download's row offers its controls in the footer's ring panel.
+- A model on the phone swipes to remove, which asks in its row; a download's row offers its controls in the footer's
+  ring panel, and asks in the row too. A question goes when its download ends.
 - Heights never change within a mode: a row in a download state has the footer from the first frame; changes between
   states fade through (the old words out, then the new in; text never crossfades, D119); a footer that comes or goes
   unfolds or folds with the row's height on the spec the list moves its neighbours with.
@@ -246,16 +247,17 @@ the same place in every state, and its height is reserved from the first frame:
      frozen at the bytes kept around a Try again icon, "Stopped" in the failure colour over the reason and the bytes kept,
      "The connection dropped · 0.9 of 3.4 GB kept". Every progress figure is one string: both numbers in
      the total's unit, "0.9 of 3.4 GB", or "35 of 740 MB" for a total under a gigabyte; the panel, the row's footer and
-     the cancel dialog ("0.9 of 3.4 GB has arrived") say it alike, and the ring's arc moves in the same frame as its
+     the cancel question ("0.9 of 3.4 GB has arrived") say it alike, and the ring's arc moves in the same frame as its
      words, starting with the new stage's words, never under the old ones. Cancel asks
-     first once more than 300 MB have arrived, whether or not the total is known ("420 MB has arrived" without one). Both icons are 48 dp targets with descriptions, offset so the ring's
+     first once more than 300 MB have arrived, whether or not the total is known ("420 MB has arrived" without one), in the row or the
+     foot. A stopped download always asks, "Remove this download?". Both icons are 48 dp targets with descriptions, offset so the ring's
      edge and the ✕'s glyph meet the gutters; the ring's progress is announced. The ✕ stays quiet (muted); the
      confirm that deletes ("Cancel download") is in danger.
    - **On this phone** (D222): "Start a chat" (the one filled button, across the foot) over centred text actions:
      "Another size", "Use for new chats" unless the model is the default, and "Remove". The foot grows upward by them
-     and the sheet's top stays put. Remove asks in the foot's place, as the page's swipe does in a dialog: both
+     and the sheet's top stays put. Remove asks in the foot's place, as the page's swipe does in its row: both
      share `ModelRemoval`, which asks first to stop serving a served model, and one app-wide `ModelRemover`. "Another size" unfolds the choice with one
-     muted line, "The 3.4 GB size is on this phone." ("Q4_K_M is already on this phone." in Advanced), and a bordered Done that returns the
+     muted line, "The 3.4 GB size is on this phone." ("Q4_K_M is already on this phone." in Advanced), and a Done link that returns the
      foot to "Start a chat"; a size on the phone can't be picked in Basic or Advanced. It is one motion (D121): when
      the size Get would fetch isn't in view, the sheet grows to its full height with its scroll held while the choice
      unfolds, and only then, if that size is still out of view, the least scroll brings it there, in Basic and in
@@ -312,13 +314,13 @@ the same place in every state, and its height is reserved from the first frame:
   too-big ink raised to at least muted contrast; card and field edges get one more step of contrast against the canvas
   in both themes.
 - **Notices**: errors, empty and no-results are one plain bodyMedium line where the content would be, never the hero
-  serif, never centred in empty space; an action is a bordered quiet button of the button height at the line's end
-  (under it at large font), never underlined text. A list's notice starts at the inner inset, a sheet's on the gutter.
+  serif, never centred in empty space; an action is a link at the
+  line's end (under it, on the words' edge, at large font), and a line that only needs closing has a ✕. A list's notice starts at the inner inset, a sheet's on the gutter.
 - **Insets**: one inner inset for every line inside the gutter (labels, notes, row text).
 - **Large font**: every row, section label and action row has a stacked layout at font scale ≥ 1.3; text that can be
   cut ellipsises; no `maxLines = 1` without overflow.
-- **Buttons**: one height; the confirms that delete (Remove, Cancel download) in danger, bordered; their Keep a
-  bordered quiet button; a dialog's buttons stack full width at large font, labels wrapping, never cut. The ✕ beside a
+- **Buttons**: one height; the confirms that delete (Remove, Cancel download) filled in danger, beside Cancel as
+  a link, in the row or foot that asks; a dialog's buttons stack full width at large font, labels wrapping, never cut. The ✕ beside a
   download's ring stays quiet (muted). A dialog's title is a step over its line at every font scale (the screen title's size over bodyMedium), and its line
   scrolls with a fading foot so the buttons stay on screen.
 - **Status pills**: accentSoft fill with accent labelSmall text. The accent is the ink (D69), so a pill
@@ -365,10 +367,10 @@ The dialog adds the five fit symbols with their words, so the symbols are taught
   repo, so Get moves the row from Suggested to Downloading as one animated item move, and a landing moves it to On this
   phone. In search mode a Hugging Face row for a model already listed under your models or the suggestions is left out
   (the local row carries its state). *(My call; the person's own action moves things, and it animates.)*
-- **The chat's model switcher uses `ModelRow`** with "Current" as its state word and the fit symbol in place of the fit
+- **The chat's model switcher uses `ModelRow`** with a radio mark before it and the fit symbol in place of the fit
   words; tapping a row still switches the chat's model, long-press still sets "Use for new chats"; an info action on the
-  row opens the model's card. *(My call: same row, the switcher keeps its job.)* The switcher's sheet is on the page's
-  ground, so its cards are the page's (surface on canvas, hairline edge, both themes), and the info action sits on
+  row opens the model's card. *(My call: same row, the switcher keeps its job.)* The switcher's rows are one
+  card, on the canvas colour as every list on a sheet is, and the info action sits on
   line 2 under the fit symbol, its 48 dp target over the lines, so the row's right edges are the page's.
 - **A Basic tier the upload lacks stays as a disabled row**, "Not in this upload", so the choice block keeps its height
   when the listing lands. *(My call.)*

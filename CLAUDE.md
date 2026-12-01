@@ -46,6 +46,10 @@ DEMO_DEVICE=<serial> demo/scripts/check.sh --device     # instrumented tests, jo
 - Public API changes: run `./gradlew -p sdk :<module>:apiDump` and commit the `.api` diff with the change.
 - Demo sizes, colours and type roles come from `:demo:designsystem`'s theme tokens, anywhere outside the theme; screens are
   built from its components (Text and Icon with a `DemoType` role). The lint rule in `demo/lint` enforces it (D113).
+- Before changing any demo UI, find the situation in [docs/design/design-system.md](docs/design/design-system.md) and use
+  its one pattern exactly (D228). When none fits, or two could, stop and ask the owner with a picture in light and dark;
+  an approved pattern goes into that document, the design system and its gallery before any screen uses it. Never
+  suppress `DemoOwnDesign` or add a file to its lists without the owner's approval.
 - Findings and decisions are numbered (`F<n>`, `D<n>`) and cited from code and docs: add new entries at the end of
   [docs/research/findings.md](docs/research/findings.md) and [docs/decisions.md](docs/decisions.md), each heading with
   its `<a id="d<n>"></a>` anchor on the line above; never renumber. Public SDK KDoc cites them as links to the entry on

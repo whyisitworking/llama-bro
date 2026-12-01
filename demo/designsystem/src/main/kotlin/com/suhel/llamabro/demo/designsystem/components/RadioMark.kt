@@ -21,7 +21,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ink
  * it sits in is the target and says whether it is selected.
  */
 @Composable
-fun RadioMark(selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
+internal fun RadioMark(selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = LocalDemoColors.current
     val ink =
         when {

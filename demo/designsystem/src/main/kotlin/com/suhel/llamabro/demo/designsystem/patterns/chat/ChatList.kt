@@ -34,7 +34,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -163,7 +162,8 @@ fun ChatHistoryList(
     ) {
         for ((index, group) in groups.withIndex()) {
             item(key = "label-${group.label}", contentType = "label") {
-                SectionLabel(
+                // a section's label, on these rows' own text edge: they are no card list
+                Text(
                     group.label,
                     Modifier.padding(
                         start = DemoSpacing.compact,
@@ -172,7 +172,8 @@ fun ChatHistoryList(
                         // close to its rows as 6 dp does under a tighter line
                         bottom = DemoSpacing.inline,
                     ),
-                    inset = false,
+                    color = LocalDemoColors.current.soft,
+                    style = DemoType.quietLabel,
                 )
             }
             items(group.entries, key = { it.key }, contentType = { "chat" }) { entry ->

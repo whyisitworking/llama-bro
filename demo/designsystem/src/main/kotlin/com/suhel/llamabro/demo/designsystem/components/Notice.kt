@@ -85,7 +85,7 @@ fun Notice(
         isLargeText() -> {
             Column(edge, verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
                 line(Modifier)
-                QuietButton(action.label, action.onClick)
+                LinkUnder(action, inset = false) // the line's own edge is inset already
             }
         }
 

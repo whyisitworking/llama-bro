@@ -55,11 +55,11 @@ import com.suhel.llamabro.demo.designsystem.effects.screenExit
 import com.suhel.llamabro.demo.designsystem.foundation.DarkDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
-import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
+import com.suhel.llamabro.demo.designsystem.layout.AppCanvas
 import com.suhel.llamabro.demo.designsystem.layout.FloatingFrame
 import com.suhel.llamabro.demo.designsystem.layout.LocalBottomOverlay
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LocalCodeMarker
@@ -159,10 +159,8 @@ fun AppShell(
         ) {
             // the whole window is the page under the bottom sheets' glass (D176), which open in windows of their own
             WindowGlass {
-                Box(
+                AppCanvas(
                     Modifier
-                        .fillMaxSize()
-                        .background(LocalDemoColors.current.canvas)
                         // the benchmarks (UI Automator) find the screens by their tags
                         .semantics { testTagsAsResourceId = true }
                         .testTag("shell_root"),

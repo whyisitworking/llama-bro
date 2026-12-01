@@ -27,6 +27,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   fold.
 - **Demo: downloads have a page of their own** (D226), opened from Models, the sidebar or a download's notification.
 - **Demo: replies show task lists, footnotes and coloured code** (D227).
+- **Demo: the same things look and work the same on every screen** (D228). Every list is one card with dividers.
+  Choosing a model or its size works as any other choice. Questions are asked where the thing is, messages close with ✕,
+  and the main button is at the bottom.
 - **`llamabro-server` answers as llama-server does** (D215): every `OPTIONS` gets a blank 200 before the key check; a
   bare key in `Authorization` works and `x-api-key` is read only when `Authorization` is empty (**breaking** for a client
   that sent a wrong `Authorization` beside a right `x-api-key`); upstream's unprefixed paths (`/models`,

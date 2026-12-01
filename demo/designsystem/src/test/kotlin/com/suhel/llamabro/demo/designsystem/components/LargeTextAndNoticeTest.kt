@@ -281,6 +281,16 @@ class LargeTextAndNoticeTest {
         }
     }
 
+    /** A link under text starts where the text does (docs/design/design-system.md, rule 13). */
+    @Test
+    fun atLargeTextANoticesLinkStartsWhereItsWordsDo() {
+        show(fontScale = 2f) { Notice("No chat models on this phone yet.", action = TextAction("Get a model") {}) }
+        val words = rule.onNodeWithText("No chat models on this phone yet.").getBoundsInRoot()
+        val link = rule.onNodeWithText("Get a model", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("the link is under the words", link.top >= words.bottom)
+        assertEquals(words.left.value, link.left.value, 0.5f)
+    }
+
     @Test
     fun atLargeTextASectionLabelPutsItsActionUnderTheLabel() {
         show(fontScale = 2f) { SectionLabel("Suggested for this phone", action = TextAction("What's a model?") {}) }
@@ -288,6 +298,8 @@ class LargeTextAndNoticeTest {
         assertFalse("the label is cut", label.layout().ellipsised())
         val action = rule.onNodeWithText("What's a model?").getBoundsInRoot()
         assertTrue(action.top >= label.getBoundsInRoot().bottom)
+        val words = rule.onNodeWithText("What's a model?", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("it starts where the label does", label.getBoundsInRoot().left.value, words.left.value, 0.5f)
     }
 
     @Test
