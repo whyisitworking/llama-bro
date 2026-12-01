@@ -203,6 +203,13 @@ class FakeChatDao : ChatDao() {
                 it.chatId == chatId && it.position >= position && it.images.isNotEmpty()
             }.map { it.images }
 
+    override suspend fun documentsFrom(chatId: Long, position: Int): List<String> =
+        tables.value.messages
+            .filter { it.chatId == chatId && it.position >= position }
+            .mapNotNull { it.document?.file }
+
+    override suspend fun allDocuments(): List<String> = tables.value.messages.mapNotNull { it.document?.file }
+
     override suspend fun allAudio(): List<String> = tables.value.messages.mapNotNull { it.audio }
 
     override suspend fun allImages(): List<String> =

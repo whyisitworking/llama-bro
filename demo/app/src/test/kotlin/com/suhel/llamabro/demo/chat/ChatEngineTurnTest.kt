@@ -496,29 +496,27 @@ class ChatEngineTurnTest {
     }
 
     /** Leaves the chat while [rewrite] is between its cut and what takes the cut rows' place, held by [hold]. */
-    private fun leavingDuring(
-        rewrite: ChatEngine.ChatHandle.() -> Unit,
-        hold: (suspend () -> Unit) -> Unit,
-    ) = runBlocking {
-        val chat = answeredChat()
-        val id = chat.chatId.value
-        val before = dao.messagesOf(id)
-        val reached = CompletableDeferred<Unit>()
-        val gate = CompletableDeferred<Unit>()
-        hold {
-            reached.complete(Unit)
-            gate.await()
+    private fun leavingDuring(rewrite: ChatEngine.ChatHandle.() -> Unit, hold: (suspend () -> Unit) -> Unit) =
+        runBlocking {
+            val chat = answeredChat()
+            val id = chat.chatId.value
+            val before = dao.messagesOf(id)
+            val reached = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            hold {
+                reached.complete(Unit)
+                gate.await()
+            }
+            try {
+                chat.rewrite()
+                eventually("the rewrite is under way") { reached.isCompleted }
+                chat.close()
+                letAWrongActionLand()
+            } finally {
+                gate.complete(Unit)
+            }
+            eventually("nothing is lost") { dao.messagesOf(id) == before }
         }
-        try {
-            chat.rewrite()
-            eventually("the rewrite is under way") { reached.isCompleted }
-            chat.close()
-            letAWrongActionLand()
-        } finally {
-            gate.complete(Unit)
-        }
-        eventually("nothing is lost") { dao.messagesOf(id) == before }
-    }
 
     @Test fun leavingTheChatDuringAnEditKeepsTheMessageAndItsReply() =
         leavingDuring({ edit(0, "changed") }) { dao.beforeInsertMessage = it }

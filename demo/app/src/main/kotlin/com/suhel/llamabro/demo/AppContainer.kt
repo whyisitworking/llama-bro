@@ -46,6 +46,7 @@ import com.suhel.llamabro.demo.chat.sdkTitle
 import com.suhel.llamabro.demo.chat.senses
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
+import com.suhel.llamabro.demo.data.DocumentStore
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
@@ -157,6 +158,8 @@ class AppContainer(
     streamer: Streamer? = null,
     /** Voice messages' recordings (D76). */
     val audio: AudioStore = AudioStore(File(app.filesDir, "audio")),
+    /** Attached documents' texts and indexes, out of backups as the library is. */
+    val documents: DocumentStore = DocumentStore(File(app.noBackupFilesDir, "documents")),
     /**
      * Where a voice message's samples come from: the microphone, opened only after the chat screen has the permission
      * (D76); the phone tests give scripted samples.
@@ -188,7 +191,7 @@ class AppContainer(
     /** The app's own scope: work that outlives a screen or a view model runs here, never in an ad-hoc scope. */
     val appScope: CoroutineScope get() = scope
 
-    val chats: ChatRepository = ChatRepository(database.chatDao(), images, clock, audio)
+    val chats: ChatRepository = ChatRepository(database.chatDao(), images, clock, audio, documents)
     val settings: SettingsRepository = SettingsRepository(settingsStore)
     val host: ModelHost = ModelHost(llamaBro, { hub.installedModel(it) }, scope)
     val models: ModelRepository =

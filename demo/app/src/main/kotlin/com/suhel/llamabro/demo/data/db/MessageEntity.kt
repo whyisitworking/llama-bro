@@ -51,4 +51,6 @@ data class MessageEntity(
      * kept for its history, never shown; null for none.
      */
     val passages: String? = null,
+    /** Added in version 9: the document attached to a message; null for none. */
+    @Embedded(prefix = "document_") val document: MessageDocument? = null,
 )

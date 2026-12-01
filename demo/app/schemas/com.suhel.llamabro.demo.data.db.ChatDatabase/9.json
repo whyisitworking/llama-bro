@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "5573ce8cbb001dc479851cb14624c22b",
+    "identityHash": "98fb35c098b0cb081ee743d8853a678c",
     "entities": [
       {
         "tableName": "chats",
@@ -78,7 +78,7 @@
       },
       {
         "tableName": "messages",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chatId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `kind` TEXT NOT NULL, `text` TEXT NOT NULL, `reasoning` TEXT, `reasoningMillis` INTEGER, `images` TEXT NOT NULL, `modelKey` TEXT, `sentAt` INTEGER NOT NULL, `wordsPerSecond` REAL, `state` TEXT NOT NULL, `failure` TEXT, `audio` TEXT, `audioMillis` INTEGER, `audioLevels` TEXT, `sources` TEXT, `passages` TEXT, `stats_replyTokens` INTEGER, `stats_tokensPerSecond` REAL, `stats_promptTokens` INTEGER, `stats_cachedTokens` INTEGER, `stats_promptPerSecond` REAL, `stats_draftTokens` INTEGER, `stats_draftAccepted` INTEGER, `stats_device` TEXT, FOREIGN KEY(`chatId`) REFERENCES `chats`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chatId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `kind` TEXT NOT NULL, `text` TEXT NOT NULL, `reasoning` TEXT, `reasoningMillis` INTEGER, `images` TEXT NOT NULL, `modelKey` TEXT, `sentAt` INTEGER NOT NULL, `wordsPerSecond` REAL, `state` TEXT NOT NULL, `failure` TEXT, `audio` TEXT, `audioMillis` INTEGER, `audioLevels` TEXT, `sources` TEXT, `passages` TEXT, `stats_replyTokens` INTEGER, `stats_tokensPerSecond` REAL, `stats_promptTokens` INTEGER, `stats_cachedTokens` INTEGER, `stats_promptPerSecond` REAL, `stats_draftTokens` INTEGER, `stats_draftAccepted` INTEGER, `stats_device` TEXT, `document_file` TEXT, `document_name` TEXT, `document_pages` INTEGER, `document_whole` INTEGER, FOREIGN KEY(`chatId`) REFERENCES `chats`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -217,6 +217,26 @@
             "fieldPath": "stats.device",
             "columnName": "stats_device",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "document.file",
+            "columnName": "document_file",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "document.name",
+            "columnName": "document_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "document.pages",
+            "columnName": "document_pages",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "document.whole",
+            "columnName": "document_whole",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -504,7 +524,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5573ce8cbb001dc479851cb14624c22b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '98fb35c098b0cb081ee743d8853a678c')"
     ]
   }
 }

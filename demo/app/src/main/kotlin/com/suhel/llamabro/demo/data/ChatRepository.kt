@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.data
 import com.suhel.llamabro.demo.data.db.ChatDao
 import com.suhel.llamabro.demo.data.db.ChatEntity
 import com.suhel.llamabro.demo.data.db.FirstRow
+import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.data.db.MessageEntity
 import com.suhel.llamabro.demo.data.db.NEW_CHAT_TITLE
 import com.suhel.llamabro.demo.data.db.ReplyStats
@@ -55,6 +56,8 @@ data class StoredMessage(
      * in the history after; the chat never shows them. Null for none.
      */
     val passages: String? = null,
+    /** The document attached to the message; null for none. */
+    val document: MessageDocument? = null,
 )
 
 /** A row to append; [images] are file names in the [ImageStore]; [sentAt] defaults to the repository's clock. */
@@ -68,6 +71,8 @@ data class NewMessage(
     val sentAt: Long? = null,
     /** A voice message's recording, in the [AudioStore] (D76). */
     val voice: NewVoice? = null,
+    /** The document attached to the message, its text in the [DocumentStore]. */
+    val document: MessageDocument? = null,
 )
 
 /**
@@ -86,6 +91,8 @@ data class MessageChange(
     val sources: List<Source>? = null,
     /** A question's library passages; empty takes them away, null leaves them as they were. */
     val passages: String? = null,
+    /** Whether the model reads the message's document whole. */
+    val documentWhole: Boolean? = null,
 )
 
 /** What a chat is titled from (D220): the [question] as the model's prompt gives it, and its [reply]. */
@@ -97,6 +104,7 @@ class ChatRepository(
     private val imageStore: ImageStore,
     private val clock: () -> Long,
     private val audioStore: AudioStore? = null,
+    private val documentStore: DocumentStore? = null,
 ) {
     /** Newest first; a non-blank [query] keeps chats whose title or any message text contains it. */
     fun chats(query: String = ""): Flow<List<ChatSummary>> {
@@ -159,7 +167,7 @@ class ChatRepository(
 
     /** A user message's words as a title; null for any other row. */
     private fun NewMessage.title(): String? =
-        if (kind == MessageKind.User) titleFrom(text, images.isNotEmpty(), voice != null) else null
+        if (kind == MessageKind.User) titleFrom(text, images.isNotEmpty(), voice != null, document?.name) else null
 
     private fun NewMessage.toEntity(chatId: Long, now: Long) =
         MessageEntity(
@@ -175,6 +183,7 @@ class ChatRepository(
             audio = voice?.name,
             audioMillis = voice?.millis,
             audioLevels = voice?.levels?.let(Levels::encode),
+            document = document,
         )
 
     /**
@@ -190,7 +199,10 @@ class ChatRepository(
         val reply = replies.firstOrNull { it.state in FINISHED && it.text.isNotBlank() } ?: return null
         val asked = rows.filter { it.kind == MessageKind.User.key && it.position < reply.position }
         val question = asked.getOrNull(replies.indexOf(reply)) ?: asked.lastOrNull()
-        val words = question?.run { text.ifBlank { titleFrom("", images.isNotEmpty(), audio != null) } }
+        val words =
+            question?.run {
+                text.ifBlank { titleFrom("", images.isNotEmpty(), audio != null, document?.name) }
+            }
         return Exchange(words ?: VOICE_TITLE, reply.text)
     }
 
@@ -216,6 +228,7 @@ class ChatRepository(
             stats = change.stats ?: stats,
             sources = change.sources?.let(SourcesColumn::encode) ?: sources,
             passages = if (change.passages == null) passages else change.passages.ifEmpty { null },
+            document = document?.let { it.copy(whole = change.documentWhole ?: it.whole) },
             state = change.state?.key ?: state,
             failure =
                 change.failure ?: if (change.state != null && change.state != MessageState.Failed) null else failure,
@@ -225,7 +238,7 @@ class ChatRepository(
      * Removes the message at [position] and everything after it, and the voice messages among them: a voice message is
      * never edited or sent again, so its recording goes with its row. In the same transaction it appends [added] (an
      * edit's message) and holds the question [askAgain] (a regenerate), so a crash never leaves one without the other.
-     * The files of the removed rows go only after it, except the pictures an [added] row still shows; what a crash
+     * The files of the removed rows go only after it, except those an [added] row still holds; what a crash
      * leaves is cleared at the next start.
      */
     suspend fun rewriteFrom(
@@ -234,7 +247,8 @@ class ChatRepository(
         added: List<NewMessage> = emptyList(),
         askAgain: Long? = null,
     ) {
-        val kept = added.flatMapTo(mutableSetOf()) { it.images }
+        val kept = added.flatMapTo(mutableSetOf()) { it.images + listOfNotNull(it.document?.file) }
+        val documents = dao.documentsFrom(chatId, position).filterNot { it in kept }
         val recordings = dao.audioFrom(chatId, position)
         val names = dao.imagesFrom(chatId, position).flatMap(::imageNames).filterNot { it in kept }
         val now = clock()
@@ -249,6 +263,7 @@ class ChatRepository(
         )
         audioStore?.delete(recordings)
         imageStore.delete(names)
+        documentStore?.delete(documents)
     }
 
     /** The model of the chat's last turn, or null when the chat is gone. */
@@ -279,13 +294,15 @@ class ChatRepository(
         dao.modifyChat(chatId) { it.copy(title = title.trim(), titleOpen = false) }
     }
 
-    /** Deletes the chat, its messages (cascade) and the images and recordings they hold. */
+    /** Deletes the chat, its messages (cascade) and the images, recordings and documents they hold. */
     suspend fun delete(chatId: Long) {
         val names = dao.imagesOf(chatId).flatMap(::imageNames)
         val recordings = dao.audioOf(chatId)
+        val documents = dao.documentsFrom(chatId, position = 0)
         dao.deleteChat(chatId)
         imageStore.delete(names)
         audioStore?.delete(recordings)
+        documentStore?.delete(documents)
     }
 
     /** After a process death: a reply that was `Streaming` becomes `Stopped` with the text it had; `Held` stays. */
@@ -294,7 +311,8 @@ class ChatRepository(
     }
 
     /**
-     * Deletes the recordings and the pictures no row names and that are older than a day, which a crash or a death
+     * Deletes the documents no row names ([DocumentStore.deleteUnreferenced]), and the recordings and the pictures no
+     * row names and that are older than a day, which a crash or a death
      * between saving a file and writing its row leaves behind. A draft's pictures are recorded only in the chat
      * screen's saved state, which survives a process death for days and which this class cannot read: they are staged
      * in the image store's draft folder, swept only of pictures older than [DRAFT_AGE_MILLIS], which an abandoned draft
@@ -307,6 +325,8 @@ class ChatRepository(
         audioStore?.deleteUnreferenced(dao.allAudio().toSet(), cutoff)
         imageStore.deleteUnreferenced(dao.allImages().flatMapTo(mutableSetOf(), ::imageNames), cutoff)
         imageStore.deleteStaleDrafts(clock() - DRAFT_AGE_MILLIS)
+        documentStore?.deleteUnreferenced(dao.allDocuments().toSet())
+        documentStore?.deleteStaleDrafts(clock() - DRAFT_AGE_MILLIS)
     }
 
     /**
@@ -317,6 +337,14 @@ class ChatRepository(
 
     /** Puts the [names] a commit moved back in the draft folder: the message was not stored. */
     suspend fun returnDraftImages(names: List<String>) = imageStore.uncommit(names)
+
+    /** As [commitDraftImages], for a message's document; false when it is no longer in the draft. */
+    suspend fun commitDraftDocument(name: String): Boolean = documentStore?.commit(name) == true
+
+    /** Puts the document [name] back in the draft folder: the message was not stored. */
+    suspend fun returnDraftDocument(name: String) {
+        documentStore?.uncommit(name)
+    }
 
     private fun MessageEntity.toStored() =
         StoredMessage(
@@ -340,6 +368,7 @@ class ChatRepository(
                 },
             sources = SourcesColumn.decode(sources),
             passages = passages,
+            document = document,
         )
 
     private companion object {
@@ -365,12 +394,13 @@ private const val VOICE_TITLE = "Voice message"
 
 /**
  * A chat's title until the model writes one, and for good when it can't (D220): the first line of its first message,
- * cut at 40 characters on a word boundary with an ellipsis; a voice message is "Voice message" and a message of only
- * images "Image".
+ * cut at 40 characters on a word boundary with an ellipsis; a message without words takes its [document]'s name, a
+ * voice message is "Voice message" and a message of only images "Image".
  */
-internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = false): String {
+internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = false, document: String? = null): String {
     val line =
         text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
+            ?: document?.takeUnless { isVoice }
             ?: return when {
                 isVoice -> VOICE_TITLE
                 hasImages -> "Image"

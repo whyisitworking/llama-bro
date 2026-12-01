@@ -8,10 +8,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.library.PageSource
 import com.suhel.llamabro.demo.library.PdfReadPath
 import com.suhel.llamabro.demo.library.pdfReadPath
-import java.io.File
-import java.io.IOException
-import java.util.Collections
-import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +31,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
 
 /**
  * What can be checked on the host: which reader a phone gets, the run-1 and run-2 flow over a fake document, what a

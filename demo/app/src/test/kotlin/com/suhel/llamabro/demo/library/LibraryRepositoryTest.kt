@@ -195,7 +195,12 @@ class LibraryRepositoryTest {
 
     /** The repository keeping texts in [texts], over [files]. */
     private fun keeping(files: FileSystem, scope: CoroutineScope = this.scope) =
-        LibraryRepository(files, dir, host, bge, scope, read = { uri, _ -> ReadDocument(read(uri), pages) }, chunker = { chunker }, texts = texts)
+        LibraryRepository(files, dir, host, bge, scope, read = {
+            uri,
+            _,
+            ->
+            ReadDocument(read(uri), pages)
+        }, chunker = { chunker }, texts = texts)
 
     private val texts = "/data/no_backup/library-texts".toPath()
 
@@ -499,7 +504,12 @@ class LibraryRepositoryTest {
                     idleMillis = 50,
                 )
             val idling =
-                LibraryRepository(fs, dir, quick, bge, scope, read = { uri, _ -> ReadDocument(read(uri), pages) }, chunker = { chunker })
+                LibraryRepository(fs, dir, quick, bge, scope, read = {
+                    uri,
+                    _,
+                    ->
+                    ReadDocument(read(uri), pages)
+                }, chunker = { chunker })
             try {
                 fake.embeddings(unit(0))
                 fake.embeddings(unit(1))

@@ -14,8 +14,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * version 6 a record's model-file bytes (a column with a default), so a download's fit takes its speed from the model
  * file alone; version 7 Hugging Face search's pages with their cursors in place of the one-page answer per query
  * (models-search design, D127); version 8 a chat's "Use my library" and a reply's sources (docs/design/rag.md): a
- * column with a default and a nullable one; version 9 whether the model may still title a chat, and clears out the
- * chats nobody wrote in ([EmptyChats], D220).
+ * column with a default and a nullable one; version 9 whether the model may still title a chat and the
+ * document a message holds (nullable columns), and clears out the chats nobody wrote in ([EmptyChats], D220).
  */
 @Database(
     entities = [

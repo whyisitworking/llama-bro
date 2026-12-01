@@ -82,19 +82,19 @@ class TextImport internal constructor(private val resolver: ContentResolver, pri
     }
 
     private fun text(uri: Uri): String {
-            val bytes =
-                try {
-                    resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
-                } catch (_: IOException) {
-                    null
-                } catch (_: SecurityException) {
-                    // access to a picked file can be revoked
-                    null
-                } ?: throw ImportRefused(ImportRefused.Reason.Unreadable)
-            if (bytes.size > MAX_BYTES) throw ImportRefused(ImportRefused.Reason.TooLarge)
-            val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
-            if (text.isBlank()) throw ImportRefused(ImportRefused.Reason.NoText)
-            return text
+        val bytes =
+            try {
+                resolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
+            } catch (_: IOException) {
+                null
+            } catch (_: SecurityException) {
+                // access to a picked file can be revoked
+                null
+            } ?: throw ImportRefused(ImportRefused.Reason.Unreadable)
+        if (bytes.size > MAX_BYTES) throw ImportRefused(ImportRefused.Reason.TooLarge)
+        val text = bytes.toString(Charsets.UTF_8).removePrefix(BYTE_ORDER_MARK)
+        if (text.isBlank()) throw ImportRefused(ImportRefused.Reason.NoText)
+        return text
     }
 
     internal enum class Kind { Text, Pdf }

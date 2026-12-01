@@ -97,6 +97,15 @@ abstract class ChatDao {
     @Query("SELECT images FROM messages WHERE chatId = :chatId AND position >= :position AND images != ''")
     abstract suspend fun imagesFrom(chatId: Long, position: Int): List<String>
 
+    @Query(
+        "SELECT document_file FROM messages " +
+            "WHERE chatId = :chatId AND position >= :position AND document_file IS NOT NULL",
+    )
+    abstract suspend fun documentsFrom(chatId: Long, position: Int): List<String>
+
+    @Query("SELECT document_file FROM messages WHERE document_file IS NOT NULL")
+    abstract suspend fun allDocuments(): List<String>
+
     @Query("SELECT audio FROM messages WHERE audio IS NOT NULL")
     abstract suspend fun allAudio(): List<String>
 

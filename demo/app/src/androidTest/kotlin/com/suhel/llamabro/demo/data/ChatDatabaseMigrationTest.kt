@@ -242,6 +242,7 @@ class ChatDatabaseMigrationTest {
                 assertEquals(mapOf(3L to "My notes", 4L to "New chat", 5L to "Hi"), titles)
                 assertEquals("its divider went with it", 0, dao.messagesOf(2).size)
                 assertEquals("Hi", dao.messagesOf(5).single().text)
+                assertNull("no document", dao.messagesOf(5).single().document)
                 val open = listOf(3L, 4L, 5L).filter { dao.chat(it)!!.titleOpen }
                 assertEquals("only the kept empty New chat can still be named", listOf(4L), open)
             }
