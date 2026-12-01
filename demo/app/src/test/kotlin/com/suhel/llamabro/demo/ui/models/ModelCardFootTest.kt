@@ -94,7 +94,7 @@ class ModelCardFootTest {
         val top = rule.onNodeWithContentDescription("Drag handle").getBoundsInRoot().top
         rule.onNodeWithTag("remove_model").performClick()
         rule.waitForIdle()
-        val question = rule.onNodeWithText("Remove Qwen3.5\u00A04B?")
+        val question = rule.onNodeWithText("Remove Qwen3.5 4B?")
         question.assertIsDisplayed()
         assertEquals("on the gutter", DemoSpacing.gutter.value, question.getBoundsInRoot().left.value, 1f)
         val remove = rule.onNodeWithText("Remove").getBoundsInRoot()
@@ -128,7 +128,7 @@ class ModelCardFootTest {
         rule.mainClock.autoAdvance = false
         card.performTouchInput { click(place) }
         rule.mainClock.advanceTimeUntil {
-            rule.onAllNodes(hasText("Remove Qwen3.5\u00A04B?")).fetchSemanticsNodes().isNotEmpty() &&
+            rule.onAllNodes(hasText("Remove Qwen3.5 4B?")).fetchSemanticsNodes().isNotEmpty() &&
                 rule
                     .onNodeWithText("Remove")
                     .fetchSemanticsNode()
@@ -138,7 +138,7 @@ class ModelCardFootTest {
         card.performTouchInput { click(place) }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        rule.onNodeWithText("Remove Qwen3.5\u00A04B?").assertIsDisplayed()
+        rule.onNodeWithText("Remove Qwen3.5 4B?").assertIsDisplayed()
         assertEquals(emptyList<String>(), did)
     }
 

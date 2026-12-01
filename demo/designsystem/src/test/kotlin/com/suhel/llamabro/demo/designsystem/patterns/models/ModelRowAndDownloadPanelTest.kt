@@ -112,7 +112,7 @@ class ModelRowAndDownloadPanelTest {
         rule.onNodeWithContentDescription("Resume").performClick()
         rule.onNodeWithContentDescription("Try again").performClick()
         assertEquals(3, toggled)
-        rule.onAllNodesWithContentDescription("Cancel")[0].performClick()
+        rule.onAllNodesWithContentDescription("Cancel download")[0].performClick()
         assertEquals(1, cancelled)
     }
 
@@ -123,7 +123,7 @@ class ModelRowAndDownloadPanelTest {
                 DownloadPanel(view(DownloadStage.Downloading), onToggle = {}, onCancel = {}, compact = true)
             }
         }
-        for (label in listOf("Pause", "Cancel")) {
+        for (label in listOf("Pause", "Cancel download")) {
             val bounds = rule.onNodeWithContentDescription(label).getBoundsInRoot()
             assertEquals(label, DemoSize.target, bounds.height)
         }

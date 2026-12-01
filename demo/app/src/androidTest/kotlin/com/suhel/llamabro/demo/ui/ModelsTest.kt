@@ -725,7 +725,7 @@ class ModelsTest {
         val panel = hasAnyAncestor(hasTestTag("sheet_download"))
         compose.onNode(hasText("Stopped · Q4_K_M") and panel, useUnmergedTree = true).assertIsDisplayed()
         compose.onNode(hasContentDescription("Try again") and panel).assertIsDisplayed()
-        compose.onNode(hasContentDescription("Cancel") and panel).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Remove download") and panel).assertIsDisplayed()
         shots.capture("card-failed")
     }
 
@@ -740,7 +740,10 @@ class ModelsTest {
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
         scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
-        compose.onNode(hasContentDescription("Cancel") and hasAnyAncestor(hasTestTag("sheet_download"))).performClick()
+        compose
+            .onNode(
+                hasContentDescription("Cancel download") and hasAnyAncestor(hasTestTag("sheet_download")),
+            ).performClick()
         // past 300\u00A0MB the card asks first
         if (compose.onAllNodesWithText("Cancel download").fetchSemanticsNodes().isNotEmpty()) {
             answer("Cancel download")

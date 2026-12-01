@@ -466,7 +466,7 @@ class ModelsScreenTest {
         val model = LibraryModel(Catalog.suggested[0].key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = false)
         page = page.copy(browse = browse(onPhone = listOf(onPhone)), removing = RemoveQuestion.Remove(model))
         show()
-        rule.onNodeWithText("Remove Qwen3.5\u00A00.8B?").assertIsDisplayed()
+        rule.onNodeWithText("Remove Qwen3.5 0.8B?").assertIsDisplayed()
         row("Qwen3.5 0.8B").assertDoesNotExist()
         row("Qwen3.5 4B").assertIsDisplayed()
         val remove = rule.onNodeWithText("Remove", useUnmergedTree = true)

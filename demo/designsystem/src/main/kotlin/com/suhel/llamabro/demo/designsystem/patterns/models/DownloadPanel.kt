@@ -141,7 +141,7 @@ fun DownloadPanel(
         Box(Modifier.weight(1f).graphicsLayer { alpha = through.alpha }) { StageLines(through.drawn) }
         IconAction(
             DemoIcons.Close,
-            stringResource(R.string.ds_cancel),
+            stringResource(view.stage.cross()),
             onClick = onCancel,
             style = if (compact) IconActionStyle.Quiet else IconActionStyle.Muted,
         )
@@ -196,7 +196,7 @@ fun DownloadRow(
             }
             IconAction(
                 DemoIcons.Close,
-                stringResource(R.string.ds_cancel_download, name),
+                stringResource(view.stage.crossNamed(), name),
                 onClick = onCancel,
                 style = IconActionStyle.Muted,
             )
@@ -231,6 +231,14 @@ fun stageLine(view: DownloadView): AnnotatedString {
         }
     }
 }
+
+/** What the ✕ does, for a screen reader: it removes a download that stopped, and cancels any other. */
+private fun DownloadStage.cross(): Int =
+    if (this == DownloadStage.Stopped) R.string.ds_remove_download else R.string.ds_cancel_download
+
+/** The same, of a download named beside it. */
+private fun DownloadStage.crossNamed(): Int =
+    if (this == DownloadStage.Stopped) R.string.ds_remove_download_of else R.string.ds_cancel_download_of
 
 @Composable
 private fun DownloadStage.word(): String =

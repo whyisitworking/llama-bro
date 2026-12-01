@@ -87,7 +87,10 @@
     <string name="ds_dismiss_failed_import">Clear the failed import of %1$s</string>
     <string name="ds_back">Back</string>
     <string name="ds_clear">Clear</string>
-    <string name="ds_cancel_download">Cancel %1$s</string>
+    <string name="ds_cancel_download">Cancel download</string>
+    <string name="ds_remove_download">Remove download</string>
+    <string name="ds_cancel_download_of">Cancel the download of %1$s</string>
+    <string name="ds_remove_download_of">Remove the download of %1$s</string>
     <string name="ds_download_downloading">Downloading</string>
     <string name="ds_download_waiting">Waiting</string>
     <string name="ds_download_paused">Paused</string>

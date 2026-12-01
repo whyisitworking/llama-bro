@@ -46,24 +46,24 @@ class RowDownloads(
 
     fun toggle(entry: ModelEntry) {
         val key = downloadOf(entry) ?: return
-        when (models.state(key).value) {
+        when (models.shownNow(key)) {
             is DownloadStatus.Downloading -> models.pause(key)
             is DownloadStatus.Partial, is DownloadStatus.Failed -> models.get(key)
             DownloadStatus.Absent, DownloadStatus.Complete -> Unit
         }
     }
 
-    /** Cancels [entry]'s download, or asks first; [stopped] when the row says that it has. */
-    fun cancel(entry: ModelEntry, stopped: Boolean? = null) {
+    /** Cancels [entry]'s download, or asks first. */
+    fun cancel(entry: ModelEntry) {
         val key = downloadOf(entry) ?: return
-        val status = models.state(key).value
+        val status = models.shownNow(key)
         // the row's own size is the record's total for its download (the one size, §7)
         val question =
             DownloadViews.question(
                 key,
                 status,
                 entry.size?.bytes.takeIf { entry.key == key },
-                stopped ?: (status is DownloadStatus.Failed),
+                stopped = status is DownloadStatus.Failed,
             )
         if (question == null) {
             cancel(key)
@@ -82,7 +82,11 @@ class RowDownloads(
     fun confirm() {
         val asked = questionInput.value ?: return
         questionInput.value = null
-        cancel(asked.key)
+        // it may have landed as it was answered, before the question went: cancelling would delete the model
+        when (models.state(asked.key).value) {
+            is DownloadStatus.Downloading, is DownloadStatus.Partial, is DownloadStatus.Failed -> cancel(asked.key)
+            DownloadStatus.Absent, DownloadStatus.Complete -> Unit
+        }
     }
 
     fun keep() {

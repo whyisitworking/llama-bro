@@ -149,6 +149,7 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
             models.get(paused)
             models.get(failed)
             testHub.partial(paused)
+            models.pause(paused) // the worker would go on with one that wasn't
             testHub.refuse(failed, TestHub.Refusal.Unauthorized)
             val vm = viewModel()
             assertEquals(

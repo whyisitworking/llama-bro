@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
+import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -44,6 +45,17 @@ internal fun ModelLibrary.downloadItems(): Flow<List<DownloadItem>> =
                 }
             }
         }.distinctUntilChanged()
+
+/**
+ * Where [model]'s download stands for the person, on every screen that says so or acts on it: its state, but for one
+ * the worker tries again by itself, which goes on arriving ([unlessRetried]).
+ */
+internal fun ModelLibrary.shown(model: HfModel): Flow<DownloadStatus> =
+    combine(state(model), running) { status, running -> status.unlessRetried(model == running) }.distinctUntilChanged()
+
+/** [shown] as it is now. */
+internal fun ModelLibrary.shownNow(model: HfModel): DownloadStatus =
+    state(model).value.unlessRetried(model == running.value)
 
 /**
  * This state, but for a download the worker still has ([running]) that fell out of it with something the worker tries

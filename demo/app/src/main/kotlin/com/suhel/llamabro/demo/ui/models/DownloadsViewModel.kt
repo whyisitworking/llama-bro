@@ -103,8 +103,8 @@ class DownloadsViewModel(
         }
     }
 
-    /** The ✕ on [item]: one that stopped asks to be removed, by what the row shows. */
-    fun cancel(item: DownloadItem) = downloads.cancel(item.entry, stopped = item.needsYou)
+    /** The ✕ on [item]. */
+    fun cancel(item: DownloadItem) = downloads.cancel(item.entry)
 
     private fun offline(item: DownloadItem): DownloadItem =
         when (item.view.stage) {

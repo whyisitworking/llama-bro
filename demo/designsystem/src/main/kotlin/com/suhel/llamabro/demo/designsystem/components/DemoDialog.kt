@@ -20,8 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.AnnotatedString
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.edgeFade
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
@@ -29,7 +27,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
-import androidx.compose.ui.semantics.text as titleText
 
 /**
  * A small question with two answers ("Remove Qwen3.5 0.8B? This frees 0.7 GB."): the surface card on the scrim, the
@@ -100,13 +97,7 @@ fun DialogCard(
         // over a 14 sp line ("What's a model?"), so the title is the screen title's size
         // a no-break space keeps a name with its size on screen; read aloud and found, the
         // title has a plain space
-        val spoken =
-            if (NO_BREAK_SPACE in title) {
-                Modifier.clearAndSetSemantics { titleText = AnnotatedString(title.replace(NO_BREAK_SPACE, ' ')) }
-            } else {
-                Modifier
-            }
-        Box(spoken) { Text(title, color = colors.ink, style = DemoType.screenTitle) }
+        Box(Modifier.spokenPlainly(title)) { Text(title, color = colors.ink, style = DemoType.screenTitle) }
         Column(
             Modifier
                 .weight(1f, fill = false)
@@ -160,5 +151,3 @@ private fun DialogButtons(
         }
     }
 }
-
-private const val NO_BREAK_SPACE = '\u00A0'

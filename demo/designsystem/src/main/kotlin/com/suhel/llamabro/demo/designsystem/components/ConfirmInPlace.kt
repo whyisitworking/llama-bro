@@ -22,13 +22,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
@@ -44,9 +49,9 @@ import kotlinx.coroutines.delay
  * [PrimaryButtonStyle.Danger] button, D216) at the end, stacked at large font, [DemoSpacing.compact] under the words.
  * The confirm ignores touch for a double tap's length after the question appears, because it can come under the finger
  * that asked; a screen reader's click and a key act at once. No dialog. The question is a polite
- * live region: that is what announces it to TalkBack. It also takes focus, and when the question goes (Cancel) focus
- * returns to [content], so a keyboard or switch user keeps their place; focus movement is for them, the live region
- * carries the announcement. Back is the caller's (BackHandler is not a dependency of :designsystem). The question and
+ * live region: that is what announces it to TalkBack. After a key, it also takes focus, and when the question goes
+ * (Cancel) focus returns to [content], so a keyboard or switch user keeps their place. A touch moves no focus: there it
+ * would only be taken from a field that has it, and its page may change with it (the Models search). Back is the caller's (BackHandler is not a dependency of :designsystem). The question and
  * what follows it start [questionInset] in, the row's own inset unless the row's text starts further in (a row that
  * leads with a glyph asks on its text's line, [DemoSpacing.textStart]), and [DemoSpacing.compact] from the row's top
  * and foot, where a row's first line starts, so that line stays put as the row turns into its question.
@@ -68,6 +73,7 @@ internal fun ConfirmInPlace(
     val restore = remember { FocusRequester() }
     // set once the question has taken focus: the content that comes back then takes it in turn, and never before
     val asked = remember { Asked() }
+    val inputMode = LocalInputModeManager.current
     FadeThrough(asking, modifier.fillMaxWidth()) { shown ->
         if (!shown) {
             // the content takes focus back only right after Cancel, and is a focus stop only while it holds it: at
@@ -93,8 +99,10 @@ internal fun ConfirmInPlace(
         } else {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) {
-                asked.value = true
-                runCatching { focus.requestFocus() }
+                if (inputMode.inputMode == InputMode.Keyboard) {
+                    asked.value = true
+                    runCatching { focus.requestFocus() }
+                }
             }
             val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
             var takesTouch by remember { mutableStateOf(false) }
@@ -118,7 +126,8 @@ internal fun ConfirmInPlace(
                         Modifier
                             .semantics { liveRegion = LiveRegionMode.Polite }
                             .focusRequester(focus)
-                            .focusable(),
+                            .focusable()
+                            .spokenPlainly(question),
                         color = colors.ink,
                         style = DemoType.title,
                     )
@@ -206,3 +215,13 @@ private fun Modifier.ignoreTouchUnless(takes: () -> Boolean): Modifier =
 private class Asked {
     var value = false
 }
+
+/** [words] as they are read aloud and found: a no-break space, which only keeps words together on screen, is plain. */
+internal fun Modifier.spokenPlainly(words: String): Modifier =
+    if (NO_BREAK_SPACE in words) {
+        clearAndSetSemantics { text = AnnotatedString(words.replace(NO_BREAK_SPACE, ' ')) }
+    } else {
+        this
+    }
+
+private const val NO_BREAK_SPACE = '\u00A0'

@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
@@ -339,11 +340,6 @@ class ModelsViewModel(
 
     val query: StateFlow<String> = find.query
 
-    /** Search mode: the field is focused, or still holds a query after it lost focus. */
-    val searching: StateFlow<Boolean> =
-        combine(focusInput, find.query) { focused, text -> focused || text.isNotBlank() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), initialQuery.isNotBlank())
-
     /** The filters the sheet and the page's dot and line show: the defaults until the settings are read. */
     val filters: StateFlow<SearchFilters> = find.filters
 
@@ -363,7 +359,10 @@ class ModelsViewModel(
     val hubPages: Flow<PagingData<ModelEntry>> = find.hubPages
 
     /** Changes the search's filters; they are remembered in the settings, and the Hub is asked again with them. */
-    fun setFilters(change: FiltersChange) = find.setFilters(change)
+    fun setFilters(change: FiltersChange) {
+        dropQuestions()
+        find.setFilters(change)
+    }
 
     // an action's outcome: a cancel that failed, closed by the person
     private val problemInput = MutableStateFlow<Problem?>(null)
@@ -375,6 +374,23 @@ class ModelsViewModel(
     val removal = ModelRemoval(remover, viewModelScope) { library.value.orEmpty() }
 
     /**
+     * Search mode: the field is focused, or still holds a query after it lost focus. A row's question keeps the mode
+     * it was asked in, as its answer takes the focus from the field: without it an empty search would close under the
+     * question, and the row that asks may be listed in search alone.
+     */
+    val searching: StateFlow<Boolean> =
+        combine(focusInput, find.query, downloads.question, removal.question) { focused, text, cancelling, removing ->
+            (focused || text.isNotBlank()) to (cancelling != null || removing != null)
+        }.scan(initialQuery.isNotBlank()) { was, (searches, asks) -> searches || (was && asks) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), initialQuery.isNotBlank())
+
+    /** The rows are about to be others: a question left behind would be answered, unseen, by the next Back. */
+    private fun dropQuestions() {
+        downloads.keep()
+        removal.dismiss()
+    }
+
+    /**
      * A cancel that couldn't stop the download's work, or a removal that failed, also one a closed card asked for: this
      * line says so, so the tap isn't lost. Closed with its ✕, which shows the other if both failed.
      */
@@ -383,6 +399,11 @@ class ModelsViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
+        // a removal's question goes with its model, as a download's does with its download
+        viewModelScope.launch {
+            combine(removal.question.filterNotNull(), models.library) { asked, here -> asked to here }
+                .collect { (asked, here) -> if (here.none { it.key == asked.model.key }) removal.dismiss() }
+        }
         // the suggestions' Hub facts (downloads), once per process rather than per visit; a failure keeps what's stored
         viewModelScope.launch {
             Catalog.suggested.forEach { entry -> launch { hub.refreshRepoFactsOnce(entry.key.repo) } }
@@ -401,20 +422,24 @@ class ModelsViewModel(
         focusInput.value = focused
     }
 
-    fun setQuery(text: String) = find.setQuery(text)
+    fun setQuery(text: String) {
+        if (text != query.value) dropQuestions()
+        find.setQuery(text)
+    }
 
     /** The keyboard's search key, or a Hub result opened: the query is kept among the recent searches. */
     fun submit() = find.submit()
 
     /** A recent search tapped: it becomes the query (searched at once from what is stored) and the newest recent. */
     fun pickRecent(text: String) {
-        find.setQuery(text)
+        setQuery(text)
         focusInput.value = true
         submit()
     }
 
     /** Back in search mode, or the field cleared and left: browse again. */
     fun leaveSearch() {
+        dropQuestions()
         find.setQuery("")
         focusInput.value = false
     }

@@ -105,7 +105,7 @@ private fun SheetSections.switcher(
 ) {
     choosing.pressed?.let { key ->
         // a long-press offers what it does, in words, before it does it
-        list {
+        list(key = "use_for_new_chats") {
             row {
                 ListRow("Use for new chats", onClick = {
                     onUseForNewChats(key)
@@ -152,7 +152,7 @@ private fun SheetSections.switcher(
     memory.inMemory?.let { loaded ->
         list("In memory", tag = "in_memory") { row { InMemoryRow(loaded, memory.replying, memory.onUnload) } }
     }
-    list {
+    list(key = "get_more") {
         row {
             ListRow("Get more models", leading = DemoIcons.Plus, chevron = true, onClick = {
                 onGetMore()

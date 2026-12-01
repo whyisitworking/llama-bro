@@ -464,7 +464,7 @@ class ModelsPageComponentsTest {
     private fun assertWholeTargetsAndMarksOn(edges: Pair<androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp>) {
         val (left, right) = edges
         val panel = rule.onNodeWithTag("panel").getBoundsInRoot()
-        for (name in listOf("Pause", "Cancel")) {
+        for (name in listOf("Pause", "Cancel download")) {
             // the clickable node, not its glyph: 48 dp, and inside the panel's bounds, which accessibility cuts a
             // target to on the phone (F130; host semantics don't cut, so the containment is what is checked)
             val target = rule.onNodeWithContentDescription(name).getBoundsInRoot()
@@ -478,7 +478,7 @@ class ModelsPageComponentsTest {
                 .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
                 .getBoundsInRoot()
         assertEquals("the ring's edge on the gutter", left.value, ring.left.value, 0.5f)
-        val glyph = rule.onNodeWithContentDescription("Cancel", useUnmergedTree = true).getBoundsInRoot()
+        val glyph = rule.onNodeWithContentDescription("Cancel download", useUnmergedTree = true).getBoundsInRoot()
         assertEquals("the ✕'s glyph on the gutter", right.value, glyph.right.value, 0.5f)
     }
 

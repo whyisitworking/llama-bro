@@ -529,7 +529,7 @@ class ModelSheetViewModel(
     }
 
     private fun downloadOf(key: HfModel): Flow<RepoDownload> =
-        combine(models.state(key), models.records.map { it[key] }.distinctUntilChanged()) { status, record ->
+        combine(models.shown(key), models.records.map { it[key] }.distinctUntilChanged()) { status, record ->
             status to record
         }.flatMapLatest { (status, record) ->
             val ahead = if (status == DownloadStatus.Absent) models.aheadOf(key) else flowOf(null)

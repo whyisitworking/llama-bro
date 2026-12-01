@@ -113,6 +113,36 @@ class RowDownloadsTest {
             }
         }
 
+    /** The answer can come before the question has gone: cancelling would delete the model that has just landed. */
+    @Test fun anAnswerThatComesAfterTheDownloadEndedCancelsNothing() =
+        runTest {
+            library.queue.value = listOf(deep)
+            for (ended in listOf(DownloadStatus.Complete, DownloadStatus.Absent)) {
+                library.status(deep).value = stopped
+                val downloads = downloads()
+                downloads.cancel(ModelEntry.downloading(deep, null))
+                library.status(deep).value = ended
+                assertNotNull("it is still asked", downloads.question.value)
+                downloads.confirm()
+                assertEquals("$ended", emptyList<Any>(), library.cancelled)
+                assertNull(downloads.question.value)
+            }
+        }
+
+    /** The worker tries it again by itself, so it goes on arriving here as it does on Downloads. */
+    @Test fun aDownloadTheWorkerTriesAgainIsNotAStoppedOne() =
+        runTest {
+            library.queue.value = listOf(deep)
+            library.status(deep).value = stopped
+            library.running.value = deep
+            val downloads = downloads()
+            downloads.toggle(ModelEntry.downloading(deep, null))
+            assertEquals("its ring pauses it", listOf(deep), library.paused)
+            downloads.cancel(ModelEntry.downloading(deep, null))
+            assertNull("its cross doesn't ask", downloads.question.value)
+            assertEquals(listOf(deep), library.cancelled)
+        }
+
     private val stopped =
         DownloadStatus.Failed(DownloadFailure(DownloadFailure.Kind.Network, retryable = true), 1_000_000, 3_400_000_000)
 

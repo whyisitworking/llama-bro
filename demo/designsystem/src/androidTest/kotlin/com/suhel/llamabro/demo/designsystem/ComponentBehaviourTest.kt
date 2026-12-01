@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,7 +33,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -110,9 +110,10 @@ class ComponentBehaviourTest {
             }
         }
         val heights =
-            rule.onAllNodesWithTag(DsTags.CARD_SURFACE, useUnmergedTree = true).fetchSemanticsNodes().map {
-                it.size.height
-            }
+            rule
+                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                .fetchSemanticsNodes()
+                .map { it.size.height }
         assertEquals(5, heights.size)
         assertEquals("row heights $heights", 1, heights.toSet().size)
     }
@@ -541,7 +542,7 @@ class ComponentBehaviourTest {
         assertEquals("the parts of a section are a block apart", DemoSpacing.block, b2.top - b1.bottom)
         val labelTop = rule.onNodeWithText("Two").getBoundsInRoot().top
         val labelBottom = rule.onNodeWithText("Two").getBoundsInRoot().bottom
-        assertNear("the label sits an inline gap above its content", DemoSpacing.inline, b1.top - labelBottom)
+        assertNear("the label sits a block above its content", DemoSpacing.block, b1.top - labelBottom)
         assertNear("the section above ends a section gap above the label", DemoSpacing.section, labelTop - a1.bottom)
         assertTrue(
             "the label is closer to its content than to the section above",

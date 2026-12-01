@@ -639,6 +639,19 @@ class ModelSheetViewModelTest {
             assertEquals(listOf(deepQ4), models.cancelled)
         }
 
+    /** The same download, and the same question, as on Downloads and in a row. */
+    @Test fun aDownloadTheWorkerTriesAgainIsNotAStoppedOne() =
+        runTest {
+            models.queue.value = listOf(deepQ4)
+            models.status(deepQ4).value = stopped(1_000_000)
+            models.running.value = deepQ4
+            val vm = viewModel()
+            assertEquals(DownloadStage.Downloading, (vm.now.foot as CardFoot.Download).view.stage)
+            vm.toggle()
+            assertEquals(listOf(deepQ4), models.paused)
+            assertEquals(CancelAsk.Done, vm.cancel())
+        }
+
     private fun stopped(done: Long) =
         DownloadStatus.Failed(DownloadFailure(DownloadFailure.Kind.Network, retryable = true), done, whole)
 

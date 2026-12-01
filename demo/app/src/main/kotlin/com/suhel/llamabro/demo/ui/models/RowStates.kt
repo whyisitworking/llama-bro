@@ -144,7 +144,7 @@ internal class RowStates(
         val (key, installed) = where
         return when {
             key != null -> {
-                val status = models.state(key).value
+                val status = models.shownNow(key)
                 val ahead = lastAhead[key].takeIf { status == DownloadStatus.Absent }
                 val bytes = row.size?.bytes.takeIf { row.key == key }
                 RowState(badgeOf(status), DownloadViews.of(key, status, bytes, ahead))
@@ -161,7 +161,7 @@ internal class RowStates(
     }
 
     private fun downloadState(key: HfModel): Flow<RowState> =
-        combine(models.state(key), models.records.map { it[key] }.distinctUntilChanged()) { status, record ->
+        combine(models.shown(key), models.records.map { it[key] }.distinctUntilChanged()) { status, record ->
             status to record
         }.flatMapLatest { (status, record) ->
             val ahead = if (status == DownloadStatus.Absent) models.aheadOf(key) else flowOf(null)

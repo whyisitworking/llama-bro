@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -150,12 +151,16 @@ private fun MenuRow(item: MenuItem) {
 /** What a sheet of rows is made of: lists, each with its label when it has one. */
 @Immutable
 interface SheetSections {
-    /** A list of [rows], under its [label], with a [note] under it; [tag] is its test tag. */
+    /**
+     * A list of [rows], under its [label], with a [note] under it; [tag] is its test tag. Its [key] is its own in the
+     * sheet, so that a section that comes or goes before it leaves its rows as they are.
+     */
     fun list(
         label: String? = null,
         inset: DividerInset = DividerInset.Edge,
         note: String? = null,
         tag: String = "",
+        key: String = label ?: tag,
         rows: GroupScope.() -> Unit,
     )
 }
@@ -187,16 +192,17 @@ data class NumberRange(
 
 /** What the sections collect: each part, in order. */
 private class Parts : OptionSections {
-    val parts = mutableListOf<@Composable () -> Unit>()
+    val parts = mutableListOf<Pair<String, @Composable () -> Unit>>()
 
     override fun list(
         label: String?,
         inset: DividerInset,
         note: String?,
         tag: String,
+        key: String,
         rows: GroupScope.() -> Unit,
     ) {
-        parts += {
+        parts += key to {
             Stack(DemoSpacing.block) {
                 if (label != null) SectionLabel(label)
                 GroupedList(Modifier.testTag(tag).thenIfChoice(inset), inset, rows)
@@ -212,7 +218,7 @@ private class Parts : OptionSections {
         onSelect: (Int) -> Unit,
         range: NumberRange?,
     ) {
-        parts += {
+        parts += label to {
             Stack(DemoSpacing.block) {
                 SectionLabel(label)
                 ChoiceChips(options, selected, onSelect)
@@ -243,7 +249,7 @@ private fun RangeFields(range: NumberRange) {
 private fun Sections(content: Parts.() -> Unit, after: (@Composable () -> Unit)? = null) {
     val parts = Parts().apply(content).parts
     Stack(DemoSpacing.section) {
-        for (part in parts) part()
+        for ((name, part) in parts) key(name) { part() }
         after?.invoke()
     }
 }

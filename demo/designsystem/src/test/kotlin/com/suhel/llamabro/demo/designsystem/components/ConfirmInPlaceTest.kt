@@ -6,7 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -49,12 +52,18 @@ class ConfirmInPlaceTest {
     private var confirmed = 0
     private var cancelled = 0
 
-    private fun show(animations: Boolean = false, fontScale: Float = 1f) {
+    /** The person's last input: their finger, or a keyboard. */
+    private class Input(override val inputMode: InputMode) : InputModeManager {
+        override fun requestInputMode(inputMode: InputMode) = inputMode == this.inputMode
+    }
+
+    private fun show(animations: Boolean = false, fontScale: Float = 1f, input: InputMode = InputMode.Touch) {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalAnimatorDurationScale provides if (animations) 1f else 0f,
                 LocalDensity provides Density(density.density, fontScale),
+                LocalInputModeManager provides Input(input),
             ) {
                 DemoTheme(ThemeMode.Light) {
                     ConfirmInPlace(
@@ -189,10 +198,23 @@ class ConfirmInPlaceTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
+    /** A focus moved by touch takes it from what has it, as the Models search's field did. */
     @Test
-    fun theQuestionTakesFocusAndCancelGivesItBackToTheContent() {
+    fun afterATouchTheQuestionMovesNoFocus() {
         asking = true
         show()
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete this chat?").assertExists()
+        rule.onNode(isFocused()).assertDoesNotExist()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+        rule.onNode(isFocused()).assertDoesNotExist()
+    }
+
+    @Test
+    fun afterAKeyTheQuestionTakesFocusAndCancelGivesItBackToTheContent() {
+        asking = true
+        show(input = InputMode.Keyboard)
         rule.waitForIdle()
         rule.onNode(isFocused() and hasText("Delete this chat?")).assertExists()
         rule.onNodeWithText("Cancel").performClick()

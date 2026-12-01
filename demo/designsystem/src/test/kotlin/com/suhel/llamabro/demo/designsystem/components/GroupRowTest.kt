@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
@@ -114,6 +116,31 @@ class GroupRowTest {
         rule.waitForIdle()
         rule.onNodeWithText("The row").assertIsDisplayed()
         rule.onNodeWithText("Make a new key?").assertDoesNotExist()
+    }
+
+    /** A no-break space keeps a name with its size on screen; read aloud and found, it is a plain one. */
+    @Test
+    fun aQuestionIsReadWithPlainSpaces() {
+        show { AskInPlace(RowQuestion("Remove Qwen3.5\u00A04B?", TextAction("Remove") {}, onCancel = {})) {} }
+        rule.onNodeWithText("Remove Qwen3.5 4B?").assertIsDisplayed()
+    }
+
+    /** Rule 16: a screen reader hears what the ✕ does, and of which download. */
+    @Test
+    fun aCrossIsNamedForWhatItDoes() {
+        var stage by mutableStateOf(DownloadStage.Downloading)
+        show {
+            DownloadRow("Gemma 3 4B", running.copy(stage = stage), {}, {})
+            DownloadPanel(running.copy(stage = stage), {}, {})
+        }
+        for (each in DownloadStage.entries) {
+            stage = each
+            rule.waitForIdle()
+            val stopped = each == DownloadStage.Stopped
+            val inRow = if (stopped) "Remove the download of Gemma 3 4B" else "Cancel the download of Gemma 3 4B"
+            rule.onNodeWithContentDescription(inRow).assertIsDisplayed()
+            rule.onNodeWithContentDescription(if (stopped) "Remove download" else "Cancel download").assertIsDisplayed()
+        }
     }
 
     private val running = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "1.0 of 3.4 GB")
