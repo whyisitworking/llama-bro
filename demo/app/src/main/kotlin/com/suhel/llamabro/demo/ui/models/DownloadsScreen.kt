@@ -100,7 +100,7 @@ fun DownloadsScreen(page: DownloadsPage?, problem: Problem?, nav: DownloadsNav, 
                 Section("Storage") {
                     val used = Format.storage(storage.usedBytes)
                     val free = Format.storage(storage.freeBytes)
-                    GroupedList { row { ListRow("$used used · $free free", onClick = nav.onModels) } }
+                    GroupedList { row { ListRow("$used used · $free free", onClick = nav.onModels, chevron = true) } }
                 }
             }
         }

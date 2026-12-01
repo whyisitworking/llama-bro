@@ -62,7 +62,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.layout.FloatingFrame
 import com.suhel.llamabro.demo.designsystem.layout.LocalBottomOverlay
+import com.suhel.llamabro.demo.designsystem.patterns.chat.LocalCodeMarker
 import com.suhel.llamabro.demo.ui.Screens
+import com.suhel.llamabro.demo.ui.chat.CodeMarks
 import com.suhel.llamabro.demo.ui.library.LibraryScreen
 import com.suhel.llamabro.demo.ui.models.DownloadsNav
 import com.suhel.llamabro.demo.ui.models.DownloadsRoute
@@ -153,6 +155,7 @@ fun AppShell(
         CompositionLocalProvider(
             LocalGlass provides (glass ?: LocalGlass.current),
             LocalGlassTier provides tier,
+            LocalCodeMarker provides CodeMarks,
         ) {
             // the whole window is the page under the bottom sheets' glass (D176), which open in windows of their own
             WindowGlass {

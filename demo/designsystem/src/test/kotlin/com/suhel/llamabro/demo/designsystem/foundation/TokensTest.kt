@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.designsystem.foundation
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.suhel.llamabro.demo.designsystem.patterns.models.ink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,6 +28,8 @@ class TokensTest {
         assertEquals(Color(0xFF73572F), LightDemoColors.slowInk)
         assertEquals(Color(0xFF5A5A5F), LightDemoColors.tooBigInk)
         assertEquals(Color(0xFFA23B2F), LightDemoColors.danger)
+        assertEquals(Color(0xFF7D3A5C), LightDemoColors.codeKeyword)
+        assertEquals(Color(0xFF2F5680), LightDemoColors.codeNumber)
     }
 
     @Test
@@ -47,6 +50,8 @@ class TokensTest {
         assertEquals(Color(0xFFD3B588), DarkDemoColors.slowInk)
         assertEquals(Color(0xFFAAAAB0), DarkDemoColors.tooBigInk)
         assertEquals(Color(0xFFE59A90), DarkDemoColors.danger)
+        assertEquals(Color(0xFFDDA6BF), DarkDemoColors.codeKeyword)
+        assertEquals(Color(0xFF9FC0DF), DarkDemoColors.codeNumber)
     }
 
     @Test
@@ -73,6 +78,12 @@ class TokensTest {
                 assertTrue("$name 'slow here' on $ground", contrast(c.slowInk, ground) >= 4.5)
                 assertTrue("$name 'too big' on $ground", contrast(c.tooBigInk, ground) >= 4.5)
                 assertTrue("$name danger on $ground", contrast(c.danger, ground) >= 4.5)
+            }
+            for (ground in listOf(c.canvas, c.surface, c.panel)) {
+                val fill = c.subtleFill.compositeOver(ground)
+                for (ink in listOf(c.ink, c.codeKeyword, c.codeNumber, c.greatInk, c.muted)) {
+                    assertTrue("$name code in $ink on its block over $ground", contrast(ink, fill) >= 4.5)
+                }
             }
             assertTrue("$name text on a primary button", contrast(c.onAccent, c.accent) >= 4.5)
             assertTrue("$name label of a disabled button", contrast(c.muted, c.hairline) >= 4.5)

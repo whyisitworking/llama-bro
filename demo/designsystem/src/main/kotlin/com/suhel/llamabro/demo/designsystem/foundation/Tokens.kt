@@ -50,6 +50,12 @@ class DemoColors(
     val tooBigInk: Color,
     /** A destructive action ("Remove"): not the sand of "slow here", which is a fit and not a warning. */
     val danger: Color,
+    /**
+     * Code's keywords and numbers in a code block: quiet, but a colour each, because in code it carries meaning. Text
+     * is [greatInk] and a comment [muted].
+     */
+    val codeKeyword: Color,
+    val codeNumber: Color,
     /** The theme-dependent choices that are not table colours (shadow, scrim, switch track, subtle fill). */
     val isDark: Boolean,
 )
@@ -72,6 +78,8 @@ val LightDemoColors =
         slowInk = Color(0xFF73572F),
         tooBigInk = Color(0xFF5A5A5F),
         danger = Color(0xFFA23B2F),
+        codeKeyword = Color(0xFF7D3A5C),
+        codeNumber = Color(0xFF2F5680),
         isDark = false,
     )
 
@@ -93,6 +101,8 @@ val DarkDemoColors =
         slowInk = Color(0xFFD3B588),
         tooBigInk = Color(0xFFAAAAB0),
         danger = Color(0xFFE59A90),
+        codeKeyword = Color(0xFFDDA6BF),
+        codeNumber = Color(0xFF9FC0DF),
         isDark = true,
     )
 

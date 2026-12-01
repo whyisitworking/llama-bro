@@ -166,11 +166,15 @@ dependencies {
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)
     implementation(libs.room.paging)
-    // markdown (D74): CommonMark and the GFM tables, strikethrough and bare-URL links
+    // markdown (D74): CommonMark, the GFM tables, strikethrough, bare-URL links and task lists, and footnotes; and the
+    // languages its code blocks are coloured in
     implementation(libs.commonmark)
     implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.commonmark.ext.gfm.strikethrough)
     implementation(libs.commonmark.ext.autolink)
+    implementation(libs.commonmark.ext.task.list.items)
+    implementation(libs.commonmark.ext.footnotes)
+    implementation(libs.highlights)
 
     // the SDK's modules, from the same build
     implementation(project(":llamabro"))

@@ -10,12 +10,17 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownSpan
 import com.suhel.llamabro.demo.models.HubLinks
 import com.suhel.llamabro.demo.models.Names
 import org.commonmark.ext.autolink.AutolinkExtension
+import org.commonmark.ext.footnotes.FootnoteDefinition
+import org.commonmark.ext.footnotes.FootnoteReference
+import org.commonmark.ext.footnotes.FootnotesExtension
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableCell
 import org.commonmark.ext.gfm.tables.TableRow
 import org.commonmark.ext.gfm.tables.TablesExtension
+import org.commonmark.ext.task.list.items.TaskListItemMarker
+import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.node.BlockQuote
 import org.commonmark.node.Code
 import org.commonmark.node.Emphasis
@@ -42,8 +47,8 @@ import org.commonmark.node.ListBlock as CmList
 import org.commonmark.node.ListItem as CmListItem
 
 /**
- * A reply's markdown, parsed by commonmark-java with the GFM tables, strikethrough and bare-URL links (D74), into the
- * design system's blocks. Images show their alt text, HTML shows as typed, and maths is left as text. An open fence
+ * A reply's markdown, parsed by commonmark-java with the GFM tables, strikethrough, bare-URL links, task lists and
+ * footnotes (D74), into the design system's blocks. Images show their alt text, HTML shows as typed, and maths is left as text. An open fence
  * runs to the end as code, so a streaming reply never flashes raw backticks. A model's page ([parsePage]) is read the
  * same way, but its HTML is flattened to its text.
  */
@@ -51,8 +56,15 @@ object Markdown {
     private val parser =
         Parser
             .builder()
-            .extensions(listOf(TablesExtension.create(), StrikethroughExtension.create(), AutolinkExtension.create()))
-            .includeSourceSpans(IncludeSourceSpans.BLOCKS)
+            .extensions(
+                listOf(
+                    TablesExtension.create(),
+                    StrikethroughExtension.create(),
+                    AutolinkExtension.create(),
+                    TaskListItemsExtension.create(),
+                    FootnotesExtension.create(),
+                ),
+            ).includeSourceSpans(IncludeSourceSpans.BLOCKS)
             .build()
 
     /** A line being written that is only dashes or equals signs: complete, it could underline the line above. */
@@ -82,8 +94,9 @@ object Markdown {
                     generateSequence(document.firstChild) { it.next }.firstOrNull { it !is HtmlBlock } as? Heading
                 if (first != null && bare(MarkdownTree.Page.plainText(first)) == bare(dropHeading)) first.unlink()
             }
-            val tree = if (pageRepo == null) MarkdownTree.Page else MarkdownTree(page = true, pageRepo = pageRepo)
-            MarkdownBlocks(tree.children(document))
+            val notes = Footnotes.of(document)
+            val tree = MarkdownTree(page = true, pageRepo, notes)
+            MarkdownBlocks(tree.children(document) + listOfNotNull(tree.footnotes()))
         }
 
     /** [name] as a model's key, without separators: "Qwen3.5-4B-GGUF" and "qwen3.5 4b" read alike. */
@@ -102,8 +115,8 @@ object Markdown {
     /**
      * A parse that remembers the line each block's top-level source starts on ([starts]; a list's items share their
      * list's) and where the next append parses again from ([restart]: the last top-level block that starts before the
-     * text's last line). A link reference definition reaches back to links before it, so a reply with one is parsed
-     * whole ([whole]). [text] is the text parsed, which leaves out a last line held back as a possible underline.
+     * text's last line). A link reference definition or a footnote reaches back to the text before it, so a reply
+     * with one is parsed whole ([whole]). [text] is the text parsed, which leaves out a last line held back as a possible underline.
      * [readFrom] is where this parse began reading [text]: the work it did, which a test bounds instead of a clock.
      */
     class Parsed internal constructor(
@@ -135,19 +148,21 @@ object Markdown {
 
     /**
      * Parses [text] from [from], a top-level block's line start, keeping [previous]'s blocks before it; null when the
-     * part read holds a link reference definition, so earlier text must be read again with it.
+     * part read holds a link reference definition or a footnote, so earlier text must be read again with it.
      */
     private fun parseFrom(text: String, from: Int, previous: Parsed?): Parsed? {
         val document = parser.parse(if (from == 0) text else text.substring(from))
         val whole = MarkdownTree.hasDefinition(document)
         if (whole && from > 0) return null
         val out = Collector(text, previous, from)
+        val tree = MarkdownTree(page = false, notes = Footnotes.of(document))
         var node = document.firstChild
         while (node != null) {
             val start = from + lineStart(node)
-            for (block in MarkdownTree.Reply.blocks(node)) out.add(block, start)
+            for (block in tree.blocks(node)) out.add(block, start)
             node = node.next
         }
+        tree.footnotes()?.let { out.add(it, text.length) }
         return out.parsed(whole, from)
     }
 
@@ -187,18 +202,63 @@ private fun lineStart(node: Node): Int {
 }
 
 /**
- * Maps commonmark's tree into the design system's blocks: a reply's HTML as typed, a [page]'s flattened to text. A page
- * from [pageRepo] keeps its relative links, resolved into that repo.
+ * The footnotes a text both names and has, in the order it first names them: their place there is their number. One
+ * named only inside another's words comes after those the text names; one never named isn't shown.
  */
-private class MarkdownTree(private val page: Boolean, private val pageRepo: String? = null) {
+private class Footnotes private constructor(val named: List<FootnoteDefinition>) {
+    private val numbers = named.withIndex().associate { (index, note) -> keyOf(note.label) to index + 1 }
+
+    fun number(label: String): Int? = numbers[keyOf(label)]
+
     companion object {
-        val Reply = MarkdownTree(page = false)
+        val None = Footnotes(emptyList())
+
+        fun of(document: Node): Footnotes {
+            val all = MarkdownTree.all(document)
+            // the first of two with one label stands, as commonmark reads a reference to it
+            val notes =
+                all
+                    .filterIsInstance<FootnoteDefinition>()
+                    .toList()
+                    .reversed()
+                    .associateBy { keyOf(it.label) }
+            if (notes.isEmpty()) return None
+            val named = LinkedHashSet<FootnoteDefinition>()
+            val inText = MarkdownTree.all(document) { it !is FootnoteDefinition }
+            val waiting = ArrayDeque(inText.filterIsInstance<FootnoteReference>().toList())
+            while (waiting.isNotEmpty()) {
+                val note = notes[keyOf(waiting.removeFirst().label)] ?: continue
+                if (named.add(note)) waiting += MarkdownTree.all(note).filterIsInstance<FootnoteReference>()
+            }
+            return Footnotes(named.toList())
+        }
+
+        // labels match whatever their case and spacing, as a link's do
+        private fun keyOf(label: String) = label.trim().lowercase().replace(Regex("\\s+"), " ")
+    }
+}
+
+/**
+ * Maps commonmark's tree into the design system's blocks: a reply's HTML as typed, a [page]'s flattened to text. A page
+ * from [pageRepo] keeps its relative links, resolved into that repo. [notes] are the text's footnotes.
+ */
+private class MarkdownTree(
+    private val page: Boolean,
+    private val pageRepo: String? = null,
+    private val notes: Footnotes = Footnotes.None,
+) {
+    companion object {
         val Page = MarkdownTree(page = true)
 
         /** Link targets a tap may open: the web and mail. Others (intent:, tel:, file:, deep links) stay text. */
         private val safeSchemes = setOf("http", "https", "mailto")
 
-        fun hasDefinition(node: Node): Boolean = node is LinkReferenceDefinition || kids(node).any(::hasDefinition)
+        fun hasDefinition(node: Node): Boolean =
+            node is LinkReferenceDefinition || node is FootnoteDefinition || kids(node).any(::hasDefinition)
+
+        /** [node] and what is under it, in the text's order, but for any that isn't to be [entered]. */
+        fun all(node: Node, entered: (Node) -> Boolean = { true }): Sequence<Node> =
+            if (entered(node)) sequenceOf(node) + kids(node).flatMap { all(it, entered) } else emptySequence()
 
         private fun kids(node: Node): Sequence<Node> = generateSequence(node.firstChild) { it.next }
     }
@@ -243,7 +303,8 @@ private class MarkdownTree(private val page: Boolean, private val pageRepo: Stri
                 html(node)
             }
 
-            is LinkReferenceDefinition -> {
+            // a footnote is drawn at the end ([footnotes])
+            is LinkReferenceDefinition, is FootnoteDefinition -> {
                 emptyList()
             }
 
@@ -253,6 +314,10 @@ private class MarkdownTree(private val page: Boolean, private val pageRepo: Stri
         }
 
     fun children(node: Node): List<MarkdownBlock> = kids(node).flatMap(::blocks).toList()
+
+    /** The footnotes the text names, for its end; null when there are none. */
+    fun footnotes(): MarkdownBlock.Footnotes? =
+        notes.named.takeIf { it.isNotEmpty() }?.let { named -> MarkdownBlock.Footnotes(named.map(::children)) }
 
     /** A heading's words as it would show them, without their styles. */
     fun plainText(node: Heading): String = spans(node).joinToString("") { it.text }
@@ -287,6 +352,7 @@ private class MarkdownTree(private val page: Boolean, private val pageRepo: Stri
                     spans = first?.spans.orEmpty(),
                     blocks = if (first != null) content.drop(1) else content,
                     startsList = k == 0,
+                    checked = (item.firstChild as? TaskListItemMarker)?.isChecked,
                 )
             }.toList()
     }
@@ -373,6 +439,16 @@ private class MarkdownTree(private val page: Boolean, private val pageRepo: Stri
 
                 is Link -> {
                     inline(node, marks.copy(link = target(node.destination)), out)
+                }
+
+                // the space keeps two numbers side by side apart
+                is FootnoteReference -> {
+                    val number = notes.number(node.label)
+                    if (number == null) {
+                        add(out, "[^${node.label}]", marks, code = false)
+                    } else {
+                        out += MarkdownSpan("$number\u200A", raised = true)
+                    }
                 }
 
                 // an image shows its alt text, the image's children, plainly

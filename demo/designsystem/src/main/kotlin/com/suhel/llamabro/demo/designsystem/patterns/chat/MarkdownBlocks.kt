@@ -13,6 +13,8 @@ data class MarkdownSpan(
     val code: Boolean = false,
     val link: String? = null,
     val strike: Boolean = false,
+    /** A footnote's number: small and raised. */
+    val raised: Boolean = false,
 )
 
 /** How a table column's cells line up, from the GFM delimiter row (`:--`, `:-:`, `--:`); none reads as [Start]. */
@@ -42,6 +44,8 @@ sealed interface MarkdownBlock {
         val spans: List<MarkdownSpan>,
         val blocks: List<MarkdownBlock> = emptyList(),
         val startsList: Boolean = false,
+        /** A task's box, in the marker's place: done or not; null for any other item. */
+        val checked: Boolean? = null,
     ) : MarkdownBlock
 
     /** A block quote and the blocks inside it, a nested quote among them. */
@@ -53,6 +57,9 @@ sealed interface MarkdownBlock {
         val header: List<List<MarkdownSpan>>,
         val rows: List<List<List<MarkdownSpan>>>,
     ) : MarkdownBlock
+
+    /** The footnotes the text names, numbered from 1 in the order it names them, under a thin line at its end. */
+    @Immutable data class Footnotes(val notes: List<List<MarkdownBlock>>) : MarkdownBlock
 
     /** A thematic break (`---`, `***`, `* * *`). */
     @Immutable data object Rule : MarkdownBlock

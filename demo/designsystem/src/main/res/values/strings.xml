@@ -2,6 +2,9 @@
 <resources>
     <!-- Labels the components themselves show or announce; the screens pass every other line. -->
     <string name="ds_send">Send</string>
+    <!-- what a task's box is called by a screen reader -->
+    <string name="ds_task_done">Done</string>
+    <string name="ds_task_to_do">To do</string>
     <string name="ds_stop">Stop</string>
     <string name="ds_attach">Add a photo</string>
     <string name="ds_attach_menu">Add to your message</string>

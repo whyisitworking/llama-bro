@@ -3,8 +3,10 @@ package com.suhel.llamabro.demo.designsystem.patterns.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +42,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -59,6 +63,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.edgeFade
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
@@ -270,6 +275,23 @@ private fun MarkdownBlockView(block: MarkdownBlock, onCopyCode: (String) -> Unit
             MarkdownTable(block, ink)
         }
 
+        is MarkdownBlock.Footnotes -> {
+            Column(verticalArrangement = Arrangement.spacedBy(DemoSpacing.block)) {
+                Box(Modifier.fillMaxWidth().height(DemoSize.hairline).background(colors.hairline))
+                block.notes.forEachIndexed { index, note ->
+                    Hung({ marker ->
+                        Text(
+                            "${index + 1}.",
+                            marker,
+                            color = colors.muted,
+                            style = bodyStyle(),
+                            textAlign = TextAlign.End,
+                        )
+                    }) { MarkdownBlockList(note, onCopyCode, muted = true, depth = depth) }
+                }
+            }
+        }
+
         MarkdownBlock.Rule -> {
             // a reply's rule is GitHub's thick one; a page's stays a hairline (D123)
             val thickness = if (LocalPage.current) DemoSize.hairline else DemoSize.track
@@ -285,33 +307,56 @@ private fun MarkdownBlockView(block: MarkdownBlock, onCopyCode: (String) -> Unit
 @Composable
 private fun MarkdownListItem(item: MarkdownBlock.ListItem, onCopyCode: (String) -> Unit, muted: Boolean, depth: Int) {
     val colors = LocalDemoColors.current
-    Row {
-        // the minimum is inside the gap, not around it, or each number's own width would move the text
-        val marker = Modifier.padding(end = DemoSpacing.block).widthIn(min = DemoSpacing.section)
-        if (item.ordered) {
-            Text("${item.index}.", marker, color = colors.muted, style = bodyStyle(), textAlign = TextAlign.End)
-        } else {
-            Bullet(depth, colors.muted, marker)
-        }
-        Column {
-            if (item.spans.isNotEmpty()) {
-                val ink = textInk(colors, muted)
-                RunText(
-                    rememberSpans(item.spans, colors, LocalPage.current, strongOf(colors, ink)),
-                    color = ink,
+    val checked = item.checked
+    Hung({ marker ->
+        when {
+            checked != null -> {
+                val words = stringResource(if (checked) R.string.ds_task_done else R.string.ds_task_to_do)
+                Text(
+                    if (checked) "\u2611" else "\u2610",
+                    marker.semantics { contentDescription = words },
+                    color = colors.muted,
                     style = bodyStyle(),
+                    textAlign = TextAlign.End,
                 )
             }
-            if (item.blocks.isNotEmpty()) {
-                if (item.spans.isNotEmpty()) {
-                    val first = item.blocks.first()
-                    Spacer(
-                        Modifier.height(if (first is MarkdownBlock.ListItem) DemoSpacing.inline else DemoSpacing.block),
-                    )
-                }
-                MarkdownBlockList(item.blocks, onCopyCode, muted, depth + 1)
+
+            item.ordered -> {
+                Text("${item.index}.", marker, color = colors.muted, style = bodyStyle(), textAlign = TextAlign.End)
+            }
+
+            else -> {
+                Bullet(depth, colors.muted, marker)
             }
         }
+    }) {
+        if (item.spans.isNotEmpty()) {
+            val ink = textInk(colors, muted)
+            RunText(
+                rememberSpans(item.spans, colors, LocalPage.current, strongOf(colors, ink)),
+                color = ink,
+                style = bodyStyle(),
+            )
+        }
+        if (item.blocks.isNotEmpty()) {
+            if (item.spans.isNotEmpty()) {
+                val first = item.blocks.first()
+                Spacer(
+                    Modifier.height(if (first is MarkdownBlock.ListItem) DemoSpacing.inline else DemoSpacing.block),
+                )
+            }
+            MarkdownBlockList(item.blocks, onCopyCode, muted, depth + 1)
+        }
+    }
+}
+
+/** A [marker], right-aligned in a column wider than "9.", and the [content] hung beside it on one edge. */
+@Composable
+private fun Hung(marker: @Composable (Modifier) -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Row {
+        // the minimum is inside the gap, not around it, or each number's own width would move the text
+        marker(Modifier.padding(end = DemoSpacing.block).widthIn(min = DemoSpacing.section))
+        Column(content = content)
     }
 }
 
@@ -509,6 +554,7 @@ private fun spanStyle(span: MarkdownSpan, strong: Color): SpanStyle =
         fontStyle = if (span.italic) FontStyle.Italic else null,
         textDecoration = if (span.strike) TextDecoration.LineThrough else null,
     ).merge(if (span.code) DemoType.replyInlineCode else SpanStyle())
+        .merge(if (span.raised) DemoType.replyRaised else SpanStyle())
 
 /**
  * [Text] for a run of markdown: inline code sits on a rounded tint behind its glyphs (GitHub's `code`), drawn from the

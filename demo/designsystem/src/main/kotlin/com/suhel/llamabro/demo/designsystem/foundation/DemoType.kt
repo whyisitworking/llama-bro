@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -157,6 +158,9 @@ object DemoType {
 
     /** A reply's H6 (drawn muted): .85em is 14.45 sp, set at 14. */
     val replyH6 = replyBody.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
+
+    /** A footnote's number in a reply: raised and small. */
+    val replyRaised = SpanStyle(fontSize = 0.7.em, baselineShift = BaselineShift.Superscript)
 
     /** A run of inline code in a reply: the monospace at 85% of the text around it (GitHub's). */
     val replyInlineCode = SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.85.em)
