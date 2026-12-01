@@ -76,8 +76,8 @@ internal val Knob.meaning: String
             Knob.PresencePenalty -> "Higher makes words used recently less likely to come up again."
         }
 
-/** The slider's limits, in words: "0 to 2". */
-internal val Knob.limits: String get() = "${format(min)} to ${format(max)}"
+/** The slider's limits, as the numbers to type: "0 to 2". */
+internal val Knob.limits: String get() = "${number(min)} to ${number(max)}"
 
 /**
  * [text] as this knob's value: a number within the slider's limits, whole for Top K and with two decimals at most for

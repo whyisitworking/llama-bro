@@ -76,9 +76,18 @@ class SamplingSettingsTest {
         assertEquals("-0.5", Knob.PresencePenalty.format(-0.5f))
         assertEquals("0.93", Knob.Temperature.format(0.93f))
         assertEquals("1", Knob.TopP.format(1f))
-        assertEquals("0", Knob.TopK.format(0f))
         assertEquals("-1", Knob.TopK.format(-1f))
         assertEquals("200", Knob.TopK.format(200f))
+    }
+
+    @Test fun topKCanBeOffAndOffIsSentAsZero() {
+        assertEquals("Off", Knob.TopK.format(0f))
+        assertEquals("0", Knob.PresencePenalty.format(0f))
+        assertEquals(0f, Knob.TopK.snap(0.4f))
+        val own = Knobs.decode(Knobs.None.with(Knob.TopK, 0f).encode())
+        assertEquals(0f, own[Knob.TopK])
+        assertEquals(0, SamplingLayers(qwenSmall, own).sampling(thinks = true, maxTokens = null).topK)
+        assertEquals(100f, Knobs.decode("top_k=101")[Knob.TopK])
     }
 
     @Test fun aStoredValueStaysExactWithinItsRange() {

@@ -17,7 +17,7 @@ enum class Knob(
 ) {
     Temperature("Temperature", "temperature", 0f, 2f, 0.05f, 0.8f),
     TopP("Top P", "top_p", 0f, 1f, 0.05f, 0.95f),
-    TopK("Top K", "top_k", 1f, 100f, 1f, 40f),
+    TopK("Top K", "top_k", 0f, 100f, 1f, 40f),
     MinP("Min P", "min_p", 0f, 1f, 0.01f, 0.05f),
     PresencePenalty("Presence penalty", "presence_penalty", 0f, 2f, 0.1f, 0f),
     ;
@@ -26,8 +26,11 @@ enum class Knob(
         const val HUNDREDTHS = 100f
     }
 
-    /** How the value reads: the number itself, whole for Top K. A recommended value can have many decimals. */
-    fun format(value: Float): String =
+    /** How the value reads: [number], except that a Top K of 0 is "Off", as llama.cpp then keeps every word. */
+    fun format(value: Float): String = if (this == TopK && value == 0f) "Off" else number(value)
+
+    /** The number itself, whole for Top K. A recommended value can have many decimals. */
+    fun number(value: Float): String =
         if (this == TopK) {
             value.roundToInt().toString()
         } else {

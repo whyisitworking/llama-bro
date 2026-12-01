@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
@@ -159,21 +160,22 @@ class KnobRowsTest {
 
     @Test fun typedTextKeepsTheSlidersLimits() {
         for (knob in Knob.entries) {
-            assertEquals(TypedValue.Number(knob.min), knob.typed(knob.format(knob.min)))
-            assertEquals(TypedValue.Number(knob.max), knob.typed(" ${knob.format(knob.max)} "))
+            val (least, most) = knob.limits.split(" to ")
+            assertEquals(TypedValue.Number(knob.min), knob.typed(least))
+            assertEquals(TypedValue.Number(knob.max), knob.typed(" $most "))
             for (text in listOf("", "x", "-1", "101", "1e9", "NaN", "1.2.3")) {
                 assertTrue("${knob.label}: \"$text\"", knob.typed(text) is TypedValue.Refused)
             }
         }
         assertEquals(TypedValue.Number(0.95f), Knob.TopP.typed("0,95"))
-        assertEquals(TypedValue.Refused("Type a whole number from 1 to 100."), Knob.TopK.typed("3.5"))
+        assertEquals(TypedValue.Refused("Type a whole number from 0 to 100."), Knob.TopK.typed("3.5"))
         assertEquals(TypedValue.Refused("Use 2 decimals at most."), Knob.MinP.typed("0.005"))
         assertEquals(TypedValue.Number(0.5f), Knob.MinP.typed("0.500"))
     }
 
     @Test fun topKRefusesASeparatorRatherThanReadItAsADecimalPoint() {
         for (text in listOf("1,000", "1.000", "10,0", "10.0")) {
-            assertEquals(text, TypedValue.Refused("Type a whole number from 1 to 100."), Knob.TopK.typed(text))
+            assertEquals(text, TypedValue.Refused("Type a whole number from 0 to 100."), Knob.TopK.typed(text))
         }
         assertEquals(TypedValue.Number(10f), Knob.TopK.typed("10"))
         assertEquals(TypedValue.Number(1.5f), Knob.Temperature.typed("1,5"))
@@ -187,12 +189,33 @@ class KnobRowsTest {
         rule
             .onNodeWithContentDescription("Top K")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "200"))
-            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(100f, 1f..100f, 98)))
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(100f, 0f..100f, 99)))
         layers = SamplingLayers(CardSampling(Knobs.of(Knob.TopK to 0f)), Knobs.None)
-        rule.onNodeWithContentDescription("Top K, 0").assertExists()
+        rule.onNodeWithContentDescription("Top K, Off").assertExists()
         rule
             .onNodeWithContentDescription("Top K")
-            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(1f, 1f..100f, 98)))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Off"))
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(0f, 0f..100f, 99)))
+        layers = SamplingLayers(CardSampling(Knobs.of(Knob.TopK to -1f)), Knobs.None)
+        rule.onNodeWithContentDescription("Top K, -1").assertExists()
+        rule
+            .onNodeWithContentDescription("Top K")
+            .assert(hasProgressBarRangeInfo(ProgressBarRangeInfo(0f, 0f..100f, 99)))
+    }
+
+    @Test fun topKIsTurnedOffByTypingZeroOrWithTheSlider() {
+        showModel()
+        type("Top K, 20", "0")
+        rule.onNodeWithText("Set").performClick()
+        assertEquals(0f, layers.model[Knob.TopK])
+        rule.onNodeWithContentDescription("Top K, Off").assertExists()
+        layers = SamplingLayers(card, Knobs.None)
+        rule
+            .onNodeWithContentDescription("Top K")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        assertEquals(0f, layers.model[Knob.TopK])
+        rule.onNodeWithContentDescription("Top K, Off").assertExists()
     }
 
     @Test fun onlyAChangedValueHasItsOwnReset() {
