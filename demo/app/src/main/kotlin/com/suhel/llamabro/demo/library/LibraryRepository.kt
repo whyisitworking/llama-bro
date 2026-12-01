@@ -18,6 +18,7 @@ import com.suhel.llamabro.rag.LibraryContents
 import com.suhel.llamabro.rag.TokenCounter
 import com.suhel.llamabro.rag.search
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -29,9 +30,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
 import okio.IOException
@@ -60,7 +63,8 @@ class LibraryBusy(what: String) : IllegalStateException(what)
  * [IndexMismatch], [mismatch] says so, and [rebuild] embeds its passages again with the embedder on the phone.
  *
  * Each imported document's text is also kept in [texts] (beside the library's folder, which a rebuild replaces), so a
- * chat's source can show the passage in its surroundings ([documentText]); it goes when the document is removed.
+ * chat's source can show the passage in its surroundings ([documentText]); it goes when the document is removed, or
+ * at a later start of the app when that failed ([deleteLeftoverTexts]).
  *
  * Imports run in [scope], the app's, one at a time ([LibraryWorker]).
  */
@@ -141,6 +145,7 @@ class LibraryRepository(
 
     private fun addition(uri: Uri): Flow<IngestProgress> =
         flow {
+            leftovers.join()
             val document = read(uri)
             writing { library ->
                 emitAll(library.add(document))
@@ -198,7 +203,7 @@ class LibraryRepository(
             if (isIn(document.id)) {
                 fs.createDirectories(folder)
                 val file = folder / textName(document.id)
-                val partial = folder / (textName(document.id) + ".tmp")
+                val partial = folder / (textName(document.id) + PARTIAL)
                 fs.write(partial) { writeUtf8(document.text) }
                 fs.atomicMove(partial, file)
             }
@@ -210,19 +215,52 @@ class LibraryRepository(
 
     private suspend fun changingTexts(what: String, change: suspend (Path) -> Unit) {
         val folder = texts ?: return
-        withContext(Dispatchers.IO) {
-            textLock.withLock {
-                try {
-                    change(folder)
-                } catch (e: IOException) {
-                    Log.w("LibraryRepository", "a document's text can't be $what: ${e.javaClass.simpleName}")
-                }
-            }
+        withContext(Dispatchers.IO) { textLock.withLock { loggingFailure(what) { change(folder) } } }
+    }
+
+    private inline fun loggingFailure(what: String, change: () -> Unit) {
+        try {
+            change()
+        } catch (e: IOException) {
+            Log.w("LibraryRepository", "a document's text can't be $what: ${e.javaClass.simpleName}")
         }
     }
 
+    // an import and a rebuild wait for it, so it never runs beside either; lazy, so nothing runs while this is made
+    private val leftovers = scope.launch(start = CoroutineStart.LAZY) { deleteTextsOfNoDocument() }
+
+    /**
+     * Deletes, in the background and once in this process, the texts a removal left behind: one it couldn't delete, or
+     * hadn't when the process ended. What can't be deleted now is tried again at the app's next start. The app calls it
+     * as it starts; an import or a rebuild waits for it, starting it first when nothing has.
+     */
+    fun deleteLeftoverTexts() {
+        leftovers.start()
+    }
+
+    private suspend fun deleteTextsOfNoDocument() =
+        changingTexts("looked up") { folder ->
+            // [documents] is also empty for a library that can't be read, whose texts must stay. One that isn't there
+            // says nothing either: a rebuild being finished by an open moves the folder away for a moment
+            val library =
+                try {
+                    Library.contents(fs, dir)
+                } catch (e: SerializationException) {
+                    Log.w("LibraryRepository", "the library can't be read: ${e.javaClass.simpleName}")
+                    null
+                } ?: return@changingTexts
+            val kept = library.documents.map { textName(it.id) }.toSet()
+            for (file in fs.listOrNull(folder).orEmpty()) {
+                // each on its own: one that can't be deleted doesn't keep the rest
+                if (file.name.removeSuffix(PARTIAL) !in kept) loggingFailure("deleted") { fs.delete(file) }
+            }
+        }
+
     private companion object {
         const val MAX_BYTES_PER_CHAR = 4L
+
+        /** Ends the name of a text while it is written. */
+        const val PARTIAL = ".tmp"
     }
 
     // a document id is a content URI: its hash names the file
@@ -250,6 +288,7 @@ class LibraryRepository(
 
     private fun rebuilt(): Flow<IngestProgress> =
         flow {
+            leftovers.join()
             embedders.use(embedder) { model ->
                 lock.withLock {
                     rebuilding = true

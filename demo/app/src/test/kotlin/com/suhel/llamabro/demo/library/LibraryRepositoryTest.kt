@@ -5,6 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.DevicePolicy
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
+import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
@@ -23,15 +25,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
+import okio.Source
 import okio.fakefilesystem.FakeFileSystem
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -186,7 +191,7 @@ class LibraryRepositoryTest {
         }
 
     /** The repository keeping texts in [texts], over [files]. */
-    private fun keeping(files: FileSystem) =
+    private fun keeping(files: FileSystem, scope: CoroutineScope = this.scope) =
         LibraryRepository(files, dir, host, bge, scope, read = ::read, chunker = { chunker }, texts = texts)
 
     private val texts = "/data/no_backup/library-texts".toPath()
@@ -236,6 +241,136 @@ class LibraryRepositoryTest {
             repository.remove("a") // a removal that throws says the document is still in the library
             assertEquals(emptyList<DocumentInfo>(), repository.documents.first())
             assertNull(repository.documentText("a"))
+        }
+
+    /** The text folder's file names after a start of the app has deleted what it can. */
+    private suspend fun textsAfterAStart(files: FileSystem): List<String> {
+        val starts = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        keeping(files, starts).deleteLeftoverTexts()
+        // not a join, which would start it
+        eventually("the start's work has ended") { starts.coroutineContext.job.children.none() }
+        return fs.list(texts).map { it.name }
+    }
+
+    private fun textName(id: String) = id.encodeUtf8().sha256().hex() + ".txt"
+
+    @Test fun aLeftoverTextIsDeletedAtALaterStartAndTheDocumentsOwnStay() =
+        runBlocking {
+            var stuck = setOf(textName("a"), textName("b"))
+            val failing =
+                object : ForwardingFileSystem(fs) {
+                    override fun delete(path: Path, mustExist: Boolean) {
+                        if (path.name in stuck) throw IOException("the disk failed")
+                        super.delete(path, mustExist)
+                    }
+                }
+            val first = keeping(failing)
+            fake.embeddings(unit(0))
+            for (name in listOf("a", "b", "c")) {
+                fake.embeddings(unit(1))
+                first.add(file("$name.md", "Para 00 text."))
+            }
+            first.remove("a")
+            first.remove("b")
+            // what a process that ended while it wrote a text leaves
+            fs.write(texts / (textName("gone") + ".tmp")) { writeUtf8("half") }
+            assertEquals(
+                setOf(textName("a"), textName("b"), textName("c"), textName("gone") + ".tmp"),
+                fs.list(texts).map { it.name }.toSet(),
+            )
+
+            stuck = setOf(textName("a"))
+            assertEquals(
+                "one that fails again doesn't keep the rest",
+                setOf(textName("a"), textName("c")),
+                textsAfterAStart(failing).toSet(),
+            )
+            stuck = emptySet()
+            assertEquals("tried again at the next start", listOf(textName("c")), textsAfterAStart(failing))
+            assertEquals("Para 00 text.", keeping(fs).documentText("c"))
+        }
+
+    @Test fun aLibraryThatCantBeReadKeepsEveryTextAndCanStillBeUsed() =
+        runBlocking {
+            var unreadable = true
+            val failing =
+                object : ForwardingFileSystem(fs) {
+                    override fun source(file: Path): Source {
+                        if (unreadable && file.name == "manifest.json") throw IOException("the disk failed")
+                        return super.source(file)
+                    }
+                }
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(1))
+            keeping(fs).add(file("a.md", "Para 00 text."))
+            host.release()
+
+            assertEquals(listOf(textName("a")), textsAfterAStart(failing))
+            val manifest = dir / "manifest.json"
+            val stored = fs.read(manifest) { readUtf8() }
+            fs.write(manifest) { writeUtf8("{") }
+            assertEquals("damaged", listOf(textName("a")), textsAfterAStart(fs))
+            fs.delete(manifest)
+            assertEquals("not there", listOf(textName("a")), textsAfterAStart(fs))
+            fs.write(manifest) { writeUtf8(stored) }
+
+            val repository = keeping(failing)
+            repository.deleteLeftoverTexts()
+            unreadable = false
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(2))
+            assertEquals(LibraryActivity(), repository.add(file("b.md", "Para 01 text.")))
+            assertEquals("Para 00 text.", repository.documentText("a"))
+            assertEquals("Para 01 text.", repository.documentText("b"))
+        }
+
+    /** Asks for [change] while the leftover texts are looked up: it loads nothing, so changes nothing, until they are. */
+    private suspend fun waitsForTheLeftovers(change: suspend (LibraryRepository) -> Unit): LibraryRepository {
+        fake.embeddings(unit(0))
+        fake.embeddings(unit(1))
+        keeping(fs).add(file("a.md", "Para 00 text."))
+        host.release()
+
+        val looking = CompletableDeferred<Unit>()
+        val held = CountDownLatch(1)
+        val slow =
+            object : ForwardingFileSystem(fs) {
+                override fun listOrNull(dir: Path): List<Path>? {
+                    if (dir == texts) {
+                        looking.complete(Unit)
+                        held.await()
+                    }
+                    return super.listOrNull(dir)
+                }
+            }
+        val repository = keeping(slow)
+        try {
+            repository.deleteLeftoverTexts()
+            withTimeout(PROMPTLY) { looking.await() }
+            scope.launch { change(repository) }
+            withTimeout(PROMPTLY) { repository.activity.first { it.work != null } }
+            letAWrongActionLand()
+            assertEquals(0, fake.openModels)
+        } finally {
+            fake.embeddings(unit(0))
+            fake.embeddings(unit(1))
+            held.countDown()
+        }
+        assertEquals(LibraryActivity(), repository.idle())
+        return repository
+    }
+
+    @Test fun anImportWaitsForTheLeftoverTexts() =
+        runBlocking {
+            val repository = waitsForTheLeftovers { it.import(file("b.md", "Para 01 text."), "b.md") }
+            assertEquals("Para 00 text.", repository.documentText("a"))
+            assertEquals("Para 01 text.", repository.documentText("b"))
+        }
+
+    @Test fun aRebuildWaitsForTheLeftoverTexts() =
+        runBlocking {
+            val repository = waitsForTheLeftovers { it.rebuild() }
+            assertEquals("Para 00 text.", repository.documentText("a"))
         }
 
     @Test fun eachFileThatFindsNoRoomIsAFailureAndAsksTheFitAgain() =

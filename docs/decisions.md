@@ -3782,7 +3782,10 @@ Decision:
   draws Markdown too. PDF is not accepted yet, so the page says "Text or Markdown".
 - **Kept texts:** a text is written or deleted after its document's commit, one at a time, and only if the library
   still agrees: a text is kept for a document that is in it, and deleted for one that isn't. A removal whose text can't
-  be deleted is still a removal, since the document is gone.
+  be deleted is still a removal, since the document is gone. Each start of the app deletes, in the background, the texts
+  of no document in the library, and one that fails again waits for the next start. Nothing is deleted when the library
+  can't be read or isn't there. An import or a rebuild waits for this to end, so neither's texts can be taken for
+  leftovers.
 - **Screenshots:** Roborazzi keeps a lean set of the app's screens in `demo/app/src/test/snapshots`: each distinct state
   in light and dark, and the busiest at twice the font size. `demo/scripts/check.sh` compares them and CI doesn't (D178).
 

@@ -237,7 +237,8 @@ record the choices. Where it differs from the text above, the code is right:
   For a tool turn the embedder stays leased until the turn ends (`LibraryRepository.leased`, the repository's lock held
   only to open the library), and the conversation is built anew, since its tool is the turn's. Chips show the cited
   passages (all of them when none is cited), and a chip opens the passage highlighted in its document's text, which
-  the demo keeps beside the library (`library-texts/`), or alone once the document is removed. The Library's embedder
+  the demo keeps beside the library (`library-texts/`), or alone once the document is removed. A removed document's
+  text that couldn't be deleted is tried again at each start of the app (D219). The Library's embedder
   is never offered as a chat model, nor is a model whose header (read before a load, D155) has no chat template, or,
   with its header unread, a model named for embedding or reranking.
 - **The demo's library work (final review, I1, I2, I4):** the repository's lock covers only opening and closing the
