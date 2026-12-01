@@ -96,12 +96,13 @@ fun ModelsRoute(
     onChatWith: (HfModel) -> Unit,
     onFirstGet: (HfModel) -> Unit,
     onSettings: (() -> Unit)?,
+    onDownloads: () -> Unit,
     /** Whether the intro shows, from the settings the shell has read; null when not known. */
     initialIntro: Boolean? = null,
 ) {
     val viewModel =
         viewModel(key = "models") { screens.modelsViewModel(initialQuery, initialIntro, createSavedStateHandle()) }
-    ModelsHost(viewModel, onBack, onFirstGet, onSettings) { row ->
+    ModelsHost(viewModel, onBack, onFirstGet, onSettings, onDownloads) { row ->
         ModelCardStack(
             screens,
             row,
@@ -120,6 +121,7 @@ internal fun ModelsHost(
     onBack: (() -> Unit)?,
     onFirstGet: (HfModel) -> Unit = {},
     onSettings: (() -> Unit)? = null,
+    onDownloads: () -> Unit = {},
     card: @Composable (ModelEntry) -> Unit = {},
 ) {
     val browse by viewModel.browse.collectAsStateWithLifecycle()
@@ -183,6 +185,15 @@ internal fun ModelsHost(
         onSettings = onSettings,
         hubRows = hubRows,
         pick = { entry, modifier -> PagePick(viewModel, entry, modifier) },
+        // each reads the downloads itself, so a tick of one redraws it alone
+        strip = { modifier ->
+            val items by viewModel.downloadItems.collectAsStateWithLifecycle()
+            DownloadsStrip(items, onDownloads, modifier)
+        },
+        downloadsAction = {
+            val items by viewModel.downloadItems.collectAsStateWithLifecycle()
+            DownloadsAction(DownloadsGlance.of(items), onDownloads)
+        },
     ) { entry, fromHub, modifier -> PageRow(viewModel, entry, fromHub, modifier) }
     opened?.let { card(it) }
 }
@@ -314,6 +325,10 @@ fun ModelsScreen(
     hubRows: LazyPagingItems<ModelEntry> = rememberHubRows(emptyList()),
     /** Draws the pick's card. */
     pick: PickSlot = { _, _ -> },
+    /** Draws the downloads' strip. */
+    strip: @Composable (Modifier) -> Unit = {},
+    /** The way to Downloads, in the top bar. */
+    downloadsAction: @Composable () -> Unit = {},
     row: RowSlot,
 ) {
     val focus = LocalFocusManager.current
@@ -330,10 +345,12 @@ fun ModelsScreen(
             TopBar(
                 "Models",
                 onBack = onBack?.let { if (page.searching) leaveSearch else it },
-                end =
+                end = {
+                    downloadsAction()
                     onSettings?.let {
-                        { IconAction(DemoIcons.Settings, "Settings", it, Modifier.testTag(MODELS_SETTINGS)) }
-                    },
+                        IconAction(DemoIcons.Settings, "Settings", it, Modifier.testTag(MODELS_SETTINGS))
+                    }
+                },
             )
         },
         // the field floats with the bar and the list scrolls on under both (D148)
@@ -380,7 +397,7 @@ fun ModelsScreen(
         // starts and comes back with Back (page 13)
         val intro = page.intro && !page.searching
         val items = modelsItems(page, tooBigOpen)
-        val slots = ModelsSlots(row, pick) { tooBigOpen = it }
+        val slots = ModelsSlots(row, pick, strip) { tooBigOpen = it }
         ModelsList(items, hubRows, page.searching, actions, slots, bars, intro) { explaining = true }
     }
     if (filtering) FilterSheet(page.filters, actions.onFilters, onDismiss = { filtering = false })
@@ -417,6 +434,11 @@ internal sealed interface ModelsItem {
     /** "Too big for this phone (2)", which opens and closes the rows under it. */
     data class TooBig(val count: Int, val open: Boolean) : Single {
         override val key get() = MODELS_TOO_BIG
+    }
+
+    /** The downloads under way, which open Downloads; search lists them as rows instead. */
+    data object Strip : Single {
+        override val key get() = MODELS_STRIP
     }
 
     /** Where Hugging Face's paged rows go, each drawn lazily as the list nears it (models-search design §1). */
@@ -473,7 +495,7 @@ internal fun modelsItems(page: ModelsPage, tooBigOpen: Boolean = false): List<Mo
         if (browse.downloading.isEmpty() && browse.onPhone.isEmpty() && !page.intro) {
             items += ModelsItem.Line("empty", NO_CHAT_MODELS)
         }
-        items.group(DOWNLOADING, null, browse.downloading)
+        if (browse.downloading.isNotEmpty()) items += ModelsItem.Strip
         items.group(ON_THIS_PHONE, browse.storage?.let(::storageNote), browse.onPhone)
         items.offered(browse, tooBigOpen)
     }
@@ -609,7 +631,12 @@ private fun ModelsList(
 }
 
 /** What draws the list's models, and what opens or closes the too big ones. */
-private class ModelsSlots(val row: RowSlot, val pick: PickSlot, val onTooBig: (Boolean) -> Unit)
+private class ModelsSlots(
+    val row: RowSlot,
+    val pick: PickSlot,
+    val strip: @Composable (Modifier) -> Unit,
+    val onTooBig: (Boolean) -> Unit,
+)
 
 /** The fold over the models too big for this phone; a screen reader hears whether it is open. */
 @Composable
@@ -691,6 +718,10 @@ private fun LazyItemScope.ListItem(
 
         is ModelsItem.Pick -> {
             slots.pick(item.entry, Modifier.listItemMotion(this))
+        }
+
+        ModelsItem.Strip -> {
+            slots.strip(Modifier.listItemMotion(this))
         }
 
         is ModelsItem.TooBig -> {

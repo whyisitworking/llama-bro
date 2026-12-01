@@ -30,6 +30,7 @@ import com.suhel.llamabro.demo.designsystem.layout.topOnly
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryGroup
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryList
+import com.suhel.llamabro.demo.ui.models.DownloadsGlance
 import java.time.ZoneId
 
 /**
@@ -43,6 +44,7 @@ fun SidebarDrawer(
     onNewChat: () -> Unit,
     onOpenChat: (Long) -> Unit,
     onModels: () -> Unit,
+    onDownloads: () -> Unit,
     onLibrary: () -> Unit,
     onServer: () -> Unit,
     onSettings: () -> Unit,
@@ -54,6 +56,7 @@ fun SidebarDrawer(
     val serving by viewModel.serving.collectAsStateWithLifecycle()
     // the rows' times are read against the moment the groups were made, so a row and its group agree
     val now = remember(groups) { viewModel.now() }
+    val downloads by viewModel.downloadsGlance.collectAsStateWithLifecycle()
     var pressed by remember { mutableStateOf<ChatSummary?>(null) }
     DrawerContent(
         groups,
@@ -66,6 +69,8 @@ fun SidebarDrawer(
         onNewChat = onNewChat,
         onOpenChat = onOpenChat,
         onModels = onModels,
+        onDownloads = onDownloads,
+        downloads = downloads,
         onLibrary = onLibrary,
         onServer = onServer,
         onSettings = onSettings,
@@ -92,6 +97,7 @@ fun DrawerContent(
     onNewChat: () -> Unit,
     onOpenChat: (Long) -> Unit,
     onModels: () -> Unit,
+    onDownloads: () -> Unit,
     onLibrary: () -> Unit,
     onServer: () -> Unit,
     onSettings: () -> Unit,
@@ -99,6 +105,8 @@ fun DrawerContent(
     modifier: Modifier = Modifier,
     /** Whether the phone is serving a model to the Wi-Fi: the Server row says so. */
     serving: Boolean = false,
+    /** The downloads at a glance, for their row; null until they are read. */
+    downloads: DownloadsGlance? = null,
 ) {
     FloatingFrame(
         top = {
@@ -126,6 +134,7 @@ fun DrawerContent(
                 // before the library is read the count is unknown: "Models" alone, not a "0" that a frame later
                 // corrects
                 NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.note)
+                NavRow(DemoIcons.Download, "Downloads", onDownloads, note = downloads?.note)
                 NavRow(DemoIcons.Library, "Library", onLibrary)
                 NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Serving" else null)
                 NavRow(DemoIcons.Settings, "Settings", onSettings)

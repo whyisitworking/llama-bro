@@ -151,6 +151,7 @@ class ModelsTest {
                 onChatWith = { chattedWith += it },
                 onFirstGet = {},
                 onSettings = {},
+                onDownloads = {},
             )
         }
     }

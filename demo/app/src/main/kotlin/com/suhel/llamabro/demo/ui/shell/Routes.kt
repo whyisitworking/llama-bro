@@ -19,6 +19,7 @@ object Routes {
 
     /** Server mode's docked view: full screen and dim, for a phone serving from a charger. */
     const val SERVER_DOCKED = "server/docked"
+    const val DOWNLOADS = "downloads"
     const val APPEARANCE = "settings/appearance"
     const val INSTRUCTIONS = "settings/instructions"
     const val DEFAULT_MODEL = "settings/default_model"

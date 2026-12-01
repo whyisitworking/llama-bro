@@ -324,8 +324,8 @@ class ModelsPageListTest {
         val landed = ModelEntry.of(LibraryModel(key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = true))
         val view = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.99f, "690 of 700\u00A0MB")
         var state by mutableStateOf<RowState?>(RowState(RowBadge.Downloading(0.99f), view))
-        page =
-            ModelsPage(Browse(false, listOf(downloading), emptyList(), null, emptyList(), null), noSearch, false, false)
+        // search lists a download as a row; browse has the strip in its place
+        page = ModelsPage(browse, noSearch.copy(downloading = listOf(downloading)), searching = true, fetching = false)
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 ModelsScreen(page, ModelsActions(), null) { entry, _, modifier ->
@@ -337,7 +337,7 @@ class ModelsPageListTest {
         val row = rule.onNode(hasTestTag(MODEL_ROW) and hasText("Qwen3.5 0.8B", substring = true))
         val before = row.getBoundsInRoot().height
         rule.mainClock.autoAdvance = false
-        page = ModelsPage(Browse(false, emptyList(), listOf(landed), null, emptyList(), null), noSearch, false, false)
+        page = page.copy(search = noSearch.copy(onPhone = listOf(landed)))
         state = RowState(RowBadge.OnPhone, null)
         val heights = mutableListOf<Dp>()
         repeat(FRAMES) {
@@ -384,6 +384,18 @@ class ModelsPageListTest {
         rule.onNode(hasTestTag("library_model")).performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(LibraryModel(key, "Qwen3.5 0.8B", 812_000_000, null, isDefault = true), removed)
+    }
+
+    @Test
+    fun browseHasOneStripForItsDownloadsAndSearchTheirRows() {
+        val downloading = ModelEntry.downloading(swiftEntry.key, null)
+        val arriving = Browse(false, listOf(downloading), listOf(onPhone), null, emptyList(), null)
+        val page = ModelsPage(arriving, noSearch.copy(downloading = listOf(downloading)), false, false)
+        val items = modelsItems(page)
+        assertEquals("over the models on the phone", ModelsItem.Strip, items.first())
+        assertTrue("and no row of its own", ModelsItem.Row(downloading) !in items)
+        val search = modelsItems(page.copy(searching = true))
+        assertTrue(ModelsItem.Row(downloading) in search && ModelsItem.Strip !in search)
     }
 
     private companion object {

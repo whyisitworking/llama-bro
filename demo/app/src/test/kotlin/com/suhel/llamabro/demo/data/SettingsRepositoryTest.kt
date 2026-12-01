@@ -46,6 +46,22 @@ class SettingsRepositoryTest {
 
     @After fun stop() = scopes.forEach { it.cancel() }
 
+    @Test fun aFinishedDownloadGoesFromPendingToArrivedInOneWriteAndWaitsThereUntilSeen() =
+        runBlocking {
+            val first = repository()
+            first.addPendingDownload("a")
+            first.addPendingDownload("b")
+            val seen = mutableListOf<Pair<Boolean, Boolean>>()
+            first.landDownloads(listOf("a"))
+            restart()
+            val next = repository()
+            seen += ("a" in next.settings.first().pendingDownloads) to ("a" in next.arrivedDownloads.first())
+            assertEquals("arrived, and pending no more", listOf(false to true), seen)
+            assertEquals("the other one is untouched", setOf("b"), next.settings.first().pendingDownloads)
+            next.seeArrived(setOf("a"))
+            assertEquals(emptySet<String>(), next.arrivedDownloads.first())
+        }
+
     @Test fun defaultsAreSidebarSystemNoModelsEmptyInstructionsNotSeen() =
         runBlocking {
             val s = repository().settings.first()

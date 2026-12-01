@@ -207,6 +207,12 @@ class ModelsViewModel(
     /** The model the first Get on a fresh install opens a new chat on, once. */
     val newChat: Flow<HfModel> = newChatEvents.receiveAsFlow()
 
+    /** The downloads as the strip and the bar's icon show them; they tick, so the page itself never reads them. */
+    val downloadItems: StateFlow<List<DownloadItem>> =
+        models
+            .downloadItems()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+
     /** The row whose card is open; kept here so a rotation keeps the card. */
     val opened: StateFlow<ModelEntry?> = openInput.asStateFlow()
 

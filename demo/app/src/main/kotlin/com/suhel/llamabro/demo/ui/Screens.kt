@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.ui.chat.ChatViewModel
 import com.suhel.llamabro.demo.ui.chat.MessageStyle
 import com.suhel.llamabro.demo.ui.chat.SwitcherViewModel
 import com.suhel.llamabro.demo.ui.library.LibraryViewModel
+import com.suhel.llamabro.demo.ui.models.DownloadsViewModel
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.ModelSheetViewModel
 import com.suhel.llamabro.demo.ui.models.ModelsViewModel
@@ -30,6 +31,9 @@ interface Screens {
     fun modelsViewModel(initialQuery: String, initialIntro: Boolean?, saved: SavedStateHandle): ModelsViewModel
 
     fun modelSheetViewModel(row: ModelEntry, onExactFit: (FitView) -> Unit, startTier: SizeTier?): ModelSheetViewModel
+
+    /** The Downloads page: what arrives, what needs the person and what arrived. */
+    fun downloadsViewModel(): DownloadsViewModel
 
     /** The Server page: server mode, the models it can serve and the phone's network, charger and heat. */
     fun serverViewModel(): ServerViewModel

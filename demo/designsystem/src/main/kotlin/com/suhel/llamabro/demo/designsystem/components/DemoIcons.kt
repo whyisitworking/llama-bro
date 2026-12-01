@@ -196,6 +196,9 @@ object DemoIcons {
                 "M18,20H6V4h7v5h5v11z",
         )
 
+    /** Downloads (Material's `Filled.Download`): an arrow down onto a line. */
+    val Download = icon("Download", "M5,20h14v-2H5V20zM19,9h-4V3H9v6H5l7,7L19,9z")
+
     /**
      * Delete (Material's `Outlined.Delete`): a bin. The path is the one in material-icons-core 1.7.8,
      * `outlined/Delete.kt` (the outlined bin is in the core artifact, not the extended one), written as SVG commands.

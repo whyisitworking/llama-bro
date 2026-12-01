@@ -64,6 +64,8 @@ import com.suhel.llamabro.demo.designsystem.layout.FloatingFrame
 import com.suhel.llamabro.demo.designsystem.layout.LocalBottomOverlay
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.library.LibraryScreen
+import com.suhel.llamabro.demo.ui.models.DownloadsNav
+import com.suhel.llamabro.demo.ui.models.DownloadsRoute
 import com.suhel.llamabro.demo.ui.models.ModelsRoute
 import com.suhel.llamabro.demo.ui.server.DockedScreen
 import com.suhel.llamabro.demo.ui.server.ServerScreen
@@ -82,6 +84,9 @@ import com.suhel.llamabro.demo.ui.settings.SettingsViewModel
 import com.suhel.llamabro.demo.ui.settings.TokenScreen
 import com.suhel.llamabro.demo.ui.settings.VoiceScreen
 import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * What a chat screen needs from the shell around it: which layout it is in and how to open the drawer, go back, start a
@@ -129,6 +134,8 @@ fun AppShell(
     chatScreen: @Composable (chatId: Long, chrome: ChatChrome) -> Unit = { _, chrome -> EmptyChatScreen(chrome) },
     /** Called once the layout and the start screen are known (the settings and the cache scan): the splash ends. */
     onReady: () -> Unit = {},
+    /** Each asks for Downloads: a download notification was tapped. */
+    openDownloads: Flow<Unit> = emptyFlow(),
 ) {
     val shell = viewModel { screens.shellViewModel(createSavedStateHandle()) }
     val settings = viewModel { screens.settingsViewModel() }
@@ -164,7 +171,7 @@ fun AppShell(
                     // glass, so a tuned glass never flickers in after a frame of the default
                     val read = seen != null && glass != null
                     if (shown != null && start != null && read) {
-                        Shell(screens, shown, start, shell, settings, chatScreen)
+                        Shell(screens, shown, start, shell, settings, chatScreen, openDownloads)
                         SideEffect(onReady)
                     }
                 }
@@ -181,6 +188,7 @@ private fun Shell(
     shell: ShellViewModel,
     settings: SettingsViewModel,
     chatScreen: @Composable (Long, ChatChrome) -> Unit,
+    openDownloads: Flow<Unit>,
 ) {
     val nav = rememberNavController()
     val start = remember { Routes.start(startsWithFirstRun, layout) }
@@ -193,6 +201,15 @@ private fun Shell(
     LaunchedEffect(layout, route) {
         if (layout == AppLayout.Sidebar && route == Routes.CHATS) {
             nav.navigate(Routes.chat(Routes.NEW_CHAT_ID)) { popUpTo(Routes.CHATS) { inclusive = true } }
+        }
+    }
+
+    LaunchedEffect(nav, openDownloads) {
+        // the graph is set once the host below composes: a tap that started the app waits for it
+        nav.currentBackStackEntryFlow.first()
+        openDownloads.collect {
+            drawerOpen = false
+            nav.navigate(Routes.DOWNLOADS) { launchSingleTop = true }
         }
     }
 
@@ -232,6 +249,10 @@ private fun Shell(
                             onModels = {
                                 drawerOpen = false
                                 go(Routes.models())
+                            },
+                            onDownloads = {
+                                drawerOpen = false
+                                go(Routes.DOWNLOADS)
                             },
                             onLibrary = {
                                 drawerOpen = false
@@ -418,8 +439,12 @@ private fun Graph(
                     } else {
                         null
                     },
+                onDownloads = { nav.navigate(Routes.DOWNLOADS) { launchSingleTop = true } },
                 initialIntro = seenFirstRun?.not(),
             )
+        }
+        composable(Routes.DOWNLOADS) {
+            DownloadsRoute(screens, DownloadsNav(back, { models("") }, chatWith))
         }
         composable(Routes.SERVER) { entry ->
             // Back only when something is under the page: in Chat list it is a tab of its own

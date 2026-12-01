@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -17,6 +18,7 @@ import com.suhel.llamabro.demo.data.settings.SearchOrder
 import com.suhel.llamabro.demo.data.settings.SizeFilter
 import com.suhel.llamabro.demo.data.settings.Theme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 enum class AppLayout { Sidebar, ChatList }
@@ -301,11 +303,33 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     /** A download that ends, is cancelled or arrives is neither pending nor paused, nor waiting for a token. */
     suspend fun removePendingDownloads(modelKeys: Collection<String>) {
         if (modelKeys.isEmpty()) return
+        store.edit { it.forgetDownloads(modelKeys.toSet()) }
+    }
+
+    private fun MutablePreferences.forgetDownloads(keys: Set<String>) {
+        this[PENDING_DOWNLOADS] = this[PENDING_DOWNLOADS].orEmpty() - keys
+        this[PAUSED_DOWNLOADS] = this[PAUSED_DOWNLOADS].orEmpty() - keys
+        this[DOWNLOADS_NEEDING_TOKEN] = this[DOWNLOADS_NEEDING_TOKEN].orEmpty() - keys
+    }
+
+    /**
+     * [modelKeys]' downloads finished: no longer pending, and arrived until Downloads is next opened. One write, so a
+     * process that ends between the two can't drop one from both.
+     */
+    suspend fun landDownloads(modelKeys: Collection<String>) {
+        if (modelKeys.isEmpty()) return
         store.edit {
-            it[PENDING_DOWNLOADS] = it[PENDING_DOWNLOADS].orEmpty() - modelKeys.toSet()
-            it[PAUSED_DOWNLOADS] = it[PAUSED_DOWNLOADS].orEmpty() - modelKeys.toSet()
-            it[DOWNLOADS_NEEDING_TOKEN] = it[DOWNLOADS_NEEDING_TOKEN].orEmpty() - modelKeys.toSet()
+            it.forgetDownloads(modelKeys.toSet())
+            it[ARRIVED_DOWNLOADS] = it[ARRIVED_DOWNLOADS].orEmpty() + modelKeys
         }
+    }
+
+    /** The downloads that finished since Downloads was last opened. */
+    val arrivedDownloads: Flow<Set<String>> = store.data.map { it[ARRIVED_DOWNLOADS].orEmpty() }.distinctUntilChanged()
+
+    /** Downloads has shown [modelKeys]. */
+    suspend fun seeArrived(modelKeys: Set<String>) {
+        store.edit { it[ARRIVED_DOWNLOADS] = it[ARRIVED_DOWNLOADS].orEmpty() - modelKeys }
     }
 
     suspend fun setDownloadPaused(modelKey: String, paused: Boolean) {
@@ -326,6 +350,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         const val SAMPLING_PREFIX = "sampling:"
         const val SENSES_PREFIX = "senses:"
         val PENDING_DOWNLOADS = stringSetPreferencesKey("pending_downloads")
+        val ARRIVED_DOWNLOADS = stringSetPreferencesKey("arrived_downloads")
         val PAUSED_DOWNLOADS = stringSetPreferencesKey("paused_downloads")
         val DOWNLOADS_NEEDING_TOKEN = stringSetPreferencesKey("downloads_needing_token")
 

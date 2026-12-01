@@ -73,6 +73,7 @@ import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.WorkDownloadScheduler
+import com.suhel.llamabro.demo.models.connection
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.server.NetworkState
 import com.suhel.llamabro.demo.server.ServerKey
@@ -92,6 +93,7 @@ import com.suhel.llamabro.demo.ui.library.EmbedderDownload
 import com.suhel.llamabro.demo.ui.library.LibraryControl
 import com.suhel.llamabro.demo.ui.library.LibraryViewModel
 import com.suhel.llamabro.demo.ui.models.DownloadViews
+import com.suhel.llamabro.demo.ui.models.DownloadsViewModel
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.ModelSheetViewModel
 import com.suhel.llamabro.demo.ui.models.ModelsViewModel
@@ -526,6 +528,11 @@ class AppContainer(
         )
 
     override fun settingsViewModel() = SettingsViewModel(settings, tokenStore, models, memory, sampling, ::deviceFacts)
+
+    override fun downloadsViewModel() =
+        DownloadsViewModel(models, settings.arrivedDownloads, settings::seeArrived, connection(app)) {
+            StatFs(app.filesDir.path).availableBytes
+        }
 
     override fun modelsViewModel(initialQuery: String, initialIntro: Boolean?, saved: SavedStateHandle) =
         ModelsViewModel(

@@ -61,6 +61,7 @@ class DrawerActionsTest {
                         onNewChat = {},
                         onOpenChat = {},
                         onModels = onModels,
+                        onDownloads = {},
                         onLibrary = onLibrary,
                         onServer = onServer,
                         onSettings = {},

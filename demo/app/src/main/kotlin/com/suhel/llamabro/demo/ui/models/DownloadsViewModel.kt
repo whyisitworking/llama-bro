@@ -1,0 +1,102 @@
+package com.suhel.llamabro.demo.ui.models
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.models.ModelLibrary
+import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.models.withoutEmbedder
+import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+
+/** A model whose download finished since the page was last opened. */
+@Immutable
+data class ArrivedModel(val key: HfModel, val name: String)
+
+/** What the Downloads page shows. */
+@Immutable
+data class DownloadsPage(
+    val arriving: List<DownloadItem> = emptyList(),
+    val needsYou: List<DownloadItem> = emptyList(),
+    val arrived: List<ArrivedModel> = emptyList(),
+    val storage: StorageInfo? = null,
+) {
+    val isEmpty: Boolean get() = arriving.isEmpty() && needsYou.isEmpty() && arrived.isEmpty()
+}
+
+/**
+ * The Downloads page: what is arriving, what needs the person, and what [arrived] since the page was last opened. Those
+ * are [seen] as soon as they are shown, and stay on the page until it is left.
+ */
+class DownloadsViewModel(
+    private val models: ModelLibrary,
+    arrived: Flow<Set<String>>,
+    private val seen: suspend (Set<String>) -> Unit,
+    online: Flow<Boolean>,
+    private val freeBytes: () -> Long,
+) : ViewModel() {
+    // what the page has shown since it was opened: its own, as the settings forget each one once it is seen
+    private val shown = MutableStateFlow<Set<String>>(emptySet())
+
+    // collected only while the page is on screen: one that lands under another page isn't seen yet
+    private val arrivals =
+        arrived.onEach { keys ->
+            if (keys.isNotEmpty()) {
+                shown.update { it + keys }
+                seen(keys)
+            }
+        }
+
+    private val items = models.downloadItems()
+
+    /** Null until the downloads and the models on the phone are read. */
+    val page: StateFlow<DownloadsPage?> =
+        combine(items, models.library, shown, online, arrivals) { items, library, keys, isOnline, _ ->
+            val (needsYou, arriving) = items.partition { it.needsYou }
+            val onPhone = library.withoutEmbedder()
+            DownloadsPage(
+                if (isOnline) arriving else arriving.map(::offline),
+                needsYou,
+                onPhone.filter { it.key.toString() in keys }.map { ArrivedModel(it.key, Names.of(it.key)) },
+                StorageInfo(onPhone.sumOf { it.totalBytes }, freeBytes()),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    // user input: a cancel that didn't happen, until its line is closed
+    private val _problem = MutableStateFlow<Problem?>(null)
+    val problem: StateFlow<Problem?> = _problem.asStateFlow()
+
+    /** Pause, resume, try again and cancel, as a model's row does them. */
+    val downloads =
+        RowDownloads(models, viewModelScope, { current().mapNotNull { it.entry.key } }) { _problem.value = it }
+
+    private fun current() = page.value?.let { it.arriving + it.needsYou }.orEmpty()
+
+    fun dismissProblem() {
+        _problem.value = null
+    }
+
+    /** Removes a download that stopped, with the part that arrived; the page has asked. */
+    fun remove(item: DownloadItem) {
+        item.entry.key?.let(downloads::cancel)
+    }
+
+    private fun offline(item: DownloadItem): DownloadItem =
+        when (item.view.stage) {
+            DownloadStage.Downloading, DownloadStage.Waiting -> item.copy(view = item.view.copy(detail = OFFLINE))
+            else -> item
+        }
+
+    private companion object {
+        const val OFFLINE = "Waiting for a connection"
+    }
+}

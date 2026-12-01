@@ -461,7 +461,7 @@ class ModelRepository(
                     .first()
                     .pendingDownloads
                     .filter { it in onPhone }
-            settings.removePendingDownloads(finished)
+            settings.landDownloads(finished)
             finished.forEach { recordsDao?.deleteRecord(it) }
         }
     }

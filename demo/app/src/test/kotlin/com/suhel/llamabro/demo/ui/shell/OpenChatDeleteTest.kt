@@ -137,6 +137,8 @@ class OpenChatDeleteTest {
                 startTier: SizeTier?,
             ): Nothing = error("not shown")
 
+            override fun downloadsViewModel(): Nothing = error("not shown")
+
             override fun serverViewModel(): Nothing = error("not shown")
 
             override fun libraryViewModel(): Nothing = error("not shown")

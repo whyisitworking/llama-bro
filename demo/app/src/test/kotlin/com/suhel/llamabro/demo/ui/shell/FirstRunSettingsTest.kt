@@ -156,6 +156,8 @@ class FirstRunSettingsTest {
             startTier: SizeTier?,
         ): ModelSheetViewModel = notOpened()
 
+        override fun downloadsViewModel(): Nothing = error("not shown")
+
         override fun serverViewModel(): ServerViewModel = notOpened()
 
         override fun libraryViewModel(): LibraryViewModel = notOpened()

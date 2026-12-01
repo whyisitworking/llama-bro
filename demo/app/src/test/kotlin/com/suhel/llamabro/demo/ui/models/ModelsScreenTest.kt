@@ -230,13 +230,14 @@ class ModelsScreenTest {
     }
 
     @Test
-    fun getMovesTheRowFromSuggestedToDownloadingAsOneItemAndProgressKeepsItsHeight() {
-        page = page.copy(browse = browse(suggested = listOf(swift, deep)))
+    fun inSearchGetMovesTheRowToDownloadingAsOneItemAndProgressKeepsItsHeight() {
+        // browse has the strip in its place; search still lists each download as a row
+        page = page.copy(searching = true, search = noSearch.copy(suggested = listOf(swift, deep)))
         show()
         val before = row("Qwen3.5 4B").fetchSemanticsNode().id
         // Get: the repository lists the download and the suggestion leaves (one keyed item moving between sections)
         states = mapOf(deep.repo to downloadState(DownloadStage.Waiting, 0f))
-        page = page.copy(browse = browse(downloading = listOf(downloadingDeep), suggested = listOf(swift)))
+        page = page.copy(search = noSearch.copy(downloading = listOf(downloadingDeep), suggested = listOf(swift)))
         rule.waitForIdle()
         rule.onNodeWithText("Downloading").assertIsDisplayed()
         assertEquals("the same row, moved", before, row("Qwen3.5 4B").fetchSemanticsNode().id)

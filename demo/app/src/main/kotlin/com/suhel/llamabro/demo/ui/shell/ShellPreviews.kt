@@ -85,6 +85,7 @@ internal fun DrawerContentPreview(
             onNewChat = {},
             onOpenChat = {},
             onModels = {},
+            onDownloads = {},
             onLibrary = {},
             onServer = {},
             onSettings = {},

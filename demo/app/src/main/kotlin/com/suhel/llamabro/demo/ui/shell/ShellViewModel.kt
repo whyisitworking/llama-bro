@@ -15,6 +15,8 @@ import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
 import com.suhel.llamabro.demo.ui.mode
+import com.suhel.llamabro.demo.ui.models.DownloadsGlance
+import com.suhel.llamabro.demo.ui.models.downloadItems
 import com.suhel.llamabro.demo.ui.settings.SavedGlass
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -139,6 +141,13 @@ class ShellViewModel(
             val arriving = downloads.count { (_, status) -> status is DownloadStatus.Downloading }
             if (onPhone == 0 && arriving > 0) ModelCount.Downloading(arriving) else ModelCount.OnPhone(onPhone)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+
+    /** The downloads at a glance, for the drawer's row; null until they are read. */
+    val downloadsGlance: StateFlow<DownloadsGlance?> =
+        models
+            .downloadItems()
+            .map(DownloadsGlance::of)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
     val serving: StateFlow<Boolean> =
         serving.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
