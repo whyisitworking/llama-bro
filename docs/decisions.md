@@ -4040,24 +4040,29 @@ Context: D194 chose the PDF reader and said a document that doesn't fit a chat i
 means, where the copies live and what happens when nothing on the phone can search.
 Decision:
 
-- **Attach:** the **+** always opens "Add to your message". A message takes one PDF, text or Markdown file, and a new one
-  replaces the one in the bar. Send waits until it is read. The Library reads PDFs too; each page is under its own "Page
-  N" heading, which a source names. A line of the PDF's own that would read as a heading or a fence is escaped.
+- **Attach:** the **+** always opens "Add to your message". A message takes one PDF, text or Markdown file, and a new
+  one replaces the one in the bar. It has its own line there. Send waits until it is read, and, when it must be
+  searched, until BGE Small is here. A line about it goes when it changes. The Library reads PDFs too; each page is
+  under its own "Page N" heading, which a source names. A line of the PDF's own that would read as a heading or a fence
+  is escaped.
 - **Whole:** when the document takes at most half the context, and the chat with it leaves room for the reply: the
-  chosen reply length, up to a quarter of the context. Both are the model's own counts (`/tokenize` and
-  `input_tokens`). A picture or recording counts as 1,536 tokens, a guess that hasn't been measured. A prompt that turns out
-  too long gets the existing line. The text goes after the words in upstream's format. A PDF's keeps its "Page N"
-  headings, which upstream's doesn't have.
+  chosen reply length, up to a quarter of the context. Both are the model's own counts (`/tokenize` and `input_tokens`).
+  A picture or recording, the draft's own too, counts as 1,536 tokens, a guess that hasn't been measured. The prompt
+  counted is the prompt sent: one selection of the chat's messages makes both. A long text is counted in slices. A
+  prompt that turns out too long gets the existing line. The text goes after the words in upstream's format. A PDF's
+  keeps its "Page N" headings, which upstream's doesn't have.
 - **Searched:** any longer one. The best passages for each question, for as long as the document is in the chat, go into
-  the prompt. A question without words searches for the document's name. With the library on, its passages join the
-  same numbered list and its tool isn't offered: the tool counts from [1] (D172), so a number could mean two passages.
+  the prompt. A question without words searches for the document's name. With the library on, its passages join the same
+  numbered list and its tool isn't offered: the tool counts from [1] (D172), so a number could mean two passages.
 - **When:** with the model on the phone, before the message is taken, so the draft stays when nothing can search it.
   Otherwise before it is answered. The choice is stored, and an edit keeps it. A document that can't be read or searched
   answers nothing: the message waits.
-- **Copies:** the text is a file outside backups, since a long one could be too big for a database row to be read back. Each
-  long document has its own index folder: taking a document out of a shared index needs the embedder in memory, so on a
-  phone without room its copy would outlive its message. Both go with their message, and the next start clears what a
-  crash left, whatever its age, except what was sent in that process. The picked file isn't kept. A draft's document
+- **Try again** is for what its line is about: a draft that wasn't taken is sent, a message that waits is answered, and
+  only a reply that failed is replaced.
+- **Copies:** the text is a file outside backups, since a long one could be too big for a database row to be read back.
+  Each long document has its own index folder: taking a document out of a shared index needs the embedder in memory, so
+  on a phone without room its copy would outlive its message. Both go with their message, and the next start clears what
+  a crash left, whatever its age, except what was sent in that process. The picked file isn't kept. A draft's document
   belongs to a send from its start, also while a recording is finished.
 
 Consequences: Searching needs the embedder and room for it. The first question about a long document waits for its
@@ -4079,7 +4084,8 @@ Decision:
   has them.
 - **Downloads:** Arriving, Needs you, Arrived and Storage. It opens from a strip that replaces browse's Downloading
   section (search keeps its rows), an icon in the Models bar, the sidebar and the download notifications. The strip and
-  the sidebar put a failure first. Removing a stopped download asks in its place.
+  the sidebar put a failure first. Removing a stopped download asks in its place. One the worker will try again by
+  itself is still arriving, with Pause. The icon has its ring only while one is downloading.
 - **Arrived:** a finished download goes from pending to arrived in one settings write. The page on screen marks it seen
   and keeps it until it is left.
 
@@ -4094,13 +4100,14 @@ Status: Decided (2026-12-01). Amends D74.
 Context: Replies showed a task's brackets, a footnote's label and one ink for all code. Upstream's client shows all of
 these, and maths.
 Decision: Task lists and footnotes use commonmark-java's own extensions. A task's box takes its marker's place and can't
-be tapped. Footnotes are numbered in the order the text names them and listed at its end; one never named isn't shown.
-A note can come long after its number, so a reply with one is parsed whole, as with a link definition. Code is coloured
-from where dev.snipme:highlights 1.2.0 (Apache 2.0) finds keywords, text, numbers and comments in its 17 languages. The
-theme has two quiet colours of its own for code, checked for contrast on its block. Parts that overlap are settled from
-the start of the code: whichever of a text and a comment begins first holds the rest. One version is marked at a time
-off the main thread, and only the latest that came meanwhile is marked next. Code over 20,000 characters is plain. Maths stays
-text: neither library that was checked meets the licence rule (F205).
+be tapped. Footnotes are numbered in the order the text names them and listed at its end; one never named isn't shown. A
+comma parts two numbers side by side, so 1 and 2 don't read as 12. A note can come long after its number, so a reply
+with one is parsed whole, as with a link definition. Code is coloured from where dev.snipme:highlights 1.2.0 (Apache
+2.0) finds keywords, text, numbers and comments in its 17 languages. The theme has two quiet colours of its own for
+code, checked for contrast on its block. Parts that overlap are settled from the start of the code: whichever of a text
+and a comment begins first holds the rest. One version is marked at a time off the main thread, and only the latest that
+came meanwhile is marked next. Code over 20,000 characters is plain. Maths stays text: neither library that was checked
+meets the licence rule (F205).
 Consequences: A streaming reply with a footnote is parsed whole on each append once its note has begun. Marking about
 20,000 characters took 17 to 25 ms on the development Mac. The time on a phone and the release APK's growth aren't
 measured.

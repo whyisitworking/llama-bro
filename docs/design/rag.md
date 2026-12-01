@@ -224,8 +224,8 @@ record the choices. Where it differs from the text above, the code is right:
   another embedder built again from its stored passages, into a folder beside it that takes its place once whole.
 - **The demo's Library page (step 9)** is in [demo-app.md](demo-app.md) §4.2: bge-small-en-v1.5 Q8_0 as the suggested
   embedder, text and Markdown import, the fit beside the chat model, rebuild on a mismatch.
-- **The demo's chat use (step 10):** "Use my library" is a switch in the message bar's **+** menu, which is a menu only
-  while the library has a document (else the **+** opens the photo picker as before); it is saved per chat (database
+- **The demo's chat use (step 10):** "Use my library" is a switch in the message bar's **+** sheet, shown only while the
+  library has a document (the sheet's other choices are a photo and a document, D225); it is saved per chat (database
   version 8, `chats.useLibrary`). A model whose load reports `supports_tool_calls` gets the search tool; any other gets
   the top six passages (`search`, no reranker, F191) before the person's words in the message the model reads. They
   are kept with the question (`messages.passages`) and sent again in its history, but never shown: the bubble, the
