@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
@@ -156,6 +157,17 @@ class KnobRowsTest {
         rule.onNodeWithText("Cancel").performClick()
         assertTrue(layers.model.isEmpty)
         rule.onNodeWithContentDescription("Temperature, 1").assertExists()
+    }
+
+    // as little room as a keyboard leaves
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h320dp")
+    fun inLittleRoomAtTwiceTheFontTheReasonCancelAndSetCanBeReached() {
+        showModel(fontScale = 2f)
+        type("Temperature, 1", "2.5")
+        for (text in listOf("Type a number from 0 to 2.", "Cancel", "Set")) {
+            rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        }
     }
 
     @Test fun typedTextKeepsTheSlidersLimits() {

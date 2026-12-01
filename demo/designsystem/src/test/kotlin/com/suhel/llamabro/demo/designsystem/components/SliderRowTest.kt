@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -24,12 +25,16 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.junit.Assert.assertEquals
@@ -48,6 +53,7 @@ class SliderRowTest {
     @get:Rule
     val rule = createComposeRule()
 
+    private val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
     private var value by mutableStateOf(1f)
     private var resets = 0
 
@@ -70,6 +76,7 @@ class SliderRowTest {
                             0f..2f,
                             steps = 3,
                             onValueChange = { value = it },
+                            detail = DETAIL,
                             note = "Changed",
                             onReset = { resets++ },
                             entry = entry,
@@ -120,6 +127,49 @@ class SliderRowTest {
     }
 
     @Test
+    fun theSliderIsHiddenWhileTheValueIsTyped() {
+        show()
+        rule.onNode(slider).assertExists()
+        rule.onNodeWithContentDescription("Heat, 1.0").performClick()
+        rule.onNode(slider).assertDoesNotExist()
+        rule.onNode(hasSetTextAction()).performTextInput("x")
+        rule.onNode(slider).assertDoesNotExist()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNode(slider).assertExists()
+        rule.onNodeWithContentDescription("Heat, 1.0").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("0.93")
+        rule.onNodeWithText("Set").performClick()
+        rule.onNode(slider).assertExists()
+    }
+
+    @Test
+    fun aDragTheFieldTookOverIsForgotten() {
+        show()
+        rule.onNode(slider).performTouchInput {
+            down(center)
+            moveTo(centerRight)
+        }
+        rule.onNodeWithContentDescription("Heat, 2.0").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1f, value)
+        rule.onNodeWithContentDescription("Heat, 1.0").assertExists()
+    }
+
+    @Test
+    fun theWordsAreCloseAndEveryTargetIsWholeAndApartFromTheSlider() {
+        show()
+        val title = rule.onNodeWithText("Heat").getBoundsInRoot()
+        val detail = rule.onNodeWithText(DETAIL).getBoundsInRoot()
+        assertTrue("the words are close", detail.top - title.bottom in DemoSpacing.inline..DemoSpacing.block)
+        val track = rule.onNode(slider).getBoundsInRoot()
+        for (name in listOf("Heat, 1.0", "Reset Heat")) {
+            val target = rule.onNodeWithContentDescription(name).getBoundsInRoot()
+            assertTrue(name, target.height >= DemoSize.target && target.width >= DemoSize.target)
+            assertTrue("$name is over the slider", target.bottom <= track.top)
+        }
+    }
+
+    @Test
     fun withoutAnEntryTheValueIsOnlyText() {
         show(entry = null)
         rule.onAllNodes(hasText("1.0") and hasClickAction()).assertCountEquals(0)
@@ -132,5 +182,9 @@ class SliderRowTest {
         val field = rule.onNode(hasSetTextAction()).getBoundsInRoot()
         assertTrue(rule.onNodeWithText("Set").getBoundsInRoot().top >= field.bottom)
         assertTrue(rule.onNodeWithText("Cancel").getBoundsInRoot().top >= field.bottom)
+    }
+
+    private companion object {
+        const val DETAIL = "Higher is hotter"
     }
 }

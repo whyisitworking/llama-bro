@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
@@ -65,7 +67,9 @@ class ValueEntry(val range: String, val read: (String) -> TypedValue, val onValu
  * A value set with a slider (Material's slider in a list row), for a group of settings such as sampling: the [title]
  * and the value as [valueText] on one line, under them what it does ([detail]) and where the value comes from ([note]),
  * with Reset beside the note when there is an [onReset], then the slider over the row's width. With an [entry] the
- * value is a text action that opens a field to type it in. [steps] are the stops between the ends, as Material's slider
+ * value is a text action that opens a field to type it in, in the slider's place. The words keep close: the blank part
+ * of the value's and Reset's 48 dp targets is drawn over by the text beside them, which takes no touch, and the targets
+ * stay whole. [steps] are the stops between the ends, as Material's slider
  * counts them; the ticks are not drawn, as there can be a hundred. [stop] is the value a place on the slider sets,
  * for a caller whose stops are round numbers, which the slider's own floats are not quite. A [value] past an end of
  * [range] shows as it is, with the thumb at that end. The row keeps the value under the finger while it moves and
@@ -87,7 +91,6 @@ fun SliderRow(
     onReset: (() -> Unit)? = null,
     entry: ValueEntry? = null,
 ) {
-    val colors = LocalDemoColors.current
     // under the finger, then held after it lifts, so the value the caller is applying doesn't flicker back to the old
     // one first; a value the caller never applied (it clamped, or ignored it) goes back to the one it has after a
     // while, and a new `value` ends the hold. `moving` is not keyed by `value`: a write landing mid-drag must not
@@ -106,38 +109,22 @@ fun SliderRow(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = DemoSpacing.item, vertical = DemoSpacing.block),
+            .padding(horizontal = DemoSpacing.item)
+            // a value that can be typed is a target, which has room over its words
+            .padding(vertical = if (entry == null) DemoSpacing.block else DemoSpacing.inline),
         verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
-        ) {
-            // at large font a long name ("Presence penalty") wraps beside its value rather than lose its end
-            Text(
-                title,
-                Modifier.weight(1f),
-                color = colors.ink,
-                style = DemoType.title,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (entry == null) {
-                // it ends on the text edge, where a value that can be typed does (D218)
-                Text(
-                    valueText(shown),
-                    Modifier.padding(end = DemoSpacing.block),
-                    color = colors.ink,
-                    style = DemoType.title,
-                    maxLines = 1,
-                )
-            } else {
-                // it stays a button while its field is open, so nothing in the row moves: a tap then closes the field
-                ValueAction(title, valueText(shown)) { typed = if (typed == null) "" else null }
-            }
-        }
-        if (detail != null) Text(detail, color = colors.muted, style = DemoType.bodyMedium)
         val text = typed
+        // the slider goes as the field opens, so a drag on it never ends: it is dropped
+        val onType = {
+            typed = if (typed == null) "" else null
+            moving = null
+        }
+        TitleAndValue(title, valueText(shown), onType.takeIf { entry != null })
+        if (detail != null) {
+            val overReset = note != null && onReset != null && text == null
+            Detail(detail, overValue = entry != null, overReset = overReset)
+        }
         if (entry != null && text != null) {
             ValueField(
                 title,
@@ -153,23 +140,86 @@ fun SliderRow(
             )
         }
         if (note != null) SourceNote(title, note, onReset)
-        ValueSlider(
-            title,
-            shown,
-            valueText,
-            range,
-            steps,
-            onMove = { moving = stop(it) },
-            onRelease = {
-                moving?.let {
-                    onValueChange(it)
-                    released = it
-                }
-                moving = null
-            },
-        )
+        if (text == null) {
+            ValueSlider(
+                title,
+                shown,
+                valueText,
+                range,
+                steps,
+                onMove = { moving = stop(it) },
+                onRelease = {
+                    moving?.let {
+                        onValueChange(it)
+                        released = it
+                    }
+                    moving = null
+                },
+            )
+        }
     }
 }
+
+/** The [title], and the [value] on its line: a text action that opens its field when there is an [onType]. */
+@Composable
+private fun TitleAndValue(title: String, value: String, onType: (() -> Unit)?) {
+    val colors = LocalDemoColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
+    ) {
+        // at large font a long name ("Presence penalty") wraps beside its value rather than lose its end
+        Text(
+            title,
+            Modifier.weight(1f),
+            color = colors.ink,
+            style = DemoType.title,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (onType == null) {
+            // it ends on the text edge, where a value that can be typed does (D218)
+            Text(
+                value,
+                Modifier.padding(end = DemoSpacing.block),
+                color = colors.ink,
+                style = DemoType.title,
+                maxLines = 1,
+            )
+        } else {
+            // it stays a button while its field is open, so nothing in the row moves: a tap then closes the field
+            ValueAction(title, value, onType)
+        }
+    }
+}
+
+/**
+ * What the value does, drawn over the blank part of the value's target ([overValue]) and Reset's ([overReset]). Both
+ * together are one line of it, so a one-line text is as close to them as a longer one.
+ */
+@Composable
+private fun Detail(text: String, overValue: Boolean, overReset: Boolean) {
+    Text(
+        text,
+        Modifier.tucked(
+            top = if (overValue) DemoSpacing.block + DemoSpacing.inline else DemoSpacing.none,
+            bottom = if (overReset) DemoSpacing.block else DemoSpacing.none,
+        ),
+        color = LocalDemoColors.current.muted,
+        style = DemoType.bodyMedium,
+    )
+}
+
+/**
+ * Draws text [top] higher, and what follows it [bottom] higher, into the gap and over a neighbouring text action's own
+ * padding ([DemoSpacing.block]), which is blank at any font size.
+ */
+private fun Modifier.tucked(top: Dp, bottom: Dp): Modifier =
+    layout { measurable, constraints ->
+        val text = measurable.measure(constraints)
+        val over = top.roundToPx()
+        layout(text.width, (text.height - over - bottom.roundToPx()).coerceAtLeast(0)) { text.place(0, -over) }
+    }
 
 @Composable
 private fun ValueSlider(
