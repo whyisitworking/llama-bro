@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.chat
 
+import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.NewMessage
@@ -7,9 +8,13 @@ import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -161,6 +166,35 @@ class ChatEngineCreationTest : ChatTitlesFixture() {
             engine.delete(chat.chatId.value).join()
             assertFalse(chat.send("Still there?"))
             assertNotNull(runCatching { voice.append(NewMessage(MessageKind.User, "Hello?")) }.exceptionOrNull())
+            assertEquals(emptyList<String>(), titles())
+            chat.close()
+        }
+
+    @Test fun aRowIsRefusedWhileItsChatIsBeingDeleted() =
+        runBlocking {
+            // the delete has stopped the reply and waits for it to end: the chat's row is still there
+            val stopped = gate()
+            val end = gate()
+            streamer = { _, _, _, _ ->
+                flow {
+                    try {
+                        emit(ChatEvent.ContentDelta("slow"))
+                        awaitCancellation()
+                    } finally {
+                        stopped.complete(Unit)
+                        withContext(NonCancellable) { end.await() }
+                    }
+                }
+            }
+            val chat = newChat()
+            val voice = chat.voiceChat()!!
+            chat.send("go")
+            eventually("streaming") { chat.streaming.value?.text == "slow" }
+            val deleting = engine.delete(chat.chatId.value)
+            stopped.await()
+            assertNotNull(runCatching { voice.append(NewMessage(MessageKind.User, "Hello?")) }.exceptionOrNull())
+            end.complete(Unit)
+            deleting.join()
             assertEquals(emptyList<String>(), titles())
             chat.close()
         }
