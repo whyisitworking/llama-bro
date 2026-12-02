@@ -96,6 +96,24 @@ class ChatEnginePicturesTest {
             assertTrue(rows(chat).isEmpty())
         }
 
+    @Test fun aPictureSentRightAfterASwitchToAModelThatCantSeeIsRefusedWithTheLine() =
+        runBlocking {
+            val seer = Catalog.suggested.first { it.sees }.key
+            settings.setLastModel(seer.toString())
+            onPhone(seer, llamaKey)
+            val chat = engine.open(0)
+            eventually("ready") { chat.model.value is ChatModelState.Ready }
+            // the model switched to is the one asked, not the one the chat was ready on
+            chat.switchModel(llamaKey)
+            assertFalse(chat.send("what is this?", listOf("pic.jpg")))
+            assertTrue(
+                chat.limit.value
+                    ?.line
+                    ?.contains("can't see images") == true,
+            )
+            assertTrue(rows(chat).isEmpty())
+        }
+
     @Test fun aSentDraftsPicturesMoveIntoTheMessagesFolder() =
         runBlocking {
             val seer = Catalog.suggested.first { it.sees }.key

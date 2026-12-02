@@ -86,7 +86,6 @@ Qwen3.5 4B on the NPU, writing at most 256 tokens, in tokens per second.
 | A 3,000-token chat after the model was freed, from loading to the next answer: read again | <!-- bench:restore.extra.readAgainMs/1000 -->8.3<!-- /bench --> s |
 | The same, with its saved slot restored before the question | <!-- bench:restore.extra.restoreMs/1000 -->5.1<!-- /bench --> s |
 
-
 ## How they were measured
 
 - Each benchmark is a fresh process and a fresh load on one chip: context 8,192 tokens, no prompt cache, thinking off,

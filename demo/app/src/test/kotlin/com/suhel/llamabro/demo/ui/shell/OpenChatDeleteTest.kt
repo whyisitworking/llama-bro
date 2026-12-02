@@ -114,6 +114,7 @@ class OpenChatDeleteTest {
                     models,
                     ModelMemory(host, engine),
                     SamplingStore(settings, chats),
+                    scope,
                 )
 
             override fun modelsViewModel(initialQuery: String, initialIntro: Boolean?, saved: SavedStateHandle) =

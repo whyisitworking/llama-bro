@@ -3,7 +3,7 @@
 The SDK never edits the llama.cpp submodule. Every change to it is a patch here, applied in name order to a build copy
 (`sdk/native/build/llama.cpp`) by `sdk/native/scripts/prepare-llama.sh`, which Gradle's `prepareLlama` task runs before
 every native build. A patch that no longer applies stops the build. Each speed patch must have won an A/B on the phone
-([D10](../../../docs/decisions.md)); a functional patch, such as `0003`, is checked by tests instead.
+([D10](../../../docs/decisions.md#d10)); a functional patch, such as `0003`, is checked by tests instead.
 
 | Patch | Origin | Why | Evidence | Drop when |
 |---|---|---|---|---|

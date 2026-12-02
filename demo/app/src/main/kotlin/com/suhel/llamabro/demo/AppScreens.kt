@@ -74,7 +74,7 @@ internal class AppScreens(private val c: AppContainer) : Screens {
         )
 
     override fun settingsViewModel() =
-        SettingsViewModel(c.settings, c.tokenStore, c.models, c.memory, c.sampling, c::deviceFacts)
+        SettingsViewModel(c.settings, c.tokenStore, c.models, c.memory, c.sampling, c.appScope, c::deviceFacts)
 
     override fun downloadsViewModel() =
         DownloadsViewModel(

@@ -12,6 +12,7 @@ import com.suhel.llamabro.demo.ui.chat.ChatScreen
 import com.suhel.llamabro.demo.ui.shell.AppShell
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,8 +44,13 @@ class MainActivity : ComponentActivity() {
                 openDownloads = openDownloads,
             )
         }
-        // an activity made again (a rotation) has the intent it was started with: it was answered then
-        if (savedInstanceState == null) answer(intent)
+        when {
+            // Recents starts the app again with the intent it was first started with, which was answered then
+            savedInstanceState == null -> if (!fromRecents(intent)) answer(intent)
+
+            // an activity made again (a rotation) has its first intent too: asked again only if the shell never took it
+            savedInstanceState.getBoolean(DOWNLOADS_PENDING) -> askForDownloads()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -52,16 +58,30 @@ class MainActivity : ComponentActivity() {
         answer(intent)
     }
 
-    private fun answer(intent: Intent) {
-        if (intent.action == OPEN_DOWNLOADS) downloadsAsked.trySend(Unit)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(DOWNLOADS_PENDING, downloadsPending)
     }
 
-    // kept until the shell is there to answer it
+    private fun answer(intent: Intent) {
+        if (intent.action == OPEN_DOWNLOADS) askForDownloads()
+    }
+
+    private fun fromRecents(intent: Intent) = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+
+    private fun askForDownloads() {
+        downloadsPending = true
+        downloadsAsked.trySend(Unit)
+    }
+
+    // kept until the shell is there to answer it, and across a rotation until it has
+    private var downloadsPending = false
     private val downloadsAsked = Channel<Unit>(Channel.CONFLATED)
-    private val openDownloads = downloadsAsked.receiveAsFlow()
+    private val openDownloads = downloadsAsked.receiveAsFlow().onEach { downloadsPending = false }
 
     companion object {
         private const val OPEN_DOWNLOADS = "com.suhel.llamabro.demo.OPEN_DOWNLOADS"
+        private const val DOWNLOADS_PENDING = "downloadsPending"
 
         /** Opens Downloads, in the app's activity if it is already open. */
         fun downloads(context: Context): Intent =

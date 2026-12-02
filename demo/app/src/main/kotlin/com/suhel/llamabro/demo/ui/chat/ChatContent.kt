@@ -247,7 +247,11 @@ private fun LimitRow(limit: Limit, onAction: (LimitAction) -> Unit, onDismiss: (
     LimitLine(
         limit.line,
         limit.link(onAction),
-        modifier = Modifier.testTag("limit_line"),
+        // read out as it appears, as the problem line is: a refusal or a note answers what the person just did
+        modifier =
+            Modifier
+                .testTag("limit_line")
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         secondAction = limit.secondLabel?.let { label -> TextAction(label) { limit.second?.let(onAction) } },
         onDismiss = onDismiss.takeIf { limit.dismissible },
     )

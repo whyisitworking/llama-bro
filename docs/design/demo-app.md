@@ -47,6 +47,9 @@ It has to work for two kinds of person: someone who has never heard of a model o
   deleted meanwhile fails rather than fetching it.
 - Loading takes seconds and cannot be made faster (D30, F58); the interface masks it (section 4.1). Memory is tight on real phones: a load can be refused with `InsufficientMemory`, and the app explains that in plain words and offers what to do, never crashing (F90).
 - Layers: UI, view models exposing `StateFlow`s derived with `combine` and `stateIn`, repositories, the SDK. Only genuine input is a mutable flow, and nothing holds a copy of what another source says: no collector writes one state holder from another, and two holders never say the same thing (a model's serving state names its model rather than sitting beside a second flow of it). Input that belongs to a moment (a key shown, a failure line) names what it belongs to (the serving session), so it lapses by itself. The one place a flow becomes snapshot state is the screen's `collectAsStateWithLifecycle`, so the bar is drawn from the draft and the collected inputs in the keystroke's own call (F182). Manual wiring through an application container, no dependency injection framework; the container builds the parts and `AppScreens` makes the screens' view models through `ui.Screens`, the small interface screens take instead of the container (D144, D238). Room holds chats and messages (text, image references, thinking text, the model used, times and timings), DataStore holds settings, images are copied into app-private storage, and the Hugging Face token lives under a Keystore key and is sent only to `huggingface.co`.
+- A write the person asked for (a setting, a sheet's choice, a send, a removal) runs on the app's scope, so leaving
+  the screen as it writes can't cancel it; a view model's own scope runs only what its screen shows, and stops with
+  it.
 - Chats are stored by the app and sent to the model through the SDK's `Conversation`; editing, regenerating, switching models and reopening a chat rebuild the `Conversation` from the stored messages (F96).
 - Speculative decoding stays at the SDK default, which is off on every chip (F67, F68): the app downloads no draft models and offers no switch.
 - The model loads with the chip choice's `DevicePolicy` (D72) and the context length's `ContextSize` (`Auto`, or `UpTo(n)`, D78); the host keys a load on both (`LoadConfig`), so a model loaded under another config is not reused.
@@ -675,6 +678,9 @@ The line is a `Notice`: its action is a text action (underlined, a button tall),
 
 A chat whose model is gone stays readable. A message typed while a model downloads is held and answered in order, once. Choosing a model in a new chat creates no chat (D220), choosing one in an empty chat adds no divider, and editing a message removes a divider that the edit cuts away (F115). A phone with no system photo picker says "This phone has no photo picker." instead of failing (F107). The reason a load failed comes from the SDK's `ModelLoadFailed.reason` (F51).
 
+Back leaves a draft nobody sent, as it leaves any screen. A message sent with a document that is still being checked
+goes on after Back; if its document is then refused, the message isn't stored, and with its screen gone nothing says so.
+
 ## 10. Performance
 
 Budgets are for the test phone with the release build and the Baseline Profile and are checked by the optional benchmark step. All were met (F108):
@@ -717,6 +723,9 @@ The real-model run on the phone met the chat benchmarks.
 - **Large screens.** Content is capped at 640 dp and centred, with the gutter measured from the column's edge. Landscape and a tablet were walked: the screens hold, the header takes a third of the height in landscape and the lists scroll.
 - **The mic** (D192) is "Dictate" to a screen reader, with "Record a voice message" as its long click and as a named action, which Switch Access and Voice Access list. A recording started this way needs no hold: it goes on until ✕ or ↑. A person who can hold but not slide taps "Slide to cancel" with another finger, a 48 dp target. The phone's touch and hold delay sets how long a hold takes.
 - **A secret field** is masked, never suggested or corrected, and ends with Done.
+- **The lines above the message bar**, the limit line and the problem line, are polite live regions: each answers
+  what the person just did, so a screen reader reads it as it appears. A document's chip doesn't announce its
+  reading page by page.
 - **Voice mode** (D191). The microphone toggle is one switch to a screen reader, "Microphone, On", with the action Mute or Unmute, in an 80 dp target. The logo is a button named "Stop the reply" only while the model thinks or speaks, and skipped otherwise. The state line is a polite live region, so a mute (the person's or voice mode's own, with its reason) is announced. TalkBack's own speech may reach an open microphone: checked on the phone (hands-free-tuning.md, round 2).
 
 ## 12. Open items and rejected directions

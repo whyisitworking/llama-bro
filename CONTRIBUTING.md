@@ -10,7 +10,7 @@ covers how to help, how to set up, and what a change needs before it's merged.
 - [Checks](#checks)
 - [Style](#style)
 - [Pull requests](#pull-requests)
-- [For maintainers](#for-maintainers)
+- [For the maintainer](#for-the-maintainer)
 
 ## Ways to help
 
@@ -148,7 +148,7 @@ wrote it: run the checks, and be ready to explain it in review.
 
 By contributing, you agree that your work is licensed under the project's [Apache License 2.0](LICENSE).
 
-## For maintainers
+## For the maintainer
 
 ### Upgrading llama.cpp
 

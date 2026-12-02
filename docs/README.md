@@ -16,8 +16,8 @@
 | [design/models-audit.md](design/models-audit.md) | The critic's audit of the Models screen; its findings (S, M, R IDs) are cited from code and marked fixed or ruled out |
 | [design/models-screen.md](design/models-screen.md) | The earlier merged Models screen (D116), superseded by models-page.md; kept for the fit symbol and card rationale |
 | [design/hands-free-tuning.md](design/hands-free-tuning.md) | Voice mode's hands-free listening and talking over a reply (D147, D191): what to try on the phone, what to listen for, which constants to change |
-| [design/server.md](design/server.md) | Built, phone run pending: serving a model to the Wi-Fi from a docked phone, `llamabro-server` and the demo's server mode |
-| [design/rag.md](design/rag.md) | Built, phone run pending: `llamabro-rag`, search over the person's own documents, and the demo's library |
+| [design/server.md](design/server.md) | Serving a model to the Wi-Fi from a docked phone: `llamabro-server` and the demo's server mode |
+| [design/rag.md](design/rag.md) | Search over the person's own documents: `llamabro-rag` and the demo's library |
 | [../research/README.md](../research/README.md) | The experiments behind the findings: scripts, method and raw results |
 
 ## Conventions
@@ -28,7 +28,7 @@ Documents cite each other by stable ID instead of repeating content.
 |---|---|---|
 | `D<n>` | A decision | [decisions.md](decisions.md) |
 | `F<n>` | A finding, with its evidence | [research/findings.md](research/findings.md) |
-| `P<n>`, `PA`, `PF`, `PD` | A development phase | [research/history.md](research/history.md) |
+| `P<n>`, `PA`, `PF`, `PD`, `PH`; `W<n>` | A development phase; a workstream within one | [research/history.md](research/history.md) |
 
 IDs are never reused or renumbered. A finding or decision that turned out wrong is marked **Superseded by …** and kept.
 

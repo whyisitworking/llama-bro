@@ -944,8 +944,9 @@ llama.loadModel(hub.model(ref) { draft = DraftRequest.dflash() }) { speculative 
 
 Measure it before you ship it: at llama.cpp b12479 a DFlash draft no longer speeds up JSON on the NPU
 (<!-- bench:json-dflash.predictedTps -->14.0<!-- /bench --> tokens a second against
-<!-- bench:json-off.predictedTps -->15.4<!-- /bench --> without), where an earlier build gave 2.3×. Without a draft
-file, `loadModel` throws `IllegalArgumentException`; `speculative` is `Speculative.Off` by default.
+<!-- bench:json-off.predictedTps -->15.4<!-- /bench --> without), where an earlier build gave 2.3×
+([F73](../docs/research/findings.md#f73)). Without a draft file, `loadModel` throws `IllegalArgumentException`;
+`speculative` is `Speculative.Off` by default.
 
 ## Serving on Wi-Fi
 

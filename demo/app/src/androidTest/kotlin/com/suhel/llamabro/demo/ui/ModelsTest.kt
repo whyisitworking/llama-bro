@@ -49,6 +49,7 @@ import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Fits
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.RepoFile
+import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.testing.FakeDiscovery
 import com.suhel.llamabro.demo.testing.ScreenshotRule
@@ -400,12 +401,17 @@ class ModelsTest {
     @Test fun basicTitlesEachSizeAndNamesNoQuant() {
         openPhi()
         for (word in listOf("Smaller", "Recommended", "Best quality")) compose.onNodeWithText(word).assertIsDisplayed()
-        // the size is under the tier's title; quants are Advanced's (models-page design §1)
-        compose
-            .onNode(
-                hasText("\u00A0GB", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
-                useUnmergedTree = true,
-            ).assertIsDisplayed()
+        // each size is under its tier's title; quants are Advanced's (models-page design §1)
+        for (tier in SizeTier.entries) {
+            compose
+                .onNode(
+                    hasText("\u00A0GB", substring = true) and hasAnyAncestor(hasTestTag("tier_${tier.name}")),
+                    useUnmergedTree = true,
+                ).assertIsDisplayed()
+        }
+        for (quant in listOf(q3, q4, q8, bf16).map { it.quant }) {
+            compose.onAllNodesWithText(quant, substring = true, useUnmergedTree = true).assertCountEquals(0)
+        }
         // the header names the model; the repo is the page's source at its end, shown only with a page (D123)
         compose.onNode(hasText("Phi 4 mini") and hasAnyAncestor(hasTestTag("card_header"))).assertIsDisplayed()
         shots.capture("basic")

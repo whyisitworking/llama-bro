@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui
 
+import android.content.Intent
 import android.view.ViewConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -90,14 +92,29 @@ class ShellTest {
 
     private fun setLayout(layout: AppLayout) = runBlocking { app.container.settings.setLayout(layout) }
 
-    private fun waitForShell() {
-        scenario = ActivityScenario.launch(MainActivity::class.java)
+    private fun waitForShell(intent: Intent? = null) {
+        scenario =
+            if (intent == null) ActivityScenario.launch(MainActivity::class.java) else ActivityScenario.launch(intent)
         compose.withAccessibilityChecks()
         compose.waitUntilAtLeastOneExists(
             androidx.compose.ui.test
                 .hasTestTag("shell_root"),
             10_000,
         )
+    }
+
+    @Test fun theDownloadsNotificationOpensDownloads() {
+        waitForShell(MainActivity.downloads(app.app))
+        compose.waitUntilAtLeastOneExists(hasTestTag("downloads"), 10_000)
+    }
+
+    @Test fun reopenedFromRecentsTheAppStartsAtHomeNotDownloads() {
+        // Recents starts the app again with the intent it was first started with: the notification's, answered then
+        val again = MainActivity.downloads(app.app).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        waitForShell(again)
+        compose.waitUntilAtLeastOneExists(hasText("What's on your mind?"), 10_000)
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("downloads")).assertCountEquals(0)
     }
 
     @Test fun sidebarIsTheDefault() {
@@ -131,6 +148,22 @@ class ShellTest {
         compose.waitUntilAtLeastOneExists(hasText("Trip plan"), 10_000)
         compose.onNodeWithText("Trip plan").performClick()
         compose.waitUntilAtLeastOneExists(hasText("hello"), 10_000) // the chat's own message, on the chat screen
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Search chats"), 10_000)
+    }
+
+    @Test fun aDoubleTapOnAChatOpensItOnce() {
+        seedChat("Trip plan")
+        setLayout(AppLayout.ChatList)
+        waitForShell()
+        compose.waitUntilAtLeastOneExists(hasText("Trip plan"), 10_000)
+        // both taps land before the list leaves the screen
+        compose.onNodeWithText("Trip plan").performTouchInput {
+            click()
+            advanceEventTime(DOUBLE_TAP_GAP_MILLIS)
+            click()
+        }
+        compose.waitUntilAtLeastOneExists(hasText("hello"), 10_000)
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Search chats"), 10_000)
     }
@@ -421,3 +454,6 @@ class ShellTest {
 
 /** Further than any page is tall: a scroll by it ends at the page's end. */
 private const val END = 100_000f
+
+/** Two taps a person makes as fast as they can, well inside a double tap's limit. */
+private const val DOUBLE_TAP_GAP_MILLIS = 50L

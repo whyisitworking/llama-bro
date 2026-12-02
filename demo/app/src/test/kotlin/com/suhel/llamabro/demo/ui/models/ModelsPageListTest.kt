@@ -203,6 +203,34 @@ class ModelsPageListTest {
         rule.onNodeWithText(MODELS_INTRO).assertExists()
     }
 
+    // the rows under the intro rise into its place through the frames between, rather than at once
+
+    @Test
+    fun theRowsUnderTheIntroEaseIntoItsPlaceAsItFolds() {
+        page =
+            page.copy(
+                browse = browse.copy(intro = true),
+                intro = true,
+                search = SearchView("", emptyList(), emptyList(), listOf(onPhone), listOf(deep), HubAnswer.Idle),
+            )
+        show()
+        val row = { rule.onNode(hasTestTag(MODEL_ROW) and hasText("Qwen3.5 0.8B", substring = true)).getBoundsInRoot() }
+        val before = row().top
+        rule.mainClock.autoAdvance = false
+        page = page.copy(searching = true)
+        val tops = mutableListOf<Dp>()
+        repeat(FRAMES) {
+            rule.mainClock.advanceTimeBy(FRAME_MILLIS)
+            rule.waitForIdle()
+            tops += row().top
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        val after = row().top
+        assertTrue("$before > $after", before > after)
+        assertTrue("it eased through places between: $tops", tops.any { it < before && it > after })
+    }
+
     // with no Back, in search too, the title is on the gutter
 
     @Test

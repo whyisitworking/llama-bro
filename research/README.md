@@ -31,7 +31,7 @@ phone throttles under sustained load (F6).
 | PH | [ph](ph/README.md) | The headline-features phase: NPU prefill with MTP, a cancellable load, the hybrid-SWA prompt cache, media as file links, speech on the NPU, the upgrade review | F149, F153-F157, F163, F165 |
 | Voice | [voice](voice/README.md) | Does LFM3-Omni hold a realtime conversation on the phone, and does patch 0008's tail guard stop its runaway speech? | F166-F173 |
 | After PH | [bench](bench/README.md) | What does each model do on each chip in the README's benchmark, 37 arms on the OnePlus 13? | F178 |
-| After PH | [rag](rag/) | Does `llamabro-rag` find the answers in our own documents, and does upstream's `/tokenize` answer on an embedding load? | F190, F191 |
+| After PH | [rag](rag/eval/README.md) | Does `llamabro-rag` find the answers in our own documents, and does upstream's `/tokenize` answer on an embedding load? | F190, F191 |
 | After PH | [vulkan-adreno](vulkan-adreno/README.md) | Why does ggml-vulkan fail on the Adreno 830, and can a patch make it run? How fast is it then? | F174 |
 
 ## How the experiments relate to the design

@@ -138,6 +138,21 @@ class ModelsPageStateTest {
             assertTrue(firstRun.value)
         }
 
+    @Test fun removingAModelThatCantChatDuringFirstRunKeepsFirstRun() =
+        runTest {
+            testHub.install(HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0"))
+            models.changed()
+            val vm = viewModel()
+            val shown = vm.browse.arrives { it != null && it.onPhone.isNotEmpty() }!!
+            assertTrue("first run, beside a model that can't chat", shown.intro)
+            vm.removal.ask(models.library.arrives { it.isNotEmpty() }.single())
+            vm.removal.confirm()
+            runCurrent()
+            assertTrue("the intro stays", vm.browse.arrives { it != null && it.onPhone.isEmpty() }!!.intro)
+            assertFalse("first run isn't marked seen", firstRun.value)
+            assertEquals(emptyList<HfModel>(), forNewChats)
+        }
+
     @Test fun twoGetsAtOnceOnAFreshInstallOpenOneChat() =
         runTest {
             val vm = viewModel()

@@ -30,7 +30,9 @@ import com.suhel.llamabro.demo.runtime.runsOnLine
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.theme
 import com.suhel.llamabro.hub.HfModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +56,8 @@ class SettingsViewModel(
     private val models: ModelRepository,
     private val memory: ModelMemory,
     private val sampling: SamplingStore,
+    /** The app's scope: every choice is saved there, so leaving Settings as it saves can't cancel the write. */
+    private val background: CoroutineScope,
     /** The phone's chips, for Settings › Processor's choice (D72); the SDK is asked once, by the container. */
     private val facts: suspend () -> DeviceFacts = { DeviceFacts.Fallback },
 ) : ViewModel() {
@@ -132,19 +136,19 @@ class SettingsViewModel(
 
     /** Sets [key]'s own value of [knob]; null gives it back its default. */
     fun setSampling(key: HfModel, knob: Knob, value: Float?) {
-        viewModelScope.launch { sampling.setModel(key, knob, value) }
+        background.launch { sampling.setModel(key, knob, value) }
     }
 
     fun resetSampling(key: HfModel) {
-        viewModelScope.launch { sampling.resetModel(key) }
+        background.launch { sampling.resetModel(key) }
     }
 
     fun setKeepLoaded(keep: KeepLoaded) {
-        viewModelScope.launch { settings.setKeepLoaded(keep) }
+        background.launch { settings.setKeepLoaded(keep) }
     }
 
     fun unload() {
-        viewModelScope.launch { memory.unload() }
+        background.launch { memory.unload() }
     }
 
     // the one wait for replies to end after a chip or context change: a newer choice of either replaces it
@@ -161,10 +165,10 @@ class SettingsViewModel(
      * choice: the save runs in its own job, so a chip changed just before a context change is never lost.
      */
     private fun changeLoad(save: suspend () -> Unit) {
-        val saved = viewModelScope.launch { save() }
+        val saved = background.launch { save() }
         loadChange?.cancel()
         loadChange =
-            viewModelScope.launch {
+            background.launch {
                 saved.join()
                 memory.loadConfigChanged { settings.settings.first().loadConfig }
             }
@@ -177,7 +181,7 @@ class SettingsViewModel(
     }
 
     fun setReplyLength(length: ReplyLength) {
-        viewModelScope.launch { settings.setReplyLength(length) }
+        background.launch { settings.setReplyLength(length) }
     }
 
     /**
@@ -190,11 +194,11 @@ class SettingsViewModel(
             .stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     fun setVoice(voice: String) {
-        viewModelScope.launch { settings.voice.setVoice(voice) }
+        background.launch { settings.voice.setVoice(voice) }
     }
 
     fun setCaptionYou(caption: Boolean) {
-        viewModelScope.launch { settings.voice.setCaptionYou(caption) }
+        background.launch { settings.voice.setCaptionYou(caption) }
     }
 
     /** The phone's language, offered for dictation (D140); read once, as the app's locale stands when it opens. */
@@ -202,7 +206,7 @@ class SettingsViewModel(
         PhoneLanguage.of(Locale.getDefault().language)
 
     fun setDictationLanguage(language: String?) {
-        viewModelScope.launch { settings.voice.setDictationLanguage(language) }
+        background.launch { settings.voice.setDictationLanguage(language) }
     }
 
     // a counter, not a value: every write asks the store again, so what is shown is what is stored
@@ -234,24 +238,24 @@ class SettingsViewModel(
     private fun <T : Any> Flow<T>.unreadFirst(): Flow<T?> = onStart<T?> { emit(null) }
 
     fun setLayout(layout: AppLayout) {
-        viewModelScope.launch { settings.setLayout(layout) }
+        background.launch { settings.setLayout(layout) }
     }
 
     fun setTheme(theme: ThemeMode) {
-        viewModelScope.launch { settings.setTheme(theme.theme()) }
+        background.launch { settings.setTheme(theme.theme()) }
     }
 
     /** Saves [glass] as the app's (D152); null goes back to the default. */
     fun setGlass(glass: GlassTheme?) {
-        viewModelScope.launch { settings.setGlass(glass?.let(SavedGlass::encode)) }
+        background.launch { settings.setGlass(glass?.let(SavedGlass::encode)) }
     }
 
     fun pinDefault(modelKey: String?) {
-        viewModelScope.launch { settings.pinDefault(modelKey) }
+        background.launch { settings.pinDefault(modelKey) }
     }
 
     fun saveInstructions(about: String, style: String) {
-        viewModelScope.launch { settings.setInstructions(about, style) }
+        background.launch { settings.setInstructions(about, style) }
     }
 
     private val _tokenFailure = MutableStateFlow<TokenFailure?>(null)
@@ -264,31 +268,34 @@ class SettingsViewModel(
      * what was typed when it can't be stored; blank input removes it.
      */
     fun saveToken(token: String, onSaved: () -> Unit = {}) {
+        val trimmed = token.trim()
+        // stored on the app's scope, so leaving the page can't cancel it; the page hears how it went while it is there
+        val stored = background.async { store(trimmed).also { if (it && trimmed.isNotEmpty()) models.tokenSaved() } }
         viewModelScope.launch {
-            val trimmed = token.trim()
-            val stored =
-                try {
-                    tokens.write(trimmed.ifEmpty { null })
-                    true
-                } catch (e: IOException) {
-                    tokenFailed(e)
-                } catch (e: GeneralSecurityException) {
-                    tokenFailed(e)
-                } catch (e: ProviderException) {
-                    tokenFailed(e) // the Keystore's
-                } catch (e: IllegalStateException) {
-                    tokenFailed(e) // the file wasn't replaced or deleted
-                }
+            val ok = stored.await()
             tokenWrites.update { it + 1 }
-            if (!stored) {
+            if (!ok) {
                 _tokenFailure.value = if (trimmed.isEmpty()) TokenFailure.Remove else TokenFailure.Save
                 return@launch
             }
             _tokenFailure.value = null
             onSaved()
-            if (trimmed.isNotEmpty()) models.tokenSaved()
         }
     }
+
+    private suspend fun store(token: String): Boolean =
+        try {
+            tokens.write(token.ifEmpty { null })
+            true
+        } catch (e: IOException) {
+            tokenFailed(e)
+        } catch (e: GeneralSecurityException) {
+            tokenFailed(e)
+        } catch (e: ProviderException) {
+            tokenFailed(e) // the Keystore's
+        } catch (e: IllegalStateException) {
+            tokenFailed(e) // the file wasn't replaced or deleted
+        }
 
     fun removeToken() = saveToken("")
 

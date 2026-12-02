@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.chat.FakeChatDao
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.chat.sdkStream
+import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ContextChoice
@@ -28,6 +29,7 @@ import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.HfModel
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -122,6 +125,7 @@ class SettingsViewModelTest {
             models,
             ModelMemory(host, engine),
             SamplingStore(settings, chats),
+            scope,
             facts,
         ).also { viewModels += it }
 
@@ -264,6 +268,23 @@ class SettingsViewModelTest {
             vm.saveInstructions("private", "")
             eventually("what is chosen") {
                 home.value.defaultModel == "Qwen3.5 0.8B" && home.value.instructions == "Set"
+            }
+        }
+
+    @Test fun choicesMadeAsSettingsClosesAreStillSaved() =
+        runBlocking<Unit> {
+            val vm = viewModel { DeviceFacts.Fallback }
+            vm.pinDefault(swift.toString())
+            vm.saveInstructions("private", "short")
+            vm.setLayout(AppLayout.ChatList)
+            vm.clear()
+            // each is saved on its own, in no set order: the test waits for all three
+            withTimeout(5_000) {
+                settings.settings.first {
+                    it.defaultModel == swift.toString() &&
+                        it.instructionsAbout == "private" &&
+                        it.layout == AppLayout.ChatList
+                }
             }
         }
 
