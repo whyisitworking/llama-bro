@@ -93,7 +93,7 @@ private suspend fun ApplicationCall.readForm(upload: Path, maxBytes: Long): Map<
                     part is PartData.FormItem -> received = fields.add(part, received, maxBytes)
                 }
             } finally {
-                part.dispose()
+                part.release()
             }
         }
     } catch (e: IOException) {
