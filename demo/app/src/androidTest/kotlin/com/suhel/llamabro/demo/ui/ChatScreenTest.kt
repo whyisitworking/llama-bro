@@ -185,7 +185,7 @@ class ChatScreenTest {
                     Box(Modifier.background(LocalDemoColors.current.canvas)) {
                         val layout = if (style == MessageStyle.Open) AppLayout.Sidebar else AppLayout.ChatList
                         ChatScreen(
-                            app.container,
+                            app.container.screens,
                             chatId,
                             ChatChrome(layout, {}, {}, { newChats++ }, {
                                 wentToModels =

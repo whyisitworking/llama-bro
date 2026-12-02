@@ -74,7 +74,7 @@ edge this list forbids, on any domain package that names `ui` or the design syst
 | `server` | Server mode: `ServerMode` (the SDK's server over a served model), its key, settings, request log, Wi-Fi addresses and thermal readings (`HostServedModels`, `ServerLog`, `NetworkState`, `Thermal`); `ServerService`, its foreground service, is in the root | `data`, `data.settings`, `models`, `audio`, `runtime`, `chat` |
 | `voice` | Voice mode (`VoiceConversation`), `Dictation`, `ReadAloud`, captions, transcripts, `Steps` | `chat`, `runtime`, `audio`, `models`, `data` |
 | `ui` | Screens and view models by feature (`ui.chat`, `ui.library`, `ui.models`, `ui.server`, `ui.settings`, `ui.shell`), `Screens`, the Markdown parser; domain enums (`Theme`, `Think`, `VoiceStage`) are mapped to the design system's at this edge | all, and `designsystem` |
-| root | `DemoApp`, `MainActivity`, `ReplyService`, `AppContainer`, `ContainerFactory`: the Android entry points and the composition root | all |
+| root | `DemoApp`, `MainActivity`, `ReplyService`, `ContainerFactory`: the Android entry points; the composition root: `AppContainer` builds the parts, `AppScreens` makes the screens' view models through the adapters in `ScreenAdapters`, and `Launch` holds what runs at start (D238) | all |
 
 The design system (`:demo:designsystem`) knows no domain type, and no domain package knows it.
 

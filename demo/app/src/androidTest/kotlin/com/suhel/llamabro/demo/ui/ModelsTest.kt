@@ -145,7 +145,7 @@ class ModelsTest {
     ) {
         show(counter, theme) {
             ModelsRoute(
-                app.container,
+                app.container.screens,
                 query,
                 onBack = {},
                 onChatWith = { chattedWith += it },
@@ -478,7 +478,7 @@ class ModelsTest {
                 catalog = null,
                 canChat = false,
             )
-        show(null, ThemeMode.Light) { ModelCardStack(app.container, embedder, {}, {}, onChatWith = {}) }
+        show(null, ThemeMode.Light) { ModelCardStack(app.container.screens, embedder, {}, {}, onChatWith = {}) }
         // one statement on the state line, no second sentence and no "Embeddings, not chat" word
         waitFor("Not for chat: this model can't hold a conversation")
         compose.onAllNodesWithText("This app chats only; this model can't chat.").assertCountEquals(0)
@@ -756,7 +756,7 @@ class ModelsTest {
         onPhone(key.toString())
         // the row "On this phone" opens: the model's key and name, no original and no maker
         val row = ModelEntry.ofKey(key, "Foo 1B")
-        show(null, ThemeMode.Light) { ModelCardStack(app.container, row, {}, {}, onChatWith = {}) }
+        show(null, ThemeMode.Light) { ModelCardStack(app.container.screens, row, {}, {}, onChatWith = {}) }
         waitFor("The original's own page.")
         // the repo is the page's source, at its end; the maker opens the quiet line under the name (D123)
         waitFor("Source: someone/Foo-1B-GGUF")

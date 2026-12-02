@@ -37,8 +37,8 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AppShell(
-                container,
-                chatScreen = { id, chrome -> ChatScreen(container, id, chrome) },
+                container.screens,
+                chatScreen = { id, chrome -> ChatScreen(container.screens, id, chrome) },
                 onReady = { ready = true },
                 openDownloads = openDownloads,
             )

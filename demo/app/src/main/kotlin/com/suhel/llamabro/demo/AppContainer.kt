@@ -1,42 +1,29 @@
 package com.suhel.llamabro.demo
 
 import android.annotation.SuppressLint
-import android.graphics.BitmapFactory
-import android.net.Uri
-import android.os.PowerManager
-import android.os.StatFs
 import android.util.Log
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
-import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import com.suhel.llamabro.LlamaBro
-import com.suhel.llamabro.Model
-import com.suhel.llamabro.demo.audio.MediaVoicePlayer
 import com.suhel.llamabro.demo.audio.Microphone
 import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.audio.SpeechOutput
 import com.suhel.llamabro.demo.audio.TrackSpeech
 import com.suhel.llamabro.demo.audio.VoiceFocus
-import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatDocuments
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
-import com.suhel.llamabro.demo.chat.ChatServing
-import com.suhel.llamabro.demo.chat.DocumentIndexes
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.chat.Streamer
 import com.suhel.llamabro.demo.chat.TitleAsker
-import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.chat.recommendedCard
 import com.suhel.llamabro.demo.chat.sdkStream
 import com.suhel.llamabro.demo.chat.sdkTitle
@@ -48,82 +35,37 @@ import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.data.db.ChatDatabase
-import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.library.EmbedderHost
 import com.suhel.llamabro.demo.library.LibraryRepository
 import com.suhel.llamabro.demo.library.LongDocuments
-import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadScheduler
-import com.suhel.llamabro.demo.models.DownloadStatus
-import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.HubRepository
 import com.suhel.llamabro.demo.models.ModelDiscovery
 import com.suhel.llamabro.demo.models.ModelNotifications
 import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.ModelRepository
-import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.WorkDownloadScheduler
-import com.suhel.llamabro.demo.models.connection
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.server.NetworkState
 import com.suhel.llamabro.demo.server.ServerKey
 import com.suhel.llamabro.demo.server.ServerMode
 import com.suhel.llamabro.demo.server.ServerSettings
-import com.suhel.llamabro.demo.server.thermalReadings
 import com.suhel.llamabro.demo.ui.Screens
-import com.suhel.llamabro.demo.ui.chat.ChatAudio
-import com.suhel.llamabro.demo.ui.chat.ChatSamplingViewModel
-import com.suhel.llamabro.demo.ui.chat.ChatViewModel
-import com.suhel.llamabro.demo.ui.chat.DraftFiles
-import com.suhel.llamabro.demo.ui.chat.MessageStyle
-import com.suhel.llamabro.demo.ui.chat.SwitcherViewModel
-import com.suhel.llamabro.demo.ui.chat.messageStyle
-import com.suhel.llamabro.demo.ui.library.EmbedderControl
-import com.suhel.llamabro.demo.ui.library.EmbedderDownload
-import com.suhel.llamabro.demo.ui.library.LibraryControl
-import com.suhel.llamabro.demo.ui.library.LibraryViewModel
-import com.suhel.llamabro.demo.ui.models.DownloadViews
-import com.suhel.llamabro.demo.ui.models.DownloadsViewModel
-import com.suhel.llamabro.demo.ui.models.ModelEntry
-import com.suhel.llamabro.demo.ui.models.ModelSheetViewModel
-import com.suhel.llamabro.demo.ui.models.ModelsViewModel
-import com.suhel.llamabro.demo.ui.models.shown
-import com.suhel.llamabro.demo.ui.server.PhoneFacts
-import com.suhel.llamabro.demo.ui.server.ServerControl
-import com.suhel.llamabro.demo.ui.server.ServerViewModel
-import com.suhel.llamabro.demo.ui.settings.SettingsViewModel
-import com.suhel.llamabro.demo.ui.shell.ShellViewModel
-import com.suhel.llamabro.demo.voice.Dictation
-import com.suhel.llamabro.demo.voice.VoiceConversation
-import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.LlamaBroHub
 import com.suhel.llamabro.hub.work.LlamaBroWorkerFactory
-import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.server.Advertise
-import com.suhel.llamabro.server.PairingRequest
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
@@ -186,7 +128,10 @@ class AppContainer(
     chatLibraryOverride: ChatLibrary? = null,
     /** Writes chats' titles with the model (D220); the phone tests leave it out, or script it. */
     askTitle: TitleAsker? = ::sdkTitle,
-) : Screens {
+) {
+    /** The screens' view models, made from the parts below as each screen asks (D144). */
+    val screens: Screens by lazy { AppScreens(this) }
+
     /** The app's own scope: work that outlives a screen or a view model runs here, never in an ad-hoc scope. */
     val appScope: CoroutineScope get() = scope
 
@@ -196,38 +141,16 @@ class AppContainer(
     val models: ModelRepository =
         ModelRepository(hub, settings, scheduler, scope, host, chats.lastUsed(), recordsDao = database.hubCacheDao())
 
-    /**
-     * A reply left `Streaming` by a dead process becomes `Stopped` (Review focus 2). Once per process, before the
-     * engine's first turn: run any later and it would mark a reply this process has just started as stopped.
-     */
-    private val recovery =
-        scope.async(start = CoroutineStart.LAZY) {
-            step("recover interrupted replies") { chats.recoverInterrupted() }
-            step("sweep orphan files") { chats.sweepOrphans() }
-        }
-
-    private suspend fun step(what: String, block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
-        ) {
-            Log.w("AppContainer", "could not $what: ${e.javaClass.simpleName}")
-        }
-    }
+    private val recovery = LaunchRecovery(chats, scope)
 
     /** Starts the recovery of interrupted replies at launch; the first turn waits for it either way. */
-    fun recoverInterrupted() {
-        recovery.start()
-    }
+    fun recoverInterrupted() = recovery.start()
 
     /**
      * Server mode (docs/design/server.md §3): the held model served to the Wi-Fi behind a key kept with the settings,
      * announced as "Llama Bro".
      */
-    private val serverKey = ServerKey(ServerSettings(settingsStore))
+    internal val serverKey = ServerKey(ServerSettings(settingsStore))
 
     val server: ServerMode =
         ServerMode(
@@ -242,32 +165,10 @@ class AppContainer(
         )
 
     /** What the Models page's swipe and a model's card remove with. */
-    private val modelRemover = ModelRemover(models, scope, { server.served.value }, server::stop)
+    internal val modelRemover = ModelRemover(models, scope, { server.served.value }, server::stop)
 
     /** The phone's Wi-Fi addresses and charger, for the Server page and the serving notification. */
     val network: NetworkState by lazy { NetworkState().also { it.watch(app) } }
-
-    /** Server mode as the Server page drives it. */
-    private val serverControl =
-        object : ServerControl {
-            override val state = server.state
-            override val served = server.served
-            override val log = server.log
-            override val key = serverKey.value
-
-            override suspend fun start(model: HfModel, slots: Int) = server.start(model, slots)
-
-            override suspend fun stop() = server.stop()
-
-            override suspend fun renewKey() {
-                server.renewKey()
-            }
-
-            override val pairing = server.pairing
-
-            override fun answerPairing(request: PairingRequest, approved: Boolean) =
-                server.answerPairing(request, approved)
-        }
 
     /**
      * The Library's embedder (docs/design/rag.md), in its own host beside the chat model's: under the chip chosen in
@@ -285,7 +186,7 @@ class AppContainer(
             scope = scope,
         )
 
-    private val importer = TextImport(app.contentResolver)
+    internal val importer = TextImport(app.contentResolver)
 
     /** The person's documents, under `noBackupFilesDir`: the vectors can be rebuilt, so backups don't carry them. */
     val library: LibraryRepository =
@@ -300,78 +201,7 @@ class AppContainer(
         )
 
     /** The library as a chat answers from it: "Use my library", its search, and a source's document. */
-    private val chatLibrary: ChatLibrary =
-        chatLibraryOverride ?: object : ChatLibrary {
-            override val hasDocuments = library.documents.map { it.isNotEmpty() }.distinctUntilChanged()
-
-            override suspend fun <T> use(block: suspend (Library) -> T): T = library.leased(block)
-
-            override suspend fun documentText(documentId: String) = library.documentText(documentId)
-        }
-
-    /** The Library's embedder as the page drives it, with its download from the models' library. */
-    private val embedderControl =
-        object : EmbedderControl {
-            private val key = Catalog.embedder.key
-            private val onPhone = models.library.map { all -> all.any { it.key == key } }.distinctUntilChanged()
-
-            // the Models panel's own words for every stage, so a paused or stopped download is never "Get"
-            override val download =
-                combine(onPhone, models.shown(key), models.downloading.map { key in it }) { onPhone, status, queued ->
-                    when {
-                        onPhone || status is DownloadStatus.Complete -> {
-                            EmbedderDownload.OnPhone
-                        }
-
-                        status == DownloadStatus.Absent && !queued -> {
-                            EmbedderDownload.Absent
-                        }
-
-                        else -> {
-                            // a queued download that hasn't started is Absent with a place in the queue: Waiting
-                            val view = checkNotNull(DownloadViews.of(key, status, recordBytes = null)) { "no view" }
-                            EmbedderDownload.Arriving(view)
-                        }
-                    }
-                }.distinctUntilChanged()
-
-            override val inUse = embedders.inUse
-
-            override fun get() = models.get(key)
-
-            override fun pause() = models.pause(key)
-
-            override suspend fun stop() = models.cancel(key).await()
-
-            // refused while a use holds the embedder; otherwise it is let go and no use can hold it until the file is
-            // gone, which is one operation of the host's (a lease taken between the two would map the deleted file)
-            override suspend fun remove(): Boolean = embedders.removing { models.remove(key) } ?: false
-        }
-
-    /** The library as the Library page drives it. */
-    private val libraryControl =
-        object : LibraryControl {
-            override val pages = library.pages
-            override val documents = library.documents
-            override val mismatch = library.mismatch
-            override val activity = library.activity
-
-            override suspend fun nameOf(uri: Uri) = importer.nameOf(uri)
-
-            override fun import(uri: Uri, name: String) = library.import(uri, name)
-
-            override fun cancelImport(id: String) = library.cancelImport(id)
-
-            override fun dismissFailure(id: String) = library.dismissFailure(id)
-
-            override suspend fun remove(id: String) = library.remove(id)
-
-            override suspend fun rebuild() = library.rebuild()
-
-            override suspend fun search(query: String) = library.search(query)
-
-            override suspend fun documentText(id: String, limit: Int?) = library.documentText(id, limit)
-        }
+    internal val chatLibrary: ChatLibrary = chatLibraryOverride ?: RepositoryChatLibrary(library)
 
     private val longDocuments =
         LongDocuments(FileSystem.SYSTEM, documents, embedders, Catalog.embedder.key, onPhone = {
@@ -380,18 +210,7 @@ class AppContainer(
 
     /** A chat's attached documents, and the indexes of its long ones. */
     private val chatDocuments =
-        ChatDocuments(
-            documents,
-            object : DocumentIndexes {
-                override suspend fun hasEmbedder() = longDocuments.hasEmbedder()
-
-                override suspend fun <T> use(
-                    document: MessageDocument,
-                    text: suspend () -> String,
-                    block: suspend (Library) -> T,
-                ): T = longDocuments.use(document, text, block)
-            },
-        )
+        ChatDocuments(documents, LongDocumentIndexes(longDocuments))
 
     /** Runs every chat (one handle per open chat); the chat screens read it. */
     val engine: ChatEngine =
@@ -441,224 +260,13 @@ class AppContainer(
      */
     val workers: WorkerFactory by lazy { LlamaBroWorkerFactory(hub, ModelNotifications(MainActivity::downloads)) }
 
-    // read once, by the first to ask (two first asks share the one read, ~800 ms on the phone)
-    private val facts = scope.async(Dispatchers.Default, start = CoroutineStart.LAZY) { DeviceFacts.read(llamaBro) }
+    private val devices = PhoneDevices(llamaBro, settings, scope)
 
-    /**
-     * The memory budget (half the phone's RAM, D101) and chips, read from the SDK the first time a screen asks; the
-     * chip fits use is the one chosen in Settings › Processor when this phone has it (D72).
-     */
-    suspend fun deviceFacts(): DeviceFacts =
-        facts.await().preferring(
-            settings.settings
-                .first()
-                .chip.kind,
-        )
+    /** The memory budget and chips, as fits read them ([PhoneDevices.facts]). */
+    suspend fun deviceFacts(): DeviceFacts = devices.facts()
 
-    /**
-     * Reads the phone's facts once, in the background, as the app starts: they are local, but the first read asks
-     * the SDK for its devices (~800 ms on the phone), and the Models page and a model's card wait for them to draw
-     * their fit.
-     */
-    fun readDeviceFacts() {
-        scope.launch(Dispatchers.Default) { deviceFacts() }
-    }
-
-    // ---- the screens' view models (see [Screens]) -----------------------------------------------------------------
-
-    override fun shellViewModel(saved: SavedStateHandle) =
-        ShellViewModel(
-            chats,
-            settings,
-            models,
-            savedState = saved,
-            deleteChat = { engine.delete(it) },
-            serving = server.served.map { it != null },
-        )
-
-    override fun settingsViewModel() = SettingsViewModel(settings, tokenStore, models, memory, sampling, ::deviceFacts)
-
-    override fun downloadsViewModel() =
-        DownloadsViewModel(models, settings.arrivedDownloads, settings::seeArrived, connection(app), Dispatchers.IO) {
-            StatFs(app.filesDir.path).availableBytes
-        }
-
-    override fun modelsViewModel(initialQuery: String, initialIntro: Boolean?, saved: SavedStateHandle) =
-        ModelsViewModel(
-            hub = hubCache,
-            models = models,
-            facts = ::deviceFacts,
-            freeBytes = { StatFs(app.filesDir.path).availableBytes },
-            firstRunSeen = settings.settings.map { it.seenFirstRun },
-            markFirstRunSeen = settings::markFirstRunSeen,
-            useForNewChats = { key ->
-                // as first run's Get did: new chats use the model, and one opens on it
-                settings.setLastModel(key.toString())
-            },
-            initialQuery = initialQuery,
-            initialIntro = initialIntro,
-            io = Dispatchers.IO,
-            asksForNotifications = asksForNotifications,
-            savedState = saved,
-            searchFilters = settings.settings.map { it.searchFilters }.distinctUntilChanged(),
-            saveSearchFilters = settings::updateSearchFilters,
-            remover = modelRemover,
-        )
-
-    override fun modelSheetViewModel(row: ModelEntry, onExactFit: (FitView) -> Unit, startTier: SizeTier?) =
-        ModelSheetViewModel(
-            row,
-            hubCache,
-            models,
-            ::deviceFacts,
-            onExactFit = onExactFit,
-            startTier = startTier,
-            asksForNotifications = asksForNotifications,
-            related = discovery::related,
-            remover = modelRemover,
-            pinDefault = settings::pinDefault,
-            background = scope,
-        )
-
-    override fun serverViewModel() =
-        ServerViewModel(
-            serverControl,
-            models.library,
-            PhoneFacts(
-                network.addresses,
-                network.charging,
-                // read while the page shows, off the main thread: each read is a call into the system
-                thermalReadings(app.getSystemService(PowerManager::class.java)).flowOn(Dispatchers.Default),
-            ),
-            scope,
-        )
-
-    override fun libraryViewModel() =
-        LibraryViewModel(
-            libraryControl,
-            embedderControl,
-            Catalog.embedder.realName,
-            Catalog.embedder.modelBytes,
-            scope,
-        )
-
-    override fun switcherViewModel(handle: ChatEngine.ChatHandle) =
-        SwitcherViewModel(
-            library = models.library,
-            // the estimates follow the chip chosen in Settings › Processor (D72), which the other pane can change
-            // meanwhile
-            facts =
-                settings.settings
-                    .map { it.chip }
-                    .distinctUntilChanged()
-                    .map { deviceFacts() },
-            inMemory = memory.inMemory,
-            replying = memory.replying,
-            chatId = handle.chatId,
-            chatSampling = chats::sampling,
-            pinDefault = settings::pinDefault,
-            unloadModel = { memory.unload() },
-            background = scope,
-        )
-
-    override fun chatSamplingViewModel(chatId: Long, key: HfModel) =
-        ChatSamplingViewModel(
-            layers = sampling.chat(key, chatId),
-            setKnob = { knob, value -> sampling.setChat(chatId, knob, value) },
-            resetAll = { sampling.resetChat(chatId) },
-            background = scope,
-        )
-
-    override fun chatViewModel(
-        chatId: Long,
-        startModel: HfModel?,
-        styles: Flow<MessageStyle>?,
-        saved: SavedStateHandle,
-    ) = ChatViewModel(
-        engine.open(chatId, ChatViewModel.newChatChoices(saved, startModel)),
-        styles ?: settings.settings.map { it.layout.messageStyle() },
-        saveImage = { images.save(it, app.contentResolver) },
-        draftThumbnail = { draftThumbnail(images.draftFile(it)) },
-        discardImages = { images.deleteDrafts(it) },
-        draftPictureExists = { images.draftFile(it).exists() },
-        clock = clock,
-        titles = { id ->
-            if (id == 0L) emptyFlow() else chats.chats().map { all -> all.firstOrNull { it.id == id }?.title }
-        },
-        savedState = saved,
-        background = scope,
-        audio = chatAudio(),
-        servingMode = ChatServing({ server.served.value }, server::blocksSwitch, server::stop),
-        // a chat's own document is named by its file, a library's by its id
-        documentText = { id -> chatDocumentText(id) ?: chatLibrary.documentText(id) },
-        draftFiles = draftFiles,
-    )
-
-    private suspend fun chatDocumentText(id: String): String? =
-        withContext(Dispatchers.IO) {
-            documents.file(id).takeIf { '/' !in id && it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
-        }
-
-    private val draftFiles =
-        object : DraftFiles {
-            override suspend fun nameOf(uri: Uri) = importer.nameOf(uri)
-
-            override suspend fun read(uri: Uri, onPage: suspend (PagesRead) -> Unit) = importer.read(uri, onPage)
-
-            override suspend fun save(text: String) = documents.save(text)
-
-            override suspend fun discard(file: String) = documents.deleteDraft(file)
-
-            override fun exists(file: String) = documents.draftFile(file).exists()
-        }
-
-    /**
-     * The chat's audio features: the recorder, the player, voice mode, dictation and read-aloud (D76, D100, D140,
-     * D141).
-     */
-    private fun chatAudio() =
-        ChatAudio(
-            recorder = VoiceRecorder(audio, microphone, scope),
-            player = MediaVoicePlayer(scope),
-            voiceModeStart = ::voiceConversation,
-            dictationStart = ::dictation,
-            dictationLanguage = {
-                settings.settings
-                    .first()
-                    .voice.dictationLanguage
-            },
-            micHint = settings.settings.map { !it.voice.seenMicHint },
-            onMicHintSeen = { settings.voice.setSeenMicHint() },
-            speech = speech,
-            chosenVoice = {
-                settings.settings
-                    .first()
-                    .voice.name
-            },
-        )
-
-    private fun voiceConversation(chat: VoiceChat): VoiceConversation {
-        val focus = voiceFocus()
-        return VoiceConversation(
-            chat.append,
-            chat.key,
-            chat.name,
-            { slots, limit -> engine.holdModel(chat.key, chat.name, slots, limit) },
-            settings,
-            chats,
-            audio,
-            { voiceMicrophone(focus) },
-            { voiceSpeech(it, focus) },
-            scope,
-            Dispatchers.Main.immediate,
-            clock = clock,
-            focus = focus,
-        )
-    }
-
-    /** A dictation over [model] (D140): the microphone into a new recording in app storage, in [language]. */
-    private fun dictation(model: Model, language: String?) =
-        Dictation(model, microphone, audio.file(audio.newName()), scope, language)
+    /** Reads the phone's facts in the background as the app starts ([PhoneDevices.readEarly]). */
+    fun readDeviceFacts() = devices.readEarly()
 
     /** For tests that build a container per test: stops DataStore's scope and closes the database. */
     fun close() {
@@ -681,10 +289,5 @@ class AppContainer(
  * logged and ends only itself. Unhandled, it would reach the thread's handler and close the app.
  */
 private val logFailures =
-    CoroutineExceptionHandler { _, e -> Log.e("AppContainer", "background work failed", e) }
-
-/** A draft picture, downscaled once more for its 64 dp preview (the saved one is at most 1024 px). */
-private fun draftThumbnail(file: File): ImageBitmap? {
-    val options = BitmapFactory.Options().apply { inSampleSize = 2 } // half of 1024 px is sharp for 64 dp
-    return BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()
-}
+    // the type only: a message or a stack trace can hold a path, a model's name or what was typed
+    CoroutineExceptionHandler { _, e -> Log.e("AppContainer", "background work failed: ${e.javaClass.simpleName}") }

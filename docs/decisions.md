@@ -202,7 +202,7 @@ its amendments to know what holds now.
 | [D129](#d129-the-demos-state-is-derived-a-mutable-holder-is-only-a-source) The demo's state is derived; a mutable holder is only a source | 2026-11-21 | |
 | [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | [D226](#d226) |
 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies) A softer neutral palette: cool-grey light, dimmed dark replies | 2026-11-21 | |
-| [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | [D237](#d237) |
+| [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | [D237](#d237), [D238](#d238) |
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
 | [D146](#d146-a-reply-is-one-row-while-it-is-written-and-once-it-is-saved-and-its-actions-ease-in) A reply is one row while it is written and once it is saved, and its actions ease in | 2026-11-24 | |
 | [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | [D190](#d190), [D191](#d191) |
@@ -263,6 +263,7 @@ its amendments to know what holds now.
 | [D235](#d235) A dictation has one life, and each way of writing it down hands on what it hasn't written | 2026-12-02 | |
 | [D236](#d236) A removed or replaced document's text is erased from the library's files at once | 2026-12-02 | |
 | [D237](#d237) A `runtime` package holds what chat, voice and server mode share of a loaded model | 2026-12-02 | |
+| [D238](#d238) The container only builds the app's parts; `AppScreens` makes the screens' view models | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4393,3 +4394,21 @@ senses, D76) is the chat's, so `ModelLeases` takes it as `onLoaded` from the cha
 layer, and `coverage.py` gives `runtime` the floors of `data`, `models` and `chat`: 90% of lines and 80% of branches.
 Consequences: Nothing the person sees changes. The tests of the lease and the borrow go through the chat engine, so
 they stay with the chat's tests; the host's own tests move with it.
+
+<a id="d238"></a>
+### D238. The container only builds the app's parts; `AppScreens` makes the screens' view models
+
+Status: Decided (2026-12-02). Amends D144.
+
+Context: `AppContainer` was 690 lines: it built the parts, adapted them for screens with anonymous objects, made every
+screen's view model as `ui.Screens`, and ran the start-up recovery and the device-facts read.
+Decision: `AppContainer` builds the parts, in the order they need each other, and exposes `screens`. `AppScreens`
+implements `ui.Screens`, making each view model from the container's parts. The adapters are named classes in
+`ScreenAdapters.kt`: `ServerModeControl`, `EmbedderDownloadControl`, `RepositoryLibraryControl`,
+`RepositoryChatLibrary` and `LongDocumentIndexes`. What runs at start is in `Launch.kt`: `LaunchRecovery` and
+`PhoneDevices`. The app scope's last-resort handler logs a failure's type only.
+Consequences: Nothing the person sees changes. One link is not in build order: server mode's `onStopped` calls the chat
+engine, which is built after it because the engine reads the served model. The hook only runs after a stop, long after
+both exist. Building them strictly in order would need a shared flow or a late hook instead, and unloading on the
+`served` flow would run before the server lets go of its lease. The activity and the tests pass `container.screens`
+where they passed the container.
