@@ -82,7 +82,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import java.time.ZoneId
 
 /**
  * Finding, fetching and keeping models: the Models page (its sections, its search and its rows), a model's card and
@@ -272,7 +271,7 @@ class ModelsTest {
         shots.capture("groups")
     }
 
-    @Test fun theLoadingSlotDoesNotMoveTheList() {
+    @Test fun theSearchsLoadingLineDoesNotMoveTheList() {
         val fetching = mutableStateOf(false)
         val rows = listOf(ModelEntry.suggestions[0], ModelEntry.suggestions[1])
         compose.withAccessibilityChecks()
@@ -552,8 +551,6 @@ class ModelsTest {
                 freeBytes = { 100_000_000_000 },
                 firstRunSeen = flowOf(true),
                 initialQuery = "gguf",
-                clock = app.container.clock,
-                zone = ZoneId.systemDefault(),
                 io = Dispatchers.IO,
                 savedState = SavedStateHandle(),
                 // the fake Hub lists these repos without a parameter count, which a range leaves out (F176)

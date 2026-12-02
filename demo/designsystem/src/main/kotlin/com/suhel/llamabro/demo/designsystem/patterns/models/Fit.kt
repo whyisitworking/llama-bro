@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
@@ -28,23 +27,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.scaledWithText
-
-/**
- * How a model runs on this phone, as a word ("Runs great", "Slow here"), in the ink of its [level] (demo design §8.6):
- * the same ink as the [level]'s [FitSymbol], so the word and the figure can't disagree. A fit is never a card fill
- * (D48): a card says *selected* with its border and nothing else, so one signal means one thing.
- */
-@Composable
-internal fun FitText(label: String, level: FitLevel, modifier: Modifier = Modifier, style: TextStyle = DemoType.label) {
-    Text(
-        label,
-        modifier,
-        color = level.ink(LocalDemoColors.current),
-        style = style,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
 
 /**
  * How a model runs on this phone, as the figure and the ink that stand for it (models-screen design, "The fit symbol"):

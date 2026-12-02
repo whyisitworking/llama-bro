@@ -1,7 +1,6 @@
 package com.suhel.llamabro.demo.designsystem.samples
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,18 +14,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.CapabilityIcons
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitKey
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitSymbol
-import com.suhel.llamabro.demo.designsystem.patterns.models.FitText
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelFactsLine
-
-/** Every fit level's words in its ink. */
-@Composable
-internal fun FitSamples() {
-    SampleFrame {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FitLevel.entries.forEach { FitText("$it", it) }
-        }
-    }
-}
 
 /** The five fit figures at their 20 dp with their words, their key, and the capability icons with and without words. */
 @Composable
@@ -49,10 +37,6 @@ internal fun FitSymbolSamples() {
         CapabilityIcons(capabilities, "1.2M downloads")
     }
 }
-
-@LightDarkPreviews
-@Composable
-private fun FitPreview() = DemoTheme { FitSamples() }
 
 @LightDarkPreviews
 @Composable

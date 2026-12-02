@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
 import com.suhel.llamabro.demo.designsystem.components.DsTags
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
@@ -72,10 +71,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.JumpToLatest
 import com.suhel.llamabro.demo.designsystem.patterns.chat.PhotoViewer
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ViewerPhoto
-import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
-import com.suhel.llamabro.demo.designsystem.patterns.models.FitText
 import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
-import com.suhel.llamabro.demo.designsystem.patterns.models.ink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -97,14 +93,12 @@ class ComponentBehaviourTest {
         rule.setContent {
             DemoTheme(ThemeMode.Light) {
                 Column(Modifier.width(360.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    QuantRow("Q2_K", "1.6 GB", selected = false) { FitText("Fits", FitLevel.TooBig) }
-                    QuantRow("Q4_K_M", "2.8 GB", selected = true) { FitText("Runs well", FitLevel.Great) }
-                    QuantRow("Q8_0", "4.5 GB", selected = false) { FitText("Slow", FitLevel.Slow) }
-                    QuantRow("BF16", "0.7 GB", selected = false, included = true) {
-                        FitText("Included", FitLevel.Great)
-                    }
+                    QuantRow("Q2_K", "1.6 GB", selected = false) { Text("Fits") }
+                    QuantRow("Q4_K_M", "2.8 GB", selected = true) { Text("Runs well") }
+                    QuantRow("Q8_0", "4.5 GB", selected = false) { Text("Slow") }
+                    QuantRow("BF16", "0.7 GB", selected = false, included = true) { Text("Included") }
                     QuantRow("UD-Q4_K_XL-with-a-long-name", "12.4 GB", selected = false) {
-                        FitText("A long label that cannot fit", FitLevel.Well)
+                        Text("A long label that cannot fit", maxLines = 1)
                     }
                 }
             }
@@ -116,35 +110,6 @@ class ComponentBehaviourTest {
                 .map { it.size.height }
         assertEquals(5, heights.size)
         assertEquals("row heights $heights", 1, heights.toSet().size)
-    }
-
-    @Test
-    fun aFitIsAWordInItsColourAndNeverACardFill() {
-        rule.setContent {
-            DemoTheme(ThemeMode.Light) {
-                Column(
-                    Modifier.width(360.dp).background(LightDemoColors.canvas).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    for (level in FitLevel.entries) {
-                        Box(Modifier.testTag("card_$level")) {
-                            DemoCard { FitText("Runs great", level, Modifier.testTag("fit_$level")) }
-                        }
-                    }
-                }
-            }
-        }
-        for (level in FitLevel.entries) {
-            val card = rule.onNodeWithTag("card_$level").captureToImage().toPixelMap()
-            // the card's straight left edge, clear of the corners, the shadow and the text: the surface, whatever the
-            // fit
-            assertClose("$level fill is the surface", LightDemoColors.surface, card[12, card.height / 2])
-            val fit = rule.onNodeWithTag("fit_$level", useUnmergedTree = true).captureToImage().toPixelMap()
-            val ink = level.ink(LightDemoColors)
-            var best = Int.MAX_VALUE
-            for (x in 0 until fit.width) for (y in 0 until fit.height) best = minOf(best, distance(ink, fit[x, y]))
-            assertTrue("$level label drawn in its ink (closest channel distance $best)", best <= 8)
-        }
     }
 
     @Test

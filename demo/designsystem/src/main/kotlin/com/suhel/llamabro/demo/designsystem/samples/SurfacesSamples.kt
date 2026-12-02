@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoCard
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -20,8 +21,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.vertical
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitLevel
-import com.suhel.llamabro.demo.designsystem.patterns.models.FitText
 import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
+import com.suhel.llamabro.demo.designsystem.patterns.models.ink
 
 /** The one card that is not a list, a model offered first, and the small label beside a name. */
 @Composable
@@ -58,7 +59,14 @@ internal fun SheetSamples() {
                 style = DemoType.body,
             )
             DemoCard(modifier = Modifier.fillMaxWidth()) {
-                FitText("Runs great on this phone", FitLevel.Great)
+                // the fit's word in its own ink, as a pick card showed it
+                Text(
+                    "Runs great on this phone",
+                    color = FitLevel.Great.ink(c),
+                    style = DemoType.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             PrimaryButton("Get Qwen3.5 0.8B", onClick = {}, modifier = Modifier.fillMaxWidth())
             Text(

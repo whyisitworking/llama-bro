@@ -38,7 +38,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
@@ -82,8 +81,6 @@ class OneFitTest {
             freeBytes = { 120_000_000_000L },
             firstRunSeen = MutableStateFlow(true),
             initialQuery = "",
-            clock = { 0L },
-            zone = ZoneOffset.UTC,
             io = EmptyCoroutineContext,
             savedState = SavedStateHandle(),
         ).also { viewModels += it }

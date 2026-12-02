@@ -47,7 +47,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
@@ -110,8 +109,6 @@ class ModelsFirstPaintTest {
             freeBytes = { free },
             firstRunSeen = MutableStateFlow(seen),
             initialQuery = initialQuery,
-            clock = { now },
-            zone = ZoneOffset.UTC,
             io = EmptyCoroutineContext,
             savedState = savedState,
         ).also {
@@ -173,8 +170,6 @@ class ModelsFirstPaintTest {
                     facts = { facts.await() },
                     freeBytes = { 0L },
                     firstRunSeen = MutableStateFlow(true),
-                    clock = { now },
-                    zone = ZoneOffset.UTC,
                     io = EmptyCoroutineContext,
                     savedState = SavedStateHandle(),
                 ).also { viewModels += it }

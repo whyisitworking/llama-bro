@@ -1,8 +1,5 @@
 package com.suhel.llamabro.demo.models
 
-import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -21,11 +18,6 @@ object Format {
     private const val THOUSAND = 1_000L
     private const val TEN_THOUSAND = 10_000L
     private const val MILLION = 1_000_000L
-
-    private const val DAYS_IN_TWO_WEEKS = 14
-    private const val DAYS_IN_TWO_MONTHS = 60
-    private const val DAYS_PER_WEEK = 7
-    private const val DAYS_PER_MONTH = 30
 
     /** 412, 880k, 1.2M. */
     fun downloads(count: Long): String =
@@ -82,21 +74,6 @@ object Format {
         } else {
             "about ${minutes(etaSeconds.toDouble())}\u00A0min"
         }
-
-    /** "Used today", "Yesterday", "3 days ago", "2 weeks ago", "5 months ago"; "Not used yet" when never. */
-    fun usedAgo(lastUsed: Long?, now: Long, zone: ZoneId): String {
-        if (lastUsed == null) return "Not used yet"
-        val then = Instant.ofEpochMilli(lastUsed).atZone(zone).toLocalDate()
-        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        val days = ChronoUnit.DAYS.between(then, today).coerceAtLeast(0)
-        return when {
-            days == 0L -> "Used today"
-            days == 1L -> "Yesterday"
-            days < DAYS_IN_TWO_WEEKS -> "$days days ago"
-            days < DAYS_IN_TWO_MONTHS -> "${days / DAYS_PER_WEEK} weeks ago"
-            else -> "${days / DAYS_PER_MONTH} months ago"
-        }
-    }
 
     private fun minutes(seconds: Double): Int = ceil(seconds / SECONDS_PER_MINUTE).toInt()
 

@@ -177,13 +177,6 @@ data class CardView(
     val foot: CardFoot,
 )
 
-/** What a tap on Cancel did: it asked first ([Confirm]), or it cancelled. */
-sealed interface CancelAsk {
-    data class Confirm(val question: CancelQuestion) : CancelAsk
-
-    data object Done : CancelAsk
-}
-
 /**
  * A model's card (docs/design/models-page.md §4). Everything shown is [view], one `combine` of local flows: the
  * library and the queue, the download's state and record, and the Hub's cached files, page and facts; the person's
@@ -442,17 +435,16 @@ class ModelSheetViewModel(
     }
 
     /** Cancels the download, or asks first ([asking]). */
-    fun cancel(): CancelAsk {
-        val download = local.value?.download ?: return CancelAsk.Done
+    fun cancel() {
+        val download = local.value?.download ?: return
         val status = download.status
         val total = download.record?.totalBytes ?: row.size?.bytes
         val question = DownloadViews.question(download.key, status, total, status is DownloadStatus.Failed)
         if (question != null) {
             askingInput.value = question
-            return CancelAsk.Confirm(question)
+            return
         }
         cancelNow(download.key)
-        return CancelAsk.Done
     }
 
     /**

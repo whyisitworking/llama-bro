@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 /** What the user can do about a [Limit]: the buttons the design lists, as values the screen maps to components. */
 enum class LimitAction {
     TrySmallerSize,
-    CloseOtherAppsAndRetry,
     StartNewChat,
     GetVisionModel,
     UseVisionModel,
@@ -23,9 +22,6 @@ enum class LimitAction {
     OpenProcessorSettings,
     OpenAppSettings,
 
-    /** Nothing to do about it: a [Limit.note], which its ✕ closes and has no link. */
-    Dismiss,
-
     /** Downloads the embedder, which searching a long document needs. */
     GetEmbedder,
 
@@ -34,20 +30,26 @@ enum class LimitAction {
 }
 
 /**
- * One plain line and its action. A [dismissible] line is a note, not a wall (nothing waits on it): it has a close
- * button. A line that holds the chat up can't be closed, or its way out would go with it.
+ * One plain line, with up to two links ([action] with its [actionLabel], [second] with its [secondLabel]). A
+ * [dismissible] line is a note, not a wall (nothing waits on it): it has a close button. A line that holds the chat up
+ * can't be closed, or its way out would go with it.
  */
 data class Limit(
     val line: String,
-    val action: LimitAction,
-    val actionLabel: String,
+    val action: LimitAction?,
+    val actionLabel: String?,
     val second: LimitAction? = null,
     val secondLabel: String? = null,
     val dismissible: Boolean = false,
 ) {
+    init {
+        require((action == null) == (actionLabel == null)) { "a link has both its action and its label" }
+        require((second == null) == (secondLabel == null)) { "a link has both its action and its label" }
+    }
+
     companion object {
-        /** A [line] with nothing to do about it and nothing waiting on it: only its ✕ closes it. */
-        fun note(line: String) = Limit(line, LimitAction.Dismiss, "", dismissible = true)
+        /** A [line] with nothing to do about it and nothing waiting on it: no link, and only its ✕ closes it. */
+        fun note(line: String) = Limit(line, null, null, dismissible = true)
     }
 }
 
@@ -100,13 +102,6 @@ object Limits {
             "Smaller size",
             LimitAction.Retry,
             "Try again",
-        )
-
-    fun closeOtherApps(name: String) =
-        Limit(
-            "$name needs more memory than this phone has free right now.",
-            LimitAction.CloseOtherAppsAndRetry,
-            "Close other apps and retry",
         )
 
     fun contextExceeded(name: String) =

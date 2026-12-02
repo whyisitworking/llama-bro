@@ -84,7 +84,7 @@ class NetworkState {
         private var book = AddressBook<Network>()
 
         override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
-            book = book.with(network, reachableAddresses(properties.linkAddresses.map { it.address }, true))
+            book = book.with(network, reachableAddresses(properties.linkAddresses.map { it.address }))
             setAddresses(book.merged())
         }
 
@@ -108,20 +108,12 @@ internal class AddressBook<K>(private val byNetwork: Map<K, List<String>> = empt
             .sorted()
 }
 
-/** [addresses]' IPv4 ones that a computer on the same network could use, when that network is [wifiOrEthernet]. */
-internal fun reachableAddresses(addresses: List<InetAddress>, wifiOrEthernet: Boolean): List<String> =
-    if (!wifiOrEthernet) {
-        emptyList()
-    } else {
-        addresses
-            .filterIsInstance<Inet4Address>()
-            .filterNot { it.isLoopbackAddress || it.isLinkLocalAddress }
-            .mapNotNull { it.hostAddress }
-    }
-
-/** Whether a network with these transports is one the phone's neighbours are on: Wi-Fi or Ethernet. */
-internal fun carriesLocalNetwork(hasTransport: (Int) -> Boolean): Boolean =
-    hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+/** [addresses]' IPv4 ones that a computer on the same network could use (the network is Wi-Fi or Ethernet). */
+internal fun reachableAddresses(addresses: List<InetAddress>): List<String> =
+    addresses
+        .filterIsInstance<Inet4Address>()
+        .filterNot { it.isLoopbackAddress || it.isLinkLocalAddress }
+        .mapNotNull { it.hostAddress }
 
 /** [BatteryManager.EXTRA_STATUS]: charging, or full on the charger. */
 internal fun isCharging(status: Int): Boolean =

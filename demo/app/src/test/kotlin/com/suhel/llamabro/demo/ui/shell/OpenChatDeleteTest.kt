@@ -67,7 +67,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.time.ZoneOffset
 
 /**
  * Deleting a chat, from its own menu or with a long press in a list (D224): a new chat takes the place of the one on
@@ -125,8 +124,6 @@ class OpenChatDeleteTest {
                     freeBytes = { 0 },
                     firstRunSeen = MutableStateFlow(true),
                     initialQuery = initialQuery,
-                    clock = { NOW },
-                    zone = ZoneOffset.UTC,
                     io = Dispatchers.IO,
                     savedState = saved,
                 )

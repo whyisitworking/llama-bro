@@ -200,9 +200,9 @@ internal data class GlassPose(val topLeft: Offset, val size: Size, val scaleX: F
 
 /**
  * The glass of every kind the app draws: [chip] (icon buttons, the title), [panel] (fields, tabs, a FAB), [bar],
- * [sheet] (the bottom sheets, D176), and how a pressed one answers ([press]). With [mergedLens], a floating bar draws
- * the chips and panels on it in its own blur passes, instead of each drawing its lens in two passes of its own: a
- * quarter less CPU, a touch softer (D154, F187). Null leaves it to the phone's [GlassTier] ([merges]).
+ * [sheet] (the bottom sheets, D176), and how a pressed one answers ([press]). On a phone that [merges], a floating bar
+ * draws the chips and panels on it in its own blur passes, instead of each drawing its lens in two passes of its own:
+ * a quarter less CPU, a touch softer (D154, F187).
  */
 @Immutable
 data class GlassTheme(
@@ -210,14 +210,14 @@ data class GlassTheme(
     val panel: GlassStyle,
     val bar: BarGlass,
     val sheet: GlassStyle,
-    val mergedLens: Boolean? = null,
     val press: GlassPress = GlassPress.Default,
 ) {
     /**
-     * Whether the bars draw the glass on them (D154): as [mergedLens] says, else on a [GlassTier.Light] phone only,
-     * where the passes it saves matter most; a [GlassTier.Full] phone keeps the sharper glass of its own.
+     * Whether the bars draw the glass on them (D154): on a [GlassTier.Light] phone only, where the passes it saves
+     * matter most; a [GlassTier.Full] phone keeps the sharper glass of its own. A save only holds what has a slider
+     * (D229), so an older one that names a choice here loads without it.
      */
-    fun merges(tier: GlassTier): Boolean = mergedLens ?: (tier == GlassTier.Light)
+    fun merges(tier: GlassTier): Boolean = tier == GlassTier.Light
 
     companion object {
         /** The app's glass: dramatic refraction and colour on a thin edge. */

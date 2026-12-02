@@ -60,7 +60,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
@@ -144,8 +143,6 @@ class FirstRunSettingsTest {
                 freeBytes = { 120_000_000_000L },
                 firstRunSeen = settings.settings.map { it.seenFirstRun },
                 initialIntro = initialIntro,
-                clock = { 0L },
-                zone = ZoneOffset.UTC,
                 io = EmptyCoroutineContext,
                 savedState = saved,
             )

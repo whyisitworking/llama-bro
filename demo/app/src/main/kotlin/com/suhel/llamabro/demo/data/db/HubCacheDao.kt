@@ -15,9 +15,6 @@ interface HubCacheDao {
     @Query("SELECT * FROM hub_result WHERE search = :search ORDER BY position")
     fun results(search: String): PagingSource<Int, HubResultEntity>
 
-    @Query("SELECT * FROM hub_result WHERE search = :search ORDER BY position")
-    suspend fun resultsOf(search: String): List<HubResultEntity>
-
     @Query("SELECT * FROM hub_result WHERE search = :search AND groupKey IN (:groupKeys)")
     suspend fun resultsOf(search: String, groupKeys: List<String>): List<HubResultEntity>
 

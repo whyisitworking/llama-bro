@@ -210,10 +210,6 @@ class ModelHost(
         }
     }
 
-    /** [hold]'s model alone, its lease released at once: the model may be closed by the next `hold` of another key. */
-    suspend fun use(key: HfModel, config: LoadConfig, keepConfig: () -> Boolean = { false }): Model =
-        hold(key, config, keepConfig).also { it.release() }.model
-
     /**
      * The model for [key] under [config], loading it (and closing the one in use) when needed. When [keepConfig] says
      * so, a load of [key] under another config is shared rather than replaced: another turn may be streaming from it.

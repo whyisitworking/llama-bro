@@ -1,12 +1,10 @@
 package com.suhel.llamabro.demo.designsystem.patterns.models
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,13 +12,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
-import com.suhel.llamabro.demo.designsystem.components.LoadingSlot
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,24 +25,6 @@ import org.junit.runner.RunWith
 class ModelRowBehaviourTest {
     @get:Rule
     val rule = createComposeRule()
-
-    @Test
-    fun loadingSlotHasTheSameHeightActiveOrNot() {
-        rule.setContent {
-            DemoTheme(ThemeMode.Light) {
-                Column(Modifier.width(200.dp)) {
-                    LoadingSlot(active = true, Modifier.testTag("on"))
-                    LoadingSlot(active = false, Modifier.testTag("off"))
-                }
-            }
-        }
-        val on = rule.onNodeWithTag("on").getBoundsInRoot().height
-        val off = rule.onNodeWithTag("off").getBoundsInRoot().height
-        assertEquals(on, off)
-        // 4 dp lands on a whole pixel only at some densities (10.5 px at 2.625, drawn as 11): within one pixel
-        val pixel = 1f / rule.density.density
-        assertEquals(4f, on.value, pixel)
-    }
 
     @Test
     fun fitSymbolsShareOneSize() {

@@ -10,7 +10,6 @@ import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.Fits
-import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
@@ -42,7 +41,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.ZoneOffset
 
 /** The Models page's state: browse, search over local data and the Hub, and removing a model. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -584,19 +582,4 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), vm.problem.arrives { it != null })
             assertTrue("nothing was deleted", testHub.onPhone(swift))
         }
-
-    @Test fun lastUseReadsInPlainWords() =
-        runTest {
-            val vm = viewModel()
-
-            fun model(ago: Long?) = ModelEntry.of(LibraryModel(swift, "Qwen3.5 0.8B", 1, ago?.let { now - it }, false))
-            assertEquals("Used today", vm.lastUsed(model(1_000)))
-            assertEquals("Yesterday", vm.lastUsed(model(day + 60_000)))
-            assertEquals("3 days ago", vm.lastUsed(model(3 * day)))
-            assertEquals("Not used yet", vm.lastUsed(model(null)))
-        }
-
-    @Test fun usedAgoNeverGoesNegative() {
-        assertEquals("Used today", Format.usedAgo(now + day, now, ZoneOffset.UTC))
-    }
 }

@@ -278,8 +278,10 @@ private fun ChatContentLimit(limit: Limit) {
     com.suhel.llamabro.demo.designsystem.patterns.chat
         .LimitLine(
             limit.line,
-            com.suhel.llamabro.demo.designsystem.components
-                .TextAction(limit.actionLabel) {},
+            limit.actionLabel?.let {
+                com.suhel.llamabro.demo.designsystem.components
+                    .TextAction(it) {}
+            },
         )
 }
 

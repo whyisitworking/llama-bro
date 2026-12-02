@@ -38,7 +38,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
@@ -64,8 +63,6 @@ class ModelsQuestionsTest {
             facts = { DeviceFacts(budgetBytes = 8L shl 30, chip = DeviceKind.Gpu) },
             freeBytes = { 120_000_000_000L },
             firstRunSeen = flowOf(true),
-            clock = { 0L },
-            zone = ZoneOffset.UTC,
             io = EmptyCoroutineContext,
             savedState = SavedStateHandle(),
         )

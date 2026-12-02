@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -63,8 +64,8 @@ class ModelSheetCancelTest {
             val vm = viewModel()
             val line = "Qwen3.5 4B: 0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it."
             val question = CancelQuestion(deepQ4, line, stopped = false)
-            assertEquals(CancelAsk.Confirm(question), vm.cancel())
-            assertEquals(question, vm.asking.value)
+            vm.cancel()
+            assertEquals("it asks first", question, vm.asking.value)
             assertTrue(models.cancelled.isEmpty())
             vm.keepDownload()
             assertNull(vm.asking.value)
@@ -82,7 +83,8 @@ class ModelSheetCancelTest {
             models.queue.value = listOf(deepQ4)
             models.status(deepQ4).value = DownloadStatus.Downloading(310_000_000, whole, null, null)
             val vm = viewModel()
-            assertTrue(vm.cancel() is CancelAsk.Confirm)
+            vm.cancel()
+            assertNotNull("it asks first", vm.asking.value)
             // while it is asked, Q4_K_M lands and Q8_0 of the same repo starts
             models.status(deepQ4).value = DownloadStatus.Complete
             models.queue.value = listOf(deepQ8)
@@ -99,7 +101,7 @@ class ModelSheetCancelTest {
             models.queue.value = listOf(deepQ4)
             models.status(deepQ4).value = stopped(1_000_000)
             val vm = viewModel()
-            assertTrue(vm.cancel() is CancelAsk.Confirm)
+            vm.cancel()
             assertEquals("Remove this download?", vm.asking.value?.title)
             assertTrue(models.cancelled.isEmpty())
             vm.confirmCancel()
@@ -116,7 +118,8 @@ class ModelSheetCancelTest {
             assertEquals(DownloadStage.Downloading, (vm.now.foot as CardFoot.Download).view.stage)
             vm.toggle()
             assertEquals(listOf(deepQ4), models.paused)
-            assertEquals(CancelAsk.Done, vm.cancel())
+            vm.cancel()
+            assertNull("it cancels without asking", vm.asking.value)
         }
 
     private fun stopped(done: Long) =
@@ -127,7 +130,8 @@ class ModelSheetCancelTest {
             models.queue.value = listOf(deepQ4)
             models.status(deepQ4).value = DownloadStatus.Partial(200_000_000, whole)
             val vm = viewModel()
-            assertEquals(CancelAsk.Done, vm.cancel())
+            vm.cancel()
+            assertNull("it cancels without asking", vm.asking.value)
             assertEquals(listOf(deepQ4), models.cancelled)
         }
 

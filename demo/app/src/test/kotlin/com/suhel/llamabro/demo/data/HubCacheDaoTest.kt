@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.data
 
 import android.content.Context
 import androidx.room.Room
+import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.core.app.ApplicationProvider
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.DownloadRecordEntity
@@ -34,6 +35,18 @@ class HubCacheDaoTest {
 
     @After fun close() = db.close()
 
+    /** A search's stored rows' names in the order the Models page's pager reads them (`results`'s query). */
+    private fun namesOf(search: String): List<String> =
+        db
+            .query(
+                SimpleSQLiteQuery(
+                    "SELECT groupKey FROM hub_result WHERE search = ? ORDER BY position",
+                    arrayOf(search),
+                ),
+            ).use {
+                buildList { while (it.moveToNext()) add(it.getString(0)) }
+            }
+
     @Test fun aSearchsRowsReadInTheHubsOrderAndOnlyItsOwn() =
         runBlocking {
             dao.putResults(
@@ -43,12 +56,12 @@ class HubCacheDaoTest {
                     HubResultEntity("gemma|x", "c", 0, "{}"),
                 ),
             )
-            assertEquals(listOf("a", "b"), dao.resultsOf("qwen|x").map { it.groupKey })
+            assertEquals(listOf("a", "b"), namesOf("qwen|x"))
             assertEquals(1, dao.lastPosition("qwen|x"))
             assertNull(dao.lastPosition("phi|x"))
             dao.deleteResults("qwen|x")
-            assertEquals(emptyList<HubResultEntity>(), dao.resultsOf("qwen|x"))
-            assertEquals(listOf("c"), dao.resultsOf("gemma|x").map { it.groupKey })
+            assertEquals(emptyList<String>(), namesOf("qwen|x"))
+            assertEquals(listOf("c"), namesOf("gemma|x"))
         }
 
     @Test fun aSearchsCursorIsReadBack() =

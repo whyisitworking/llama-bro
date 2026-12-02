@@ -49,10 +49,10 @@ import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 /**
  * A single-line field on the surface with the soft shadow and no edge (D122): a 56 dp pill (Material's search bar)
  * with the magnifier, 24 dp, at its start, 16 dp from the edge and 16 dp from the text ("Search any model", "Search
- * chats"). While [loading], a band sweeps along the field's own bottom edge, the sweep of [LoadingSlot], drawn inside
- * the field so nothing around it moves; it is muted, as the accent is kept for the primary action and a download's
- * bar. With animations off the band holds still in the middle. [trailing] is the field's own action at its end, after
- * the clear ✕ (a search's filters, an [IconAction]); it stays whether or not there is text, so typing moves nothing.
+ * chats"). While [loading], a band sweeps along the field's own bottom edge, drawn inside the field so nothing around
+ * it moves; it is muted, as the accent is kept for the primary action and a download's bar. With animations off the
+ * band holds still in the middle. [trailing] is the field's own action at its end, after the clear ✕ (a search's
+ * filters, an [IconAction]); it stays whether or not there is text, so typing moves nothing.
  * [onClear] is what the ✕ does, emptying the field unless said.
  * A secret is a [SecretField].
  */

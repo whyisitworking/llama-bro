@@ -306,7 +306,7 @@ class DesignTokensDetector :
                 only(setOf("shell.SidebarLayout"), "ChatHistoryList", "DrawerHead", "DrawerFoot", "NavRow")
                 only(setOf("shell.AppShell"), "AppCanvas", "DemoDrawer", "BottomTabs")
                 // no screen has a use for these yet, and each one that does is the owner's to approve
-                only(emptySet(), "LoadingSlot", "ScrollStack", "SheetFrame", "StorageBar", "ThinBar")
+                only(emptySet(), "ScrollStack", "SheetFrame", "ThinBar")
             }
 
         private val UNITS = setOf("dp", "sp")

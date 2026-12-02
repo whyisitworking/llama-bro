@@ -35,7 +35,6 @@ import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
-import com.suhel.llamabro.demo.designsystem.patterns.sheets.DetailsBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.DetailsSheet
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
@@ -322,11 +321,10 @@ private fun limitAction(
         LimitAction.AddToken -> chrome.onToken()
         LimitAction.StartNewChat -> chrome.onNewChat()
         LimitAction.OpenProcessorSettings -> chrome.onProcessor()
-        LimitAction.CloseOtherAppsAndRetry, LimitAction.Retry -> vm.retry()
+        LimitAction.Retry -> vm.retry()
         LimitAction.OpenAppSettings -> openAppSettings(context)
         LimitAction.StopServing -> vm.serving.stopAndRetry()
         LimitAction.GetEmbedder -> vm.handle.getEmbedder()
-        LimitAction.Dismiss -> vm.notes.close(vm.limit.value)
     }
 }
 
@@ -554,11 +552,6 @@ private fun ReplyDetailsSheet(position: Int, rows: List<ChatItem>, onDismiss: ()
     }
     DetailsSheet(REPLY_DETAILS, reply.details.map { it.label to it.value }, onDismiss, "reply_details")
 }
-
-/** The details of one reply: what ran it and what was measured, one row each. */
-@Composable
-fun ColumnScope.ReplyDetailsContent(details: List<ReplyDetail>) =
-    DetailsBody(REPLY_DETAILS, details.map { it.label to it.value }, "reply_details")
 
 private const val REPLY_DETAILS = "Reply details"
 

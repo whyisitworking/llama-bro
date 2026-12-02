@@ -38,7 +38,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
@@ -111,8 +110,6 @@ internal abstract class ModelsViewModelFixture {
             freeBytes = { free },
             firstRunSeen = MutableStateFlow(seen),
             initialQuery = initialQuery,
-            clock = { now },
-            zone = ZoneOffset.UTC,
             io = EmptyCoroutineContext,
             savedState = savedState,
             searchFilters = savedFilters,

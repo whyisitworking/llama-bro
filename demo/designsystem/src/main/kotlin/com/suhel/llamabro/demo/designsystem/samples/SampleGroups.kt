@@ -20,7 +20,6 @@ internal val SampleGroups: List<SampleGroup> =
         SampleGroup("Surfaces", "Surfaces") { SurfacesSamples() },
         SampleGroup("Behind the glass", "GlassBackground") { GlassBackground() },
         SampleGroup("Sheet", "Sheet") { SheetSamples() },
-        SampleGroup("Fit", "Fit") { FitSamples() },
         SampleGroup("Fit symbols", "FitSymbols") { FitSymbolSamples() },
         SampleGroup("Model rows", "ModelRows") { ModelRowSamples() },
         SampleGroup("Download panel", "DownloadPanel") { DownloadPanelSamples() },

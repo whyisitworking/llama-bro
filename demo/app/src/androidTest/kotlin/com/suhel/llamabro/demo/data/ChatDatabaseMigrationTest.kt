@@ -75,7 +75,7 @@ class ChatDatabaseMigrationTest {
                 )
                 assertEquals(emptyList<Any>(), db.hubCacheDao().records().first())
                 assertEquals(emptyList<Any>(), db.hubCacheDao().recentSearches(8).first())
-                assertEquals(emptyList<Any>(), db.hubCacheDao().resultsOf("qwen"))
+                db.query("SELECT * FROM hub_result WHERE search = 'qwen'", null).use { assertEquals(0, it.count) }
             }
         } finally {
             db.close()
@@ -172,7 +172,7 @@ class ChatDatabaseMigrationTest {
                 )
                 val record = db.hubCacheDao().record("r/m:Q4_K_M").first()!!
                 assertEquals(3_000_000_000L, record.modelBytes)
-                assertEquals(emptyList<Any>(), db.hubCacheDao().resultsOf("qwen"))
+                db.query("SELECT * FROM hub_result WHERE search = 'qwen'", null).use { assertEquals(0, it.count) }
                 assertNull(db.hubCacheDao().searchPage("qwen"))
             }
         } finally {

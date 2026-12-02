@@ -107,14 +107,6 @@ internal fun ServerContentPreview(
 
 @DemoPreviews
 @Composable
-internal fun NewKeyDialogPreview() {
-    PreviewFrame {
-        DialogCard(NEW_KEY_TITLE, NEW_KEY_TEXT, "New key", {}, {}, Modifier.gutterPadding(), cancellable = true)
-    }
-}
-
-@DemoPreviews
-@Composable
 internal fun StopServingDialogPreview() {
     PreviewFrame {
         DialogCard(

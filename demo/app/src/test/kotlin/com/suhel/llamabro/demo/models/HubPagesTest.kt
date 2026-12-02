@@ -11,6 +11,7 @@ import androidx.paging.PagingState
 import androidx.paging.RemoteMediator.MediatorResult
 import androidx.room.Room
 import androidx.room.withTransaction
+import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.core.app.ApplicationProvider
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.data.db.ChatDatabase
@@ -107,7 +108,19 @@ class HubPagesTest {
     private fun mediator(refreshAfterMillis: Long = 0) =
         HubPagesMediator(query, discovery::searchPage, repository, refreshAfterMillis)
 
-    private suspend fun storedNames(): List<String> = db.hubCacheDao().resultsOf(query.key).map { it.groupKey }
+    /** A search's stored rows in their order, as (name, position), read straight from the table. */
+    private fun storedRows(search: String = query.key): List<Pair<String, Int>> =
+        db
+            .query(
+                SimpleSQLiteQuery(
+                    "SELECT groupKey, position FROM hub_result WHERE search = ? ORDER BY position",
+                    arrayOf(search),
+                ),
+            ).use {
+                buildList { while (it.moveToNext()) add(it.getString(0) to it.getInt(1)) }
+            }
+
+    private fun storedNames(): List<String> = storedRows().map { it.first }
 
     /**
      * What the list shows from Room alone: offline, so the Pager's own refresh fails and changes nothing stored; the
@@ -139,7 +152,7 @@ class HubPagesTest {
             val result = mediator().load(LoadType.REFRESH, nothingLoaded)
             assertTrue(result is MediatorResult.Success && !result.endOfPaginationReached)
             assertEquals("never reordered by downloads", listOf("b", "a", "c"), storedNames())
-            assertEquals(listOf(0, 1, 2), db.hubCacheDao().resultsOf(query.key).map { it.position })
+            assertEquals(listOf(0, 1, 2), storedRows().map { it.second })
             assertEquals("two", repository.next(query.key))
         }
 
@@ -250,7 +263,7 @@ class HubPagesTest {
             hubPages[null] = SearchRowsPage(listOf(row("B")), next = null)
             mediator().load(LoadType.REFRESH, nothingLoaded)
             val anySize = SearchFilters(size = SizeFilter.Any).query("qwen", DeviceFacts(4L shl 30, DeviceKind.Npu))
-            assertTrue(db.hubCacheDao().resultsOf(anySize.key).isEmpty())
+            assertTrue(storedRows(anySize.key).isEmpty())
         }
 
     @Test fun theFirstPageIsAskedOnlyAfterTheDebounce() =

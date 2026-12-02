@@ -15,7 +15,6 @@ import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Fits
-import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.HubSearch
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelLibrary
@@ -46,7 +45,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -173,8 +171,6 @@ class ModelsViewModel(
     initialIntro: Boolean? = null,
     initialQuery: String = "",
     private val debounceMillis: Long = 350,
-    private val clock: () -> Long,
-    private val zone: ZoneId,
     io: CoroutineContext,
     /** Keeps what was typed across process death. */
     savedState: SavedStateHandle,
@@ -494,9 +490,6 @@ class ModelsViewModel(
 
     /** What [row]'s repo is doing here, on a flow in [scope]: see [RowStates.state]. */
     fun state(row: ModelEntry, scope: CoroutineScope): StateFlow<RowState?> = rows.state(row, scope)
-
-    /** When [entry], a model on the phone, was last used: "Used today", "3 days ago". */
-    fun lastUsed(entry: ModelEntry): String = Format.usedAgo(entry.lastUsed, clock(), zone)
 
     fun dismissProblem() {
         if (problemInput.value != null) problemInput.value = null else remover.dismissFailure()

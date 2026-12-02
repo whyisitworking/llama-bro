@@ -476,7 +476,7 @@ private fun StreamingHost(streaming: () -> StreamingItem?, style: MessageStyle, 
 
 /** The line's link, which does what it says through [onAction]; null for a note, which only its ✕ closes. */
 internal fun Limit.link(onAction: (LimitAction) -> Unit): TextAction? =
-    if (action == LimitAction.Dismiss) null else TextAction(actionLabel) { onAction(action) }
+    action?.let { act -> actionLabel?.let { label -> TextAction(label) { onAction(act) } } }
 
 /**
  * A limit's line and its button, which does what the limit says (switch, get a model, add a token, retry); a note

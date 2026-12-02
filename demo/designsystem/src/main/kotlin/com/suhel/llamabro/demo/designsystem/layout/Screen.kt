@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -70,9 +69,6 @@ fun Screen(
         }
     }
 }
-
-/** The tallest a list may be inside a sheet before it scrolls: about six rows of a model's files. */
-internal fun Modifier.sheetListMaxHeight(): Modifier = heightIn(max = DemoSize.sheetListMaxHeight)
 
 /** The gutter on every side: for a part that sits alone on a canvas, such as a share card or a preview's frame. */
 fun Modifier.gutterPadding(): Modifier = padding(DemoSpacing.gutter)

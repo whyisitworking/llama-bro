@@ -127,7 +127,6 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
-import java.time.ZoneId
 
 /**
  * Manual wiring (no DI framework). Collaborators arrive as constructor parameters with production defaults, so tests
@@ -498,8 +497,6 @@ class AppContainer(
             },
             initialQuery = initialQuery,
             initialIntro = initialIntro,
-            clock = clock,
-            zone = ZoneId.systemDefault(),
             io = Dispatchers.IO,
             asksForNotifications = asksForNotifications,
             savedState = saved,

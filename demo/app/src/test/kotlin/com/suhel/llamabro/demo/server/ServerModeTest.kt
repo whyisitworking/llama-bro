@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.chat.FakeChatDao
 import com.suhel.llamabro.demo.chat.HostState
 import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.chat.ModelHost
+import com.suhel.llamabro.demo.chat.use
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository

@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.server
 
-import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,32 +13,21 @@ class NetworkStateTest {
 
     @Test fun onlyIpv4AddressesAreKept() {
         val all = listOf(ip("fe80::1"), ip("192.168.1.20"), ip("2001:db8::5"))
-        assertEquals(listOf("192.168.1.20"), reachableAddresses(all, wifiOrEthernet = true))
+        assertEquals(listOf("192.168.1.20"), reachableAddresses(all))
     }
 
     @Test fun loopbackAndLinkLocalAreLeftOut() {
         val all = listOf(ip("127.0.0.1"), ip("169.254.3.4"), ip("10.0.0.7"))
-        assertEquals(listOf("10.0.0.7"), reachableAddresses(all, wifiOrEthernet = true))
-    }
-
-    @Test fun cellularHasNoAddressesToServeOn() {
-        assertEquals(emptyList<String>(), reachableAddresses(listOf(ip("10.1.2.3")), wifiOrEthernet = false))
+        assertEquals(listOf("10.0.0.7"), reachableAddresses(all))
     }
 
     @Test fun noNetworkHasNoAddresses() {
-        assertEquals(emptyList<String>(), reachableAddresses(emptyList(), wifiOrEthernet = true))
+        assertEquals(emptyList<String>(), reachableAddresses(emptyList()))
     }
 
     @Test fun theOrderTheNetworkGaveIsKept() {
         val all = listOf(ip("192.168.1.20"), ip("10.0.0.7"))
-        assertEquals(listOf("192.168.1.20", "10.0.0.7"), reachableAddresses(all, wifiOrEthernet = true))
-    }
-
-    @Test fun wifiAndEthernetCount() {
-        assertTrue(carriesLocalNetwork { it == NetworkCapabilities.TRANSPORT_WIFI })
-        assertTrue(carriesLocalNetwork { it == NetworkCapabilities.TRANSPORT_ETHERNET })
-        assertFalse(carriesLocalNetwork { it == NetworkCapabilities.TRANSPORT_CELLULAR })
-        assertFalse(carriesLocalNetwork { false })
+        assertEquals(listOf("192.168.1.20", "10.0.0.7"), reachableAddresses(all))
     }
 
     @Test fun chargingStatusesCharge() {

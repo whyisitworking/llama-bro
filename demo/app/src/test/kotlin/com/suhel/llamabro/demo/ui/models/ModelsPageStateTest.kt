@@ -40,7 +40,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
@@ -92,8 +91,6 @@ class ModelsPageStateTest {
             initialIntro = initialIntro,
             markFirstRunSeen = { firstRun.value = true },
             useForNewChats = { forNewChats += it },
-            clock = { 0L },
-            zone = ZoneOffset.UTC,
             io = EmptyCoroutineContext,
             savedState = SavedStateHandle(),
         ).also {

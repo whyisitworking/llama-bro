@@ -124,10 +124,9 @@ object DemoSize {
     val panelRingCompact = 34.dp
     val panelGlyphCompact = 16.dp
 
-    /** Progress tracks: a thin line under a title, a download bar, the storage bar. */
+    /** Progress tracks: a thin line under a title, a download bar. */
     val trackThin = 2.dp
     val track = 4.dp
-    val trackThick = 6.dp
 
     /** A typing dot: three of them stand in for a reply until its first word. */
     val dot = 6.dp
@@ -145,8 +144,8 @@ object DemoSize {
     val voiceWaveWidth = 136.dp
 
     /**
-     * Voice mode (D100, D191): the logo at the voice view's size, the voice view's mic and its glyph, how far the
-     * caption's older lines fade at its top, and the window height under which the logo sits beside the words.
+     * Voice mode (D100, D191): the logo at the voice view's size, the voice view's mic and its glyph, and the window
+     * height under which the logo sits beside the words.
      * Chosen: the logo leads the view as the hero logo leads the first run (D161), the mic is Material's large
      * floating button rounded to a circle, and a landscape phone is about 330 dp tall after its bars where the
      * portrait column needs about 470 dp before any words.
@@ -154,7 +153,6 @@ object DemoSize {
     val logoVoice = 152.dp
     val talkButton = 80.dp
     val talkGlyph = 32.dp
-    val captionFade = 36.dp
     val voiceTwoPaneHeight = 480.dp
 
     /**
@@ -195,9 +193,6 @@ object DemoSize {
 
     /** A navigation drawer and the sidebar. */
     val drawerWidth = 320.dp
-
-    /** The tallest a list inside a sheet grows before it scrolls. */
-    val sheetListMaxHeight = 340.dp
 
     /** The tallest an expandable sheet (a model's card) opens before its content is pulled up to full screen. */
     val sheetCompactHeight = 560.dp

@@ -206,13 +206,6 @@ class ChatViewModel(
                 it is ChatModelState.Missing
             }.stateIn(viewModelScope, eager, false)
 
-    /** Whether the model can look at pictures (for the attach button's no-vision line). */
-    val sees: StateFlow<Boolean> =
-        handle.model
-            .map {
-                (it as? ChatModelState.Ready)?.sees ?: false
-            }.stateIn(viewModelScope, eager, false)
-
     /** Whether the model takes voice messages (D76): the mic shows only then. */
     val hears: StateFlow<Boolean> =
         handle.model
