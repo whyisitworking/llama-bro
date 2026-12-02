@@ -105,7 +105,8 @@ private suspend fun ApplicationCall.readForm(upload: Path, maxBytes: Long): Map<
 
 /** Keeps a text field, counted against the limit like the file's bytes; returns the bytes received so far. */
 private fun MutableMap<String, String>.add(part: PartData.FormItem, received: Long, maxBytes: Long): Long {
-    val total = received + part.value.length
+    // its UTF-8 bytes, as they arrived: a character can be up to four
+    val total = received + part.value.encodeToByteArray().size
     if (total > maxBytes) throw tooLarge(maxBytes).asRefusal()
     part.name?.let { this[it] = part.value }
     return total

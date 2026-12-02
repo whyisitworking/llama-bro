@@ -6,6 +6,10 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **Fixed: `maxTurns` holds across an automatic compaction.** A send that compacted the history and went on could make
+  up to twice `maxTurns` model requests; it now makes at most `maxTurns`, as documented.
+- **Fixed: the server's audio upload limit counts a text field's bytes**, as `maxBodyBytes` promises, not its
+  characters: a field in a script of several bytes a character could pass the limit when the upload was sent chunked.
 - **A removed document's text is erased from the library at once** (D236). `Library.remove` rewrites the folder's
   files without it, and replacing a document rewrites them without its old passages. An older library that still holds
   removed text is cleaned the next time it is opened. A removal from a 50,000-passage library took about 0.2 s on a

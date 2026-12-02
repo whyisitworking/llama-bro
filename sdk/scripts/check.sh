@@ -178,6 +178,7 @@ step_scripts() {
         echo "llama.build: the submodule has no tag here, not compared"
     fi
     bash "$sdk/scripts/tests/device-preflight-test.sh" && bash "$sdk/scripts/tests/installed-guard-test.sh" &&
+        bash "$sdk/scripts/tests/cool-test.sh" &&
         bash "$sdk/scripts/tests/bench-sh-test.sh" &&
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/README.md" "$root/research/bench/results.json" &&

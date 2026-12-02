@@ -526,8 +526,10 @@ public class Conversation internal constructor(
 
     /** The agent loop, with one compaction and retry on `ContextExceeded` when [Builder.autoCompact] is on. */
     private suspend fun FlowCollector<ChatEvent>.turns(options: RequestOptions, from: Int = 0) {
+        // one count for the flow: the run after the compaction goes on from the replies already had
+        val made = Turns()
         try {
-            loop.run(this, options, from)
+            loop.run(this, options, from, made)
         } catch (e: LlamaBroException.ContextExceeded) {
             if (!settings.autoCompact || !compactor.canCompact(Compaction.DEFAULT_PRESERVED_STEPS)) throw e
             compactor.compact(
@@ -536,7 +538,7 @@ public class Conversation internal constructor(
                 Compaction.DEFAULT_PROMPT,
                 streamSummary = false,
             )
-            loop.run(this, options)
+            loop.run(this, options, turns = made)
         }
     }
 

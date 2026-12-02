@@ -35,11 +35,9 @@ done
 
 # never alongside another llama-server or a test app (F27)
 adb shell pkill -x llama-server 2>/dev/null || true
-for _ in $(seq 1 60); do
-    s="$(adb shell dumpsys thermalservice | sed -n 's/^Thermal Status: //p' | tr -d '\r')"
-    [ "${s:-0}" -le 2 ] && break
-    echo "thermal status $s, waiting"; sleep 10
-done
+# shellcheck source=../cool.sh
+source "$here/../cool.sh"
+cool
 adb shell "rm -rf $remote && mkdir -p $remote/bin"
 adb push -q "$tools/." "$remote/bin/" > /dev/null
 rm -rf "$out" && mkdir -p "$out"

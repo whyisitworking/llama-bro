@@ -73,6 +73,7 @@ if [ -n "$only" ]; then
     only="$(echo "$only" | tr -s ' ' ',')"
 fi
 
+step_limits_valid || exit 2
 if [ $perf -eq 1 ] && [ $device -eq 0 ]; then echo "--perf needs --device"; exit 2; fi
 if [ $real -eq 1 ] && [ $device -eq 0 ]; then echo "--real needs --device"; exit 2; fi
 

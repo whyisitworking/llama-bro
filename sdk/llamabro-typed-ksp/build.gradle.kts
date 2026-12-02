@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     kotlin("jvm")
     id("llamabro.publish")
@@ -27,3 +29,6 @@ dependencies {
     testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.coroutines.core)
 }
+
+// a hung test fails its task: the SDK's limit, as llamabro.library sets it for the other modules
+tasks.withType<Test>().configureEach { timeout.set(Duration.ofMinutes(25)) }

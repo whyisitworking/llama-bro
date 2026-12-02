@@ -1,6 +1,7 @@
 package com.suhel.llamabro
 
 import com.suhel.llamabro.chat.ChatEvent
+import com.suhel.llamabro.chat.FinishReason
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.conversation.Compaction
 import com.suhel.llamabro.conversation.ContextUsage
@@ -130,6 +131,41 @@ class ConversationCompactTest {
             assertEquals(1, events.filterIsInstance<ChatEvent.Done>().size)
             assertTrue(chat.messages.value.any { it == Message.Compaction("the summary", 10) })
             assertEquals(Message.Assistant("the answer"), chat.messages.value.last())
+        }
+
+    @Test
+    fun autoCompactKeepsTheSendsTurnLimit() =
+        runTest {
+            val engine = FakeEngine()
+            val model = testLlamaBro(engine).loadModel(ModelSource.file("/m.gguf"))
+            val turns = (1..6).map { Replies.text("a$it") }.toTypedArray()
+            val call = { id: String -> Replies.toolCalls(Triple(id, "get_weather", """{"city":"Paris"}""")) }
+            // u7's first reply calls the tool, its second overflows; after the summary two more replies call it
+            engine.answers(
+                *turns,
+                call("c1"),
+                null,
+                Replies.text("the summary"),
+                call("c2"),
+                call("c3"),
+                Replies.text("over"),
+            )
+            val chat =
+                model.conversation {
+                    autoCompact = true
+                    maxTurns = 3
+                    tool("get_weather", "w", """{"type":"object"}""") { "sunny" }
+                }
+            (1..6).forEach { chat.send("u$it").toList() }
+            val done =
+                chat
+                    .send("u7")
+                    .toList()
+                    .filterIsInstance<ChatEvent.Done>()
+                    .last()
+            // three replies in one send, the compaction between them notwithstanding
+            assertEquals(FinishReason.TurnLimit, done.reason)
+            assertTrue(chat.messages.value.none { it == Message.Assistant("over") })
         }
 
     @Test

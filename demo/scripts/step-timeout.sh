@@ -8,6 +8,18 @@
 # (minutes, STEP upper case: DEMO_STEP_TIMEOUT_MIN_JOURNEY), DEMO_STEP_TIMEOUT_MIN (minutes, every step), or the default
 # below: about three times a device step's usual time, and for a host step enough for a first build in a new checkout
 # and for Gradle's own limit on each module's tests (build.gradle.kts) to end a hung test first. 0 turns a limit off.
+# A value that isn't a whole number stops check.sh before any step runs (step_limits_valid): a mistyped limit must not
+# turn the limit off.
+
+# step_limits_valid: whether every DEMO_STEP_TIMEOUT_* that is set is a whole number; names the first that isn't
+step_limits_valid() {
+    local var
+    for var in "${!DEMO_STEP_TIMEOUT_@}"; do
+        case "${!var}" in
+            ''|*[!0-9]*) echo "$var must be a whole number, got: ${!var}" >&2; return 1 ;;
+        esac
+    done
+}
 
 # is_device_step NAME: whether the step uses the device, and check.sh holds its lock meanwhile
 is_device_step() {
@@ -30,7 +42,7 @@ step_limit_seconds() {
     upper="$(echo "$name" | tr '[:lower:]' '[:upper:]')"
     var="DEMO_STEP_TIMEOUT_MIN_$upper"
     min="${!var:-${DEMO_STEP_TIMEOUT_MIN:-$min}}"
-    case "$min" in ''|*[!0-9]*) echo "$var / DEMO_STEP_TIMEOUT_MIN must be whole minutes, got: $min" >&2; return ;; esac
+    case "$min" in ''|*[!0-9]*) echo "$var / DEMO_STEP_TIMEOUT_MIN must be whole minutes, got: $min" >&2; return 1 ;; esac
     [ "$min" -gt 0 ] && echo $((min * 60))
 }
 

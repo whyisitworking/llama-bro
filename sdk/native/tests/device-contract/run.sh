@@ -38,14 +38,8 @@ adb shell "[ -f '$mmproj' ]" || mmproj=""
 
 # never alongside another llama-server or a test app (F27's runaway sample, and the phone overheating)
 adb shell pkill -x llama-server 2>/dev/null || true
-cool() {  # wait for thermal status <= 2, at most 10 minutes
-    for _ in $(seq 1 60); do
-        s="$(adb shell dumpsys thermalservice | sed -n 's/^Thermal Status: //p' | tr -d '\r')"
-        [ "${s:-0}" -le 2 ] && return 0
-        echo "thermal status $s, waiting"; sleep 10
-    done
-    echo "FAIL: the phone didn't cool down"; exit 1
-}
+# shellcheck source=../cool.sh
+source "$here/../cool.sh"
 
 rm -rf "$out" && mkdir -p "$out/upstream" "$out/lb"
 python3 - "$contract/requests.jsonl" "$requests" "${mmproj:+mmproj}" <<'PY'

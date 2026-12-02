@@ -33,6 +33,11 @@ plugins.withId("com.android.library") {
     // documented in the test. The native library's directory also goes on the library path.
     val forwarded = providers.gradlePropertiesPrefixedBy("llamabro.")
     tasks.withType<Test>().configureEach {
+        // A hung test fails its task, and Gradle stops the test's process. The longest SDK test task is the retrieval
+        // evaluation, 455 s on a Mac's CPU (F191); check.sh's host tests with real models took 158 s together
+        // (2026-12-02). About three times the longest; llamabro-typed-ksp, a JVM module without this convention, has
+        // the same.
+        timeout.set(java.time.Duration.ofMinutes(25))
         systemProperties(forwarded.get())
         forwarded.get()["llamabro.host.lib"]?.let { jvmArgs("-Djava.library.path=$it") }
     }

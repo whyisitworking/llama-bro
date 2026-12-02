@@ -44,9 +44,10 @@ internal class AgentLoop(
      *
      * It first finishes the last batch, from call [from] (D62): a no-op for `send` and `regenerate`, whose history
      * ends at a user message; for `resume`, `approve` and `deny` it runs the calls a stop left without a result.
+     * [turns] counts the flow's replies: one flow that runs the loop again (after an automatic compaction) passes the
+     * same count, so it still makes at most maxTurns requests.
      */
-    suspend fun run(out: FlowCollector<ChatEvent>, options: RequestOptions, from: Int = 0) {
-        var turn = 0
+    suspend fun run(out: FlowCollector<ChatEvent>, options: RequestOptions, from: Int = 0, turns: Turns = Turns()) {
         var last: ChatEvent.Done? = null
         var start = from
         while (true) {
@@ -56,10 +57,10 @@ internal class AgentLoop(
                 is BatchOutcome.Aborted -> return out.emitStop(FinishReason.ToolAborted, last, batch.abort)
             }
             start = 0
-            if (turn >= maxTurns) return out.emitStop(FinishReason.TurnLimit, last)
+            if (turns.made >= maxTurns) return out.emitStop(FinishReason.TurnLimit, last)
             val reply = chat(out, options)
             last = reply.done
-            turn++
+            turns.made++
             if (reply.toolCalls.isEmpty()) {
                 out.emit(reply.done)
                 afterAnswer()
@@ -216,4 +217,9 @@ private suspend fun FlowCollector<ChatEvent>.emitStop(
     abort: LbToolAbort? = null,
 ) {
     emit(ChatEvent.Done(reason, last?.timings, last?.usage, abort))
+}
+
+/** The replies one flow has had so far, across the loop's runs in it. */
+internal class Turns {
+    var made: Int = 0
 }

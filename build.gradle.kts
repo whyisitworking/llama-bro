@@ -62,7 +62,8 @@ subprojects {
     val buildDir = layout.buildDirectory.get().asFile
     tasks.withType<dev.detekt.gradle.Detekt>().configureEach { exclude { it.file.startsWith(buildDir) } }
     // A hung test fails its task, and Gradle stops the test's process, which outlives a gradlew that is killed.
-    // The longest task takes about a minute. Not the SDK's: its host tests can run real models.
+    // The longest task takes about a minute. The SDK's modules get a longer limit from their convention
+    // (llamabro.library), since their host tests can run real models.
     if (path.startsWith(":demo:")) {
         tasks.withType<Test>().configureEach { timeout.set(Duration.ofMinutes(10)) }
     }

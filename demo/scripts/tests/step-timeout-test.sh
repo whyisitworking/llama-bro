@@ -21,6 +21,12 @@ bad() { echo "FAIL $1"; fails=1; }
 [ "$(DEMO_STEP_TIMEOUT_MIN=2 step_limit_seconds monkey)" = 120 ] && ok "DEMO_STEP_TIMEOUT_MIN" || bad "all-steps override"
 [ "$(DEMO_STEP_TIMEOUT_MIN=2 DEMO_STEP_TIMEOUT_MIN_MONKEY=5 step_limit_seconds monkey)" = 300 ] && ok "per-step override wins" || bad "per-step override"
 [ -z "$(DEMO_STEP_TIMEOUT_MIN_JOURNEY=0 step_limit_seconds journey)" ] && ok "0 turns it off" || bad "off"
+# a mistyped limit is refused, never taken as off
+(export DEMO_STEP_TIMEOUT_MIN_JOURNEY=1O; step_limits_valid 2> /dev/null) && bad "a typo is refused" || ok "a typo is refused"
+(export DEMO_STEP_TIMEOUT_MIN=; step_limits_valid 2> /dev/null) && bad "an empty limit is refused" || ok "an empty limit is refused"
+(export DEMO_STEP_TIMEOUT_MIN_JOURNEY=12 DEMO_STEP_TIMEOUT_MIN=0; step_limits_valid) && ok "whole numbers pass" || bad "valid"
+(export DEMO_STEP_TIMEOUT_MIN_JOURNEY=1O; out="$(bash "$here/../check.sh" --only scripts 2>&1)"; [ $? = 2 ] &&
+    [[ "$out" == *"DEMO_STEP_TIMEOUT_MIN_JOURNEY must be a whole number"* ]]) && ok "check.sh stops on it" || bad "check.sh stops"
 
 # run() from check.sh, with the steps replaced: cut check.sh at the first `run unit` line
 # only and skipped are read by the run() cut out of check.sh below, which shellcheck cannot see

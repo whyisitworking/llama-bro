@@ -76,12 +76,19 @@ class AudioRoutesTest {
         return out.toByteArray()
     }
 
-    private suspend fun upload(port: Int, body: ByteArray, headers: Map<String, String> = emptyMap()): Reply =
+    private suspend fun upload(
+        port: Int,
+        body: ByteArray,
+        headers: Map<String, String> = emptyMap(),
+        chunked: Boolean = false,
+    ): Reply =
         withContext(Dispatchers.IO) {
             val connection = URL("http://127.0.0.1:$port$transcriptions").openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "POST"
                 connection.doOutput = true
+                // chunked: no Content-Length, so only the reading of the parts can stop it
+                if (chunked) connection.setChunkedStreamingMode(CHUNK)
                 connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
                 headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
                 connection.outputStream.use { it.write(body) }
@@ -238,6 +245,17 @@ class AudioRoutesTest {
             assertEquals(413, reply.status)
             assertEquals(0, models.acquired.get())
             assertEquals(emptyList<String>(), workFiles())
+        }
+    }
+
+    @Test
+    fun aTextFieldCountsItsBytesNotItsCharacters() {
+        val models = hearing { transcript("never") }
+        withServer(config { maxBodyBytes = 200 }, models) { _, port ->
+            // 120 characters, 240 bytes: under the limit as characters, over it as bytes
+            val reply = upload(port, multipart(mapOf("prompt" to "é".repeat(120))), chunked = true)
+            assertEquals(413, reply.status)
+            assertEquals(0, models.acquired.get())
         }
     }
 
@@ -425,5 +443,9 @@ class AudioRoutesTest {
             eventually { synchronized(events) { events.any { it is ServerEvent.Rejected } } }
             collecting.cancel()
         }
+    }
+
+    private companion object {
+        const val CHUNK = 64
     }
 }
