@@ -46,6 +46,10 @@ class StrictGuardRule : TestRule {
                 )
                 try {
                     base.evaluate()
+                    // a leaked closeable or cursor is reported by its finalizer: collect now, on this thread (not the
+                    // main one), so this test's leaks are charged to it and not to the next
+                    System.gc()
+                    System.runFinalization()
                 } finally {
                     instrumentation.runOnMainSync { StrictMode.setThreadPolicy(thread) }
                     StrictMode.setVmPolicy(vm)

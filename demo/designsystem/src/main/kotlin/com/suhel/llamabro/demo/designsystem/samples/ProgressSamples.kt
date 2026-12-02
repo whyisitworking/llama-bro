@@ -10,7 +10,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 
 /**
  * The download ring beside a model arriving, the wake hairline (sweeping, still, filling to a load's progress,
- * and off), the thin bar and the storage bar.
+ * and off), the thin bar.
  */
 @Composable
 internal fun ProgressSamples() {

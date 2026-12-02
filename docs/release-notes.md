@@ -38,7 +38,7 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   in one step, so closing the app or leaving the chat in between changes nothing.
 - **Count a prompt's tokens before sending it** (D232). `Model.countTokens(request)` counts a chat request, and
   `Conversation.countTokens(text, attachments)` counts what `send` would send. Pictures and clips are counted exactly
-  (F207). `FakeLlamaBro` answers with `tokenCount`.
+  (F207). `FakeLlamaBro` answers with `tokenCount`, and `countRequests` lists the requests it was asked to count.
 - **Changed: `Conversation.send` puts pictures and clips before the words** (D232), as llama.cpp's own web client does.
   It also leaves out an empty text beside them. Code that reads a message's parts by their position must change. Saved
   conversations stay as they were.

@@ -151,7 +151,8 @@ class SettingsViewModel(
         background.launch { memory.unload() }
     }
 
-    // the one wait for replies to end after a chip or context change: a newer choice of either replaces it
+    // the wait for replies to end after a chip or context change: a newer choice on this page replaces it; one left
+    // running by an earlier visit is harmless, as each frees the model only for the config saved last
     private var loadChange: Job? = null
 
     /** Saves [chip] and frees a model loaded for another choice once no reply holds it (D72). */

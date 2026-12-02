@@ -54,7 +54,7 @@ object ServerFormat {
             } else {
                 listOfNotNull(
                     if (line.promptTokens != null && line.predictedTokens != null) {
-                        "${count.format(line.promptTokens)} in / ${count.format(line.predictedTokens)} out"
+                        "${count.format(line.promptTokens)}\u00A0in / ${count.format(line.predictedTokens)}\u00A0out"
                     } else {
                         null
                     },

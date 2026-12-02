@@ -307,15 +307,6 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
 
 @Composable
 private fun Key(key: KeyView, actions: ServerActions, asking: Boolean) {
-    // above the key it is about, which is still the one in use (rule 22)
-    if (key.newKeyFailed) {
-        Notice(
-            "Try again.",
-            Modifier.testTag("server_new_key_failed"),
-            lead = "Couldn't make a new key.",
-            onClose = actions.onDismissNewKeyFailure,
-        )
-    }
     Section("Key") {
         val question =
             RowQuestion(
@@ -344,6 +335,15 @@ private fun Key(key: KeyView, actions: ServerActions, asking: Boolean) {
                     )
                 }
             }
+        }
+        // under the key it is about, which is still the one in use (rule 22), and above the link that tries again
+        if (key.newKeyFailed) {
+            Notice(
+                "Try again.",
+                Modifier.testTag("server_new_key_failed"),
+                lead = "Couldn't make a new key.",
+                onClose = actions.onDismissNewKeyFailure,
+            )
         }
         SectionNote(NEW_KEY_NOTE, Modifier.testTag("server_new_key"), TextAction("New key", actions.onNewKey))
     }

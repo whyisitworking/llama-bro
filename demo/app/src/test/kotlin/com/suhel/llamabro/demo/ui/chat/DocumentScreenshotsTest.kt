@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.util.concurrent.CountDownLatch
 
 /** A document in the bar and on its message (D225), and a reply's tasks, footnotes and coloured code (D227). */
@@ -33,13 +34,24 @@ class DocumentScreenshotsTest : Shots() {
     private val lease = MessageDocument("a.txt", "Lease agreement.pdf", pages = 12)
 
     @Composable
-    private fun Chat(document: DraftDocument?, text: String, limit: Limit? = null, height: Dp = 780.dp) {
+    private fun Chat(
+        document: DraftDocument?,
+        text: String,
+        limit: Limit? = null,
+        height: Dp = 780.dp,
+        recording: Boolean = false,
+    ) {
         val data = ChatPreviewData
         val asked =
             listOf(
                 data.user(1, 0, "Can I have a cat?").copy(document = labelOf(lease)),
                 data.reply(2, 1, "Yes, with a deposit."),
-                data.user(3, 2, "").copy(document = DocumentLabel(long, "167\u00A0pages")),
+                if (recording) {
+                    // a voice message, which the media line is about
+                    data.user(3, 2, "").copy(voice = VoiceItem(File("clip.wav"), "0:12", List(LEVELS) { 0.4f }))
+                } else {
+                    data.user(3, 2, "").copy(document = DocumentLabel(long, "167\u00A0pages"))
+                },
             )
         Box(Modifier.height(height)) {
             ChatContent(
@@ -84,7 +96,9 @@ class DocumentScreenshotsTest : Shots() {
         }
 
     @Test fun unreadableMedia() =
-        capture("Chat-Document-UnreadableMedia") { Chat(ready, "Ask about it", DocumentLimits.unreadableMedia()) }
+        capture("Chat-Document-UnreadableMedia") {
+            Chat(ready, "Ask about it", DocumentLimits.unreadableMedia(), recording = true)
+        }
 
     private val text =
         "## Packing\n\n- [x] Passport\n- [ ] Book the train[^train]\n  - [ ] Both ways\n- A plain item\n\n" +
@@ -116,3 +130,6 @@ class DocumentScreenshotsTest : Shots() {
         const val WAIT_MILLIS = 10_000L
     }
 }
+
+/** A voice message's bars, as many as a short clip draws. */
+private const val LEVELS = 40

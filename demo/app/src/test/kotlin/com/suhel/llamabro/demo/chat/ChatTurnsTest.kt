@@ -22,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 
 /** The owner of a chat's turns on its own, at the moments a whole chat can't be held at. */
 class ChatTurnsTest {
@@ -72,6 +73,26 @@ class ChatTurnsTest {
         idle()
         return screen
     }
+
+    @Test fun aStopTheMomentTheChatSaysItAnswersIsNeverLost() =
+        runBlocking {
+            // a stop from another thread (the reply notification's) right as the state turns: each round one stop,
+            // sent the moment the state says Answering, must end the turn
+            repeat(STOP_ROUNDS) { round ->
+                val chat = ChatTurns(scope) { it() }
+                val screen = Screen { awaitCancellation() }
+                val stopper =
+                    thread {
+                        while (chat.state.value !is TurnState.Answering) Thread.onSpinWait()
+                        chat.stop()
+                    }
+                chat.join(screen)
+                chat.wake()
+                stopper.join()
+                eventually("round $round: the stop ended the turn") { chat.state.value == TurnState.Idle }
+                chat.leave(screen)
+            }
+        }
 
     @Test fun aScreenLeftAsItsTurnStartsAnswersNothing() =
         runBlocking {
@@ -201,3 +222,6 @@ class ChatTurnsTest {
         const val TIMEOUT = 10_000L
     }
 }
+
+/** Enough rounds that a stop landing between the state and the turn would be caught. */
+private const val STOP_ROUNDS = 300

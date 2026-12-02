@@ -207,7 +207,7 @@ class ServerViewModelTest {
             listOf(
                 LogRow(
                     "POST /v1/messages",
-                    "12:04:51\u00A0· 192.168.1.12\u00A0· 1,912 in / 233 out\u00A0· 14.1 s",
+                    "12:04:51\u00A0· 192.168.1.12\u00A0· 1,912\u00A0in / 233\u00A0out\u00A0· 14.1 s",
                     "200",
                 ),
                 LogRow("/v1/models", "12:04:50\u00A0· 192.168.1.12\u00A0· turned away", "401"),

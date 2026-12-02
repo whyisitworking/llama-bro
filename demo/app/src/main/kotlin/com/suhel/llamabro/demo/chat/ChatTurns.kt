@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -304,10 +305,12 @@ internal class ChatTurns(scope: CoroutineScope, private val holdBackTitles: susp
      * reply saved.
      */
     private suspend fun run(state: TurnState, message: Long?, by: Answerer, block: suspend () -> Unit) {
+        // known before the chat says it runs: a stop from any thread that sees it running finds it
+        val job = scope.launch(start = CoroutineStart.LAZY) { block() }
+        turn = Turn(job, message, by)
         become(state)
         // it starts once this suspends, so what follows comes first
-        val job = scope.launch { block() }
-        turn = Turn(job, message, by)
+        job.start()
         // its screen may have been left just before it could see this turn
         if (by !in answerers || _state.value == TurnState.Ended) job.cancel()
         withContext(NonCancellable) { job.join() }
