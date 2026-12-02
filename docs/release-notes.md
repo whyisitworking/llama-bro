@@ -113,8 +113,8 @@ No change to the SDK's API or behaviour; the modules are republished at the new 
 - **`llamabro-server`: pairing from a browser** (D174). `ServerConfig.pairing = Pairing { request -> … }` serves a page
   at `GET /` from which a computer asks for the key; the app approves each request (`PairingRequest` has the 4-digit
   `code` the page shows, the `client` address and the `userAgent`), and the page then shows the key and the curl,
-  OpenAI Python and Claude Code snippets. Off by default; it needs `apiKey`. Typable keys now also accept Crockford's
-  O, I and L for 0, 1 and 1, and parallel wrong keys can no longer get past the throttle's 5 per wait (D173).
+  OpenAI Python and Claude Code snippets. Off by default; it needs `apiKey`. Typable keys accept Crockford's
+  O, I and L for 0, 1 and 1, and wrong keys sent in parallel all count toward the throttle's 5 per wait (D173).
 - **Demo: pair a laptop from its browser** (D174). Open the phone's address in the laptop's browser and approve the
   request on the phone: a dialog over the Server page or the docked view, or a notification with Approve and Deny
   when the app is in the background. The key is filled into the laptop's snippets.
@@ -158,7 +158,7 @@ No change to the SDK's API or behaviour; the modules are republished at the new 
 - **Audio errors** (D142): changes from 2.0.0-alpha: `transcribe` on a model that doesn't hear throws `NotSupported`
   (it was `InvalidRequest`; `voiceSession` already threw `NotSupported`), and a `voiceSession` the server ends before
   it opens or whose events can't be read throws `ServerError` (it was `InvalidRequest`): the server's fault, not the
-  request's. New in this section, so with no earlier behaviour: `transcriptionSession` and `speak` throw the same
+  request's. `transcriptionSession` and `speak`, new in this release, throw the same
   `NotSupported` and `ServerError` (`speak` also for speech that can't be read or ends before any audio). A clip in a
   chat message on a model that doesn't hear stays `InvalidRequest`.
 - **The audio family made symmetric** (D143), breaking changes from the lines above and from 2.0.0-alpha:
@@ -203,7 +203,7 @@ No change to the SDK's API or behaviour; the modules are republished at the new 
 - **`compact`, `addToolResult` and `askAgain` are `Conversation` members again**: the same calls compile unchanged
   once their imports (`com.suhel.llamabro.conversation.compact`, `.addToolResult`, `.askAgain`) are removed; for Java
   callers and binaries, `CompactionKt.compact` and the whole `ConversationKt` class are gone.
-  **`canCompact` is a member too** (it was an extension of 2.0.0-alpha's and this section's earlier builds): remove the
+  **`canCompact` is a member too** (an extension in 2.0.0-alpha): remove the
   `com.suhel.llamabro.conversation.canCompact` import; for Java callers and binaries, `CompactionKt.canCompact(chat, n)`
   becomes `chat.canCompact(n)`.
 - **A streamed server error is recognised by its `error` key**, not by the payload starting with `{"error"`, so one

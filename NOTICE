@@ -33,7 +33,7 @@ The Hexagon NPU skeletons (libggml-htp-v*.so, in llamabro-hexagon)
 
 Kotlin and Android libraries the SDK and the demo depend on
 -----------------------------------------------------------
-Kotlin standard library, kotlinx.coroutines, kotlinx.serialization: Apache License 2.0
+Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-io: Apache License 2.0
 AndroidX (Compose, Lifecycle, Navigation, Room, WorkManager, DataStore and others): Apache License 2.0
 JetBrains annotations, JSpecify, Typesafe Config and Guava's listenablefuture: Apache License 2.0
 Kotlin Symbol Processing API (llamabro-typed-ksp): Apache License 2.0

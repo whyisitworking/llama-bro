@@ -17,7 +17,8 @@ Each entry has the same fields:
 - **Feeds:** decisions (D*), design sections (§) and plan tasks this finding supports.
 
 A wrong finding is never deleted. It is marked **Superseded by F<n>** and keeps its text. The older entries are
-grouped by topic, newest first within a topic; new entries go at the end. The index lists every ID.
+grouped by topic, newest first within a topic; new entries go at the end. The index lists every ID. Commits
+before 2026-11-26 that name F189 for the glass sheets mean today's F192 (renumbered once, in 3df5fb3f).
 
 ---
 

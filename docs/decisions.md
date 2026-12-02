@@ -8,7 +8,8 @@ cited elsewhere as `D<n>`, and the measurements that justify them as `F<n>` (see
 Records are never renumbered or rewritten: a later record that changes one says "Amends D<n>", and the index below
 lists those amendments beside each record, so the current state of a decision is the record plus its amendments. A
 new record goes at the end, with a row in the index under its area and a link in the rows of the records it amends. D195
-to D199 were never used: those numbers were skipped, and stay unused.
+to D199 were never used: those numbers were skipped, and stay unused. Commits before 2026-11-26 that name D163 or
+D164 for the glass work mean today's D175 and D176 (their records were renumbered once, in 3df5fb3f).
 
 Phase labels (P0, P1, PA, P2, PF, P3, PD, PH) and workstream labels (W1 to W9) are summarised in the
 [research history](./research/history.md#summary-of-the-phases).
