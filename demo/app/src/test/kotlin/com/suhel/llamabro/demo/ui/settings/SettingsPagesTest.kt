@@ -129,7 +129,7 @@ class SettingsPagesTest {
             }
         }
         rule.onNodeWithTag("inference_no_models").performScrollTo()
-        inACard("No models yet.").assertDoesNotExist()
+        inACard("No chat models on this phone yet.").assertDoesNotExist()
         rule.onNodeWithText("Get a model").performClick()
         assertEquals(1, opened)
     }

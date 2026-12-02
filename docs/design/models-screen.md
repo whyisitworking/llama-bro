@@ -78,7 +78,7 @@ Top to bottom, as in the sketch:
 4. **Downloading**: each download as today's library `DownloadItem` (title, bar, bytes and speed, time left, Pause or
    Resume, ✕ Cancel). Hidden when empty.
 5. **On this phone**: each model as today's library row (name, size, last used, Default chip, swipe to remove after the
-   dialog). Hidden when empty; "No models yet" when both this and Downloading are empty.
+   dialog). Hidden when empty; "No chat models on this phone yet." when both this and Downloading are empty.
 6. **Suggested for this phone**: the catalog suggestions minus any whose repo is on the phone or downloading, as model
    rows (below). Hidden when all are taken.
 7. The problem line (a remove or cancel that failed) as today, above the groups.

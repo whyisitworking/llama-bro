@@ -26,6 +26,7 @@ import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
 
 /** A model in Settings › Inference: its name and how many of its values differ from its card's. */
@@ -87,7 +88,7 @@ fun InferenceContent(
             // an empty section is one grey line with its way forward, never a card (rule 20)
             if (state.rows.isEmpty()) {
                 Notice(
-                    "No models yet.",
+                    NO_CHAT_MODELS, // the Models and Server pages' words for the same state
                     Modifier.testTag("inference_no_models"),
                     TextAction("Get a model", onGetModels),
                 )
