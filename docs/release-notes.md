@@ -6,6 +6,10 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **A removed document's text is erased from the library at once** (D236). `Library.remove` rewrites the folder's
+  files without it, and replacing a document rewrites them without its old passages. An older library that still holds
+  removed text is cleaned the next time it is opened. A removal from a 50,000-passage library took about 0.2 s on a
+  Mac (F208).
 - **`estimateFit` waits for the memory to come back after a close**, as `loadModel` does (F124): within a few seconds of
   a model's close it waits, at most two seconds, until available memory stops rising, so an estimate reads the memory a
   load would, not the NPU's buffers still on their way back. It takes no time when nothing has closed lately.

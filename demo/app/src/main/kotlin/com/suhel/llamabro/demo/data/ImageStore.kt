@@ -38,10 +38,9 @@ class ImageStore(private val dir: File) {
                 }
             val name = UUID.randomUUID().toString() + ".jpg"
             try {
-                File(
-                    drafts,
-                    name,
-                ).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it)) }
+                File(drafts, name).writeWholeOrNothing { file ->
+                    file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it)) }
+                }
             } finally {
                 bitmap.recycle()
             }

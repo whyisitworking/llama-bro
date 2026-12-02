@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.models
 
+import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 
 /** A model whose download finished since the page was last opened; [chats] when a chat can use it. */
@@ -56,7 +58,7 @@ class DownloadsViewModel(
         arrived.onEach { keys ->
             if (keys.isNotEmpty()) {
                 shown.update { it + keys }
-                seen(keys)
+                markSeen(keys)
             }
         }
 
@@ -77,12 +79,23 @@ class DownloadsViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     // user input: a cancel that didn't happen, until its line is closed
+    // a write the settings refuse leaves them unseen: shown now, and again the next time
+    private suspend fun markSeen(keys: Set<String>) {
+        try {
+            seen(keys)
+        } catch (e: IOException) {
+            Log.w("Downloads", "arrivals not marked seen: ${e.javaClass.simpleName}")
+        }
+    }
+
     private val _problem = MutableStateFlow<Problem?>(null)
     val problem: StateFlow<Problem?> = _problem.asStateFlow()
 
     /** Cancel and its question, as a model's row has them. */
     val downloads =
-        RowDownloads(models, viewModelScope, { current().mapNotNull { it.entry.key } }) { _problem.value = it }
+        RowDownloads(models, viewModelScope, { current().mapNotNull { it.entry.key } }, ownFileOnly = true) {
+            _problem.value = it
+        }
 
     private fun current() = page.value?.let { it.arriving + it.needsYou }.orEmpty()
 

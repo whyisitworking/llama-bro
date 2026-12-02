@@ -16,8 +16,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -25,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.IOException
 
 /**
  * The embedder's own host: loaded for embeddings beside the chat model under Settings › Processor's chip, whatever
@@ -35,6 +38,8 @@ class EmbedderHostTest {
     private val fake = FakeLlamaBro()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var policy: DevicePolicy = DevicePolicy.Auto
+
+    @Volatile private var policyFails = false
     private val sources = mutableListOf<HfModel>()
 
     private fun host(idleMillis: Long = 60_000) =
@@ -44,12 +49,28 @@ class EmbedderHostTest {
                 sources += it
                 ModelSource.file("/fake/${it.repo}.gguf")
             },
-            policy = { policy },
+            policy = {
+                if (policyFails) throw IOException("the settings can't be read")
+                policy
+            },
             scope = scope,
             idleMillis = idleMillis,
         )
 
     @After fun stop() = scope.cancel()
+
+    @Test fun aUseThatCantReadTheChipStillLetsTheEmbedderGo() =
+        runBlocking<Unit> {
+            val host = host(idleMillis = 50)
+            fake.embeddings(floatArrayOf(1f, 0f))
+            host.use(bge) { it.embed("hello") }
+            policyFails = true
+            try {
+                host.use(bge) { fail("no use without the chip") }
+            } catch (expected: IOException) {
+            }
+            withTimeout(5_000) { host.loaded.first { it == null } }
+        }
 
     @Test fun embedderLoadsBesideChatModel() =
         runBlocking {

@@ -104,9 +104,10 @@ class EmbedderHost(
 
     // under the lock
     private suspend fun take(key: HfModel): Held {
+        // read first: a chip that can't be read leaves the idle timer to let the embedder go
+        val wanted = policy()
         idle?.cancel()
         idle = null
-        val wanted = policy()
         val current = held
         val lease =
             when {

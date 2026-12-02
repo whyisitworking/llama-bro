@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -318,8 +319,60 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             eventually("deleted") { deleted == listOf("draft.jpg") }
         }
 
+    /** A chat whose deletions wait for [deleting], recorded in [deleted] once they run. */
+    private fun slowDeleting(deleted: MutableList<String>, deleting: CompletableDeferred<Unit>): ChatViewModel {
+        testHub.install(swift)
+        models.changed()
+        runBlocking { settings.setLastModel(swift.toString()) }
+        return ChatViewModel(
+            engine.open(0),
+            flowOf(MessageStyle.Open),
+            { "x" },
+            {
+                deleting.await()
+                deleted += it
+            },
+            draftThumbnail = { null },
+            savedState = SavedStateHandle(),
+            background = scope,
+        )
+    }
+
+    @Test fun aPictureRemovedAsTheChatClosesIsStillDeleted() =
+        runBlocking {
+            val deleted = Collections.synchronizedList(mutableListOf<String>())
+            val deleting = CompletableDeferred<Unit>()
+            val vm = slowDeleting(deleted, deleting)
+            vm.attachWith { "removed.jpg" }
+            eventually("attached") { vm.composer.value.attachments == listOf("removed.jpg") }
+            vm.removeAttachment("removed.jpg")
+            vm.clear()
+            deleting.complete(Unit)
+            eventually("deleted") { deleted == listOf("removed.jpg") }
+        }
+
+    @Test fun aPictureSavedAsTheChatClosesIsDeleted() =
+        runBlocking {
+            val deleted = Collections.synchronizedList(mutableListOf<String>())
+            val vm = slowDeleting(deleted, CompletableDeferred(Unit))
+            val saving = CompletableDeferred<Unit>()
+            val saved = CompletableDeferred<Unit>()
+            vm.attachWith {
+                saving.await()
+                "late.jpg".also { saved.complete(Unit) }
+            }
+            vm.clear()
+            saving.complete(Unit)
+            // a save the closing cancelled never ends, and its picture is never found again
+            withTimeout(SAVE_ENDS) { saved.await() }
+            eventually("nothing shows it, so it is deleted") { deleted == listOf("late.jpg") }
+        }
+
     private companion object {
         /** A pause opens by itself long after any test: it bounds a blocked thread, and no test waits for it. */
         const val PAUSE_SECONDS = 60L
+
+        /** Far longer than a picture the test hands over at once takes to be saved. */
+        const val SAVE_ENDS = 5_000L
     }
 }

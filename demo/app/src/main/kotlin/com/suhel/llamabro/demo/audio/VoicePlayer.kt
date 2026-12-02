@@ -102,9 +102,11 @@ class MediaVoicePlayer(
             }
     }
 
-    private fun prepared(file: File): MediaPlayer? =
-        runCatching {
-            MediaPlayer().apply {
+    // one that can't be prepared is released here: nothing else holds it
+    private fun prepared(file: File): MediaPlayer? {
+        val player = MediaPlayer()
+        return runCatching {
+            player.apply {
                 setAudioAttributes(
                     AudioAttributes
                         .Builder()
@@ -115,7 +117,9 @@ class MediaVoicePlayer(
                 setDataSource(file.path)
                 prepare()
             }
-        }.getOrNull()
+        }.onFailure { player.release() }
+            .getOrNull()
+    }
 
     private fun tick(p: MediaPlayer, messageId: Long) {
         ticker?.cancel()

@@ -83,14 +83,22 @@ class LibraryRepository(
 
     /** What the folder holds and what built it; null with no library yet, or one that can't be read. */
     val contents: Flow<LibraryContents?> =
-        changes.map {
-            try {
-                Library.contents(fs, dir)
-            } catch (e: IOException) {
-                Log.w("LibraryRepository", "the library can't be read: ${e.javaClass.simpleName}")
-                null
-            }
+        changes.map { readContents() }
+
+    /** [Library.contents], or null for a library that can't be read: one the disk refuses, or a damaged manifest. */
+    private suspend fun readContents(): LibraryContents? =
+        try {
+            Library.contents(fs, dir)
+        } catch (e: IOException) {
+            unreadable(e)
+        } catch (e: SerializationException) {
+            unreadable(e)
         }
+
+    private fun unreadable(e: Exception): LibraryContents? {
+        Log.w("LibraryRepository", "the library can't be read: ${e.javaClass.simpleName}")
+        return null
+    }
 
     /** The documents, in the order they were added (a replaced one moves to the end). */
     val documents: Flow<List<DocumentInfo>> = contents.map { it?.documents.orEmpty() }
@@ -270,13 +278,7 @@ class LibraryRepository(
         changingTexts("looked up") { folder ->
             // [documents] is also empty for a library that can't be read, whose texts must stay. One that isn't there
             // says nothing either: a rebuild being finished by an open moves the folder away for a moment
-            val library =
-                try {
-                    Library.contents(fs, dir)
-                } catch (e: SerializationException) {
-                    Log.w("LibraryRepository", "the library can't be read: ${e.javaClass.simpleName}")
-                    null
-                } ?: return@changingTexts
+            val library = readContents() ?: return@changingTexts
             val kept = library.documents.flatMap { listOf(textName(it.id), pagesName(it.id)) }.toSet()
             for (file in fs.listOrNull(folder).orEmpty()) {
                 // each on its own: one that can't be deleted doesn't keep the rest

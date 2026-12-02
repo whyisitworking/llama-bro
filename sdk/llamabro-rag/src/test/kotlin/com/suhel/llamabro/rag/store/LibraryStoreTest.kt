@@ -144,11 +144,12 @@ class LibraryStoreTest {
 
     @Test
     fun crashDuringRemoveKeepsTheDocument() {
-        for (target in listOf("deleted.tmp", "deleted", "manifest.json.tmp", "manifest.json")) {
+        // a removal is one compaction: before its new manifest is committed the document stays (the crashes after it,
+        // which roll forward, are crashDuringCompactionKeepsAnIndex's)
+        for (target in listOf("vectors.f16.tmp", "chunks.jsonl.tmp", "manifest.next.tmp")) {
             val fs = FakeFileSystem()
             val crashing = CrashingFileSystem(fs)
             val store = runBlocking { LibraryStore(crashing, dir).apply { open(identity) } }
-            // four of eighteen rows stay under a quarter: no compaction
             ('a'..'i').forEach { store.add(it.toString()) }
             store.runRemove("a")
             val before = store.snapshot()
@@ -237,17 +238,28 @@ class LibraryStoreTest {
     }
 
     @Test
-    fun removeTombstonesRows() {
+    fun removeErasesTheDocumentFromTheFiles() {
         val store = store()
         listOf("a", "b", "c", "d").forEach { store.add(it) }
+        val keptNearest = runBlocking { store.vectors.nearest(probe, 8) }.filter { it.first !in 2..3 }
         store.runRemove("b")
 
-        // two of eight rows is a quarter, not past it: no compaction yet
-        assertEquals(8, store.rowCount)
+        // one document of four: the files are rewritten without it at once, however little it held
+        assertEquals(6, store.rowCount)
         assertEquals(listOf("a", "c", "d"), store.documents.map { it.id })
-        assertEquals(listOf(true, true, false, false, true, true, true, true), List(8) { store.isLive(it) })
-        val found = runBlocking { store.vectors.nearest(probe, 10) }.map { it.first }
-        assertEquals(listOf(0, 1, 4, 5, 6, 7), found.sorted())
+        assertEquals(List(6) { true }, List(6) { store.isLive(it) })
+        assertEquals(
+            keptNearest.map { (row, d) -> (if (row > 3) row - 2 else row) to d },
+            runBlocking {
+                store.vectors.nearest(probe, 8)
+            },
+        )
+        assertFalse(
+            "its text is gone from the files",
+            fake.read(dir / "chunks.jsonl") { readUtf8() }.contains("b text"),
+        )
+        assertEquals(6L * dims * 2, fake.metadata(dir / "vectors.f16").size)
+        assertFalse(fake.exists(dir / "deleted"))
         assertEquals(store.snapshot(), store().snapshot())
 
         store.runRemove("nothing")
@@ -255,7 +267,7 @@ class LibraryStoreTest {
     }
 
     @Test
-    fun compactsPastAQuarter() {
+    fun removingDocumentsRenumbersTheRest() {
         val store = store()
         listOf("a", "b", "c", "d").forEach { store.add(it) }
         val kept = (4 until 8).map { store.chunk(it) }
@@ -391,14 +403,19 @@ class LibraryStoreTest {
 
     @Test
     fun nearestBreaksTiesByLowerRowAndSkipsTombstones() {
-        val store = store()
+        val crashing = CrashingFileSystem(FakeFileSystem())
+        val store = runBlocking { LibraryStore(crashing, dir).apply { open(identity) } }
         val same = unit()
         runBlocking {
             store.commit("a", "A", null, chunks("a", 2), listOf(same, same))
             store.commit("b", "B", null, chunks("b", 2), listOf(same, same))
             store.commit("c", "C", null, chunks("c", 4), List(4) { unit() })
-            store.remove("a")
+            // a's replacement is committed and the erasure of its old rows fails: until the next open they are
+            // tombstones, which a search skips
+            crashing.crashAt = "vectors.f16.tmp"
+            store.commit("a", "A", null, chunks("a", 2), List(2) { unit() })
         }
+        assertTrue(crashing.crashed)
         val found = runBlocking { store.vectors.nearest(same, 2) }
         assertEquals(listOf(2, 3), found.map { it.first })
         assertEquals(emptyList<Pair<Int, Float>>(), runBlocking { store.vectors.nearest(same, 0) })
@@ -469,13 +486,68 @@ class LibraryStoreTest {
     }
 
     @Test
+    fun aReplacedDocumentsOldTextIsErased() {
+        val store = store()
+        store.add("a", rows = 3)
+        store.add("b")
+        runBlocking {
+            store.commit("a", "A", null, List(2) { Chunk("a", it, "new $it", 0, 1, emptyList()) }, List(2) { unit() })
+        }
+        assertEquals(4, store.rowCount)
+        assertEquals(List(4) { true }, List(4) { store.isLive(it) })
+        assertFalse(fake.read(dir / "chunks.jsonl") { readUtf8() }.contains("a text"))
+        assertEquals(store.snapshot(), store().snapshot())
+    }
+
+    @Test
+    fun anOpenErasesWhatTombstonesStillKeep() {
+        // a library whose erasure failed after a replace (or one written before removals erased) holds old rows
+        val crashing = CrashingFileSystem(fake)
+        val store = runBlocking { LibraryStore(crashing, dir).apply { open(identity) } }
+        store.add("a", rows = 3)
+        store.add("b")
+        crashing.crashAt = "vectors.f16.tmp"
+        store.add("a", rows = 2)
+        assertTrue(crashing.crashed)
+        assertTrue(store.needsReopen)
+        assertTrue(fake.read(dir / "chunks.jsonl") { readUtf8() }.contains("a text 2"))
+
+        val reopened = store()
+        assertEquals(listOf("b", "a"), reopened.documents.map { it.id })
+        assertEquals(4, reopened.rowCount)
+        assertFalse(reopened.needsReopen)
+        assertFalse(fake.read(dir / "chunks.jsonl") { readUtf8() }.contains("a text 2"))
+        assertFalse(fake.exists(dir / "deleted"))
+    }
+
+    @Test
+    fun anOpenWhoseErasureFailsStillReadsTheLibrary() {
+        val crashing = CrashingFileSystem(fake)
+        val store = runBlocking { LibraryStore(crashing, dir).apply { open(identity) } }
+        store.add("a", rows = 3)
+        store.add("b")
+        crashing.crashAt = "vectors.f16.tmp"
+        store.add("a", rows = 2)
+        crashing.recover()
+
+        crashing.crashAt = "chunks.jsonl.tmp"
+        val reopened = runBlocking { LibraryStore(crashing, dir).apply { open(identity) } }
+        assertTrue(crashing.crashed)
+        assertEquals(listOf("b", "a"), reopened.documents.map { it.id })
+        assertTrue("the old rows are skipped", (0 until 3).none { reopened.isLive(it) })
+        assertTrue("a write waits for another open", reopened.needsReopen)
+        crashing.recover()
+        assertEquals(4, store().rowCount)
+    }
+
+    @Test
     fun passagesAreReadPerDocumentWithoutTheIndex() {
         val store = store()
         store.add("a", rows = 3)
         store.add("b", rows = 1)
         store.add("c", rows = 4)
-        store.runRemove("b") // one row of eight: a tombstone, no compaction
-        store.add("a", rows = 2) // replaced: its first rows are tombstoned and it moves to the end
+        store.runRemove("b")
+        store.add("a", rows = 2) // replaced: it moves to the end, and its first rows are erased
 
         val passages = LibraryStore(fake, dir).passages() ?: error("no library")
         passages.use {

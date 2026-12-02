@@ -317,6 +317,15 @@ class LibraryRepositoryTest {
             assertEquals("Para 00 text.", keeping(fs).documentText("c"))
         }
 
+    @Test fun aDamagedManifestIsALibraryThatCantBeRead() =
+        runBlocking {
+            fake.embeddings(unit(0))
+            repository.add(file("a.md", "Para 00 text."))
+            host.release()
+            fs.write(dir / "manifest.json") { writeUtf8("{") }
+            assertEquals("no list, and no failure", null, repository.contents.first())
+        }
+
     @Test fun aLibraryThatCantBeReadKeepsEveryTextAndCanStillBeUsed() =
         runBlocking {
             var unreadable = true

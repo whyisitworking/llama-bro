@@ -26,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /** The Downloads page, and the glance of it the sidebar and the Models bar show. */
@@ -141,6 +142,19 @@ class DownloadsViewModelTest {
             )
         }
 
+    @Test fun anArrivalThatCantBeMarkedSeenIsStillShown() =
+        runTest(main) {
+            onPhone(swift)
+            arrived.value = setOf(swift.toString())
+            val vm =
+                DownloadsViewModel(library, arrived, { throw IOException("the settings refused it") }, online, main) {
+                    FREE
+                }
+            open(vm)
+            assertEquals(listOf(swift), vm.shown().arrived.map { it.key })
+            assertEquals("still to be seen next time", setOf(swift.toString()), arrived.value)
+        }
+
     @Test fun aModelThatLandsWhileThePageIsNotOnScreenIsNotSeen() =
         runTest(main) {
             val vm = viewModel()
@@ -176,6 +190,20 @@ class DownloadsViewModelTest {
                     .lead!!
                     .startsWith("Couldn't cancel"),
             )
+        }
+
+    @Test fun aRowWhoseDownloadEndedNeverCancelsAnotherSizeOfItsModel() =
+        runTest(main) {
+            val q4 = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
+            val q8 = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q8_0")
+            queue(q4 to running(GB / 4), q8 to running(GB / 4))
+            val vm = viewModel()
+            open(vm)
+            val row = vm.shown().arriving.first { it.entry.key == q4 }
+            // q4 lands as its ✕ is tapped: the row still shows, and q8 of the same model goes on
+            queue(q8 to running(GB / 4))
+            vm.cancel(row)
+            assertEquals(emptyList<HfModel>(), library.cancelled)
         }
 
     @Test fun theLibrarysEmbedderIsNoDownloadOfThePage() =

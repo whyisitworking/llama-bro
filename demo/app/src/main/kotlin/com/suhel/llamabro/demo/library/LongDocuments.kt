@@ -32,8 +32,18 @@ class LongDocuments(
     /** Whether the embedder is on the phone. */
     suspend fun hasEmbedder(): Boolean = onPhone()
 
-    /** Runs [block] on [document]'s index, made from [text] the first time; the embedder is held until it ends. */
+    /**
+     * Runs [block] on [document]'s index, made from [text] the first time; the embedder is held until it ends. One use
+     * of a document's index at a time, and never during its deletion ([DocumentStore.holdingIndex]).
+     */
     suspend fun <T> use(document: MessageDocument, text: suspend () -> String, block: suspend (Library) -> T): T =
+        store.holdingIndex(document.file) { useHeld(document, text, block) }
+
+    private suspend fun <T> useHeld(
+        document: MessageDocument,
+        text: suspend () -> String,
+        block: suspend (Library) -> T,
+    ): T =
         embedders.use(embedder) { model ->
             val library = open(document, model)
             try {

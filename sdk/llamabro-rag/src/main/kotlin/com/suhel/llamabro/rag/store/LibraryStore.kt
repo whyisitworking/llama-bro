@@ -24,12 +24,16 @@ import okio.utf8Size
  *   how many rows, bytes of chunks and tombstones count. It's written last, so it names only what is already on disk.
  * - `vectors.f16`: a row per chunk, `dimensions` IEEE float16 halves each, little-endian. Append-only.
  * - `chunks.jsonl`: a line per row, the chunk as JSON. Append-only.
- * - `deleted`: a line per removed document, `firstRow rowCount`; those rows are skipped until compaction.
+ * - `deleted`: a line per replaced document's old rows, `firstRow rowCount`, skipped until the compaction that follows
+ *   the replace erases them.
+ *
+ * Removed text doesn't stay in the files (D168, amended): a removal compacts at once, a replace compacts right after
+ * its commit, and an [open] that finds tombstones (a compaction that failed, or a library from before) compacts too.
  *
  * A crash can't leave a broken library. Whole files are written to `<name>.tmp`, flushed and moved over the old one,
- * and a crash mid-append leaves bytes past what the manifest counts, which the next write cuts off. Compaction (once
- * tombstones pass a quarter of the rows) writes `vectors.f16.tmp`, `chunks.jsonl.tmp`, and then `manifest.next`, the
- * point it is committed at; moving the three into place follows, and an [open] that finds `manifest.next` finishes it.
+ * and a crash mid-append leaves bytes past what the manifest counts, which the next write cuts off. Compaction writes
+ * `vectors.f16.tmp`, `chunks.jsonl.tmp`, and then `manifest.next`, the point it is committed at; moving the three into
+ * place follows, and an [open] that finds `manifest.next` finishes it.
  *
  * Not thread-safe: one coroutine at a time ([open] first). The public library guards it with a mutex. Its I/O blocks
  * the caller's thread, so the caller picks the dispatcher.
@@ -54,7 +58,7 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
     /** A write that failed; the files are whole, but which state they hold is known only by opening them again. */
     private var failure: Exception? = null
 
-    /** A write failed, or the compaction after a commit did: open the store again before the next write. */
+    /** A write failed, or the compaction after a commit or an open did: open the store again before the next write. */
     val needsReopen: Boolean get() = failure != null
 
     private val dimensions: Int get() = manifest.embedder.dimensions
@@ -62,7 +66,7 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
     /** The rows' vectors, for search. */
     val vectors: VectorStore get() = flat
 
-    /** Rows stored, tombstoned ones included until compaction. */
+    /** Rows stored, a replaced document's old ones included until the compaction that follows the replace. */
     val rowCount: Int get() = flat.rows
 
     /** The documents, in the order they were committed. */
@@ -75,8 +79,9 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
     fun isLive(row: Int): Boolean = flat.isLive(row)
 
     /**
-     * Opens the folder, creating an empty library for [wanted] if there is none; finishes an interrupted compaction and
-     * deletes what an interrupted write left.
+     * Opens the folder, creating an empty library for [wanted] if there is none; finishes an interrupted compaction,
+     * deletes what an interrupted write left, and erases rows that tombstones still keep. A failed erasure doesn't fail
+     * the open: the library reads as it is, and [needsReopen] says so.
      * @throws IndexMismatch if the library was built by another embedder; nothing is changed.
      */
     suspend fun open(wanted: EmbedderIdentity) {
@@ -99,6 +104,7 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
             manifest = existing
         }
         load()
+        if (tombstones.isNotEmpty()) eraseTombstoned()
     }
 
     private fun load() {
@@ -202,13 +208,13 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
             flat.kill(it.firstRow, it.rowCount)
             bm25.kill(it.firstRow, it.rowCount)
         }
-        if (pastAQuarter(tombstones)) compactAfterCommit()
+        if (replaced != null) eraseTombstoned()
     }
 
-    // The commit above stands whatever happens here: a failed compaction leaves the committed library (open() finishes
-    // one whose manifest.next was written and drops the rest), so it marks the store for reopening instead of failing
-    // the commit, and the next write, still past a quarter, compacts again.
-    private fun compactAfterCommit() {
+    // What was committed stands whatever happens here: a failed compaction leaves the committed library (open()
+    // finishes one whose manifest.next was written and drops the rest), so it marks the store for reopening instead of
+    // failing the commit, and that open erases the rows again.
+    private fun eraseTombstoned() {
         try {
             compact(manifest.documents)
         } catch (e: IOException) {
@@ -216,26 +222,15 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
         }
     }
 
-    /** Removes [documentId]'s rows; nothing if it isn't in the library. A failed write is as in [commit]. */
+    /**
+     * Removes [documentId] and erases its rows from the files, in one compaction; nothing if it isn't in the library. A
+     * failed write is as in [commit]: the library holds the document still.
+     */
     suspend fun remove(documentId: String) {
-        writing { tombstone(documentId) }
-    }
-
-    private fun tombstone(documentId: String) {
-        val removed = manifest.documents.find { it.id == documentId } ?: return
-        val documents = manifest.documents - removed
-        val nextTombstones = tombstones + Tombstone(removed.firstRow, removed.rowCount)
-        if (pastAQuarter(nextTombstones)) {
-            compact(documents)
-            return
+        writing {
+            val removed = manifest.documents.find { it.id == documentId } ?: return@writing
+            compact(manifest.documents - removed)
         }
-        writeTombstones(nextTombstones)
-        val next = manifest.copy(tombstones = nextTombstones.size, documents = documents)
-        writeWhole(manifestPath, manifestBytes(next))
-        manifest = next
-        tombstones = nextTombstones
-        flat.kill(removed.firstRow, removed.rowCount)
-        bm25.kill(removed.firstRow, removed.rowCount)
     }
 
     /** Runs a write, unless the caller is cancelled: a write once started runs to its end, or to a failure. */
@@ -249,9 +244,6 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
             throw e
         }
     }
-
-    private fun pastAQuarter(tombstones: List<Tombstone>): Boolean =
-        tombstones.sumOf { it.rowCount } * QUARTERS > manifest.rows
 
     /**
      * Rewrites the library holding only [documents]' rows, renumbered in their order. The kept rows stream from the old
@@ -353,7 +345,6 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
 
     private companion object {
         const val TMP = ".tmp"
-        const val QUARTERS = 4
         val json = Json { ignoreUnknownKeys = true }
     }
 }

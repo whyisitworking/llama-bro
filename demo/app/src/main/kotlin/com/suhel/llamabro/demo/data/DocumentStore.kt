@@ -26,6 +26,9 @@ class DocumentStore(private val dir: File) {
     private val searches = mutableMapOf<String, Int>()
     private val marking = Mutex()
 
+    // one lock per document's index while something holds it: one use of it, or its deletion
+    private val indexInUse = DocumentLocks()
+
     // sent in this process: one of them may not be named by its row yet, so a sweep leaves it
     private val sent = ConcurrentHashMap.newKeySet<String>()
 
@@ -34,14 +37,7 @@ class DocumentStore(private val dir: File) {
         withContext(Dispatchers.IO) {
             drafts.mkdirs()
             val name = UUID.randomUUID().toString() + ".txt"
-            val file = File(drafts, name)
-            var written = false
-            try {
-                file.writeText(text)
-                written = true
-            } finally {
-                if (!written) file.delete()
-            }
+            File(drafts, name).writeWholeOrNothing { it.writeText(text) }
             name
         }
 
@@ -96,13 +92,21 @@ class DocumentStore(private val dir: File) {
         }
     }
 
-    /** Deletes messages' documents, each with its index. */
+    /**
+     * Runs [block], one use of [name]'s index (opening it, making it the first time, searching it), while no other use
+     * of it and no deletion of it runs.
+     */
+    suspend fun <T> holdingIndex(name: String, block: suspend () -> T): T = indexInUse.holding(name, block)
+
+    /** Deletes messages' documents, each with its index once no use of it is under way. */
     suspend fun delete(names: List<String>) {
         withContext(Dispatchers.IO) {
             names.forEach { name ->
-                file(name).delete()
-                index(name).deleteRecursively()
-                File(marks, name).delete()
+                indexInUse.holding(name) {
+                    file(name).delete()
+                    index(name).deleteRecursively()
+                    File(marks, name).delete()
+                }
             }
         }
     }

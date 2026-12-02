@@ -2720,10 +2720,25 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
 - **Means:** A prompt can be measured exactly before it is sent, with no native change and nothing guessed for media.
 - **Feeds:** D232.
 
+<a id="f208"></a>
+### F208. Erasing a removed document from a 50,000-passage library takes about 0.2 s on a Mac
+
+- **Finding:** Removing one document of 250 passages took 49 to 73 ms from a library of 10,000 passages (20 MB of
+  `vectors.f16` and `chunks.jsonl`), and 185 to 220 ms from one of 50,000 (102 MB). Opening it again took 97 ms and
+  398 ms.
+- **Evidence:** A throwaway test (not kept) on a Mac (2026-12-02) filled a `LibraryStore` on the real file system with
+  384-dimension vectors and 1,200-character passages, 250 per document, then removed three documents one at a time
+  and timed each `remove` and the next `open`.
+- **Not measured:** the phone; passages of other sizes.
+- **Means:** Rewriting the files on every removal costs a fraction of a second for a library far larger than a phone's
+  usual one.
+- **Feeds:** D236.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F208 | Erasing a removed document from a 50,000-passage library takes about 0.2 s on a Mac | D236 |
 | F207 | A chat prompt's token count is exact with pictures and clips, and costs milliseconds | D232 |
 | F206 | A title barely slows the next reply, interrupting one costs up to 1.4 s on a 4B, and a 0.8B's titles are often poor | D220 |
 | F205 | The two Compose maths libraries checked bundle KaTeX's fonts, which are under the SIL Open Font License | D227 |

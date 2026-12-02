@@ -5,7 +5,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.letAWrongActionLand
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,6 +57,30 @@ class DocumentStorageTest {
         assertFalse("its text", store.file(document.file).exists())
         assertFalse("its index", store.index(document.file).exists())
     }
+
+    @Test fun aDeletionWaitsForAUseOfItsIndexToEnd() =
+        runBlocking {
+            val lease = sent("Lease agreement.pdf")
+            val searching = CompletableDeferred<Unit>()
+            val done = CompletableDeferred<Unit>()
+            val search =
+                launch(Dispatchers.IO) {
+                    store.holdingIndex(lease.file) {
+                        searching.complete(Unit)
+                        done.await()
+                        // the index the use writes as it ends: a deletion under it would leave this behind
+                        File(store.index(lease.file), "chunks.jsonl").writeText("2")
+                    }
+                }
+            searching.await()
+            val deleting = launch(Dispatchers.IO) { store.delete(listOf(lease.file)) }
+            letAWrongActionLand()
+            assertTrue("it waits for the use", deleting.isActive)
+            done.complete(Unit)
+            search.join()
+            deleting.join()
+            assertGone(lease)
+        }
 
     @Test fun aDocumentIsStoredWithItsMessageAndWhatWasDecidedStays() =
         runBlocking {

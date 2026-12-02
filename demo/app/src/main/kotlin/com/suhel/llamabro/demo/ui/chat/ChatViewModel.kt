@@ -31,8 +31,10 @@ import com.suhel.llamabro.demo.voice.Transcripts
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -517,7 +519,8 @@ class ChatViewModel(
     /** Deletes the pictures of a draft ([before]) that a new one replaced, but not those a send under way carries. */
     private fun discardDropped(before: ComposerDraft) {
         val dropped = sending.notCarried(before.attachments - draft.value.attachments.toSet())
-        if (dropped.isNotEmpty()) viewModelScope.launch { discardImages(dropped) }
+        // on the app's scope: closing the chat must not leave the file behind
+        if (dropped.isNotEmpty()) background.launch { discardImages(dropped) }
     }
 
     fun cancelEdit() {
@@ -561,13 +564,20 @@ class ChatViewModel(
 
     internal fun attachWith(save: suspend () -> String) {
         if (draft.value.attachments.size >= ChatEngine.MAX_IMAGES || draft.value.editing != null) return
+        // saved on the app's scope: a chat closed during the save deletes the picture rather than lose it
+        // undispatched: a save that needs no wait attaches at once, as the person picked it
+        val saving = background.async(start = CoroutineStart.UNDISPATCHED) { runCatching { save() } }
         viewModelScope.launch {
-            val name =
+            val saved =
                 try {
-                    save()
+                    saving.await()
                 } catch (e: CancellationException) {
+                    background.launch { saving.await().onSuccess { discardImages(listOf(it)) } }
                     throw e
-                } catch (ignored: Exception) {
+                }
+            val name =
+                saved.getOrElse {
+                    if (it is CancellationException) throw it
                     problem.show("That photo couldn't be opened.")
                     return@launch
                 }
@@ -582,7 +592,7 @@ class ChatViewModel(
                         it
                     }
                 }
-            if (before.canTakePhoto()) problem.clear() else discardImages(listOf(name))
+            if (before.canTakePhoto()) problem.clear() else background.launch { discardImages(listOf(name)) }
         }
     }
 

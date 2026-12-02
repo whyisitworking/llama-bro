@@ -31,12 +31,14 @@ data class CancelQuestion(val key: HfModel, val detail: String, val stopped: Boo
  * The Models page's rows' download controls (docs/design/models-page.md §3): the ring pauses a download, resumes a
  * paused one and tries a stopped one again; the ✕ cancels, asking first as the card does ([DownloadViews.question]).
  * A row acts on the download of its own file, else the one its repo has under way ([downloading]); a cancel that
- * couldn't stop the work is said through [onProblem].
+ * couldn't stop the work is said through [onProblem]. With [ownFileOnly] (Downloads, where every row is a file) a row
+ * acts only on its own file's download, so one whose download has just ended never reaches another size's.
  */
 class RowDownloads(
     private val models: ModelLibrary,
     private val scope: CoroutineScope,
     private val downloading: () -> List<HfModel>,
+    private val ownFileOnly: Boolean = false,
     private val onProblem: (Problem) -> Unit,
 ) {
     // user input: the ✕ question asked, answered by Keep or Cancel download
@@ -107,6 +109,8 @@ class RowDownloads(
 
     private fun downloadOf(entry: ModelEntry): HfModel? {
         val now = downloading()
-        return entry.key?.takeIf { it in now } ?: now.firstOrNull { it.repo.equals(entry.repo, ignoreCase = true) }
+        val own = entry.key?.takeIf { it in now }
+        if (ownFileOnly) return own
+        return own ?: now.firstOrNull { it.repo.equals(entry.repo, ignoreCase = true) }
     }
 }

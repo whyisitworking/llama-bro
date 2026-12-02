@@ -67,7 +67,7 @@ its amendments to know what holds now.
 | [D164](#d164) `llamabro-server`'s defaults follow upstream; the routes that change the shared model are off | 2026-11-26 | [D214](#d214), [D215](#d215) |
 | [D165](#d165) Media in a served request must be a `data:` URL or raw base64; a body must be JSON and under `maxBodyBytes` | 2026-11-26 | |
 | [D167](#d167) `llamabro-rag` is a separate optional module: pure Kotlin, exact search behind `VectorStore` | 2026-11-26 | |
-| [D168](#d168) A library is a folder whose manifest is written last; a crash leaves the last good library | 2026-11-26 | |
+| [D168](#d168) A library is a folder whose manifest is written last; a crash leaves the last good library | 2026-11-26 | [D236](#d236) |
 | [D169](#d169) Chunks are cut at headings, paragraphs, sentences and characters and counted with the embedder's tokenizer | 2026-11-26 | |
 | [D170](#d170) Search is BM25 and dense search fused by rank, with an optional rerank; reranking is not on by default | 2026-11-26 | |
 | [D171](#d171) The library's search tool returns numbered passages, answers failures safely and lets cancellation through | 2026-11-26 | [D172](#d172) |
@@ -261,6 +261,7 @@ its amendments to know what holds now.
 | [D233](#d233) A document goes whole when the very prompt that will be sent leaves room for the reply | 2026-12-02 | |
 | [D234](#d234) Each chat has one owner of its turns, whichever screens it is open on | 2026-12-02 | |
 | [D235](#d235) A dictation has one life, and each way of writing it down hands on what it hasn't written | 2026-12-02 | |
+| [D236](#d236) A removed or replaced document's text is erased from the library's files at once | 2026-12-02 | |
 
 **Repository and process**
 
@@ -2809,7 +2810,8 @@ ranges, and the counts of rows, bytes of chunks and tombstones), `vectors.f16` (
   an `add`, runs outside it, and cancelling before the commit saves nothing of the document.
 Consequences: Tests make the file system die at each file a commit writes or moves onto (`CrashingFileSystem`), and the library
 opens to the last committed state each time. A library built with one embedder cannot be quietly reused with another; the app rebuilds
-it. The format is version 1 and is not promised stable across the alpha.
+it. The format is version 1 and is not promised stable across the alpha. Amended by D236: removed text is erased at
+once, not when tombstones pass a quarter of the rows.
 
 <a id="d169"></a>
 ### D169. Chunks are cut at headings, then paragraphs, sentences and characters, and counted with the embedder's own tokenizer
@@ -4352,3 +4354,26 @@ Decision:
 
 Consequences: That a session the dictation closes itself isn't taken for the server's end is not covered by a test: it
 matters only when the server ends it as the dictation finishes.
+
+<a id="d236"></a>
+### D236. A removed or replaced document's text is erased from the library's files at once
+
+Status: Decided (2026-12-02). Amends D168.
+
+Context: Under D168 a removed document's rows stayed in `vectors.f16` and `chunks.jsonl`, skipped by a tombstone, until
+tombstones passed a quarter of the rows. A person who removes a document from their library expects its text to be
+gone, and until then it was still in the app's files.
+Decision:
+
+- **A removal is a compaction.** `remove` rewrites the files without the document, committed by `manifest.next` as
+  before. A crash before that commit leaves the document in; one after it is finished by the next open.
+- **A replacement erases the old version.** The new rows and the old ones' tombstone still commit in one manifest
+  write, and the compaction follows at once. If it fails, the `add` still succeeds, as before.
+- **An open erases what tombstones still keep:** a compaction that failed, or a library written before this. If that
+  fails, the open still succeeds, the library reads as it is, and the next write opens it again first.
+- The quarter rule is gone; tombstones last only from a replacement's commit to its compaction.
+
+Consequences: Every removal rewrites both data files. On a Mac it took 49 to 73 ms for 10,000 passages (20 MB of files)
+and 185 to 220 ms for 50,000 (102 MB), and an open that erased took about the same (F208). The phone is not measured.
+"Erased" means the files no longer hold the text; the file system may keep the freed blocks until they are reused, as
+it does for any deleted file.

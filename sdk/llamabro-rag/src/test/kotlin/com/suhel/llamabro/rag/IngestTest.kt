@@ -8,6 +8,7 @@ import com.suhel.llamabro.rag.IngestProgress.Embedded
 import com.suhel.llamabro.rag.IngestProgress.Saved
 import com.suhel.llamabro.rag.store.CrashingFileSystem
 import com.suhel.llamabro.rag.store.LibraryStore
+import com.suhel.llamabro.rag.store.readManifest
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -238,7 +239,7 @@ class IngestTest {
                 library.add(document(id, 2)).toList()
             }
 
-            // replacing "a" tombstones two of six rows, past a quarter: the commit is followed by a compaction
+            // replacing "a" is committed, then followed by the compaction that erases its old rows
             crashing.crashAt = "manifest.next"
             fake.embeddings(*vectors(2, from = 1))
             val progress = library.add(document("a", 2, title = "Second")).toList()
@@ -246,13 +247,13 @@ class IngestTest {
             assertTrue(crashing.crashed)
             crashing.recover()
 
+            // the compaction didn't happen: the old rows are still on disk, until the next call opens the folder again
+            assertEquals(6, readManifest(fs, dir)?.rows)
             val expected = listOf(DocumentInfo("b", "Tb", null, 2), DocumentInfo("a", "Second", null, 2))
             assertEquals(expected, library.documents())
+            assertEquals("that open erased them", 4, readManifest(fs, dir)?.rows)
             assertEquals(expected, open(model).documents())
-            // the compaction didn't happen: the old rows are still on disk
-            assertEquals(6, storeOf(library).rowCount)
 
-            // the next write, still past a quarter, compacts
             fake.embeddings(unit(3))
             library.add(document("c", 1)).toList()
             val store = storeOf(library)

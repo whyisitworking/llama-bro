@@ -39,9 +39,10 @@ public data class DocumentInfo(val id: String, val title: String, val source: St
  * One write at a time: a mutex guards the folder, and every call that reads or changes it takes the mutex, so reads
  * wait for a commit in progress (a commit is short; embedding, the slow part of [add], runs outside the mutex). The
  * folder's I/O runs on [Dispatchers.IO]. If a write fails, that document's [add] (or [remove]) fails with the
- * [IOException] and the folder holds the library as it was; the next call opens the folder again and carries on. A
- * compaction that fails after a document is committed doesn't fail its [add]: the document is in, and the next write
- * compacts again.
+ * [IOException] and the folder holds the library as it was; the next call opens the folder again and carries on.
+ * Removed text doesn't stay in the folder: [remove] rewrites its files without the document, and replacing a document
+ * rewrites them without its old passages. A rewrite that fails after a replacement is committed doesn't fail its
+ * [add]: the document is in, and the next call, which opens the folder again, rewrites them.
  *
  * The module and its scope:
  * [D167](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d167). The folder and its crash
@@ -82,7 +83,10 @@ public class Library internal constructor(
             emit(IngestProgress.Saved)
         }
 
-    /** Removes [documentId] and its passages; nothing if it isn't in the library. A failed write is as in [add]. */
+    /**
+     * Removes [documentId] and its passages, rewriting the folder's files without them, so its text is no longer
+     * stored; nothing if it isn't in the library. A failed write is as in [add]: the document is still in.
+     */
     public suspend fun remove(documentId: String) {
         locked { store.remove(documentId) }
     }
@@ -165,6 +169,9 @@ public class Library internal constructor(
          * What the library in [dir] holds and which embedder built it, read without one: a list to show before an
          * embedder is loaded, and the identity to compare with one. Null when [dir] holds no library. It only reads:
          * an interrupted write is left for [open] to finish, and what it shows is the state that write committed.
+         *
+         * @throws okio.IOException when the folder can't be read.
+         * @throws kotlinx.serialization.SerializationException when its manifest is damaged.
          */
         public suspend fun contents(fs: FileSystem, dir: Path): LibraryContents? =
             withContext(Dispatchers.IO) {

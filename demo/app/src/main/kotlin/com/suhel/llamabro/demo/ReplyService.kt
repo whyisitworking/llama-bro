@@ -17,6 +17,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -34,16 +35,24 @@ class ReplyService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // the one wait for the replies to end; set on the main thread, as every call here is
+    private var waiting: Job? = null
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             engine.stopAllReplies()
+            // started by Stop alone, in a process with no reply under way: nothing is left to keep alive
+            if (waiting?.isActive != true) stopSelf()
             return START_NOT_STICKY
         }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(this), shortServiceType())
-        // the reply ends (done, stopped or failed): nothing left to keep alive
-        scope.launch {
-            engine.replying.first { !it }
-            stopSelf()
+        // the reply ends (done, stopped or failed): nothing left to keep alive. One wait, however often it is started
+        if (waiting?.isActive != true) {
+            waiting =
+                scope.launch {
+                    engine.replying.first { !it }
+                    stopSelf()
+                }
         }
         return START_NOT_STICKY
     }

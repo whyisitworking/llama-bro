@@ -116,7 +116,8 @@ val context: String = hits.asContext()        // "[1] Handbook, §3: …"
    committed only when all its chunks are saved.
 4. **Store.** A folder per library: `manifest.json` (format version, embedder identity: model file name and size,
    dimensions, pooling, normalisation, format), `chunks.jsonl` (text, offsets, headings), `vectors.f16` (row per
-   chunk), `deleted` (tombstones, compacted when they pass a quarter of the rows). Writes go to a temporary file and
+   chunk), `deleted` (a replaced document's old rows, until the compaction that follows; a removal compacts at once,
+   D236). Writes go to a temporary file and
    are renamed, so a crash leaves the last good index.
 5. **Search.** Dense: the query's vector against every row, top 50. Keywords: BM25 over the chunks (built on open,
    kept in memory), top 50. Reciprocal rank fusion (k = 60) merges them. With a reranker, the top 20 are reranked and

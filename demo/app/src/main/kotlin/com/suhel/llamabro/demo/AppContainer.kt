@@ -443,14 +443,15 @@ class AppContainer(
      */
     val workers: WorkerFactory by lazy { LlamaBroWorkerFactory(hub, ModelNotifications(MainActivity::downloads)) }
 
-    @Volatile private var facts: DeviceFacts? = null
+    // read once, by the first to ask (two first asks share the one read, ~800 ms on the phone)
+    private val facts = scope.async(Dispatchers.Default, start = CoroutineStart.LAZY) { DeviceFacts.read(llamaBro) }
 
     /**
      * The memory budget (half the phone's RAM, D101) and chips, read from the SDK the first time a screen asks; the
      * chip fits use is the one chosen in Settings › Processor when this phone has it (D72).
      */
     suspend fun deviceFacts(): DeviceFacts =
-        (facts ?: DeviceFacts.read(llamaBro).also { facts = it }).preferring(
+        facts.await().preferring(
             settings.settings
                 .first()
                 .chip.kind,
