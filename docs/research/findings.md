@@ -2734,10 +2734,37 @@ A review of the public Kotlin API before P2 added to it, each claim checked agai
   usual one.
 - **Feeds:** D236.
 
+<a id="f209"></a>
+### F209. A long-lived Gradle daemon's detekt can misread a module the SDK just changed
+
+- **Finding:** After an SDK change, `qualityCheck` in the Gradle daemon that had built the earlier code reported
+  `countTokens` as unresolved (a false `RedundantSuspendModifier`), although the jar on its classpath has it. The same
+  code passed in a new Gradle process.
+- **Evidence:** Reproduced on a Mac on 2026-12-02: the daemon's run failed, and `--no-daemon` on the same tree passed.
+- **Not measured:** which daemon state causes it; whether it also hides findings (by reading: a misresolved type can as
+  easily silence a rule as trip one).
+- **Means:** The quality steps of `sdk/scripts/check.sh` and `demo/scripts/check.sh` run in a new Gradle process, at
+  about 25 s more per run.
+- **Feeds:** the check scripts' `quality` steps.
+
+<a id="f210"></a>
+### F210. Three native tests that failed once under load passed 30 runs each under full CPU load
+
+- **Finding:** `cancel_during_decode`, `cancel_during_prefill_with_progress` and `ngram_drafts_and_keeps_the_reply`
+  each failed once in an earlier stage and passed on a rerun. Each now passed 30 runs in a row, 90 in all.
+- **Evidence:** A Mac on 2026-12-02: the host build rebuilt by `sdk/scripts/check.sh --only build,native` (ALL PASS),
+  then `ctest -R` for each test 30 times with a `yes` process on every core.
+- **Not measured:** the earlier failures' output (not kept), so their cause is unknown; the phone.
+- **Means:** Not reproduced. The cancel tests bound the time to stop by the run's own measured token or pass time, so a
+  scheduler stall right after the cancel is the likely way they fail; that is not shown. The tests stay as they are.
+- **Feeds:** testing.md.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F210 | Three native tests that failed once under load passed 30 runs each under full CPU load | testing.md |
+| F209 | A long-lived Gradle daemon's detekt can misread a module the SDK just changed | check scripts' `quality` |
 | F208 | Erasing a removed document from a 50,000-passage library takes about 0.2 s on a Mac | D236 |
 | F207 | A chat prompt's token count is exact with pictures and clips, and costs milliseconds | D232 |
 | F206 | A title barely slows the next reply, interrupting one costs up to 1.4 s on a 4B, and a 0.8B's titles are often poor | D220 |

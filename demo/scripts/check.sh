@@ -350,7 +350,8 @@ run unit     gradle :demo:designsystem:verifyRoborazziDebug :demo:app:verifyRobo
 run lint     gradle :demo:app:lintDebug :demo:designsystem:lintDebug
 run assemble gradle :demo:app:assembleDebug :demo:app:assembleRelease :demo:designsystem:assembleDebugAndroidTest :demo:app:assembleDebugAndroidTest
 run ds       step_ds
-run quality  gradle qualityCheck
+# quality runs in a new Gradle process: a long-lived daemon can misread a module just changed (F209)
+run quality  gradle --no-daemon qualityCheck
 run scripts  step_scripts
 # the steps that use the device, under its lock; map only reads their results, so it runs after the lock is let go
 wants() { [ -z "$only" ] || [[ ",$only," == *",$1,"* ]]; }

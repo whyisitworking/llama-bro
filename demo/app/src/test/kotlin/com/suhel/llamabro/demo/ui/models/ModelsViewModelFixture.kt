@@ -76,9 +76,10 @@ internal abstract class ModelsViewModelFixture {
     @Before fun setUpMain() = Dispatchers.setMain(main)
 
     @After fun stop() {
-        shutDown(main, viewModels)
-        scope.cancel()
-        testHub.close()
+        shutDown(main, viewModels) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     /** The app's one remover, which outlives a page's view model. */

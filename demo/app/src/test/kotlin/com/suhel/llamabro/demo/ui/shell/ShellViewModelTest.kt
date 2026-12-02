@@ -68,10 +68,11 @@ class ShellViewModelTest {
     private val testHub = TestHub()
 
     @After fun stop() {
-        shutDown(main, viewModels)
-        collectors.cancel()
-        scope.cancel()
-        testHub.close()
+        shutDown(main, viewModels) {
+            collectors.cancel()
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     private fun viewModel() =

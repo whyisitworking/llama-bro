@@ -22,12 +22,13 @@ import com.suhel.llamabro.embed
 import com.suhel.llamabro.rerank
 import com.suhel.llamabro.transcribe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -234,21 +235,26 @@ class FakeLlamaBroTest {
     fun cancellingALoadStopsIt() =
         runBlocking {
             val fake = FakeLlamaBro()
-            // the fake loads in four sleeps, checking for a cancel after each: a stopped load returns within one sleep
-            // (2 s), and one that ignored the cancel sleeps on for most of the 8 s, so the bound sits between the two
+            // the fake loads in four sleeps of 2 s, checking for a cancel after each. The cancel comes with the first
+            // report, so the load is under way: a stopped load returns within one sleep, and one that ignored the
+            // cancel sleeps on for 6 s, so the bound sits between the two
             fake.loadMillis = 8_000
+            val loading = CompletableDeferred<Unit>()
             var outcome: Throwable? = null
             val job =
                 launch(Dispatchers.Default) {
-                    outcome = runCatching { fake.llamaBro.loadModel(ModelSource.file("/fake.gguf")) }.exceptionOrNull()
+                    val source = ModelSource.file("/fake.gguf")
+                    outcome =
+                        runCatching { fake.llamaBro.loadModel(source, onProgress = { loading.complete(Unit) }) }
+                            .exceptionOrNull()
                 }
-            delay(100)
+            withTimeout(10_000) { loading.await() }
             val cancelledAt = System.nanoTime()
             job.cancel()
             job.join()
             val ms = (System.nanoTime() - cancelledAt) / 1_000_000
             assertTrue("$outcome", outcome is CancellationException)
-            assertTrue("loadModel returned $ms ms after the cancel", ms < 7_500)
+            assertTrue("loadModel returned $ms ms after the cancel", ms < 4_000)
             assertEquals(0, fake.openModels)
 
             fake.loadMillis = 0

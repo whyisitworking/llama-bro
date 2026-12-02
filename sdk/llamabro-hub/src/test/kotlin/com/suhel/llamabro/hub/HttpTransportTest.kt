@@ -4,10 +4,10 @@ import com.suhel.llamabro.LogLevel
 import com.suhel.llamabro.Logger
 import com.suhel.llamabro.hub.internal.HttpTransport
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -160,14 +160,18 @@ internal class HttpTransportTest {
         runBlocking {
             hub.control("[{\"kind\":\"slow\",\"rate_mib_s\":1}]")
             val transport = HttpTransport(hub.apiUrl, null, null)
+            // the cancel comes once bytes are arriving, so it is a body's connection that it closes
+            val reading = CompletableDeferred<Unit>()
             val reader =
                 async(Dispatchers.IO) {
                     transport.open("GET", resolve("test/big")).use { response ->
                         val buffer = ByteArray(1 shl 20)
-                        while (response.body!!.read(buffer) >= 0) { /* cancellation closes this connection */ }
+                        while (response.body!!.read(buffer) >= 0) {
+                            reading.complete(Unit) // cancellation closes this connection
+                        }
                     }
                 }
-            delay(1_000)
+            withTimeout(10_000) { reading.await() }
             withTimeout(2_000) { reader.cancelAndJoin() }
             assertTrue(reader.isCancelled)
         }

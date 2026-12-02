@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.testing.SHEET_SETTLE_MILLIS
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
@@ -53,7 +54,7 @@ class SamplingJourneys : Journey() {
         tap("Inference")
         see("Inference for this chat")
         compose.waitForIdle()
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         compose.onNodeWithContentDescription("Temperature").performSemanticsAction(SemanticsActions.SetProgress) {
             it(0.3f)
         }
@@ -95,9 +96,5 @@ class SamplingJourneys : Journey() {
         see("Second answer")
         val body = Json.parseToJsonElement(world.engine.chatRequests.last()).jsonObject
         assertEquals(1_024, body.getValue("max_tokens").jsonPrimitive.int)
-    }
-
-    private companion object {
-        const val SHEET_SETTLE = 700L
     }
 }

@@ -14,7 +14,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -102,7 +101,7 @@ class ChatEngineTurnTest : ChatTurnFixture() {
                 flow {
                     if (text == "one") {
                         emit(ChatEvent.ContentDelta("slow"))
-                        delay(60_000)
+                        awaitCancellation()
                     } else {
                         emit(ChatEvent.ContentDelta("second"))
                     }
@@ -166,7 +165,7 @@ class ChatEngineTurnTest : ChatTurnFixture() {
             streamer = { _, _, _, _ ->
                 flow {
                     emit(ChatEvent.ContentDelta("slow"))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             val chat = newChat()
@@ -226,7 +225,7 @@ class ChatEngineTurnTest : ChatTurnFixture() {
                 flow {
                     try {
                         emit(ChatEvent.ContentDelta("slow"))
-                        delay(60_000)
+                        awaitCancellation()
                     } finally {
                         ended = true
                     }
@@ -253,7 +252,7 @@ class ChatEngineTurnTest : ChatTurnFixture() {
                 calls.incrementAndGet()
                 flow {
                     emit(ChatEvent.ContentDelta("slow"))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             settings.setLastModel(swift.toString())
@@ -282,7 +281,7 @@ class ChatEngineTurnTest : ChatTurnFixture() {
                 asked += text
                 flow {
                     emit(ChatEvent.ContentDelta("re: $text"))
-                    if (text != "changed") delay(60_000)
+                    if (text != "changed") awaitCancellation()
                 }
             }
             settings.setLastModel(swift.toString())

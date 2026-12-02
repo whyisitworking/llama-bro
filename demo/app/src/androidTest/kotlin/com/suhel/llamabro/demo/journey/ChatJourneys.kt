@@ -15,6 +15,7 @@ import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.RepoFile
+import com.suhel.llamabro.demo.testing.SHEET_SETTLE_MILLIS
 import com.suhel.llamabro.hub.HfModel
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeFalse
@@ -32,7 +33,7 @@ class ChatJourneys : Journey() {
         compose.onNodeWithTag("model_title").performClick()
         see("On this phone")
         compose.waitForIdle()
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
     }
 
     private fun askFirstQuestion(text: String = "hi") {
@@ -72,7 +73,7 @@ class ChatJourneys : Journey() {
             longClick()
         }
         see("Edit")
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         tap("Edit")
         see("Editing your message")
         send(" about autumn")
@@ -110,7 +111,7 @@ class ChatJourneys : Journey() {
         shot("1-read-only")
         tap("Switch model")
         see("On this phone")
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         tap("Qwen3.5 4B")
         seeTag("composer")
     }
@@ -132,7 +133,7 @@ class ChatJourneys : Journey() {
         tap("Smaller size")
         see("Smaller")
         see("Recommended")
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         shot("2-the-sheet-on-smaller")
         // the chat already runs this model: no "Start a chat" on it; Get names the Smaller file's size
         compose.onAllNodes(hasTestTag("chat_with")).assertCountEquals(0)
@@ -156,7 +157,7 @@ class ChatJourneys : Journey() {
     private fun addAPhoto() {
         tapDescription("Add to your message")
         seeTag("attach_menu")
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         tap("Photo")
     }
 
@@ -202,7 +203,6 @@ class ChatJourneys : Journey() {
     }
 
     private companion object {
-        const val SHEET_SETTLE = 700L
         const val SHARE_WAIT = 30_000L
         const val LOAD_ATTEMPTS = 100
     }

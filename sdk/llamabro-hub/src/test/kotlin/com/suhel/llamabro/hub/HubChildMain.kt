@@ -28,6 +28,7 @@ internal object HubChildMain {
                     if (reached == phase) {
                         println(reached.name)
                         System.out.flush()
+                        // holds the lock at this phase until the parent test kills this process
                         Thread.sleep(60_000)
                     }
                 },

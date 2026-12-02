@@ -19,6 +19,7 @@ import com.suhel.llamabro.demo.ReplyKeeper
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.testing.SHEET_SETTLE_MILLIS
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -53,7 +54,7 @@ class MemoryJourneys : Journey() {
         see("In memory")
         see("Qwen3.5 0.8B")
         compose.waitForIdle()
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         shot("1-in-memory")
         tap("Unload")
         gone("In memory")
@@ -162,9 +163,5 @@ class MemoryJourneys : Journey() {
         }
         robot.relaunch()
         see("Written while you were away")
-    }
-
-    private companion object {
-        const val SHEET_SETTLE = 700L
     }
 }

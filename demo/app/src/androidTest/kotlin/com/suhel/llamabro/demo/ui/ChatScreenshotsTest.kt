@@ -35,7 +35,7 @@ import com.suhel.llamabro.demo.ui.chat.MessageStyle
 import com.suhel.llamabro.demo.ui.shell.ChatChrome
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -58,6 +58,16 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
     companion object {
         /** A load that outlasts the test's look at the wake line (the fake engine's load sleeps in four steps). */
         private const val LONG_LOAD_MILLIS = 20_000L
+
+        // what Compose's idleness doesn't wait for, so each picture shows the settled frame: the chat's messages
+        // fading in, or the switcher sliding up, as the screen or the sheet opens
+        private const val OPEN_SETTLE_MILLIS = 900L
+
+        // the last fade of the step before
+        private const val SHOT_SETTLE_MILLIS = 400L
+
+        // the wake line, shown, moving into its loop
+        private const val WAKE_SETTLE_MILLIS = 500L
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}-{1}")
@@ -116,12 +126,12 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
             }
         }
         compose.waitForIdle()
-        Thread.sleep(900)
+        Thread.sleep(OPEN_SETTLE_MILLIS)
     }
 
     private fun shot(state: String) {
         compose.waitForIdle()
-        Thread.sleep(400)
+        Thread.sleep(SHOT_SETTLE_MILLIS)
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         val dir =
             File(
@@ -199,7 +209,7 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
         compose.onNodeWithText("Thought for", substring = true).performClick()
         shot("thought-open")
         compose.onNodeWithTag("model_title").performClick()
-        Thread.sleep(900)
+        Thread.sleep(OPEN_SETTLE_MILLIS)
         shot("switcher")
     }
 
@@ -210,7 +220,7 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
         script = {
             flow {
                 emit(ChatEvent.ReasoningDelta("working it out"))
-                delay(60_000)
+                awaitCancellation() // the reply is held mid-stream until the test ends
             }
         }
         ask("Why is the sky blue?")
@@ -219,7 +229,7 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
         script = {
             flow {
                 emit(ChatEvent.ContentDelta("The light scatters, so blue reaches you "))
-                delay(60_000)
+                awaitCancellation() // the reply is held mid-stream until the test ends
             }
         }
     }
@@ -229,7 +239,7 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
         script = {
             flow {
                 emit(ChatEvent.ContentDelta("Starting to write a longer answer "))
-                delay(60_000)
+                awaitCancellation() // the reply is held mid-stream until the test ends
             }
         }
         show()
@@ -247,7 +257,7 @@ class ChatScreenshotsTest(private val style: MessageStyle, private val theme: Th
         show()
         ask("Hello")
         compose.waitUntilAtLeastOneExists(hasTestTag("ds_wake_hairline"), 10_000)
-        Thread.sleep(500)
+        Thread.sleep(WAKE_SETTLE_MILLIS)
         shot("waking")
     }
 

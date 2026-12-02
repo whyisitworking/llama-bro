@@ -103,11 +103,12 @@ class SettingsViewModelTest {
 
     @After fun stop() {
         gate.complete(Unit)
-        shutDown(main, viewModels)
-        collectors.cancel()
-        tearDown(host) {
-            scope.cancel()
-            testHub.close()
+        shutDown(main, viewModels) {
+            collectors.cancel()
+            tearDown(host) {
+                scope.cancel()
+                testHub.close()
+            }
         }
     }
 

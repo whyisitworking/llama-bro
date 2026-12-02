@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.HubRepoEntity
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.testing.FakeLlamaBroHub
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +75,7 @@ class HubRepositoryTest {
 
     @After fun close() {
         scope.cancel()
-        db.close()
+        tearDown("the database's close", wait = { db.close() })
     }
 
     private fun row(repo: String) =

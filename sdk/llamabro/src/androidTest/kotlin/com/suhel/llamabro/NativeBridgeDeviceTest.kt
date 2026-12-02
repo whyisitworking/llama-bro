@@ -100,6 +100,9 @@ class NativeBridgeDeviceTest {
         val prompt = "Repeat nothing. " + "The quick brown fox jumps over the lazy dog. ".repeat(300)
         val sink = Sink()
         val req = request(chatBody(prompt, 16, true), sink)
+        // nothing reports that prefill has begun (the first chunk comes after it), so the cancel is timed, 200 ms
+        // into a prompt this long. A cancel that came before prefill started would pass too, so a slow start can
+        // hide a regression here
         Thread.sleep(200)
         val cancelAt = System.nanoTime()
         NativeBridge.requestCancel(req)

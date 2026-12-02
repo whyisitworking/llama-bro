@@ -85,9 +85,10 @@ class ModelsFirstPaintTest {
     @Before fun setUpMain() = Dispatchers.setMain(main)
 
     @After fun stop() {
-        shutDown(main, viewModels)
-        scope.cancel()
-        testHub.close()
+        shutDown(main, viewModels) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     /** The page collects `browse`, `search`, `searching` and `fetching`, so the test does too, while it runs. */

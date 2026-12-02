@@ -78,6 +78,7 @@ import com.suhel.llamabro.demo.ui.shell.ChatChrome
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -291,7 +292,7 @@ class ChatScreenTest {
         script = {
             flow {
                 emit(ChatEvent.ContentDelta("Starting to write"))
-                delay(60_000)
+                awaitCancellation()
             }
         }
         onPhone(swift)
@@ -499,7 +500,7 @@ class ChatScreenTest {
         script = {
             flow {
                 emit(ChatEvent.ReasoningDelta("still deciding"))
-                delay(60_000)
+                awaitCancellation()
             }
         }
         onPhone(swift)
@@ -706,6 +707,7 @@ class ChatScreenTest {
         compose.settleWindow()
         compose.onNode(hasText("Qwen3.5 0.8B") and hasAnyAncestor(hasTestTag("switcher"))).performClick()
         compose.waitForIdle()
+        // a check that nothing happens: a switch to the model already in use would have written its line by now
         Thread.sleep(500)
         compose.onAllNodesWithText("Switched to", substring = true).assertCountEquals(0)
     }

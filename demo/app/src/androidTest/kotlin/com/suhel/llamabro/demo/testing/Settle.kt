@@ -8,3 +8,9 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
  * is idle: an accessibility check made during an open animation would read every 48 dp target scaled down (F101).
  */
 fun ComposeTestRule.settleWindow() = waitForIdle()
+
+/**
+ * How long a test waits, after Compose is idle, for what moves on its own clock (a sheet sliding up, a part fading in or
+ * out), which idleness doesn't wait for: a check or a picture then sees the settled screen.
+ */
+const val SHEET_SETTLE_MILLIS = 700L

@@ -144,8 +144,9 @@ fi
 
 gradle() { (cd "$root" && ./gradlew -p sdk "$@"); }
 
-# ktlint and detekt are configured in the root build (which includes these modules), so they run from there
-step_quality() { (cd "$root" && ./gradlew qualityCheck); }
+# ktlint and detekt are configured in the root build (which includes these modules), so they run from there, in a new
+# Gradle process: a long-lived daemon's detekt can misread a module just changed (F209)
+step_quality() { (cd "$root" && ./gradlew --no-daemon qualityCheck); }
 
 # the C++ bridge's style, enforced like ktlint is for Kotlin: names each file that differs and shows how, writes
 # nothing; the same binary with -i fixes them
@@ -218,6 +219,12 @@ step_jvm() {
         "$sdk/llamabro-hub/build/test-results/testDebugUnitTest/TEST-com.suhel.llamabro.hub.GgufHeaderTest.xml" || {
         echo "GgufHeaderTest was skipped"; return 1;
     }
+    # the Host suites need the native library, so they skip here; say which, and where they run
+    local skipped
+    skipped="$(grep -l 'skipped="[1-9]' "$sdk"/*/build/test-results/testDebugUnitTest/TEST-*.Host*.xml 2> /dev/null |
+        sed 's#.*/TEST-##; s#\.xml$##; s#.*\.##' | sort | tr '\n' ' ')"
+    [ -z "$skipped" ] || echo "skipped here, as they need the native library: ${skipped}(e2e runs them;" \
+        "server-contract runs HostServerContractTest; HostRagEvalTest runs by hand)"
 }
 
 step_contract() {

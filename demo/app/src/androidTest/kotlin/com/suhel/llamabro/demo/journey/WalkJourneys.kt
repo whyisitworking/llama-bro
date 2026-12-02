@@ -22,6 +22,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.layout.DsGutterContainerKey
 import com.suhel.llamabro.demo.designsystem.layout.DsGutterKey
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.testing.SHEET_SETTLE_MILLIS
 import com.suhel.llamabro.demo.testing.withAccessibilityChecks
 import com.suhel.llamabro.demo.ui.theme
 import kotlinx.coroutines.runBlocking
@@ -93,7 +94,7 @@ class WalkJourneys : Journey() {
         compose.disableAccessibilityChecks()
         move()
         compose.waitForIdle()
-        Thread.sleep(SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         compose.withAccessibilityChecks()
         compose.onNodeWithTag("shell_root").assertIsDisplayed()
         assertOnTheGutter("${theme.name.lowercase()}-$name", gutter)
@@ -149,7 +150,6 @@ class WalkJourneys : Journey() {
     }
 
     private companion object {
-        const val SETTLE = 700L
         val SETTINGS_PAGES =
             listOf(
                 "Appearance" to "appearance",

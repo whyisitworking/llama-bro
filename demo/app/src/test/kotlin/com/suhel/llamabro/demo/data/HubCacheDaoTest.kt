@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.data.db.HubResultEntity
 import com.suhel.llamabro.demo.data.db.HubSearchPageEntity
 import com.suhel.llamabro.demo.data.db.RecentSearchEntity
 import com.suhel.llamabro.demo.models.toRecord
+import com.suhel.llamabro.demo.tearDown
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,7 +34,7 @@ class HubCacheDaoTest {
         dao = db.hubCacheDao()
     }
 
-    @After fun close() = db.close()
+    @After fun close() = tearDown("the database's close", wait = { db.close() })
 
     /** A search's stored rows' names in the order the Models page's pager reads them (`results`'s query). */
     private fun namesOf(search: String): List<String> =

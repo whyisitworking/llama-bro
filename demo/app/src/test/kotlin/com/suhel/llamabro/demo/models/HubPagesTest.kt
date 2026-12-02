@@ -18,6 +18,7 @@ import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.HubResultEntity
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.testing.FakeLlamaBroHub
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,7 @@ class HubPagesTest {
 
     @After fun close() {
         scope.cancel()
-        db.close()
+        tearDown("the database's close", wait = { db.close() })
     }
 
     private fun row(

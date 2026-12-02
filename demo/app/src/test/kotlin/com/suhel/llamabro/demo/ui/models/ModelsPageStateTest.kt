@@ -76,9 +76,10 @@ class ModelsPageStateTest {
     @Before fun setUpMain() = Dispatchers.setMain(main)
 
     @After fun stop() {
-        shutDown(main, viewModels)
-        scope.cancel()
-        testHub.close()
+        shutDown(main, viewModels) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     private fun TestScope.viewModel(initialIntro: Boolean? = null, library: ModelLibrary = models): ModelsViewModel =

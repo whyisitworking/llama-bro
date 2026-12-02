@@ -26,8 +26,8 @@ import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -173,7 +173,7 @@ class ChatEngineTest {
             streamer = { _, _, _, _ ->
                 flow {
                     emit(ChatEvent.ContentDelta("part one "))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             val chat = newChat()
@@ -276,7 +276,7 @@ class ChatEngineTest {
             streamer = { _, _, _, _ ->
                 flow {
                     emit(ChatEvent.ContentDelta("writing"))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             val chat = newChat()
@@ -425,7 +425,7 @@ class ChatEngineTest {
             streamer = { _, _, _, _ ->
                 flow {
                     emit(ChatEvent.ContentDelta("x"))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             val chat = newChat()
@@ -520,7 +520,7 @@ class ChatEngineTest {
                     flow {
                         if (calls++ == 0) {
                             emit(ChatEvent.ContentDelta("slow"))
-                            delay(60_000)
+                            awaitCancellation()
                         } else {
                             emit(ChatEvent.ContentDelta("fast"))
                         }
@@ -544,7 +544,7 @@ class ChatEngineTest {
             streamer = { _, _, _, _ ->
                 flow {
                     emit(ChatEvent.ContentDelta("slow"))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             onPhone(deep)
@@ -562,7 +562,7 @@ class ChatEngineTest {
             streamer = { _, _, _, _ ->
                 flow {
                     emit(ChatEvent.ContentDelta("slow"))
-                    delay(60_000)
+                    awaitCancellation()
                 }
             }
             val chat = newChat()

@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.journey
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.testing.SHEET_SETTLE_MILLIS
 import com.suhel.llamabro.rag.Document
 import org.junit.Test
 
@@ -24,7 +25,7 @@ class LibraryJourneys : Journey() {
         // the + is a menu now: turn the library on for this chat
         tapDescription("Add to your message")
         seeTag("attach_menu")
-        Thread.sleep(SHEET_SETTLE)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         tapTag("use_library")
         robot.pressBack()
         seeTag("library_on")
@@ -37,9 +38,5 @@ class LibraryJourneys : Journey() {
         see("Watering", substring = true)
         see("Bright, indirect light.", substring = true)
         shot("2-passage")
-    }
-
-    private companion object {
-        const val SHEET_SETTLE = 700L
     }
 }

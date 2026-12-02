@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.HubFilesEntity
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,7 @@ class ModelRepositoryRecordsTest {
     @After fun close() {
         scopes.forEach { it.cancel() }
         testHub.close()
-        db.close()
+        tearDown("the database's close", wait = { db.close() })
     }
 
     private fun repository(): ModelRepository {

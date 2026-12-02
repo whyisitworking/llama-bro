@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.suhel.llamabro.demo.data.db.ChatDatabase
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.letAWrongActionLand
+import com.suhel.llamabro.demo.tearDown
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -35,7 +36,7 @@ class DocumentStorageTest {
         ChatRepository(db.chatDao(), ImageStore(File(folder.root, "images")), { 1_000 }, documentStore = store)
     }
 
-    @After fun close() = db.close()
+    @After fun close() = tearDown("the database's close", wait = { db.close() })
 
     /** A sent document with its index. */
     private suspend fun sent(name: String): MessageDocument {

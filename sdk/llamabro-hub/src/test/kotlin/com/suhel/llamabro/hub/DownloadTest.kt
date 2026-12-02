@@ -471,6 +471,7 @@ internal class DownloadTest {
                 val client = instance(cache)
                 val before = cdnGetRanges().size
                 val parent = async { client.download(HfModel("test/download")).toList() }
+                // a check that nothing happens: a parent that didn't wait for the lock would have asked the CDN by now
                 delay(500)
                 assertEquals("parent must wait before CDN GET", before, cdnGetRanges().size)
                 child.destroyForcibly()

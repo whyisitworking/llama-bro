@@ -51,9 +51,10 @@ class LibraryMakersTest {
     @Before fun setUpMain() = Dispatchers.setMain(main)
 
     @After fun stop() {
-        shutDown(main, listOfNotNull(viewModel))
-        scope.cancel()
-        testHub.close()
+        shutDown(main, listOfNotNull(viewModel)) {
+            scope.cancel()
+            testHub.close()
+        }
     }
 
     @Test fun aRowFromThePhoneTakesItsMakerFromTheCachedFacts() =

@@ -62,6 +62,14 @@ fun shutDown(main: TestDispatcher, viewModels: Collection<ViewModel>) {
     }
 }
 
+/**
+ * [shutDown], then [rest] of the teardown (a host, a hub, scopes) whatever the view models' end was: a failure of
+ * either is thrown, the other's added to it, so one teardown that fails never leaves the next test the rest.
+ */
+fun shutDown(main: TestDispatcher, viewModels: Collection<ViewModel>, rest: () -> Unit) {
+    AutoCloseable(rest).use { shutDown(main, viewModels) }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun awaitEnd(main: TestDispatcher, jobs: List<Job>) {
     val deadline = System.nanoTime() + SHUT_DOWN_NANOS

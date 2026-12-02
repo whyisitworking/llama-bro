@@ -22,6 +22,7 @@ import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.testing.FakeDiscovery
+import com.suhel.llamabro.demo.testing.SHEET_SETTLE_MILLIS
 import com.suhel.llamabro.demo.testing.ScreenshotRule
 import com.suhel.llamabro.demo.testing.TestAppRule
 import com.suhel.llamabro.demo.testing.TestConfig
@@ -145,7 +146,7 @@ class FirstRunTest {
             hasTestTag("get_button") and hasText("Get\u00A0· 739\u00A0MB", substring = true),
             15_000,
         )
-        Thread.sleep(700)
+        Thread.sleep(SHEET_SETTLE_MILLIS)
         shots.capture("card")
     }
 
