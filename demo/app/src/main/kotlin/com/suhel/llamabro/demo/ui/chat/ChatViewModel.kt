@@ -3,7 +3,6 @@ package com.suhel.llamabro.demo.ui.chat
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -31,10 +30,8 @@ import com.suhel.llamabro.demo.voice.Transcripts
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -76,10 +73,6 @@ internal data class BarInputs(
     /** The draft's document waits for the embedder. */
     val needsEmbedder: Boolean = false,
 )
-
-/** The message bar's text and what is attached to it, apart from the list so typing never touches the messages. */
-@Immutable
-data class ComposerDraft(val text: String = "", val attachments: List<String> = emptyList(), val editing: Int? = null)
 
 /**
  * The chat screen's state over a [ChatEngine.ChatHandle]. The message list, the streaming reply and the composer are
@@ -227,12 +220,13 @@ class ChatViewModel(
     /** The note the person closed; the line leaves it out (the engine's own limit is left as it is). */
     val notes = ClosedNotes()
 
-    // the pictures of a send under way are the send's until it ends: whatever empties the bar meanwhile keeps them
-    private val sending =
-        Sending(inBar = { draft.value.attachments }, discard = { background.launch { discardImages(it) } })
-
     /** The plain line above the bar, for what the person just did that came to nothing. */
     val problem = ProblemLine()
+
+    private val draft = MessageDraft(savedState, draftPictureExists, discardImages, viewModelScope, background, problem)
+
+    /** The message bar's draft, as snapshot state ([MessageDraft]). */
+    val composer: State<ComposerDraft> = draft.state
 
     /** The document in the bar; null where none can be attached. */
     val document: DocumentDraft? =
@@ -258,7 +252,7 @@ class ChatViewModel(
                 canDictate = {
                     hears.value && !handle.busy.value && voice?.take?.value == null && draft.value.editing == null
                 },
-                onText = { heard -> updateDraft { it.copy(text = Transcripts.insert(it.text, heard)) } },
+                onText = { heard -> draft.update { it.copy(text = Transcripts.insert(it.text, heard)) } },
                 onUsed = micUsed,
                 problem = problem::show,
             )
@@ -285,14 +279,14 @@ class ChatViewModel(
                     hears.value && draft.value.editing == null && dictation?.now == null &&
                         document?.reading != true && !handle.draftNeedsEmbedder.value
                 },
-                sending = sending,
+                sending = draft.sending,
                 bar =
                     BarAttachments(
                         photos = { draft.value.attachments },
                         document = document,
                         onSend = { notes.close(null) },
                         onSent = { sent ->
-                            updateDraft { it.copy(attachments = it.attachments - sent) }
+                            draft.update { it.copy(attachments = it.attachments - sent) }
                             problem.clear()
                             micHint.learnt()
                         },
@@ -342,15 +336,6 @@ class ChatViewModel(
                 ChatBottom(false, null, null),
             ),
         )
-
-    /**
-     * The draft is snapshot state, written in the keystroke's own call: the text field's value never waits on a
-     * coroutine (a derived flow would hand the field an old value and lose or reorder typing). Each change is also
-     * written to [savedState].
-     */
-    private val draft = mutableStateOf(restoredDraft())
-    private val draftLock = Any()
-    val composer: State<ComposerDraft> = draft
 
     /**
      * What the bar takes from the engine and the recorder, in one value. The screen collects it as state and draws
@@ -409,35 +394,7 @@ class ChatViewModel(
 
     val busy: StateFlow<Boolean> get() = handle.busy
 
-    fun onText(text: String) = updateDraft { it.copy(text = text) }
-
-    private fun restoredDraft(): ComposerDraft {
-        val saved = savedState.get<ArrayList<String>>(DRAFT_IMAGES_KEY).orEmpty()
-        val kept = saved.filter(draftPictureExists)
-        if (kept.size != saved.size) {
-            savedState[DRAFT_IMAGES_KEY] = ArrayList(kept)
-            problem.show("A photo in your draft is gone.")
-        }
-        return ComposerDraft(
-            text = savedState.get<String>(DRAFT_TEXT_KEY).orEmpty(),
-            attachments = kept,
-            editing = savedState.get<Int>(DRAFT_EDITING_KEY),
-        )
-    }
-
-    /** Applies [change] to the draft atomically (two photo picks can finish together) and saves the result. */
-    private fun updateDraft(change: (ComposerDraft) -> ComposerDraft): ComposerDraft =
-        synchronized(draftLock) {
-            val before = draft.value
-            val after = change(before)
-            if (after != before) {
-                draft.value = after
-                savedState[DRAFT_TEXT_KEY] = after.text
-                savedState[DRAFT_IMAGES_KEY] = ArrayList(after.attachments)
-                savedState[DRAFT_EDITING_KEY] = after.editing
-            }
-            before
-        }
+    fun onText(text: String) = draft.update { it.copy(text = text) }
 
     /**
      * Sends the draft (or, while editing, replaces the message with it). The bar is emptied once the engine has taken
@@ -452,7 +409,7 @@ class ChatViewModel(
         notes.close(null)
         // an edit keeps its message's own document
         val carried = document.takeIf { d.editing == null }
-        sending.start(viewModelScope, d.attachments) {
+        draft.sending.start(viewModelScope, d.attachments) {
             var taken = false
             try {
                 taken =
@@ -463,7 +420,7 @@ class ChatViewModel(
                     }
                 if (taken) {
                     // what was typed or picked meanwhile stays; what was sent goes
-                    updateDraft {
+                    draft.update {
                         val text = it.text.takeIf { typed -> typed != d.text }.orEmpty()
                         val editing = it.editing.takeIf { now -> now != d.editing }
                         it.copy(attachments = it.attachments - d.attachments, text = text, editing = editing)
@@ -483,7 +440,7 @@ class ChatViewModel(
 
     /** A starter chip fills the bar and sends. */
     fun sendStarter(text: String) {
-        discardDropped(updateDraft { ComposerDraft(text = text) })
+        draft.replace { ComposerDraft(text = text) }
         document?.remove()
         send()
     }
@@ -493,19 +450,12 @@ class ChatViewModel(
     /** Opens the user message at [position] in the bar; sending replaces it and what followed (`edit`). */
     fun startEdit(position: Int) {
         val m = handle.messages.value.firstOrNull { it.position == position && it.kind == MessageKind.User } ?: return
-        discardDropped(updateDraft { ComposerDraft(text = m.text, editing = position) })
+        draft.replace { ComposerDraft(text = m.text, editing = position) }
         document?.remove()
     }
 
-    /** Deletes the pictures of a draft ([before]) that a new one replaced, but not those a send under way carries. */
-    private fun discardDropped(before: ComposerDraft) {
-        val dropped = sending.notCarried(before.attachments - draft.value.attachments.toSet())
-        // on the app's scope: closing the chat must not leave the file behind
-        if (dropped.isNotEmpty()) background.launch { discardImages(dropped) }
-    }
-
     fun cancelEdit() {
-        updateDraft { it.copy(text = "", editing = null) }
+        draft.update { it.copy(text = "", editing = null) }
     }
 
     fun regenerate(position: Int) = handle.regenerate(position)
@@ -543,48 +493,14 @@ class ChatViewModel(
     /** Saves the picked photo (downscaled) and attaches it; at most four. */
     fun attach(uri: Uri) = attachWith { saveImage(uri) }
 
-    internal fun attachWith(save: suspend () -> String) {
-        if (draft.value.attachments.size >= ChatEngine.MAX_IMAGES || draft.value.editing != null) return
-        // saved on the app's scope: a chat closed during the save deletes the picture rather than lose it
-        // undispatched: a save that needs no wait attaches at once, as the person picked it
-        val saving = background.async(start = CoroutineStart.UNDISPATCHED) { runCatching { save() } }
-        viewModelScope.launch {
-            val saved =
-                try {
-                    saving.await()
-                } catch (e: CancellationException) {
-                    background.launch { saving.await().onSuccess { discardImages(listOf(it)) } }
-                    throw e
-                }
-            val name =
-                saved.getOrElse {
-                    if (it is CancellationException) throw it
-                    problem.show("That photo couldn't be opened.")
-                    return@launch
-                }
-            // two picks can race past the limit: the draft decides, atomically, whether this one fits
-            val before =
-                updateDraft {
-                    if (it.canTakePhoto()) {
-                        it.copy(
-                            attachments = it.attachments + name,
-                        )
-                    } else {
-                        it
-                    }
-                }
-            if (before.canTakePhoto()) problem.clear() else background.launch { discardImages(listOf(name)) }
-        }
-    }
-
-    private fun ComposerDraft.canTakePhoto() = attachments.size < ChatEngine.MAX_IMAGES && editing == null
+    internal fun attachWith(save: suspend () -> String) = draft.attach(save)
 
     /** A draft picture's 64 dp preview. */
     suspend fun thumbnail(name: String): ImageBitmap? =
         withContext(Dispatchers.IO) { runCatching { draftThumbnail(name) }.getOrNull() }
 
     fun removeAttachment(name: String) {
-        discardDropped(updateDraft { it.copy(attachments = it.attachments - name) })
+        draft.replace { it.copy(attachments = it.attachments - name) }
     }
 
     /** The first 600 characters of the reply at [position], for the share card. */
@@ -611,18 +527,17 @@ class ChatViewModel(
         // the chat is gone: its engine handle ends, and pictures attached to a draft nobody sent are deleted, with a
         // recording nobody sent; a send under way keeps its pictures, and deletes those it didn't store when it ends,
         // and lets its recording go if it was stored
-        val left = sending.notCarried(draft.value.attachments, closing = true)
+        draft.close()
         document?.close()
         voiceMode.close()
         dictation?.discard()
         readAloud?.stop()
         handle.close()
         player.release()
-        if (left.isNotEmpty()) background.launch { discardImages(left) }
         recorder?.let { r ->
             background.launch {
                 r.stop() // at once: the microphone must not wait for a send
-                sending.join()
+                draft.sending.join()
                 r.discard()
             }
         }
@@ -655,9 +570,6 @@ class ChatViewModel(
         const val CHAT_ID_KEY = "chatId"
         private const val NEW_CHAT_MODEL_KEY = "newChat.model"
         private const val NEW_CHAT_LIBRARY_KEY = "newChat.library"
-        private const val DRAFT_TEXT_KEY = "draft.text"
-        private const val DRAFT_IMAGES_KEY = "draft.images"
-        private const val DRAFT_EDITING_KEY = "draft.editing"
 
         /** The chat to open: the one a new chat became before the process died, else the route's [routeId]. */
         fun chatIdToOpen(savedState: SavedStateHandle, routeId: Long): Long =
