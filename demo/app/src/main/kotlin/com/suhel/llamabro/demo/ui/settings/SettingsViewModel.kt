@@ -131,14 +131,21 @@ class SettingsViewModel(
     fun samplingOf(key: HfModel): Flow<SamplingLayers> = sampling.model(key)
 
     /** Sets [key]'s own value of [knob]; null gives it back its default. */
-    fun setSampling(key: HfModel, knob: Knob, value: Float?) =
-        viewModelScope.launch { sampling.setModel(key, knob, value) }.let { }
+    fun setSampling(key: HfModel, knob: Knob, value: Float?) {
+        viewModelScope.launch { sampling.setModel(key, knob, value) }
+    }
 
-    fun resetSampling(key: HfModel) = viewModelScope.launch { sampling.resetModel(key) }.let { }
+    fun resetSampling(key: HfModel) {
+        viewModelScope.launch { sampling.resetModel(key) }
+    }
 
-    fun setKeepLoaded(keep: KeepLoaded) = viewModelScope.launch { settings.setKeepLoaded(keep) }.let { }
+    fun setKeepLoaded(keep: KeepLoaded) {
+        viewModelScope.launch { settings.setKeepLoaded(keep) }
+    }
 
-    fun unload() = viewModelScope.launch { memory.unload() }.let { }
+    fun unload() {
+        viewModelScope.launch { memory.unload() }
+    }
 
     // the one wait for replies to end after a chip or context change: a newer choice of either replaces it
     private var loadChange: Job? = null
@@ -169,7 +176,9 @@ class SettingsViewModel(
         loadChange?.join()
     }
 
-    fun setReplyLength(length: ReplyLength) = viewModelScope.launch { settings.setReplyLength(length) }.let { }
+    fun setReplyLength(length: ReplyLength) {
+        viewModelScope.launch { settings.setReplyLength(length) }
+    }
 
     /**
      * Voice mode's voices (D100): those of the models that spoke on their last load, in the order first met; empty
@@ -180,9 +189,13 @@ class SettingsViewModel(
             .map { models -> models.values.flatten().distinct() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
 
-    fun setVoice(voice: String) = viewModelScope.launch { settings.voice.setVoice(voice) }.let { }
+    fun setVoice(voice: String) {
+        viewModelScope.launch { settings.voice.setVoice(voice) }
+    }
 
-    fun setCaptionYou(caption: Boolean) = viewModelScope.launch { settings.voice.setCaptionYou(caption) }.let { }
+    fun setCaptionYou(caption: Boolean) {
+        viewModelScope.launch { settings.voice.setCaptionYou(caption) }
+    }
 
     /** The phone's language, offered for dictation (D140); read once, as the app's locale stands when it opens. */
     val phoneLanguage: PhoneLanguage =
@@ -192,8 +205,9 @@ class SettingsViewModel(
                 .language,
         )
 
-    fun setDictationLanguage(language: String?) =
-        viewModelScope.launch { settings.voice.setDictationLanguage(language) }.let { }
+    fun setDictationLanguage(language: String?) {
+        viewModelScope.launch { settings.voice.setDictationLanguage(language) }
+    }
 
     // a counter, not a value: every write asks the store again, so what is shown is what is stored
     private val tokenWrites = MutableStateFlow(0)
@@ -223,21 +237,26 @@ class SettingsViewModel(
     /** This flow's values after a null, so one not read yet holds back no other. */
     private fun <T : Any> Flow<T>.unreadFirst(): Flow<T?> = onStart<T?> { emit(null) }
 
-    fun setLayout(layout: AppLayout) = viewModelScope.launch { settings.setLayout(layout) }.let { }
+    fun setLayout(layout: AppLayout) {
+        viewModelScope.launch { settings.setLayout(layout) }
+    }
 
-    fun setTheme(theme: ThemeMode) = viewModelScope.launch { settings.setTheme(theme.theme()) }.let { }
+    fun setTheme(theme: ThemeMode) {
+        viewModelScope.launch { settings.setTheme(theme.theme()) }
+    }
 
     /** Saves [glass] as the app's (D152); null goes back to the default. */
-    fun setGlass(glass: GlassTheme?) =
-        viewModelScope.launch { settings.setGlass(glass?.let(SavedGlass::encode)) }.let { }
+    fun setGlass(glass: GlassTheme?) {
+        viewModelScope.launch { settings.setGlass(glass?.let(SavedGlass::encode)) }
+    }
 
-    fun pinDefault(modelKey: String?) = viewModelScope.launch { settings.pinDefault(modelKey) }.let { }
+    fun pinDefault(modelKey: String?) {
+        viewModelScope.launch { settings.pinDefault(modelKey) }
+    }
 
-    fun saveInstructions(about: String, style: String) =
-        viewModelScope
-            .launch {
-                settings.setInstructions(about, style)
-            }.let { }
+    fun saveInstructions(about: String, style: String) {
+        viewModelScope.launch { settings.setInstructions(about, style) }
+    }
 
     private val _tokenFailure = MutableStateFlow<TokenFailure?>(null)
 

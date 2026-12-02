@@ -16,13 +16,7 @@ fun glassTier(performanceClass: Int, lowRam: Boolean): GlassTier =
 /** [glassTier] for the phone the app runs on. */
 fun glassTierOf(context: Context): GlassTier {
     val performanceClass =
-        if (Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.S
-        ) {
-            Build.VERSION.MEDIA_PERFORMANCE_CLASS
-        } else {
-            0
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0
     val lowRam = context.getSystemService(ActivityManager::class.java)?.isLowRamDevice ?: false
     return glassTier(performanceClass, lowRam)
 }

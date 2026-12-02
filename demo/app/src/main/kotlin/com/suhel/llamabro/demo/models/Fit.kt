@@ -56,6 +56,6 @@ object Fit {
             else -> FitLabel.RunsWell
         }
 
-    /** A token is about three quarters of a word. */
+    /** [tokensPerSecond] in words, at [WORDS_PER_TOKEN]. */
     fun wordsPerSecond(tokensPerSecond: Double): Int = (tokensPerSecond * WORDS_PER_TOKEN).roundToInt()
 }

@@ -7,7 +7,6 @@ import com.suhel.llamabro.audio.TranscriptionEvent
 import com.suhel.llamabro.audio.TranscriptionSession
 import com.suhel.llamabro.demo.audio.DictationEnd
 import com.suhel.llamabro.demo.audio.Levels
-import com.suhel.llamabro.demo.audio.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.audio.PauseDetector
 import com.suhel.llamabro.demo.audio.RecordingFailure
 import com.suhel.llamabro.demo.audio.SampleSource
@@ -15,6 +14,7 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.audio.Wav
 import com.suhel.llamabro.demo.audio.WavWriter
 import com.suhel.llamabro.demo.audio.blocks
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.transcribe
 import com.suhel.llamabro.transcriptionSession
 import kotlinx.coroutines.CancellationException

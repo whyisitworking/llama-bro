@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.server
 
 import android.util.Log
 import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.data.settings.LoadConfig
@@ -361,6 +362,5 @@ class ServerMode(
         const val DEFAULT_PORT = 8080
         val SLOTS = setOf(1, 2, 4)
         private const val ANY_ADDRESS = "0.0.0.0"
-        private const val MILLIS_PER_SECOND = 1_000L
     }
 }

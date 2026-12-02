@@ -20,6 +20,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -62,7 +64,7 @@ fun ShareCard(content: ShareCardContent, modifier: Modifier = Modifier) {
 }
 
 /** How a finished card leaves the app: an intent the system shows as a chooser. A test supplies its own sink. */
-val LocalIntentSink = androidx.compose.runtime.staticCompositionLocalOf<((Intent) -> Unit)?> { null }
+val LocalIntentSink = staticCompositionLocalOf<((Intent) -> Unit)?> { null }
 
 /**
  * Renders [content] off-screen at 1080 px wide into a bitmap (`GraphicsLayer`), writes it as a PNG under the cache's
@@ -95,8 +97,8 @@ fun ShareCardRenderer(content: ShareCardContent?, onDone: () -> Unit) {
     LaunchedEffect(content) {
         try {
             // one frame later the layer has recorded the card
-            androidx.compose.runtime.withFrameNanos { }
-            androidx.compose.runtime.withFrameNanos { }
+            withFrameNanos { }
+            withFrameNanos { }
             val recorded = layer.toImageBitmap().asAndroidBitmap()
             // a hardware bitmap can't always be compressed; draw it into a plain one
             val bitmap =

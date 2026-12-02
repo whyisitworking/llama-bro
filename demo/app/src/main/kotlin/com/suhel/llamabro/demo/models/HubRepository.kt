@@ -200,7 +200,7 @@ class HubRepository(
     override suspend fun refreshRepoFacts(repo: String) {
         val key = repoKey(repo)
         refresh("repo:$key") {
-            val family = repo.substringAfter('/').replace(GGUF_SUFFIX, "")
+            val family = stripGguf(repo.substringAfter('/'))
             // a row's repo is only its group's representative; the asked upload may be another member
             val rows = discovery.search(family)
             val row =
@@ -390,7 +390,6 @@ class HubRepository(
         const val PAGE_ROWS = 20
         val JSON = Json { ignoreUnknownKeys = true }
         val filesSerializer = ListSerializer(RepoFile.serializer())
-        val GGUF_SUFFIX = Regex("[-_.]?gguf$", RegexOption.IGNORE_CASE)
 
         fun searchKey(query: String) = query.trim().lowercase()
 

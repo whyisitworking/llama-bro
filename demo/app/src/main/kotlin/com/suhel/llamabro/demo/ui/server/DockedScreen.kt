@@ -138,13 +138,7 @@ internal enum class DockedLayout { Tall, Wide }
 
 /** A phone docked sideways is wider than tall; three stacked numbers would push the last request off its screen. */
 internal fun dockedLayoutFor(width: Dp, height: Dp): DockedLayout =
-    if (width >
-        height
-    ) {
-        DockedLayout.Wide
-    } else {
-        DockedLayout.Tall
-    }
+    if (width > height) DockedLayout.Wide else DockedLayout.Tall
 
 /** The last request's speed, or in words that there is none yet; before any request, only that there has been none. */
 @Composable

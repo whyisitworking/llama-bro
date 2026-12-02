@@ -59,9 +59,7 @@ object Format {
 
     /** "under a minute left" or "3 min left": the end of a progress line or of the download notification. */
     fun timeLeftText(etaSeconds: Long): String =
-        if (etaSeconds <
-            SECONDS_PER_MINUTE
-        ) {
+        if (etaSeconds < SECONDS_PER_MINUTE) {
             "under a minute left"
         } else {
             "${minutes(etaSeconds.toDouble())}\u00A0min left"

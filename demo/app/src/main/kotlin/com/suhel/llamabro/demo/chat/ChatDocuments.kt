@@ -116,9 +116,7 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
         orNull {
             val before = rows.filter { it.position <= user.position }
             val refusal = if (before.any { it.document?.whole == false }) cantSearch() else null
-            if (refusal ==
-                null
-            ) {
+            if (refusal == null) {
                 Attached.Ready(withTexts(rows), search(before, user.text))
             } else {
                 Attached.Refused(refusal)

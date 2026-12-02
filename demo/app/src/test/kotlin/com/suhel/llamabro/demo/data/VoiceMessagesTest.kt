@@ -68,7 +68,7 @@ class VoiceMessagesTest {
 
     @Test fun levelsSurviveTheirShortForm() {
         val levels = listOf(0f, 0.2f, 0.6f, 1f)
-        val back = Levels.decode(Levels.encode(levels))
+        val back = LevelText.decode(LevelText.encode(levels))
         levels.zip(back).forEach { (a, b) -> assertEquals(a, b, 0.03f) }
     }
 }

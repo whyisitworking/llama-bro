@@ -74,7 +74,7 @@ class LibraryActions(
     val onAskStopEmbedder: (Boolean) -> Unit = {},
     /** Asks the search to run again. */
     val onRetrySearch: () -> Unit = {},
-    /** Opens Settings › Default model. */
+    /** Closes the page's notice ([PageNotice]). */
     val onDismissNotice: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
 )

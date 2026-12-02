@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.server
 
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.server.ServerEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,12 +30,8 @@ data class LogLine(
         get() {
             val tokens = predictedTokens ?: 0
             val time = millis ?: 0L
-            return if (tokens > 0 && time > 0) tokens * MILLIS_PER_SECOND / time else null
+            return if (tokens > 0 && time > 0) tokens.toDouble() * MILLIS_PER_SECOND / time else null
         }
-
-    private companion object {
-        const val MILLIS_PER_SECOND = 1_000.0
-    }
 }
 
 /**

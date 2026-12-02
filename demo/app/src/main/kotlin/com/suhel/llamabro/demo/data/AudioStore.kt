@@ -38,7 +38,7 @@ data class NewVoice(val name: String, val millis: Long, val levels: List<Float>)
 data class StoredVoice(val file: File, val millis: Long, val levels: List<Float>)
 
 /** A clip's levels in one short string: a letter per level, `a` silent to `z` loudest. */
-object Levels {
+object LevelText {
     private const val STEPS = 25
 
     fun encode(levels: List<Float>): String =

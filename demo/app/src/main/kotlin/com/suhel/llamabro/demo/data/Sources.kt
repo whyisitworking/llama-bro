@@ -26,10 +26,7 @@ internal object SourcesColumn {
     private val serializer = ListSerializer(Source.serializer())
 
     fun encode(sources: List<Source>): String? =
-        sources
-            .takeIf {
-                it.isNotEmpty()
-            }?.let { json.encodeToString(serializer, it) }
+        sources.takeIf { it.isNotEmpty() }?.let { json.encodeToString(serializer, it) }
 
     /** What [encode] wrote; a column that can't be read gives none rather than failing the chat. */
     fun decode(stored: String?): List<Source> =

@@ -8,9 +8,9 @@ import androidx.room.PrimaryKey
 
 /**
  * One row of a chat. [kind] is `user`, `assistant` or `switch`; [state] is `done`, `held`, `streaming`,
- * `stopped` or `failed`; [images] holds newline-separated file names under `filesDir/images/`, empty for none.
+ * `stopped`, `cut` or `failed`; [images] holds newline-separated file names under `filesDir/images/`, empty for none.
  * [audio] is a voice message's file name under `filesDir/audio/` (D76), with its length and its levels
- * ([com.suhel.llamabro.demo.data.Levels]); null for a message that isn't one.
+ * ([com.suhel.llamabro.demo.data.LevelText]); null for a message that isn't one.
  */
 @Entity(
     tableName = "messages",

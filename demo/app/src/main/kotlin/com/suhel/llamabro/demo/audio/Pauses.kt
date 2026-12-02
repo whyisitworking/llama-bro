@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.audio
 
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min

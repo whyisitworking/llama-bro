@@ -10,12 +10,15 @@ enum class SizeTier { Smaller, Recommended, Best }
  * Unsloth's `UD-` prefix (upstream's tag rule), so `UD-` is optional below.
  */
 @Serializable
-data class RepoFile(val path: String, val quant: String, val bytes: Long, val encoderBytes: Long = 0)
+data class RepoFile(val path: String, val quant: String, val bytes: Long, val encoderBytes: Long = 0) {
+    /** False for an encoder (mmproj), which goes with a model and is never one to pick. */
+    val isModel: Boolean get() = !path.substringAfterLast('/').contains("mmproj", ignoreCase = true)
+}
 
 /** The three sizes the sheet's Basic view offers. */
 object Sizes {
     fun tiers(files: List<RepoFile>): Map<SizeTier, RepoFile> {
-        val models = files.filterNot { it.path.substringAfterLast('/').contains("mmproj", ignoreCase = true) }
+        val models = files.filter { it.isModel }
         val recommended =
             models.firstOrNull { it.quant == "Q4_K_M" }
                 ?: models.firstOrNull { it.quant.removePrefix("UD-") == "Q4_K_XL" }

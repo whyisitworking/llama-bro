@@ -503,13 +503,7 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
                 .heightIn(min = DemoSize.fitSymbol)
                 .testTag("card_facts")
                 .then(
-                    if (header.maker == null &&
-                        header.makerReserved
-                    ) {
-                        Modifier.testTag("maker_reserved")
-                    } else {
-                        Modifier
-                    },
+                    if (header.maker == null && header.makerReserved) Modifier.testTag("maker_reserved") else Modifier,
                 ),
             fit = header.fit?.label?.level(),
             fitDescription =

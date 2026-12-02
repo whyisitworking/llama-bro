@@ -1,14 +1,12 @@
 package com.suhel.llamabro.demo.audio
 
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-
-/** Milliseconds in a second, for the audio features' lengths and timings. */
-internal const val MILLIS_PER_SECOND = 1_000L
 
 /** 16-bit mono PCM WAV, as voice messages (D76), dictation (D140) and voice mode (D100) write it. */
 internal object Wav {

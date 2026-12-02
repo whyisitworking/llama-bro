@@ -117,9 +117,7 @@ class ServerService : Service() {
         combine(feed.pairing, feed.inFront) { request, front -> request.takeIf { !front } }
             .distinctUntilChanged()
             .collect { request ->
-                if (request ==
-                    null
-                ) {
+                if (request == null) {
                     manager.cancel(PAIRING_ID)
                 } else {
                     manager.notify(PAIRING_ID, pairingNotification(request))

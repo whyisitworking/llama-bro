@@ -4,7 +4,6 @@ import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.audio.VoiceEvent
 import com.suhel.llamabro.audio.VoiceSession
 import com.suhel.llamabro.demo.audio.Levels
-import com.suhel.llamabro.demo.audio.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.audio.SpeechOutput
@@ -15,6 +14,7 @@ import com.suhel.llamabro.demo.chat.Instructions
 import com.suhel.llamabro.demo.chat.key
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.data.MessageChange
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState

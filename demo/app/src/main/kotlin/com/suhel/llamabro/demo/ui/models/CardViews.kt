@@ -298,7 +298,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         if (tiers.isEmpty()) return ChoiceView(choices.mode, emptyList(), emptyList(), null, null, ChoiceNotice.NoFile)
         val installed = inputs.here.quants
         val recommended = tiers[SizeTier.Recommended]
-        val sorted = files.filter(::isModel).sortedBy { it.bytes }
+        val sorted = files.filter { it.isModel }.sortedBy { it.bytes }
         val fit = { file: RepoFile -> choices.device?.let { fit(file, it) } }
         return ChoiceView(
             mode = choices.mode,
@@ -408,8 +408,6 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     /** The bytes a token reads: a mixture-of-experts file's active share, as every fit counts it (F175). */
     private fun speedBytes(fileBytes: Long): Long =
         Fits.speedBytes(fileBytes, row.repo, row.parameters, row.activeParameters)
-
-    private fun isModel(file: RepoFile) = !file.path.substringAfterLast('/').contains("mmproj", ignoreCase = true)
 
     private fun retryable(failure: Throwable) = (failure as? HubException)?.retryable ?: true
 

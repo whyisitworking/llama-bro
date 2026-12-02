@@ -164,9 +164,7 @@ class ModelHost(
                         onProgress = { progress ->
                             if (current === this@Load && progress is LoadProgress.Loading) {
                                 _state.update { s ->
-                                    if (s is HostState.Waking &&
-                                        s.key == key
-                                    ) {
+                                    if (s is HostState.Waking && s.key == key) {
                                         s.copy(progress = progress.fraction)
                                     } else {
                                         s

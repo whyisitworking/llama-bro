@@ -317,7 +317,7 @@ class ChatRepository(
             stats = stats,
             voice =
                 audio?.let { name ->
-                    StoredVoice(recording(name), audioMillis ?: 0, Levels.decode(audioLevels))
+                    StoredVoice(recording(name), audioMillis ?: 0, LevelText.decode(audioLevels))
                 },
             sources = SourcesColumn.decode(sources),
             passages = passages,
@@ -354,7 +354,7 @@ private fun NewMessage.toEntity(chatId: Long, now: Long) =
         state = state.key,
         audio = voice?.name,
         audioMillis = voice?.millis,
-        audioLevels = voice?.levels?.let(Levels::encode),
+        audioLevels = voice?.levels?.let(LevelText::encode),
         document = document,
     )
 

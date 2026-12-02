@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.NewChatChoices
 import com.suhel.llamabro.demo.chat.RetryTarget
 import com.suhel.llamabro.demo.chat.StreamingReply
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DictationBar
@@ -163,7 +164,7 @@ class ChatViewModel(
             text = reply.text,
             blocks = parsed.blocks,
             reasoning = reply.reasoning,
-            thoughtSeconds = reply.reasoningMillis?.let { (it / MILLIS_PER_SECOND).roundToInt() },
+            thoughtSeconds = reply.reasoningMillis?.let { (it.toDouble() / MILLIS_PER_SECOND).roundToInt() },
             thinking = reply.thinking,
         )
 

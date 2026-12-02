@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.server
 
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.Thermal
@@ -38,7 +39,7 @@ object ServerFormat {
     }
 
     /** "1 of 2 busy": the requests being answered of the ones the model takes at once. */
-    fun busy(busy: Int, slots: Int) = "$busy of $slots busy"
+    fun busy(busy: Int, slots: Int) = "${slots(busy, slots)} busy"
 
     /**
      * "12:04:51 · 192.168.1.12 · 1,912 in / 233 out · 14.1 s" under "POST /v1/messages"; a request turned away before
@@ -85,7 +86,8 @@ object ServerFormat {
         return Format.dotted(row.title, row.status, time(line, zone, locale))
     }
 
-    private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f s", millis / MILLIS_PER_SECOND)
+    private fun seconds(millis: Long, locale: Locale) =
+        String.format(locale, "%.1f s", millis.toDouble() / MILLIS_PER_SECOND)
 
     /** `THERMAL_STATUS_NONE` to `THERMAL_STATUS_SHUTDOWN`, in the order of their values. */
     private val HEAT = listOf("None", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
@@ -111,6 +113,4 @@ object ServerFormat {
             "Safari/" to "Safari",
             "curl/" to "curl",
         )
-
-    private const val MILLIS_PER_SECOND = 1_000.0
 }

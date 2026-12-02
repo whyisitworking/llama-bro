@@ -230,11 +230,13 @@ object SearchRows {
                 )
             }
 
-    private fun stripGguf(name: String): String = name.replace(GGUF_SUFFIX, "")
-
     /** `Coder`, `StarCoder`, but not `Encoder` or `Decoder`, which name architectures. */
     private val CODER = Regex("(?<!en|de)coder", RegexOption.IGNORE_CASE)
     private const val IMAGE_TASK = "image-text-to-text"
     private val EMBEDDING_TASKS = setOf("feature-extraction", "sentence-similarity", "text-ranking")
-    private val GGUF_SUFFIX = Regex("[-_.]?gguf$", RegexOption.IGNORE_CASE)
 }
+
+/** [name] without a trailing "GGUF" ("Qwen3-4B-GGUF" is "Qwen3-4B"), as a repo's or a file's model name. */
+internal fun stripGguf(name: String): String = name.replace(GGUF_SUFFIX, "")
+
+private val GGUF_SUFFIX = Regex("[-_.]?gguf$", RegexOption.IGNORE_CASE)

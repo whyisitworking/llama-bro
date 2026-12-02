@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.runtime.Immutable
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.Source
@@ -18,6 +19,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 /** Sidebar layout writes replies on the page; Chat list layout puts them in bubbles (demo design §4.2). */
@@ -40,17 +42,10 @@ sealed interface ChatItem {
 
 /** A clip's length as a voice message shows it: minutes and seconds, "0:42", "2:00". */
 fun clipLength(millis: Long): String {
-    val seconds =
-        java.util.concurrent.TimeUnit.MILLISECONDS
-            .toSeconds(millis + HALF_SECOND_MILLIS)
-    val minutes =
-        java.util.concurrent.TimeUnit.SECONDS
-            .toMinutes(seconds)
+    val seconds = TimeUnit.MILLISECONDS.toSeconds(millis + HALF_SECOND_MILLIS)
+    val minutes = TimeUnit.SECONDS.toMinutes(seconds)
     return "$minutes:${(seconds - minutes * SECONDS_PER_MINUTE).toString().padStart(2, '0')}"
 }
-
-/** Milliseconds in a second, as a Double for the divisions that show seconds; S3 makes it the demo's one. */
-internal const val MILLIS_PER_SECOND = 1000.0
 
 private const val HALF_SECOND_MILLIS = 500L
 private const val SECONDS_PER_MINUTE = 60
@@ -118,12 +113,12 @@ class ChatItems(
     private val now: () -> Long = System::currentTimeMillis,
     private val blocksFor: (id: Long, text: String) -> MarkdownBlocks,
 ) {
+    private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+
     /**
      * [waitingFor] is the name of a model that isn't here yet (downloading or gone): messages held for it say so.
      * Day labels and times belong to the Bubbles style only.
      */
-    private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-
     fun build(messages: List<StoredMessage>, waitingFor: String?): List<ChatItem> {
         val out = ArrayList<ChatItem>(messages.size + 2)
         var lastDay: Long? = null
@@ -138,20 +133,8 @@ class ChatItems(
                 out += DayItem(dayLabel(day), day)
                 lastDay = day
             }
-            out +=
-                item(
-                    m,
-                    time =
-                        if (style ==
-                            MessageStyle.Bubbles
-                        ) {
-                            timeFormat.format(at)
-                        } else {
-                            null
-                        },
-                    waitingFor,
-                    m === last,
-                )
+            val time = if (style == MessageStyle.Bubbles) timeFormat.format(at) else null
+            out += item(m, time, waitingFor, m === last)
         }
         return out
     }
@@ -177,7 +160,7 @@ class ChatItems(
             m.text,
             blocksFor(m.id, m.text),
             m.reasoning,
-            thoughtSeconds = m.reasoningMillis?.let { (it / MILLIS_PER_SECOND).roundToInt() },
+            thoughtSeconds = m.reasoningMillis?.let { (it.toDouble() / MILLIS_PER_SECOND).roundToInt() },
             speed = speed(m.wordsPerSecond),
             time = time,
             stopped = m.state == MessageState.Stopped,
@@ -215,7 +198,7 @@ class ChatItems(
             }
             s?.promptPerSecond?.takeIf { it > 0 }?.let { add(ReplyDetail("Prompt read at", rate(it))) }
             m.reasoningMillis?.let {
-                add(ReplyDetail("Thought for", "${(it / MILLIS_PER_SECOND).roundToInt()} s"))
+                add(ReplyDetail("Thought for", "${(it.toDouble() / MILLIS_PER_SECOND).roundToInt()} s"))
             }
             val drafted = s?.draftTokens?.takeIf { it > 0 }
             if (drafted != null) {

@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
@@ -275,14 +276,7 @@ internal fun LimitLinePreview(
 
 @Composable
 private fun ChatContentLimit(limit: Limit) {
-    com.suhel.llamabro.demo.designsystem.patterns.chat
-        .LimitLine(
-            limit.line,
-            limit.actionLabel?.let {
-                com.suhel.llamabro.demo.designsystem.components
-                    .TextAction(it) {}
-            },
-        )
+    LimitLine(limit.line, limit.actionLabel?.let { TextAction(it) {} })
 }
 
 @DemoPreviews

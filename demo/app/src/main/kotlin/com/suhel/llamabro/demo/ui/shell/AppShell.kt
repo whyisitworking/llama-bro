@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.shell
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -251,7 +252,7 @@ private fun SystemBars(theme: ThemeMode) {
     val activity = LocalActivity.current ?: return
     val dark =
         when (theme) {
-            ThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
+            ThemeMode.System -> isSystemInDarkTheme()
             ThemeMode.Light -> false
             ThemeMode.Dark -> true
         }

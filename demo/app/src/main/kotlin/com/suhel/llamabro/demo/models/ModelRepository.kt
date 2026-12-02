@@ -145,32 +145,23 @@ class ModelRepository(
 
     /**
      * The cached listings of the scanned models' repos the catalog doesn't know, by lowercase repo: one query for the
-     * whole library, which follows the cache, so a listing fetched later gives a row its
-     * reader without a rescan.
+     * whole library, which follows the cache, so a listing fetched later gives a row its reader without a rescan.
      */
     private fun listings(entries: List<CachedModel>): Flow<Map<String, List<RepoFile>>> {
         val dao = recordsDao ?: return flowOf(emptyMap())
         val repos =
             entries
                 .map { it.model.repo }
-                .filter {
-                    Catalog.byRepo(
-                        it,
-                    ) == null
-                }.map { it.lowercase() }
+                .filter { Catalog.byRepo(it) == null }
+                .map { it.lowercase() }
                 .distinct()
         if (repos.isEmpty()) return flowOf(emptyMap())
         return dao
             .filesOf(repos)
             .map { rows ->
                 rows.associate { row ->
-                    row.repo to
-                        runCatching {
-                            FILES_JSON.decodeFromString(
-                                filesSerializer,
-                                row.filesJson,
-                            )
-                        }.getOrDefault(emptyList())
+                    val files = runCatching { FILES_JSON.decodeFromString(filesSerializer, row.filesJson) }
+                    row.repo to files.getOrDefault(emptyList())
                 }
             }.distinctUntilChanged()
     }

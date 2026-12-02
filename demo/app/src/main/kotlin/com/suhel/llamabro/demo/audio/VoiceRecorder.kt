@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.audio
 
 import com.suhel.llamabro.demo.data.AudioStore
+import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.data.NewVoice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher

@@ -27,15 +27,7 @@ class SegmentContrastTest {
 
     private fun luminance(c: Color): Double {
         fun lin(v: Float): Double =
-            v.toDouble().let {
-                if (it <=
-                    0.03928
-                ) {
-                    it / 12.92
-                } else {
-                    ((it + 0.055) / 1.055).pow(2.4)
-                }
-            }
+            v.toDouble().let { if (it <= 0.03928) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
         return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
     }
 }
