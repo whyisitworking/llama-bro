@@ -2,7 +2,6 @@ package com.suhel.llamabro.demo.ui.chat
 
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -32,7 +31,7 @@ val OpenPhotoSaver: Saver<OpenPhoto?, Any> =
 fun PhotoHost(target: OpenPhoto, rows: List<ChatItem>, onPageChange: (Int) -> Unit, onClose: () -> Unit) {
     val files = rows.firstNotNullOfOrNull { (it as? UserItem)?.takeIf { u -> u.position == target.position }?.images }
     if (files.isNullOrEmpty()) {
-        LaunchedEffect(target) { onClose() } // the message is gone (an edit cut it away): close the viewer
+        CloseWhenGone(target, onClose) // the message is gone (an edit cut it away): close the viewer
         return
     }
     val window = LocalWindowInfo.current.containerSize

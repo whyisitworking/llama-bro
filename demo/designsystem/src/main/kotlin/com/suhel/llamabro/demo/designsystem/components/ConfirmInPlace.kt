@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
+import com.suhel.llamabro.demo.designsystem.effects.rememberLast
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -185,8 +185,7 @@ fun AskInPlace(
     inset: DividerInset = DividerInset.Edge,
     content: @Composable () -> Unit,
 ) {
-    val last = remember { mutableStateOf(question) }
-    SideEffect { if (question != null) last.value = question }
+    val last = rememberLast(question)
     val shown = question ?: last.value
     ConfirmInPlace(
         asking = question != null,

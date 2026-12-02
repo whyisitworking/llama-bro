@@ -148,8 +148,7 @@ internal fun <T> rememberFadeThrough(target: T, contentKey: (T) -> Any? = { it }
  */
 @Composable
 fun <T : Any> Unfold(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
-    val last = remember { mutableStateOf(value) }
-    SideEffect { if (value != null) last.value = value }
+    val last = rememberLast(value)
     val still = animationsDisabled()
     AnimatedVisibility(
         value != null,
@@ -265,8 +264,7 @@ internal fun <T> rowSizeSpec(): FiniteAnimationSpec<T> = listPlaceSpec()
  */
 @Composable
 fun <T : Any> Reveal(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
-    val last = remember { mutableStateOf(value) }
-    SideEffect { if (value != null) last.value = value }
+    val last = rememberLast(value)
     val still = animationsDisabled()
     AnimatedVisibility(
         visible = value != null,
@@ -341,3 +339,14 @@ private const val DOT_STILL = 0.6f
 
 /** The share of the cycle a dot spends swelling. */
 private const val DOT_PULSE = 0.4f
+
+/**
+ * The last non-null [value]: what a part that is leaving keeps drawing while it goes, so it never goes blank before it
+ * is gone.
+ */
+@Composable
+internal fun <T : Any> rememberLast(value: T?): State<T?> {
+    val last = remember { mutableStateOf(value) }
+    SideEffect { if (value != null) last.value = value }
+    return last
+}

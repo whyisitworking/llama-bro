@@ -174,7 +174,7 @@ private fun ChatActionsHost(vm: ChatViewModel, chrome: ChatChrome, onDismiss: ()
     val chatId by vm.handle.chatId.collectAsStateWithLifecycle()
     val title by vm.title.collectAsStateWithLifecycle()
     if (title.isEmpty()) {
-        LaunchedEffect(Unit) { onDismiss() }
+        CloseWhenGone(Unit, onDismiss)
         return
     }
     ChatActionsSheet(chatId, title, onDismiss, chrome.onRename, chrome.onDelete)
@@ -211,7 +211,7 @@ internal fun limitAction(
 private fun StopServingQuestion(vm: ChatViewModel, to: HfModel, onDone: () -> Unit) {
     val served = vm.serving.switchStopsServing(to)
     if (served == null) {
-        LaunchedEffect(to) { onDone() }
+        CloseWhenGone(to, onDone)
         return
     }
     StopServingDialog(
@@ -372,7 +372,7 @@ private fun CardHost(screens: Screens, switcher: SwitcherViewModel, key: HfModel
     val shelf = library ?: return // not read yet
     val model = shelf.firstOrNull { it.key == key }
     if (model == null) {
-        LaunchedEffect(Unit) { onDismiss() }
+        CloseWhenGone(Unit, onDismiss)
         return
     }
     ModelCardStack(screens, ModelEntry.of(model), onStarted = {}, onDismiss = onDismiss, onChatWith = null)
@@ -386,7 +386,7 @@ private fun SamplingHost(screens: Screens, vm: ChatViewModel, onDismiss: () -> U
     val think by vm.handle.think.collectAsStateWithLifecycle()
     val k = key
     if (k == null || chatId == 0L) {
-        LaunchedEffect(Unit) { onDismiss() }
+        CloseWhenGone(Unit, onDismiss)
         return
     }
     val sampling =
@@ -410,7 +410,7 @@ private fun SamplingHost(screens: Screens, vm: ChatViewModel, onDismiss: () -> U
 private fun MessageMenu(target: MenuTarget, rows: List<ChatItem>, actions: MessageActions, onDismiss: () -> Unit) {
     val text = rows.firstNotNullOfOrNull { messageText(it, target) }
     if (text == null) {
-        LaunchedEffect(target) { onDismiss() } // the message is gone (a regenerate, an edit): close the menu
+        CloseWhenGone(target, onDismiss) // the message is gone (a regenerate, an edit): close the menu
         return
     }
     val items = messageActions(text, target.position, target.isReply, actions, onDismiss)
@@ -422,7 +422,7 @@ private fun MessageMenu(target: MenuTarget, rows: List<ChatItem>, actions: Messa
 private fun ReplyDetailsSheet(position: Int, rows: List<ChatItem>, onDismiss: () -> Unit) {
     val reply = rows.firstOrNull { it is ReplyItem && it.position == position } as ReplyItem?
     if (reply == null || reply.details.isEmpty()) {
-        LaunchedEffect(position) { onDismiss() }
+        CloseWhenGone(position, onDismiss)
         return
     }
     DetailsSheet(REPLY_DETAILS, reply.details.map { it.label to it.value }, onDismiss, "reply_details")
@@ -470,4 +470,13 @@ private fun messageActions(
     } else {
         listOf(copy, MenuItem.Action("Edit", DemoIcons.Edit, { actions.edit(position).also { onDone() } }))
     }
+}
+
+/**
+ * Closes an overlay whose target is gone (a regenerate or an edit took the message, the model left the phone), so it
+ * never draws empty: [close] runs once for each [key].
+ */
+@Composable
+internal fun CloseWhenGone(key: Any?, close: () -> Unit) {
+    LaunchedEffect(key) { close() }
 }

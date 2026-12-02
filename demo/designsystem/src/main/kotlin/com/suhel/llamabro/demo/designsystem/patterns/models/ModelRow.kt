@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,6 +40,7 @@ import com.suhel.llamabro.demo.designsystem.components.onFirstLine
 import com.suhel.llamabro.demo.designsystem.components.rowAlignment
 import com.suhel.llamabro.demo.designsystem.effects.FadeThrough
 import com.suhel.llamabro.demo.designsystem.effects.foldExit
+import com.suhel.llamabro.demo.designsystem.effects.rememberLast
 import com.suhel.llamabro.demo.designsystem.effects.rowSizeSpec
 import com.suhel.llamabro.demo.designsystem.effects.unfoldEnter
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
@@ -324,8 +322,7 @@ private val RowBleed = (DemoSize.target - DemoSize.iconSmall) / 2
  */
 @Composable
 private fun DownloadFooter(download: (@Composable () -> Unit)?, still: Boolean) {
-    val last = remember { mutableStateOf(download) }
-    SideEffect { if (download != null) last.value = download }
+    val last = rememberLast(download)
     // the list motion's order (D120): the footer unfolds once what leaves has faded and its panel fades in from
     // halfway; leaving, the panel fades out before the fold starts, so its ✕ is never drawn half cut
     AnimatedVisibility(
