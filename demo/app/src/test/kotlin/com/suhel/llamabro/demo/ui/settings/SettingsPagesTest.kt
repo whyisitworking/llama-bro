@@ -283,11 +283,17 @@ class SettingsPagesTest {
         val says =
             mapOf(
                 Licence.LlamaCpp to "The ggml authors",
+                Licence.CppHttplib to "yhirose",
+                Licence.NlohmannJson to "Niels Lohmann",
+                Licence.RotateBits to "William Casarin",
+                Licence.PublicDomain to "subprocess.h",
+                Licence.LibCxx to "LLVM Exceptions",
+                Licence.Libraries to "How to apply the Apache License to your work",
+                Licence.CommonMark to "Atlassian Pty Ltd",
+                Licence.Autolink to "Robin Stocker",
+                Licence.Slf4j to "QOS.ch",
                 Licence.Figtree to "The Figtree Project Authors",
                 Licence.SourceSerif to "Source",
-                Licence.Jetpack to "How to apply the Apache License to your work",
-                Licence.Highlights to "How to apply the Apache License to your work",
-                Licence.CommonMark to "Atlassian Pty Ltd",
             )
 
         fun textOf(licence: Licence) = resources.openRawResource(licence.text).bufferedReader().use { it.readText() }
@@ -300,13 +306,23 @@ class SettingsPagesTest {
         val upstream = File("../../sdk/native/third_party/llama.cpp/LICENSE").readText()
         assertEquals(upstream.words(), licenceText(resources, Licence.LlamaCpp).words())
         // the Apache licence is whole, as in the repository
-        assertEquals(File("../../LICENSE").readText(), textOf(Licence.Jetpack))
+        assertEquals(File("../../LICENSE").readText(), textOf(Licence.Libraries))
+        // the native libraries' notices are those llama.cpp vendors
+        val vendor = "../../sdk/native/third_party/llama.cpp/vendor"
+        assertEquals(File("$vendor/cpp-httplib/LICENSE").readText(), textOf(Licence.CppHttplib))
+        assertEquals(File("$vendor/hash/rotate-bits/LICENSE.md").readText(), textOf(Licence.RotateBits))
+        // the public-domain parts each say so in their own words, as their sources do
+        val publicDomain = licenceText(resources, Licence.PublicDomain)
+        for (part in listOf("stb_image", "miniaudio", "SHA-256", "subprocess.h")) assertTrue(part, part in publicDomain)
+        assertTrue(File("$vendor/hash/sha256/LICENSE").readText().trim() in textOf(Licence.PublicDomain))
         // commonmark-java's is the one in its own jar
         val jars =
             Parser::class.java.classLoader!!
                 .getResources("META-INF/LICENSE.txt")
                 .toList()
         assertTrue(jars.any { it.readText() == textOf(Licence.CommonMark) })
+        // SLF4J's is the one in its own jar, whose lines end in CRLF
+        assertTrue(jars.any { it.readText().words() == textOf(Licence.Slf4j).words() })
     }
 
     private companion object {

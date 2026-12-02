@@ -12,9 +12,13 @@ the Adreno OpenCL kernels
   sdk/native/third_party/llama.cpp/LICENSE
   Modified by the patches in sdk/native/patches/.
 
-The libraries llama.cpp vendors and builds in: cpp-httplib (MIT), nlohmann/json (MIT),
-stb_image (MIT or public domain), miniaudio (MIT-0 or public domain)
-  Licences in their headers under sdk/native/third_party/llama.cpp/vendor/.
+The code llama.cpp vendors and builds in (checked in the release build's libraries, 2026-12-02):
+  cpp-httplib (MIT, Copyright (c) 2017 yhirose) and nlohmann/json (MIT, Copyright (c) 2013-2025 Niels Lohmann);
+  stb_image (MIT or public domain) and miniaudio (MIT-0 or public domain), used under their public-domain terms;
+  the SHA-256 code (Igor Pavlov, public domain) with rotate-bits (MIT, Copyright (c) 2021 William Casarin);
+  subprocess.h (sheredom, public domain).
+  Licences in their headers or LICENSE files under sdk/native/third_party/llama.cpp/vendor/. The xxHash and SHA-1 code
+  in vendor/hash is not in any library the SDK ships.
 
 libc++_shared.so (in llamabro), the C++ runtime from the Android NDK
   Apache License 2.0 with LLVM Exceptions. Copyright the LLVM Project contributors.
@@ -31,16 +35,21 @@ Kotlin and Android libraries the SDK and the demo depend on
 -----------------------------------------------------------
 Kotlin standard library, kotlinx.coroutines, kotlinx.serialization: Apache License 2.0
 AndroidX (Compose, Lifecycle, Navigation, Room, WorkManager, DataStore and others): Apache License 2.0
+JetBrains annotations, JSpecify, Typesafe Config and Guava's listenablefuture: Apache License 2.0
 Kotlin Symbol Processing API (llamabro-typed-ksp): Apache License 2.0
 Ktor server (core, CIO and CORS; llamabro-server): Apache License 2.0
 Okio (llamabro-rag): Apache License 2.0
 Highlights (dev.snipme:highlights; the demo app): Apache License 2.0
 commonmark-java and its extensions (the demo app): BSD 2-Clause License. Copyright (c) 2015, Atlassian Pty Ltd
+autolink-java (with commonmark's autolink extension; the demo app): MIT License. Copyright (c) 2015 Robin Stocker
+SLF4J API (with Ktor): MIT License. Copyright (c) 2004-2023 QOS.ch
 
 Licence texts bundled in the demo app
 -------------------------------------
-llama.cpp (MIT), commonmark-java (BSD 2-Clause) and the Apache License 2.0
-  Licence texts: demo/app/src/main/res/raw/llama_cpp_mit.txt, commonmark_java_bsd.txt and apache_2_0.txt.
+Settings › About opens each of them: llama.cpp, cpp-httplib, nlohmann/json, rotate-bits, autolink-java and SLF4J (MIT),
+the public-domain code above, libc++ (Apache 2.0 with LLVM Exceptions, as the Android NDK states it), the Apache
+License 2.0 and commonmark-java (BSD 2-Clause).
+  Licence texts: demo/app/src/main/res/raw/.
 
 Fonts bundled in the demo app
 -----------------------------

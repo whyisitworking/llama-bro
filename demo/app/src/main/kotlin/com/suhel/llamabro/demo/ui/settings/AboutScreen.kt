@@ -38,18 +38,28 @@ fun AboutScreen(onBack: () -> Unit) {
     reading?.let { LicenceSheet(it, onDismiss = { reading = null }) }
 }
 
-/** What the app is made of and its licence's whole text, kept in the app so it opens offline. */
+/**
+ * What the app is made of and its licence's whole text, kept in the app so it opens offline: one row for each notice
+ * the release build must show (NOTICE lists where each part is). First the native code, then the Kotlin and Java
+ * libraries, then the fonts.
+ */
 enum class Licence(
     val of: String,
     val kind: String,
     @param:RawRes val text: Int,
 ) {
     LlamaCpp("llama.cpp", "MIT licence", R.raw.llama_cpp_mit),
+    CppHttplib("cpp-httplib", "MIT licence", R.raw.cpp_httplib_mit),
+    NlohmannJson("nlohmann/json", "MIT licence", R.raw.nlohmann_json_mit),
+    RotateBits("rotate-bits", "MIT licence", R.raw.rotate_bits_mit),
+    PublicDomain("stb_image, miniaudio, SHA-256, subprocess.h", "Public domain", R.raw.public_domain),
+    LibCxx("libc++", "Apache licence 2.0 with LLVM exceptions", R.raw.llvm_apache_exceptions),
+    Libraries("Kotlin, Jetpack, Ktor, Okio, Highlights and others", "Apache licence 2.0", R.raw.apache_2_0),
+    CommonMark("commonmark-java", "BSD 2-Clause licence", R.raw.commonmark_java_bsd),
+    Autolink("autolink-java", "MIT licence", R.raw.autolink_java_mit),
+    Slf4j("SLF4J", "MIT licence", R.raw.slf4j_mit),
     Figtree("Figtree", "SIL Open Font Licence 1.1", DesignR.raw.figtree_ofl),
     SourceSerif("Source Serif 4", "SIL Open Font Licence 1.1", DesignR.raw.source_serif_4_ofl),
-    CommonMark("commonmark-java", "BSD 2-Clause licence", R.raw.commonmark_java_bsd),
-    Highlights("Highlights", "Apache licence 2.0", R.raw.apache_2_0),
-    Jetpack("Jetpack Compose, Room, WorkManager", "Apache licence 2.0", R.raw.apache_2_0),
 }
 
 @Composable

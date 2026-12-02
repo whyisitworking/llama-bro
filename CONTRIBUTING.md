@@ -25,6 +25,8 @@ useful as successes: "the NPU gave garbage" is a good report.
 with the phone, the model, what you ran, and the log. Say which chip the model ran on: `Model.loadReport.device` in your
 app, or Settings › Processor in the demo.
 
+**Report a security problem** privately, as [SECURITY.md](SECURITY.md) says, not in a public issue.
+
 **Fix something.** Bugs, documentation, tests and examples are all welcome as pull requests. For anything that changes
 the public API or how the SDK behaves, open an issue first, so we can agree on the shape before you spend time on it.
 
@@ -199,6 +201,12 @@ plugin and a `description`; the BOM, the aggregate checks (`sdkApiCheck`, `sdkLi
 and CI pick it up from the conventions it applies, so the only list of modules is `sdk/modules.gradle.kts`.
 `./gradlew -p sdk publishToMavenLocal` shows what would be uploaded and needs no key or
 account. The setup and the release steps are in [publishing](docs/publishing.md).
+
+### Security reports
+
+[SECURITY.md](SECURITY.md) sends reports to GitHub's private vulnerability reporting. It must be on for the link to
+work: in the repository's Settings › Code security, turn on "Private vulnerability reporting". Check it before each
+release.
 
 ### After a release
 

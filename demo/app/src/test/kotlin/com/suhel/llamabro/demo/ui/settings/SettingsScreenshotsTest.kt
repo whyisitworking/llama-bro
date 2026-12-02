@@ -210,6 +210,10 @@ class SettingsScreenshotsTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h1800dp-xhdpi")
+    fun about() = capture("Settings-About") { AboutContent("2.2.0-alpha", onLicence = {}, onBack = {}) }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h1800dp-xhdpi")
     fun inferenceWithNoModels() =
         capture("Settings-Inference-NoModels") {
             InferenceContent(
