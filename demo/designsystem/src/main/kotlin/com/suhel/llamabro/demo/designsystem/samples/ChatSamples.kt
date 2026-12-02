@@ -113,7 +113,7 @@ internal fun ChatOpenSamples() {
         StillHairline()
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             ThoughtFold(ThoughtState(seconds = 4, expanded = false, text = ""), onToggle = {})
-            OpenReply(content = { MarkdownText(BioReply, onCopyCode = {}) }, speed = "38 words/s")
+            OpenReply(content = { MarkdownText(BioReply, onCopyCode = {}) })
         }
         UserBubble("What's this plant? Is it healthy?", images = listOf(rememberSamplePhoto()))
         UserBubble("", voice = VoiceClip(SampleLevels, "0:42"))
@@ -163,11 +163,10 @@ internal fun ChatBubbleSamples() {
                 }
             },
             time = "9:38",
-            speed = "38 words/s",
         )
         UserBubble("How do I reverse a list in Kotlin?", time = "9:39")
         UserBubble("", time = "9:40", voice = VoiceClip(SampleLevels, "0:42", playing = true, progress = 0.4f))
-        ModelBubble(content = { MarkdownText(KotlinReply, onCopyCode = {}) }, time = "9:39", speed = "41 words/s")
+        ModelBubble(content = { MarkdownText(KotlinReply, onCopyCode = {}) }, time = "9:39")
         CodeBlock("adb shell am start -n com.suhel.llamabro.demo/.MainActivity", onCopy = {})
     }
 }

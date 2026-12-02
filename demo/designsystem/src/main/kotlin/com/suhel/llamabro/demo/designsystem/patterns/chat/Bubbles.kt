@@ -167,14 +167,13 @@ fun UserBubble(
 
 /**
  * A reply in the chat list layout: a raised surface bubble on the left, its tail corner bottom start, at most 80%
- * of the row, with the [time] (and " · [speed]") at its start, as the user's is at its end.
+ * of the row, with the [time] at its start, as the user's is at its end.
  */
 @Composable
 fun ModelBubble(
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     time: String? = null,
-    speed: String? = null,
     onLongClick: (() -> Unit)? = null,
     /** Lays the reply out as one with actions even without them, so it keeps its size when they arrive (D146). */
     touchArea: Boolean = onLongClick != null,
@@ -192,36 +191,21 @@ fun ModelBubble(
             verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
         ) {
             content()
-            if (time != null || speed != null) {
-                // a no-break space before the dot, as the app's lines have: a wrapped line never starts with it
-                Text(
-                    listOfNotNull(time, speed).joinToString("\u00A0· "),
-                    color = colors.muted,
-                    style = DemoType.bodySmall,
-                )
-            }
+            if (time != null) Text(time, color = colors.muted, style = DemoType.bodySmall)
         }
     }
 }
 
-/** A reply in the sidebar layout: written on the page, full width, with the [speed] line ("38 words/s") under it. */
+/** A reply in the sidebar layout: written on the page, full width. */
 @Composable
 fun OpenReply(
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    speed: String? = null,
     onLongClick: (() -> Unit)? = null,
     /** Lays the reply out as one with actions even without them, so it keeps its size when they arrive (D146). */
     touchArea: Boolean = onLongClick != null,
 ) {
-    val colors = LocalDemoColors.current
-    Column(
-        modifier.fillMaxWidth().messageActions(onLongClick, touchArea),
-        verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
-    ) {
-        content()
-        if (speed != null) Text(speed, color = colors.muted, style = DemoType.bodySmall)
-    }
+    Box(modifier.fillMaxWidth().messageActions(onLongClick, touchArea)) { content() }
 }
 
 /** Lays a bubble out at most [fraction] of the row wide, against the end ([end]) or the start of the row. */
