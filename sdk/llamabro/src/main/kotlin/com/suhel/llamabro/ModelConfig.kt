@@ -1,5 +1,7 @@
 package com.suhel.llamabro
 
+import com.suhel.llamabro.internal.MemoryBudget
+
 /**
  * Settings fixed when a model loads, as a value: `ModelConfig { contextSize = ContextSize.Fixed(4096) }`, derived with
  * [copy] (a phone profile an app keeps and adjusts), and given to `loadModel(source, config)`, or built in the scope
@@ -219,7 +221,7 @@ public class ModelConfig internal constructor(builder: Builder) {
         public var ramCacheMib: Int = 1024
 
         /** As [ModelConfig.memoryReserveMib]. */
-        public var memoryReserveMib: Int = 512
+        public var memoryReserveMib: Int = MemoryBudget.RESERVE_MIB
 
         /** As [ModelConfig.memoryCheck]. */
         public var memoryCheck: MemoryCheck = MemoryCheck.Warn

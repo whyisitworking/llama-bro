@@ -10,9 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.withCharset
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
-import io.ktor.server.request.userAgent
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondBytesWriter
@@ -28,7 +26,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okio.FileSystem
 import kotlin.random.Random
-import kotlin.time.TimeSource
 
 private const val HEX = 16
 
@@ -64,7 +61,7 @@ internal class AudioRoutes(
                     reject(call, refusal)
                     return
                 }
-            tracked(call) { outcome ->
+            tracked(call, nextId(), emit) { outcome ->
                 withLease(call, request.model, outcome, { it.info.supportsAudio }, "hear") { model ->
                     val transcript =
                         model.transcribe(MediaSource.file(upload.toString())) {
@@ -103,7 +100,7 @@ internal class AudioRoutes(
                 reject(call, refusal)
                 return
             }
-        tracked(call) { outcome ->
+        tracked(call, nextId(), emit) { outcome ->
             withLease(call, request.model, outcome, { it.info.supportsSpeech }, "speak") { model ->
                 // OpenAI clients always send a voice ("alloy"); one the model doesn't have is left out, not refused
                 val voice = request.voice?.takeIf { it in model.info.voices }
@@ -160,28 +157,6 @@ internal class AudioRoutes(
         }
     }
 
-    /** Logs the start and the end of the request around [block], whose [Outcome] says what was answered. */
-    private suspend fun tracked(call: ApplicationCall, block: suspend (Outcome) -> Unit) {
-        val request = call.request
-        val id = nextId()
-        emit(
-            ServerEvent.RequestStarted(
-                id,
-                request.local.remoteAddress,
-                request.httpMethod.value,
-                request.path(),
-                request.userAgent(),
-            ),
-        )
-        val began = TimeSource.Monotonic.markNow()
-        val outcome = Outcome()
-        try {
-            block(outcome)
-        } finally {
-            emit(ServerEvent.RequestEnded(id, outcome.status, began.elapsedNow().inWholeMilliseconds, null, null))
-        }
-    }
-
     /** Runs [block] on the model for [id] if [capable] says it can; else 404, as a route this model doesn't serve. */
     private suspend fun withLease(
         call: ApplicationCall,
@@ -217,11 +192,6 @@ internal class AudioRoutes(
         emit(ServerEvent.Rejected(request.local.remoteAddress, request.path(), refusal.status.value, refusal.reason))
         call.respondError(refusal.status, refusal.message, ErrorType.INVALID_REQUEST)
     }
-}
-
-/** What the request ended with, for [ServerEvent.RequestEnded]: a 500 until something answers. */
-private class Outcome {
-    var status: Int = HttpStatusCode.InternalServerError.value
 }
 
 private fun audioType(wav: Boolean) = ContentType.parse(if (wav) "audio/wav" else "audio/pcm")

@@ -158,7 +158,7 @@ internal class Cache(private val layout: CacheLayout, private val onPhase: (HubP
                 .toPath()
                 .toAbsolutePath()
                 .normalize()
-        val removedBlobTargets = toRemove.mapNotNull { path -> blobTarget(path, blobs) }.toSet()
+        val removedBlobTargets = toRemove.mapNotNull { path -> linkedBlob(path, blobs) }.toSet()
         for (path in toRemove) Files.deleteIfExists(path)
         onPhase(HubPhase.DeleteEntries)
         for (blob in removedBlobTargets) {
@@ -166,26 +166,11 @@ internal class Cache(private val layout: CacheLayout, private val onPhase: (HubP
                 val linked =
                     snapshots
                         .walkTopDown()
-                        .any { Files.isSymbolicLink(it.toPath()) && blobTarget(it.toPath(), blobs) == blob }
+                        .any { linkedBlob(it.toPath(), blobs) == blob }
                 if (!linked) Files.deleteIfExists(blob)
             }
         }
         return true
-    }
-
-    /** The blob [link] points to, or null: no link, or one a download's reclaim removed since it was listed. */
-    private fun blobTarget(link: Path, blobs: Path): Path? {
-        if (!Files.isSymbolicLink(link)) return null
-        val target =
-            try {
-                link.parent
-                    .resolve(Files.readSymbolicLink(link))
-                    .toAbsolutePath()
-                    .normalize()
-            } catch (_: NoSuchFileException) {
-                return null
-            }
-        return target.takeIf { it.startsWith(blobs) }
     }
 
     /**
@@ -244,8 +229,22 @@ internal class Cache(private val layout: CacheLayout, private val onPhase: (HubP
             tag == null -> true
             else -> reference.file == null && reference.tag?.uppercase() == tag
         }
+}
 
-    private companion object {
-        val sidecarKeywords = listOf("mmproj", "mtp-", "dflash-", "eagle3-", "dspark-")
-    }
+/**
+ * The blob in [blobs] that [link] points to, or null: no symbolic link, one into somewhere else (a degraded copy), or
+ * one whose blob a download's reclaim or a delete removed since it was listed.
+ */
+internal fun linkedBlob(link: Path, blobs: Path): Path? {
+    if (!Files.isSymbolicLink(link)) return null
+    val target =
+        try {
+            link.parent
+                .resolve(Files.readSymbolicLink(link))
+                .toAbsolutePath()
+                .normalize()
+        } catch (_: NoSuchFileException) {
+            return null
+        }
+    return target.takeIf { it.startsWith(blobs.toAbsolutePath().normalize()) }
 }

@@ -133,6 +133,3 @@ private fun part(chunk: Chunk, from: Int, to: Int): Chunk? {
         chunk.headings,
     )
 }
-
-private const val STOPS = ".!?"
-private const val CJK_STOPS = "。！？"

@@ -40,8 +40,8 @@ import okio.utf8Size
  */
 @Suppress("TooManyFunctions") // one folder format: each function is a step of a read or a crash-safe write
 internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
-    private val manifestPath = dir / "manifest.json"
-    private val nextManifestPath = dir / "manifest.next"
+    private val manifestPath = dir / MANIFEST
+    private val nextManifestPath = dir / NEXT_MANIFEST
     private val vectorsPath = dir / "vectors.f16"
     private val chunksPath = dir / "chunks.jsonl"
     private val deletedPath = dir / "deleted"
@@ -345,7 +345,6 @@ internal class LibraryStore(private val fs: FileSystem, private val dir: Path) {
 
     private companion object {
         const val TMP = ".tmp"
-        val json = Json { ignoreUnknownKeys = true }
     }
 }
 
@@ -382,7 +381,6 @@ internal class ChunkRows(private val source: BufferedSource, private var bytes: 
 
     private companion object {
         const val NEWLINE = '\n'.code.toByte()
-        val json = Json { ignoreUnknownKeys = true }
     }
 }
 
@@ -419,11 +417,17 @@ internal class StoredPassages(
  * not yet moved into place (it is the library's state), else `manifest.json`; null when there is neither.
  */
 internal fun readManifest(fs: FileSystem, dir: Path): Manifest? {
-    val path = listOf(dir / "manifest.next", dir / "manifest.json").firstOrNull { fs.exists(it) } ?: return null
-    return manifestJson.decodeFromString<Manifest>(fs.read(path) { readUtf8() })
+    val path = listOf(dir / NEXT_MANIFEST, dir / MANIFEST).firstOrNull { fs.exists(it) } ?: return null
+    return json.decodeFromString<Manifest>(fs.read(path) { readUtf8() })
 }
 
-private val manifestJson = Json { ignoreUnknownKeys = true }
+/** How the store's JSON is read and written; a field it doesn't know is skipped. */
+private val json = Json { ignoreUnknownKeys = true }
+
+private const val MANIFEST = "manifest.json"
+
+/** A compaction's manifest, written when it commits and moved over [MANIFEST] once its files are in place. */
+private const val NEXT_MANIFEST = "manifest.next"
 
 private fun chunkJson(chunk: Chunk): ChunkJson =
     ChunkJson(chunk.documentId, chunk.index, chunk.text, chunk.start, chunk.end, chunk.headings)

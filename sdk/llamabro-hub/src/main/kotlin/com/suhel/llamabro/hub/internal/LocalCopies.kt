@@ -12,7 +12,6 @@ import com.suhel.llamabro.hub.spi.Storage
 import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.NoSuchFileException
 
 /**
  * The copy of a selection that loads, read from disk only (D64). Upstream's offline read follows `refs/main`, but that
@@ -64,7 +63,9 @@ internal class LocalCopies(
             val repo = file.repo ?: model.repo
             val commit = file.commit ?: old.commit
             val entry = layout.snapshotEntry(repo, commit, file.path)
-            val blob = linkedBlob(entry, layout.blobsDir(repo)) ?: file.oid?.let { layout.blob(repo, it) }
+            val blob =
+                linkedBlob(entry.toPath(), layout.blobsDir(repo).toPath())?.toFile()
+                    ?: file.oid?.let { layout.blob(repo, it) }
             if (blob?.isFile == true) {
                 Locks.withFileLock(layout.blobLock(repo, blob.name), { onPhase(HubPhase.LockWait) }) {
                     reclaimFile(repo, commit, file, blob)
@@ -103,30 +104,11 @@ internal class LocalCopies(
     /** Whether any snapshot entry of [repo] still links to [blob]. */
     private fun linkedFromSnapshots(repo: String, blob: File): Boolean =
         layout.snapshotsDir(repo).walkTopDown().any { link ->
-            linkedBlob(link, blob.parentFile)?.canonicalPath == blob.canonicalPath
+            linkedBlob(link.toPath(), blob.parentFile.toPath())?.toFile()?.canonicalPath == blob.canonicalPath
         }
 
     /** A record's file with the repo and commit whose snapshot holds it. */
     private class Named(val repo: String, val commit: String, val file: PlanStore.FileRecord)
-
-    /**
-     * The blob in [blobs] that [entry] links to, or null when it is no link into them (a degraded copy) or a delete
-     * removed it since it was listed.
-     */
-    private fun linkedBlob(entry: File, blobs: File): File? {
-        val link = entry.toPath()
-        if (!Files.isSymbolicLink(link)) return null
-        val target =
-            try {
-                link.parent
-                    .resolve(Files.readSymbolicLink(link))
-                    .toAbsolutePath()
-                    .normalize()
-            } catch (_: NoSuchFileException) {
-                return null
-            }
-        return target.toFile().takeIf { target.startsWith(blobs.toPath().toAbsolutePath().normalize()) }
-    }
 
     /** Deletes [dir] and its parents up to, not including, [stop] while they are empty. */
     private fun removeEmptyParents(dir: File?, stop: File) {

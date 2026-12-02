@@ -22,8 +22,6 @@ public fun interface TokenCounter {
      * scripts.
      */
     public data object Estimate : TokenCounter {
-        private const val CHARS_PER_TOKEN = 3
-
         override suspend fun count(text: String): Int = (text.length + CHARS_PER_TOKEN - 1) / CHARS_PER_TOKEN
     }
 
@@ -51,3 +49,6 @@ public fun interface TokenCounter {
 }
 
 private const val ERROR_EXCERPT = 200
+
+/** [TokenCounter.Estimate]'s three characters to a token, which the chunker's own estimate uses too. */
+internal const val CHARS_PER_TOKEN = 3

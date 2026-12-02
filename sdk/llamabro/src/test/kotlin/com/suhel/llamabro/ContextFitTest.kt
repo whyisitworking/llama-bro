@@ -28,9 +28,9 @@ class ContextFitTest {
     @Test
     fun budgetFromMemoryInfo() {
         // 7 GiB available, 1 GiB low-memory threshold, 1 GiB prompt cache, a 640 MiB image encoder, 512 MiB reserve
-        assertEquals(7L * 1024 - 1024 - 640 - 1024 - 512, MemoryBudget.budgetMib(7 * gib, gib, 1024, 640 * mib))
+        assertEquals(7L * 1024 - 1024 - 640 - 1024 - 512, MemoryBudget.budgetMib(7 * gib, gib, 1024, 640 * mib, 512))
         // never zero or negative: native then reports InsufficientMemory with the numbers
-        assertEquals(1L, MemoryBudget.budgetMib(gib, gib, 1024, 0))
+        assertEquals(1L, MemoryBudget.budgetMib(gib, gib, 1024, 0, 512))
     }
 
     private fun runtime(engine: FakeEngine, avail: Long?) =
@@ -159,7 +159,7 @@ class ContextFitTest {
             val e = FakeEngine()
             // D45: the reserve defaults to D34's 512 MiB and is the app's to change, for Auto and UpTo and the estimate
             // alike
-            assertEquals(MemoryBudget.RESERVE_MIB, ModelConfig.Default.memoryReserveMib.toLong())
+            assertEquals(MemoryBudget.RESERVE_MIB, ModelConfig.Default.memoryReserveMib)
             LlamaBro(runtime(e, 8 * gib)).loadModel(ModelSource.file("/m.gguf")) { memoryReserveMib = 128 }.close()
             assertEquals(8L * 1024 - 1024 - 1024 - 128, budgetIn(e.loadConfigs.last()))
             LlamaBro(runtime(e, 8 * gib))

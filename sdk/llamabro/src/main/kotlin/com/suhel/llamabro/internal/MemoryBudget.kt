@@ -12,7 +12,8 @@ internal const val BYTES_PER_MIB = 1024L * 1024L
  * isn't projected either; the reserve covers it.
  */
 internal object MemoryBudget {
-    const val RESERVE_MIB: Long = 512
+    /** [com.suhel.llamabro.ModelConfig.memoryReserveMib]'s default. */
+    const val RESERVE_MIB: Int = 512
     private const val KIB = 1024L
     private const val MIB = KIB * KIB
 
@@ -22,7 +23,7 @@ internal object MemoryBudget {
         threshold: Long,
         ramCacheMib: Int,
         sideFileBytes: Long,
-        reserveMib: Long = RESERVE_MIB,
+        reserveMib: Long,
     ): Long = maxOf(1L, (available - threshold - sideFileBytes) / MIB - ramCacheMib - reserveMib)
 
     /**

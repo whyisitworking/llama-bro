@@ -5,7 +5,9 @@ internal class SplitInfo(val prefix: String, val tag: String, val index: Int, va
 
 private val splitPattern = Regex("^(.+)-([0-9]{5})-of-([0-9]{5})$", RegexOption.IGNORE_CASE)
 private val tagPattern = Regex("[-.]([A-Z0-9_]+)$", RegexOption.IGNORE_CASE)
-private val sidecarKeywords = listOf("mmproj", "mtp-", "dflash-", "eagle3-", "dspark-")
+
+/** Upstream download.cpp's sidecar keywords: a file whose name holds one is a sidecar, not a model. */
+internal val sidecarKeywords = listOf("mmproj", "mtp-", "dflash-", "eagle3-", "dspark-")
 
 /** Port of download.cpp's get_gguf_split_info. */
 internal fun splitInfo(path: String): SplitInfo {
@@ -30,12 +32,7 @@ internal fun splitInfo(path: String): SplitInfo {
 }
 
 /** Port of download.cpp's extract_quant_bits (C stoi reads leading digits). */
-internal fun quantBits(path: String): Int {
-    val tag = splitInfo(path).tag
-    val firstDigit = tag.indexOfFirst { it in '0'..'9' }
-    if (firstDigit < 0) return 0
-    return tag.substring(firstDigit).takeWhile { it in '0'..'9' }.toIntOrNull() ?: 0
-}
+internal fun quantBits(path: String): Int = leadingQuantBits(splitInfo(path).tag)
 
 /** Port of download.cpp's name_is_sidecar. The keyword match is case-sensitive. */
 internal fun nameIsSidecar(name: String): Boolean = sidecarKeywords.any { name.contains(it) }

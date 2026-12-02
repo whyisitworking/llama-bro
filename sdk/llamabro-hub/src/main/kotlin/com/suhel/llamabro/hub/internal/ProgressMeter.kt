@@ -28,14 +28,12 @@ internal class ProgressMeter(
         currentFile: String?,
         fileIndex: Int,
         fileCount: Int,
-        force: Boolean = false,
     ) = mutex.withLock {
         val now = clockNanos()
         if (phase == DownloadPhase.Downloading) sampleSpeed(now, bytesDone)
         val changed = phase != lastPhase
         val due = lastEmitNanos?.let { now - it >= interval.inWholeNanoseconds } ?: true
-        val mustEmit = changed || due || force
-        if (mustEmit || phase == DownloadPhase.Complete) {
+        if (changed || due || phase == DownloadPhase.Complete) {
             val speed = averageBytesPerSecond?.takeIf { windowCount >= 2 && it > 0.0 }?.roundToLong()
             val eta = speed?.takeIf { it > 0L }?.let { ((bytesTotal - bytesDone).coerceAtLeast(0) + it - 1) / it }
             emit(DownloadProgress(phase, bytesDone, bytesTotal, currentFile, fileIndex, fileCount, speed, eta))

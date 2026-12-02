@@ -10,9 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
-import io.ktor.server.request.userAgent
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.routing.Route
@@ -30,7 +28,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
-import kotlin.time.TimeSource
 
 /**
  * The model routes: each request goes to [ServedModels.acquire]'s model through `Model.exchange`, and llama-server's
@@ -73,22 +70,14 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
                     return
                 }
             }
-        val id = nextId()
-        emit(ServerEvent.RequestStarted(id, client, request.httpMethod.value, request.path(), request.userAgent()))
-        val began = TimeSource.Monotonic.markNow()
-        val outcome = Outcome()
-        try {
-            val lease = call.acquire(requestedModel(body.json), outcome) ?: return
+        tracked(call, nextId(), emit) { outcome ->
+            val lease = call.acquire(requestedModel(body.json), outcome) ?: return@tracked
             try {
                 val parts = lease.model.exchange(served.endpoint, body.bytes, call.forwardedParams())
                 call.respondParts(parts, served, outcome)
             } finally {
                 lease.release()
             }
-        } finally {
-            val counts = outcome.tokens?.counts()
-            val millis = began.elapsedNow().inWholeMilliseconds
-            emit(ServerEvent.RequestEnded(id, outcome.status, millis, counts?.prompt, counts?.predicted))
         }
     }
 
@@ -147,12 +136,6 @@ internal class Forwarding(private val models: ServedModels, private val emit: (S
         outcome.status = HttpStatusCode.OK.value
         val type = if (endpoint == Endpoint.Metrics) METRICS else ContentType.Application.Json
         respondBytes(ByteArray(0), type, HttpStatusCode.OK)
-    }
-
-    /** What the request ended with, for [ServerEvent.RequestEnded]: a 500 until something answers. */
-    private class Outcome {
-        var status: Int = HttpStatusCode.InternalServerError.value
-        var tokens: TokenCounts? = null
     }
 
     private companion object {

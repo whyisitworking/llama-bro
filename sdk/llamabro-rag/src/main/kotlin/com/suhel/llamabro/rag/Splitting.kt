@@ -168,13 +168,16 @@ internal class Splitter(
 
     private companion object {
         val BlankLine = Regex("""\n[ \t\r]*\n\s*""")
-        const val STOPS = ".!?"
-        const val CJK_STOPS = "。！？"
         const val WIDE_SCRIPTS = 0x0800
         const val TOO_LONG_CHARS_PER_TOKEN = 8
-        const val CHARS_PER_TOKEN = 3
 
         // a range is taken without a request only when its estimate is at most 1/ESTIMATE_MARGIN of the limit
         const val ESTIMATE_MARGIN = 2
     }
 }
+
+/** What ends a sentence in Latin scripts, when whitespace or the text's end follows. */
+internal const val STOPS = ".!?"
+
+/** What ends a sentence in CJK text, with or without whitespace after it. */
+internal const val CJK_STOPS = "。！？"
