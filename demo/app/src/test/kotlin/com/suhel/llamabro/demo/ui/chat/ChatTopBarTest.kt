@@ -42,6 +42,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.models.Format
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -79,7 +80,16 @@ class ChatTopBarTest {
         fontScale: Float = 1f,
     ): Shown {
         val header =
-            if (downloading) ChatPreviewData.header(model, 0.41f, ARRIVING) else ChatPreviewData.header(model)
+            if (downloading) {
+                ChatPreviewData.header(
+                    model,
+                    0.41f,
+                    "41%",
+                    "about 2 min",
+                )
+            } else {
+                ChatPreviewData.header(model)
+            }
         return Shown(layout, ChatBar(header, title, waking = false), fontScale)
     }
 
@@ -247,7 +257,7 @@ class ChatTopBarTest {
                 assertTrue("$at is a whole target", at.height >= DemoSize.target && at.width >= DemoSize.target)
                 assertTrue("$at is under the pill", at.top >= bounds("model_title").bottom)
                 strip
-                    .assert(hasContentDescriptionExactly("Downloading · $ARRIVING"))
+                    .assert(hasContentDescriptionExactly(Format.dotted("Downloading", "41%", "about 2 min")))
                     .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
                     .assert(
                         SemanticsMatcher.expectValue(
@@ -274,7 +284,7 @@ class ChatTopBarTest {
     @Test fun theStripsWordsAreWholeOnASmallPhone() {
         show(bar(AppLayout.Sidebar, "Trip plan"))
         for (fontScale in LARGE) {
-            val header = ChatPreviewData.header("Qwen3.5 0.8B", 1f, "100% · about 1 s")
+            val header = ChatPreviewData.header("Qwen3.5 0.8B", 1f, "100%", "about 1 s")
             shown = Shown(AppLayout.Sidebar, ChatBar(header, "Trip plan", waking = false), fontScale, SMALLEST)
             val words = bounds("download_words")
             assertTrue("$words, font $fontScale", words.right <= SMALLEST - DemoSpacing.gutter)
@@ -282,9 +292,9 @@ class ChatTopBarTest {
     }
 
     @Test fun theStripSaysHowFarTheDownloadIsAndAStillOneHasItsRingAlone() {
-        val arriving = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f, "42% · about 2 min")
+        val arriving = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f, "42%", "about 2 min")
         assertEquals(
-            StripDownload(0.42f, "Downloading · 42%", "Downloading · 42% · about 2 min"),
+            StripDownload(0.42f, "Downloading\u00A0· 42%", "Downloading\u00A0· 42%\u00A0· about 2 min"),
             StripDownload.of(arriving),
         )
         val still = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f)
@@ -309,7 +319,7 @@ class ChatTopBarTest {
      * on a small phone too.
      */
     private fun assertPercentageWhole(layout: AppLayout, fontScale: Float, percent: String, model: String) {
-        val header = ChatPreviewData.header(model, 0.41f, "$percent · about 2 min")
+        val header = ChatPreviewData.header(model, 0.41f, percent, "about 2 min")
         val narrow = Shown(layout, ChatBar(header, "Trip plan", waking = false), fontScale)
         shown = narrow.copy(width = 800.dp)
         val whole = bounds("download_ring")
@@ -327,7 +337,7 @@ class ChatTopBarTest {
         // its own stop in the merged tree, the one a screen reader walks: the title's button doesn't swallow it
         rule
             .onNodeWithTag("download_ring")
-            .assert(hasContentDescriptionExactly("Arriving · $ARRIVING"))
+            .assert(hasContentDescriptionExactly(Format.dotted("Arriving", "41%", "about 2 min")))
             .assert(
                 SemanticsMatcher.expectValue(
                     SemanticsProperties.ProgressBarRangeInfo,
@@ -346,6 +356,5 @@ class ChatTopBarTest {
 
         /** Where the app's large-text layouts start, and the largest font Android has. */
         val LARGE = listOf(1.3f, 2f)
-        const val ARRIVING = "41% · about 2 min"
     }
 }

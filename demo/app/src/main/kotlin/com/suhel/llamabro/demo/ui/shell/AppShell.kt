@@ -475,7 +475,7 @@ private fun Graph(
         composable(Routes.VOICE) { VoiceScreen(settings, back) }
         composable(Routes.PROCESSOR) { ProcessorScreen(settings, back) }
         composable(Routes.INFERENCE) {
-            InferenceScreen(settings, back) { key ->
+            InferenceScreen(settings, back, onGetModels = { models("") }) { key ->
                 nav.navigate(Routes.inferenceModel(key.toString())) { launchSingleTop = true }
             }
         }

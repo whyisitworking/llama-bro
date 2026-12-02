@@ -96,6 +96,14 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         )
     }
 
+    @Test fun aPhoneWithNoFilePickerSaysSoUntilClosed() {
+        val vm = viewModel()
+        vm.filePickerMissing()
+        assertEquals(PageNotice(null, "This phone has no file picker."), vm.page().notice)
+        vm.dismissNotice()
+        assertNull(vm.page().notice)
+    }
+
     @Test fun readyAndEmptyExplainsItself() {
         val page = viewModel().page()
         assertEquals(ready, page.embedder)

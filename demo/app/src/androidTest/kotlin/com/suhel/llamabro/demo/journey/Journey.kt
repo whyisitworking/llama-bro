@@ -68,7 +68,7 @@ abstract class Journey(
     fun seeArrivingUnderWay() =
         compose.waitUntil(WAIT) {
             compose
-                .onAllNodes(hasContentDescription("Arriving · ", substring = true))
+                .onAllNodes(hasContentDescription("Arriving\u00A0· ", substring = true))
                 .fetchSemanticsNodes()
                 .any { node -> !node.config[SemanticsProperties.ContentDescription].joinToString().contains("· 0%") }
         }

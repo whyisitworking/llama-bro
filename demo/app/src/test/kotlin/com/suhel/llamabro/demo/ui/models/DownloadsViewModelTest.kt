@@ -123,6 +123,24 @@ class DownloadsViewModelTest {
             assertEquals("the next time", emptyList<ArrivedModel>(), viewModel().shown().arrived)
         }
 
+    @Test fun anArrivedModelThatCantChatOffersNoChat() =
+        runTest(main) {
+            val embedder = HfModel.parse("nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0")
+            onPhone(swift)
+            onPhone(embedder)
+            arrived.value = setOf(swift.toString(), embedder.toString())
+            val vm = viewModel()
+            open(vm)
+            assertEquals(
+                setOf(swift to true, embedder to false),
+                vm
+                    .shown()
+                    .arrived
+                    .map { it.key to it.chats }
+                    .toSet(),
+            )
+        }
+
     @Test fun aModelThatLandsWhileThePageIsNotOnScreenIsNotSeen() =
         runTest(main) {
             val vm = viewModel()

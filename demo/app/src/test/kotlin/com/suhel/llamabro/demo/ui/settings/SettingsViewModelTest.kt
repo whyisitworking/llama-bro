@@ -45,6 +45,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -53,11 +54,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.security.ProviderException
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 
-/** Settings › Processor's chip choice as the screen reads it (D72): the kinds marked, and the line under the choice. */
+/**
+ * Settings as its pages read it: Processor's chip choice (D72), with the kinds marked and the line under the choice;
+ * Inference's models; and the token, which keeps what was typed when it can't be stored.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-class SettingsViewModelChipTest {
+class SettingsViewModelTest {
     @get:Rule val folder = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val collectors = CoroutineScope(Dispatchers.Unconfined)
@@ -72,6 +79,7 @@ class SettingsViewModelChipTest {
     private val host by lazy { ModelHost(fake.llamaBro, { hub.installedModel(it) }, scope) }
     private val models by lazy { ModelRepository(hub, settings, FakeScheduler(), scope, host) }
     private val gate = CompletableDeferred<Unit>()
+    private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
     // the first reply waits for [gate], so a chip can change while it streams
     private val engine by lazy {
@@ -102,10 +110,13 @@ class SettingsViewModelChipTest {
         }
     }
 
-    private fun viewModel(facts: suspend () -> DeviceFacts): SettingsViewModel =
+    private fun viewModel(
+        tokens: TokenStore = TokenStore(ContextWrapper(null), File(folder.root, "token.bin"), secretKey = { key }),
+        facts: suspend () -> DeviceFacts,
+    ): SettingsViewModel =
         SettingsViewModel(
             settings,
-            TokenStore(ContextWrapper(null), File(folder.root, "token.bin")),
+            tokens,
             models,
             ModelMemory(host, engine),
             SamplingStore(settings, chats),
@@ -119,6 +130,57 @@ class SettingsViewModelChipTest {
             val choices = viewModel { DeviceFacts.Fallback }.library.keepAlive(collectors)
             eventually("the chat model is offered") { choices.value.any { it.key == swift } }
             assertTrue(choices.value.none { it.key == Catalog.embedder.key })
+        }
+
+    @Test fun inferenceListsOnlyModelsThatChat() =
+        runBlocking {
+            testHub.install(Catalog.embedder.key)
+            models.changed()
+            val rows = viewModel { DeviceFacts.Fallback }.samplingRows.keepAlive(collectors)
+            eventually("the chat model is listed") { rows.value.any { it.key == swift } }
+            assertTrue(rows.value.none { it.key == Catalog.embedder.key })
+        }
+
+    @Test fun aTokenThatCantBeSavedIsSaidSoAndNotShownAsSaved() =
+        runBlocking {
+            val broken =
+                TokenStore(ContextWrapper(null), File(folder.root, "t.bin"), secretKey = { throw ProviderException() })
+            val vm = viewModel(broken) { DeviceFacts.Fallback }
+            val failure = vm.tokenFailure.keepAlive(collectors)
+            val saved = CompletableDeferred<Unit>()
+            vm.saveToken("hf_abc") { saved.complete(Unit) }
+            eventually("the failure") { failure.value == TokenFailure.Save }
+            assertFalse("what was typed is kept", saved.isCompleted)
+            assertFalse(vm.hasToken.keepAlive(collectors).value)
+            vm.dismissTokenFailure()
+            assertNull(failure.value)
+        }
+
+    @Test fun aTokenThatCantBeRemovedIsSaidSoAndStaysListed() =
+        runBlocking {
+            val file = File(folder.root, "t.bin")
+            val tokens = TokenStore(ContextWrapper(null), file, secretKey = { key })
+            tokens.write("hf_abc")
+            // a token file that can't be deleted: a folder with something in it
+            file.delete()
+            File(file, "held").apply { parentFile!!.mkdirs() }.writeText("x")
+            val vm = viewModel(tokens) { DeviceFacts.Fallback }
+            val failure = vm.tokenFailure.keepAlive(collectors)
+            vm.removeToken()
+            eventually("the failure") { failure.value == TokenFailure.Remove }
+            assertTrue(file.exists())
+        }
+
+    @Test fun aSavedTokenClearsTheFieldAndAnEarlierFailure() =
+        runBlocking {
+            val vm = viewModel { DeviceFacts.Fallback }
+            val failure = vm.tokenFailure.keepAlive(collectors)
+            val hasToken = vm.hasToken.keepAlive(collectors)
+            val saved = CompletableDeferred<Unit>()
+            vm.saveToken("hf_abc") { saved.complete(Unit) }
+            saved.await()
+            eventually("saved") { hasToken.value }
+            assertNull(failure.value)
         }
 
     @Test fun theChipsAreThePhonesOnceTheSdkAnswers() =

@@ -94,6 +94,7 @@ class SettingsLargeTextTest {
                     onLength = {},
                     onOpen = {},
                     onBack = {},
+                    onGetModels = {},
                 )
             }
         }

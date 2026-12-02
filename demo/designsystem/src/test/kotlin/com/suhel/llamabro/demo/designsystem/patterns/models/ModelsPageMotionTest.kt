@@ -183,7 +183,7 @@ class ModelsPageMotionTest {
         rule.mainClock.autoAdvance = false
         view = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.05f, "0.2 of 3.4 GB · 8 min left")
         frames(2)
-        assertEquals(1, count("Waiting · Q4_K_M"))
+        assertEquals(1, count("Waiting\u00A0· Q4_K_M"))
         assertEquals(0f, ringAmount(), 0f)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
@@ -211,7 +211,7 @@ class ModelsPageMotionTest {
                 DownloadPanel(view, {}, {}, compact = true)
             }
         }
-        for (text in listOf("Stopped · Q4_K_M", view.detail)) {
+        for (text in listOf("Stopped\u00A0· Q4_K_M", view.detail)) {
             val layout = rule.onNodeWithText(text).layout()
             assertFalse("\"$text\" is cut at 2x", layout.hasVisualOverflow)
             assertFalse("\"$text\" ellipsised", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })

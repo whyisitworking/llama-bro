@@ -232,7 +232,7 @@ class ModelCardSheetTest {
         // the ring panel alone describes a download (D119): a state line beside it would say the same twice
         showCard(state("Downloading"))
         rule.onNodeWithTag("sheet_state").assertDoesNotExist()
-        rule.onNodeWithText("Downloading · Q4_K_M", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Downloading\u00A0· Q4_K_M", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -272,14 +272,14 @@ class ModelCardSheetTest {
             rule.mainClock.advanceTimeBy(FRAME_MILLIS)
             rule.waitForIdle()
             val get = rule.onAllNodes(hasText("Get · 3.4 GB", substring = true), true).fetchSemanticsNodes().size
-            val ring = rule.onAllNodes(hasText("Downloading · Q4_K_M"), true).fetchSemanticsNodes().size
+            val ring = rule.onAllNodes(hasText("Downloading\u00A0· Q4_K_M"), true).fetchSemanticsNodes().size
             assertTrue("frame $it shows both feet", get == 0 || ring == 0)
             // not a hard swap either: the old foot is still the one drawn while it fades out
             if (it == HOLD_FRAME) assertEquals("Get swapped in one frame", 1 to 0, get to ring)
         }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        rule.onAllNodes(hasText("Downloading · Q4_K_M"), true).assertCountEquals(1)
+        rule.onAllNodes(hasText("Downloading\u00A0· Q4_K_M"), true).assertCountEquals(1)
     }
 
     @Test

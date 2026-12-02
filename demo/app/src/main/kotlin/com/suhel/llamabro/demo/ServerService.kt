@@ -19,6 +19,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.server.NetworkState
 import com.suhel.llamabro.demo.server.PairingApprovals
@@ -176,7 +177,7 @@ class ServerService : Service() {
             }
         // a deny gives nothing away, so it stays one tap, from the lock screen too
         val deny = NotificationCompat.Action(0, getString(R.string.pairing_deny), answer(ACTION_DENY))
-        val client = listOfNotNull(request.client, ServerFormat.device(request.userAgent)).joinToString(" · ")
+        val client = Format.dotted(request.client, ServerFormat.device(request.userAgent))
         // what the lock screen shows: no code and no address, which would let an onlooker pair as this request
         val public =
             NotificationCompat

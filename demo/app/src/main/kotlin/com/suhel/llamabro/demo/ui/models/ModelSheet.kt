@@ -375,7 +375,7 @@ private fun largeFootKinds(foot: CardFoot): List<@Composable () -> Unit> {
     return listOf({ FootOf(get, none) }, { FootOf(CardFoot.Download(panel), none) })
 }
 
-private const val RESERVE_GET = "Get Q4_K_M · 3.4 GB"
+private val RESERVE_GET = Format.dotted("Get Q4_K_M", "3.4\u00A0GB")
 private const val RESERVE_TIME = "about 8 min"
 private val RESERVE_PANEL =
     DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 of 3.4 GB · 4 min left")
@@ -644,8 +644,7 @@ private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, 
             }
 
             else -> {
-                listOfNotNull(tier.bytes?.let(Format::size), ON_PHONE.takeIf { tier.onPhone })
-                    .joinToString(" · ")
+                Format.dotted(tier.bytes?.let(Format::size), ON_PHONE.takeIf { tier.onPhone })
             }
         }
     ChoiceRow(

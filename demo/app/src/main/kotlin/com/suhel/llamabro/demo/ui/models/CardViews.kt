@@ -245,7 +245,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     private fun sizeOf(situation: Situation.OnPhone): String? = situation.bytes?.takeIf { it > 0 }?.let(Format::size)
 
     private fun onPhoneLine(situation: Situation.OnPhone, namesQuant: Boolean): String =
-        listOfNotNull(ON_PHONE, situation.key.tag.takeIf { namesQuant }, sizeOf(situation)).joinToString(" · ")
+        Format.dotted(ON_PHONE, situation.key.tag.takeIf { namesQuant }, sizeOf(situation))
 
     /** Why another size is the one selected; a quant's name is Advanced's word for a size. */
     private fun alreadyHere(situation: Situation.OnPhone, advanced: Boolean): String {
@@ -271,7 +271,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         val target = target(inputs, choice) ?: return CardFoot.Get("Get", enabled = false)
         val quant = target.quant.takeIf { choice?.mode == SheetMode.Advanced }
         return CardFoot.Get(
-            "${if (quant == null) "Get" else "Get $quant"} · ${Format.size(target.bytes)}",
+            Format.dotted(if (quant == null) "Get" else "Get $quant", Format.size(target.bytes)),
             enabled = true,
             time = Format.downloadTime(target.bytes),
         )

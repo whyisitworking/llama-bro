@@ -112,6 +112,6 @@ data class LibraryBar(val kind: Kind, val label: String, val blockedBy: String? 
     enum class Kind { Get, Add, Rebuild }
 }
 
-/** What went wrong that has no row: a [lead] and the [text] after it. */
+/** What went wrong that has no row: a [lead], when something was lost, and the [text] after it. */
 @Immutable
-data class PageNotice(val lead: String, val text: String)
+data class PageNotice(val lead: String?, val text: String)

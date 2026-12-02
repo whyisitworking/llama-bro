@@ -150,7 +150,7 @@ class ModelSheetViewModelTest {
             assertTrue(choice.tiers.all { it.fit != null && it.bytes != null })
             assertEquals("Q4_K_M", choice.selected)
             assertEquals(Fits.quick(whole, q4.bytes, phone), view.header.fit)
-            assertEquals(CardFoot.Get("Get · 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"), view.foot)
+            assertEquals(CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"), view.foot)
             assertEquals("Not on this phone", view.state.text)
             // the heading that repeats the name is dropped; the page starts on its text
             val page = view.page as PageView.Markdown
@@ -202,12 +202,12 @@ class ModelSheetViewModelTest {
             vm.select("Q3_K_M")
             // the whole size and the time in both modes; the quant is Advanced's word for a size
             assertEquals(
-                CardFoot.Get("Get · 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
+                CardFoot.Get("Get\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
                 vm.now.foot,
             )
             vm.setMode(SheetMode.Advanced)
             assertEquals(
-                CardFoot.Get("Get Q3_K_M · 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
+                CardFoot.Get("Get Q3_K_M\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
                 vm.now.foot,
             )
             val key = vm.get()
@@ -292,7 +292,7 @@ class ModelSheetViewModelTest {
             hub.files.value = cached(repoFiles)
             models.shelf.value = listOf(LibraryModel(deepQ4, "Qwen3.5 4B", whole, null, false))
             val vm = viewModel()
-            assertEquals("On this phone · 3.4\u00A0GB", vm.now.state.text)
+            assertEquals("On this phone\u00A0· 3.4\u00A0GB", vm.now.state.text)
             assertEquals(onPhoneFoot, vm.now.foot)
             assertNull(vm.now.choice)
             vm.getAnotherSize()
@@ -301,7 +301,7 @@ class ModelSheetViewModelTest {
             assertTrue(choice.tiers.single { it.quant == "Q4_K_M" }.onPhone)
             assertEquals("Q3_K_M", choice.selected)
             assertEquals(
-                CardFoot.Get("Get · 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
+                CardFoot.Get("Get\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
                 vm.now.foot,
             )
         }
@@ -314,7 +314,7 @@ class ModelSheetViewModelTest {
             val here = LibraryModel(deepQ4, "Qwen3.5 4B", 2_740_937_888, null, false, readerBytes = 100_000_000)
             models.shelf.value = listOf(here)
             val vm = viewModel()
-            assertEquals("On this phone · 2.8\u00A0GB", vm.now.state.text)
+            assertEquals("On this phone\u00A0· 2.8\u00A0GB", vm.now.state.text)
             vm.getAnotherSize()
             val choice = checkNotNull(vm.now.choice)
             assertEquals(here.totalBytes, choice.tiers.single { it.quant == "Q4_K_M" }.bytes)
@@ -407,7 +407,7 @@ class ModelSheetViewModelTest {
             assertTrue(first.page is PageView.Markdown)
             assertEquals("Alibaba Qwen", first.header.maker)
             assertEquals(
-                CardFoot.Get("Get · 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
+                CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
                 first.foot,
             )
             assertEquals(listOf(first), drawn)
@@ -457,7 +457,7 @@ class ModelSheetViewModelTest {
             assertEquals(CardFoot.Get("Get", enabled = false), vm.now.foot)
             hub.files.value = cached(repoFiles)
             assertEquals(
-                CardFoot.Get("Get · 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
+                CardFoot.Get("Get\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
                 vm.now.foot,
             )
         }
@@ -465,7 +465,7 @@ class ModelSheetViewModelTest {
     @Test fun aCatalogCardOffersItsOwnFileBeforeTheListing() =
         runTest {
             assertEquals(
-                CardFoot.Get("Get · 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
+                CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
                 viewModel().now.foot,
             )
         }
@@ -496,7 +496,7 @@ class ModelSheetViewModelTest {
                     .all { it.quant == null && it.note == "Needs the network" },
             )
             assertEquals(
-                CardFoot.Get("Get · 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
+                CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
                 vm.now.foot,
             )
             assertEquals(deepQ4, vm.get())

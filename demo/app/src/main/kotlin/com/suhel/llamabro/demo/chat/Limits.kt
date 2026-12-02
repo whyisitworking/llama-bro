@@ -239,7 +239,7 @@ object DocumentLimits {
         Limit(
             "This document is too long to send whole. Get $embedder to search it.",
             LimitAction.GetEmbedder,
-            "Get $embedder · $size",
+            Format.dotted("Get $embedder", size),
         )
 
     /** The document was taken and is searched rather than read whole: a note. */

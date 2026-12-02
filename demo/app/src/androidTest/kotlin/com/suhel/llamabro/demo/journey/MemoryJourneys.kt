@@ -106,7 +106,7 @@ class MemoryJourneys : Journey() {
         tapDescription("Settings")
         tap("Memory")
         // the size the SDK picked, beside the chip: the test app's engine picks 8 192 tokens
-        see("CPU · 8k context", substring = true)
+        see("CPU\u00A0· 8k context", substring = true)
         robot.pressBack()
         tap("Inference")
         seeTag("context_length")

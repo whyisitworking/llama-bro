@@ -1,0 +1,27 @@
+package com.suhel.llamabro.demo.ui.chat
+
+import com.suhel.llamabro.demo.chat.ChatModelState
+import com.suhel.llamabro.demo.models.DownloadStatus
+import com.suhel.llamabro.demo.models.Format
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The top bar's download label says what the download's row says. */
+class ChatHeaderTest {
+    private fun header(etaSeconds: Long?): ChatHeader =
+        ChatHeader.of(
+            "Qwen3.5 0.8B",
+            ChatModelState.Downloading(DownloadStatus.Downloading(42, 100, 1_000, etaSeconds)),
+        )
+
+    @Test fun theTimeLeftRoundsAsTheRowsDoes() {
+        // 61 s rounds to 1 min to the nearest minute, and up to 2 on the row
+        assertEquals(Format.timeLeft(61), header(61).timeLeft)
+        assertEquals(Format.timeLeft(20), header(20).timeLeft)
+    }
+
+    @Test fun theShareIsWholePercentAndNoTimeLeftIsNone() {
+        assertEquals("42%", header(null).share)
+        assertEquals(null, header(null).timeLeft)
+    }
+}

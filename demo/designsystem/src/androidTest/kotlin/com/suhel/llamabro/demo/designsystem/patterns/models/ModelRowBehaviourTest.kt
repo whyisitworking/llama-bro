@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -71,12 +70,12 @@ class ModelRowBehaviourTest {
     }
 
     @Test
-    fun aLongPressOnTheFitSymbolShowsItsWords() {
+    fun aLongPressOnTheFitSymbolShowsNothing() {
         rule.setContent { DemoTheme(ThemeMode.Light) { FitSymbol(FitLevel.Well, "Runs well") } }
-        // the words are a description, not text: no text node until the tooltip shows
-        rule.onNodeWithText("Runs well").assertDoesNotExist()
+        // the words are a description, not text, and no tooltip shows them (design-system.md, rule 31)
         rule.onNodeWithContentDescription("Runs well").performTouchInput { longClick() }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Runs well").fetchSemanticsNodes().isNotEmpty() }
+        rule.mainClock.advanceTimeBy(TOOLTIP_WOULD_SHOW)
+        rule.onNodeWithText("Runs well").assertDoesNotExist()
     }
 
     @Test
@@ -90,5 +89,10 @@ class ModelRowBehaviourTest {
             }
         }
         rule.onNodeWithContentDescription("Thinks, Sees images, 1.2M downloads", useUnmergedTree = true).assertExists()
+    }
+
+    private companion object {
+        /** Longer than Material's long-press tooltip takes to appear. */
+        const val TOOLTIP_WOULD_SHOW = 2_000L
     }
 }

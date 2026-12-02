@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.server
 
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.Thermal
 import java.text.NumberFormat
@@ -33,7 +34,7 @@ object ServerFormat {
         val agent = userAgent.orEmpty()
         val system = SYSTEMS.firstOrNull { (mark, _) -> mark in agent }?.second
         val browser = BROWSERS.firstOrNull { (mark, _) -> mark in agent }?.second
-        return listOfNotNull(system, browser).joinToString(" · ").ifEmpty { null }
+        return Format.dotted(system, browser).ifEmpty { null }
     }
 
     /** "1 of 2 busy": the requests being answered of the ones the model takes at once. */
@@ -44,7 +45,7 @@ object ServerFormat {
      * the model is "turned away" under its path.
      */
     fun logRow(line: LogLine, zone: ZoneId, locale: Locale): LogRow {
-        val time = DateTimeFormatter.ofPattern("HH:mm:ss", locale).format(Instant.ofEpochMilli(line.time).atZone(zone))
+        val time = time(line, zone, locale)
         val count = NumberFormat.getIntegerInstance(locale)
         val facts =
             if (line.method == null) {
@@ -60,8 +61,11 @@ object ServerFormat {
                 )
             }
         val title = if (line.method == null) line.path else "${line.method} ${line.path}"
-        return LogRow(title, (listOf(time, line.client) + facts).joinToString(" · "), line.status.toString())
+        return LogRow(title, Format.dotted(time, line.client, *facts.toTypedArray()), line.status.toString())
     }
+
+    private fun time(line: LogLine, zone: ZoneId, locale: Locale): String =
+        DateTimeFormatter.ofPattern("HH:mm:ss", locale).format(Instant.ofEpochMilli(line.time).atZone(zone))
 
     /** "18.4 tok/s", from [RequestLog.tokensPerSecond]. */
     fun speed(tokensPerSecond: Double, locale: Locale): String = "${number(tokensPerSecond, locale)} tok/s"
@@ -78,7 +82,7 @@ object ServerFormat {
     /** "POST /v1/messages · 200 · 12:04:51": the newest request, in a line. */
     fun lastRequest(line: LogLine, zone: ZoneId, locale: Locale): String {
         val row = logRow(line, zone, locale)
-        return "${row.title} · ${row.status} · ${row.line.substringBefore(" · ")}"
+        return Format.dotted(row.title, row.status, time(line, zone, locale))
     }
 
     private fun seconds(millis: Long, locale: Locale) = String.format(locale, "%.1f s", millis / MILLIS_PER_SECOND)

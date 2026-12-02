@@ -511,7 +511,7 @@ class ModelsPageComponentsTest {
         downloading = false
         repeat(3) { frame() }
         // the panel is still there as the change lands, leaving, not gone in one frame with an empty band left
-        assertEquals(1, count("Downloading · Q4_K_M"))
+        assertEquals(1, count("Downloading\u00A0· Q4_K_M"))
         val heights = mutableListOf<Float>()
         repeat(GROW_FRAMES) {
             frame()

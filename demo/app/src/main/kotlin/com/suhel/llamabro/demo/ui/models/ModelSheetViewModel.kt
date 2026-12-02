@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.FitView
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.HubCard
 import com.suhel.llamabro.demo.models.HubLinks
 import com.suhel.llamabro.demo.models.LibraryModel
@@ -148,7 +149,7 @@ sealed interface CardFoot {
      * how long it takes, a line of its own at large font.
      */
     data class Get(val lead: String, val enabled: Boolean, val time: String? = null) : CardFoot {
-        val label: String get() = listOfNotNull(lead, time).joinToString(" · ")
+        val label: String get() = Format.dotted(lead, time)
     }
 
     /** The ring panel, the same words as the row's. */

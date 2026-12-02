@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.models.Format
 
 @Composable
 fun MemoryScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -67,7 +68,7 @@ fun InMemoryList(inMemory: InMemory?, replying: Boolean, onUnload: () -> Unit) {
 @Composable
 internal fun InMemoryRow(inMemory: InMemory, replying: Boolean, onUnload: () -> Unit) {
     if (replying) {
-        ListRow(inMemory.name, subtitle = "${inMemory.detail} · writing a reply")
+        ListRow(inMemory.name, subtitle = Format.dotted(inMemory.detail, "writing a reply"))
     } else {
         ListRow(inMemory.name, subtitle = inMemory.detail, end = { RowAction(TextAction("Unload", onUnload)) })
     }

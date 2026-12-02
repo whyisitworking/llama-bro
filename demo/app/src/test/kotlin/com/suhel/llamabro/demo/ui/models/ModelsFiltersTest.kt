@@ -132,7 +132,7 @@ class ModelsFiltersTest {
         show()
         rule.onNode(hasTestTag(MODELS_FILTERS) and marked).assertExists()
         rule.onNodeWithTag(HUB_FILTERS).assertIsDisplayed()
-        rule.onNodeWithText("Newest · Any size · Sees images").assertIsDisplayed()
+        rule.onNodeWithText("Newest\u00A0· Any size\u00A0· Sees images").assertIsDisplayed()
         rule.onNode(hasText("Reset") and hasAnyAncestor(hasTestTag(HUB_FILTERS))).performClick()
         rule.waitForIdle()
         assertEquals(SearchFilters(), chosen.single())

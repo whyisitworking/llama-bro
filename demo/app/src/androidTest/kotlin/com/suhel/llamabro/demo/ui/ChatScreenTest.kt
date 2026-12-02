@@ -473,7 +473,7 @@ class ChatScreenTest {
         for (level in listOf("Off", "Quick", "Balanced", "Deep")) compose.onNodeWithText(level).assertIsDisplayed()
         compose.onNodeWithText("Balanced").performClick()
         // the chosen level is in the bulb's description
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Think · Balanced"), 15_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Think\u00A0· Balanced"), 15_000)
     }
 
     @Test fun foldedThoughtExpands() {

@@ -29,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -72,6 +73,7 @@ class ServerViewModelTest {
         val started = mutableListOf<Pair<HfModel, Int>>()
         var stops = 0
         var renewals = 0
+        var renewFails = false
 
         override suspend fun start(model: HfModel, slots: Int) {
             started += model to slots
@@ -87,6 +89,7 @@ class ServerViewModelTest {
 
         override suspend fun renewKey() {
             renewals++
+            if (renewFails) throw IOException("settings")
             key.value = "N3WK3YN3WK3YN3WK"
         }
     }
@@ -132,7 +135,7 @@ class ServerViewModelTest {
         assertNull(approval.value)
         val mac = PairingRequest("4821", "192.168.1.12", "Mozilla/5.0 (Macintosh) Chrome/131.0.0.0 Safari/537.36")
         server.pairing.value = mac
-        assertEquals(Approval("4821", "192.168.1.12 · Mac · Chrome", mac), approval.value)
+        assertEquals(Approval("4821", "192.168.1.12\u00A0· Mac\u00A0· Chrome", mac), approval.value)
         vm.approvePairing(mac)
         vm.denyPairing(mac)
         assertEquals(listOf(mac to true, mac to false), server.answers)
@@ -146,7 +149,7 @@ class ServerViewModelTest {
     @Test fun offShowsDownloadedModels() {
         val off = viewModel().page() as ServerPage.Off
         assertEquals(listOf("Qwen3.5 4B", "Gemma 3 4B"), off.models.map { it.name })
-        assertEquals(listOf("Q4_K_M · 2.7\u00A0GB", "Q4_K_M · 3.3\u00A0GB"), off.models.map { it.detail })
+        assertEquals(listOf("Q4_K_M\u00A0· 2.7\u00A0GB", "Q4_K_M\u00A0· 3.3\u00A0GB"), off.models.map { it.detail })
         // the model for new chats is chosen until the person picks another
         assertEquals(gemma, off.chosen)
         assertEquals(1, off.slots)
@@ -205,8 +208,12 @@ class ServerViewModelTest {
         assertEquals("16.5 tok/s", page.speed)
         assertEquals(
             listOf(
-                LogRow("POST /v1/messages", "12:04:51 · 192.168.1.12 · 1,912 in / 233 out · 14.1 s", "200"),
-                LogRow("/v1/models", "12:04:50 · 192.168.1.12 · turned away", "401"),
+                LogRow(
+                    "POST /v1/messages",
+                    "12:04:51\u00A0· 192.168.1.12\u00A0· 1,912 in / 233 out\u00A0· 14.1 s",
+                    "200",
+                ),
+                LogRow("/v1/models", "12:04:50\u00A0· 192.168.1.12\u00A0· turned away", "401"),
             ),
             page.log,
         )
@@ -260,12 +267,12 @@ class ServerViewModelTest {
         library.value = listOf(gemmaWithReader)
         val shown = ModelEntry.of(gemmaWithReader).size!!.text()
         assertEquals("3.3\u00A0GB", shown)
-        assertEquals("Q4_K_M · $shown", (viewModel().page() as ServerPage.Off).models.single().detail)
+        assertEquals("Q4_K_M\u00A0· $shown", (viewModel().page() as ServerPage.Off).models.single().detail)
     }
 
     @Test fun aModelUnderAGigabyteIsSizedInMegabytes() {
         library.value = listOf(LibraryModel(qwen, "Small", 532_000_000, null, true, readerBytes = 207_000_000))
-        assertEquals("Q4_K_M · 739\u00A0MB", (viewModel().page() as ServerPage.Off).models.single().detail)
+        assertEquals("Q4_K_M\u00A0· 739\u00A0MB", (viewModel().page() as ServerPage.Off).models.single().detail)
     }
 
     @Test fun keyIsMaskedUntilRevealed() {
@@ -288,6 +295,24 @@ class ServerViewModelTest {
 
         vm.reveal(false)
         assertEquals(hidden, (vm.page() as ServerPage.Serving).key.shown)
+    }
+
+    @Test fun aNewKeyThatCantBeMadeSaysSoUntilClosedOrTheNextIs() {
+        val vm = viewModel()
+        serving()
+        server.renewFails = true
+        vm.renewKey()
+        val failed = (vm.page() as ServerPage.Serving).key
+        assertTrue(failed.newKeyFailed)
+        assertEquals("the old key is still the one", grouped, failed.copy)
+        vm.dismissNewKeyFailure()
+        assertFalse((vm.page() as ServerPage.Serving).key.newKeyFailed)
+
+        vm.renewKey()
+        assertTrue((vm.page() as ServerPage.Serving).key.newKeyFailed)
+        server.renewFails = false
+        vm.renewKey()
+        assertFalse((vm.page() as ServerPage.Serving).key.newKeyFailed)
     }
 
     @Test fun renewAndStopGoToServerMode() {
@@ -366,7 +391,7 @@ class ServerViewModelTest {
         assertEquals("16.5", docked.speed)
         assertEquals("1 of 2", docked.busy)
         assertEquals("Light", docked.heat)
-        assertEquals("POST /v1/messages · 200 · 12:04:51", docked.last)
+        assertEquals("POST /v1/messages\u00A0· 200\u00A0· 12:04:51", docked.last)
         assertEquals("http://192.168.1.20:8080", docked.url)
     }
 

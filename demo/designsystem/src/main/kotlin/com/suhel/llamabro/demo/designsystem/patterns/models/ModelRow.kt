@@ -165,7 +165,8 @@ private class RowContent(
     val capabilities: List<Pair<ImageVector, String>>,
     val fact: String?,
 ) {
-    val makerAndSize: String get() = listOfNotNull(maker, size).joinToString(" · ")
+    // a no-break space before the dot, as the app's lines have: a wrapped line never starts with it
+    val makerAndSize: String get() = listOfNotNull(maker, size).joinToString("\u00A0· ")
 }
 
 /** The row's inner inset, every row's: its text starts where its list's dividers do. */

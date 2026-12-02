@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -41,6 +42,9 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.util.Locale
 
 /** What the settings screens read and change. The token's text never leaves [TokenStore]. */
@@ -120,7 +124,7 @@ class SettingsViewModel(
     /** Settings › Inference's models, each with how many of its values were changed (D60). */
     val samplingRows: StateFlow<List<SamplingModelRow>> =
         combine(models.library, sampling.changed) { lib, changed ->
-            samplingRows(lib, changed.mapValues { it.value.values.size })
+            samplingRows(lib.forChat(), changed.mapValues { it.value.values.size })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
 
     /** [key]'s card and its own values. */
@@ -235,19 +239,58 @@ class SettingsViewModel(
                 settings.setInstructions(about, style)
             }.let { }
 
-    /** Saves a pasted token privately; blank input removes it. */
-    fun saveToken(token: String) {
+    private val _tokenFailure = MutableStateFlow<TokenFailure?>(null)
+
+    /** The last save or removal that failed, until the next one works or the person closes it. */
+    val tokenFailure: StateFlow<TokenFailure?> = _tokenFailure
+
+    /**
+     * Saves a pasted token privately, and calls [onSaved] once it is stored, so the field is cleared then and keeps
+     * what was typed when it can't be stored; blank input removes it.
+     */
+    fun saveToken(token: String, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             val trimmed = token.trim()
-            tokens.write(trimmed.ifEmpty { null })
+            val stored =
+                try {
+                    tokens.write(trimmed.ifEmpty { null })
+                    true
+                } catch (e: IOException) {
+                    tokenFailed(e)
+                } catch (e: GeneralSecurityException) {
+                    tokenFailed(e)
+                } catch (e: ProviderException) {
+                    tokenFailed(e) // the Keystore's
+                } catch (e: IllegalStateException) {
+                    tokenFailed(e) // the file wasn't replaced or deleted
+                }
             tokenWrites.update { it + 1 }
+            if (!stored) {
+                _tokenFailure.value = if (trimmed.isEmpty()) TokenFailure.Remove else TokenFailure.Save
+                return@launch
+            }
+            _tokenFailure.value = null
+            onSaved()
             if (trimmed.isNotEmpty()) models.tokenSaved()
         }
     }
 
     fun removeToken() = saveToken("")
 
+    fun dismissTokenFailure() {
+        _tokenFailure.value = null
+    }
+
+    // the type only: the message could hold a path, and the token is never logged
+    private fun tokenFailed(e: Exception): Boolean {
+        Log.w("Settings", "token not stored: ${e.javaClass.simpleName}")
+        return false
+    }
+
     private companion object {
         const val STOP_TIMEOUT = 5_000L
     }
 }
+
+/** What happened to the token when it couldn't be stored: its page says which. */
+enum class TokenFailure { Save, Remove }

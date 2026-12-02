@@ -186,7 +186,7 @@ class ModelsQuestionsTest {
         rule.waitForIdle()
         assertEquals(DownloadStage.Downloading, stage())
         field().performClick()
-        waitFor { rule.onAllNodesWithText("Downloading · Q4_K_M").fetchSemanticsNodes().isNotEmpty() }
+        waitFor { rule.onAllNodesWithText("Downloading\u00A0· Q4_K_M").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private companion object {

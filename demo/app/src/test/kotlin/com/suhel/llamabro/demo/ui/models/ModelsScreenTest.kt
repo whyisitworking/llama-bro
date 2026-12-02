@@ -281,7 +281,7 @@ class ModelsScreenTest {
             )
         show()
         rule.onNodeWithText("On this phone").assertIsDisplayed()
-        rule.onNodeWithText("6.1\u00A0GB · 120\u00A0GB free").assertIsDisplayed()
+        rule.onNodeWithText("6.1\u00A0GB\u00A0· 120\u00A0GB free").assertIsDisplayed()
         row("Qwen3.5 0.8B").assertExists()
         rule.onNodeWithText("Default", substring = true, useUnmergedTree = true).assertExists()
     }
@@ -592,6 +592,6 @@ class ModelsScreenTest {
                 DownloadStage.Paused -> RowBadge.Paused
                 DownloadStage.Stopped -> RowBadge.Failed("The connection dropped.")
             },
-            DownloadView(stage, "Q4_K_M", fraction, "0.9 of 3.4\u00A0GB · 4\u00A0min left"),
+            DownloadView(stage, "Q4_K_M", fraction, "0.9 of 3.4\u00A0GB\u00A0· 4\u00A0min left"),
         )
 }

@@ -801,7 +801,7 @@ internal const val HUB_FILTERS = "hub_filters"
 
 /** What the models take and what is left, the On this phone section's note: "6.1 GB · 120 GB free". */
 internal fun storageNote(storage: StorageInfo): String =
-    "${Format.storage(storage.usedBytes)} · ${Format.storage(storage.freeBytes)} free"
+    Format.dotted(Format.storage(storage.usedBytes), "${Format.storage(storage.freeBytes)} free")
 
 /** On a phone where no catalog model runs well: one line naming the smallest, never a kneeling pick (§2). */
 internal fun shortOnMemoryLine(smallest: ModelEntry): String =

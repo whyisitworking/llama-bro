@@ -104,7 +104,15 @@ fun DownloadsScreen(
                 Section("Storage") {
                     val used = Format.storage(storage.usedBytes)
                     val free = Format.storage(storage.freeBytes)
-                    GroupedList { row { ListRow("$used used · $free free", onClick = nav.onModels, chevron = true) } }
+                    GroupedList {
+                        row {
+                            ListRow(
+                                Format.dotted("$used used", "$free free"),
+                                onClick = nav.onModels,
+                                chevron = true,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -148,7 +156,13 @@ private fun ColumnScope.Arrived(models: List<ArrivedModel>, onChatWith: (HfModel
                     ListRow(
                         model.name,
                         subtitle = "On this phone",
-                        end = { RowAction(TextAction("Start a chat") { onChatWith(model.key) }) },
+                        // a model no chat can use (an embedder) has nothing to start
+                        end =
+                            if (model.chats) {
+                                { RowAction(TextAction("Start a chat") { onChatWith(model.key) }) }
+                            } else {
+                                null
+                            },
                     )
                 }
             }

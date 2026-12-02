@@ -63,12 +63,12 @@ class TokenStore(
             }
         }
 
-    /** Stores [token]; null or blank deletes it. */
+    /** Stores [token]; null or blank deletes it. Throws when it can't do either, and the token is as it was. */
     suspend fun write(token: String?) {
         withContext(Dispatchers.IO) {
             lock.withLock {
                 if (token.isNullOrBlank()) {
-                    file.delete()
+                    check(file.delete() || !file.exists()) { "could not remove the token" }
                     return@withLock
                 }
                 val cipher = Cipher.getInstance(TRANSFORMATION)

@@ -37,6 +37,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelName
+import com.suhel.llamabro.demo.models.Format
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,7 +54,7 @@ fun ShareCard(content: ShareCardContent, modifier: Modifier = Modifier) {
         Text(content.text, color = colors.ink, style = DemoType.body)
         ModelName(content.modelName)
         Text(
-            listOfNotNull(content.speed, "on this phone").joinToString(" · "),
+            Format.dotted(content.speed, "on this phone"),
             color = colors.muted,
             style = DemoType.bodySmall,
         )

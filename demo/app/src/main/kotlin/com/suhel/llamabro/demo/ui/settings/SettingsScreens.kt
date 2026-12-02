@@ -21,6 +21,7 @@ import com.suhel.llamabro.demo.designsystem.components.DividerInset
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.RowDeleteAction
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
@@ -258,6 +259,7 @@ internal const val LAST_USED = "Last used"
 @Composable
 fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val hasToken by viewModel.hasToken.collectAsStateWithLifecycle()
+    val failure by viewModel.tokenFailure.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
@@ -267,10 +269,7 @@ fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         hasToken,
         text,
         { text = it },
-        onSave = {
-            viewModel.saveToken(text)
-            text = ""
-        },
+        onSave = { viewModel.saveToken(text) { text = "" } },
         removing = removing,
         onAskRemove = { removing = it },
         onRemove = {
@@ -279,6 +278,8 @@ fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         },
         onGetToken = { openTokenPage(uri) },
         onBack = onBack,
+        failure = failure,
+        onDismissFailure = viewModel::dismissTokenFailure,
     )
 }
 
@@ -310,6 +311,8 @@ fun TokenContent(
     onRemove: () -> Unit,
     onGetToken: () -> Unit,
     onBack: () -> Unit,
+    failure: TokenFailure? = null,
+    onDismissFailure: () -> Unit = {},
 ) {
     SettingsPage(
         "Hugging Face token",
@@ -327,6 +330,16 @@ fun TokenContent(
                 "Paste your token",
                 Modifier.fillMaxWidth().testTag("token_field"),
             )
+            // under the field, which keeps what was typed (rule 22)
+            failure?.let {
+                Notice(
+                    "Try again.",
+                    Modifier.testTag("token_failure"),
+                    inset = false,
+                    lead = if (it == TokenFailure.Save) "Couldn't save the token." else "Couldn't remove the token.",
+                    onClose = onDismissFailure,
+                )
+            }
             LinkUnder(
                 TextAction("Get a token on Hugging Face", onGetToken),
                 Modifier.testTag("token_get"),

@@ -71,7 +71,7 @@ class ModelRowAndDownloadPanelTest {
         return results.single()
     }
 
-    private fun view(stage: DownloadStage, detail: String = "0.9 of 3.4 GB · 4 min left") =
+    private fun view(stage: DownloadStage, detail: String = "0.9 of 3.4 GB\u00A0· 4 min left") =
         DownloadView(stage, quant = "Q4_K_M", fraction = 0.27f, detail = detail)
 
     @Test
@@ -151,11 +151,11 @@ class ModelRowAndDownloadPanelTest {
                 DownloadPanel(view(DownloadStage.Stopped, "The connection dropped"), onToggle = {}, onCancel = {})
             }
         }
-        rule.onNodeWithText("Downloading · Q4_K_M").assertExists()
-        rule.onNodeWithText("0.9 of 3.4 GB · 4 min left").assertExists()
-        rule.onNodeWithText("Waiting · Q4_K_M").assertExists()
+        rule.onNodeWithText("Downloading\u00A0· Q4_K_M").assertExists()
+        rule.onNodeWithText("0.9 of 3.4 GB\u00A0· 4 min left").assertExists()
+        rule.onNodeWithText("Waiting\u00A0· Q4_K_M").assertExists()
         rule.onNodeWithText("after Gemma 3 4B").assertExists()
-        rule.onNodeWithText("Stopped · Q4_K_M").assertExists()
+        rule.onNodeWithText("Stopped\u00A0· Q4_K_M").assertExists()
     }
 
     @Composable
@@ -222,7 +222,7 @@ class ModelRowAndDownloadPanelTest {
     fun atTwiceTheFontALongMakerDoesNotCutTheSize() {
         // the size is the line's fact that matters: at large font the line wraps rather than ellipsise it
         show(fontScale = 2f) { GemmaRow("row", maker = "Alibaba Qwen", state = "Current", onInfo = {}) }
-        val layout = rule.onNodeWithText("Alibaba Qwen · 3.4 GB").layout()
+        val layout = rule.onNodeWithText("Alibaba Qwen\u00A0· 3.4 GB").layout()
         assertFalse("the size is cut", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
     }
 
@@ -294,7 +294,7 @@ class ModelRowAndDownloadPanelTest {
     @Test
     fun atTwiceTheFontTheStateMovesUnderItsLine() {
         show(fontScale = 2f) { GemmaRow("row", state = "On phone") }
-        val line = rule.onNodeWithText("Google · 3.4 GB").getBoundsInRoot()
+        val line = rule.onNodeWithText("Google\u00A0· 3.4 GB").getBoundsInRoot()
         assertTrue(rule.onNodeWithText("On phone").getBoundsInRoot().top >= line.bottom)
     }
 
@@ -362,13 +362,13 @@ class ModelRowAndDownloadPanelTest {
         // frame by frame, the two stages' lines are never on screen together
         repeat(FADE_THROUGH_FRAMES) {
             toMidTransition(1)
-            val old = rule.onAllNodesWithText("Downloading · Q4_K_M").fetchSemanticsNodes().size
-            val new = rule.onAllNodesWithText("Stopped · Q4_K_M").fetchSemanticsNodes().size
+            val old = rule.onAllNodesWithText("Downloading\u00A0· Q4_K_M").fetchSemanticsNodes().size
+            val new = rule.onAllNodesWithText("Stopped\u00A0· Q4_K_M").fetchSemanticsNodes().size
             assertTrue("frame $it shows both stages", old == 0 || new == 0)
             assertEquals(DemoSize.button, rule.onNodeWithTag("full").getBoundsInRoot().height)
             assertEquals(DemoSize.target, rule.onNodeWithTag("compact").getBoundsInRoot().height)
         }
-        rule.onAllNodesWithText("Stopped · Q4_K_M")[0].assertExists()
+        rule.onAllNodesWithText("Stopped\u00A0· Q4_K_M")[0].assertExists()
         // each panel's control already answers to the new stage, with one name, not the two fading glyphs'
         assertEquals(2, rule.onAllNodesWithContentDescription("Try again").fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodesWithContentDescription("Pause").fetchSemanticsNodes().size)

@@ -20,9 +20,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlin.coroutines.CoroutineContext
 
-/** A model whose download finished since the page was last opened. */
+/** A model whose download finished since the page was last opened; [chats] when a chat can use it. */
 @Immutable
-data class ArrivedModel(val key: HfModel, val name: String)
+data class ArrivedModel(val key: HfModel, val name: String, val chats: Boolean)
 
 /** What the Downloads page shows. */
 @Immutable
@@ -70,7 +70,7 @@ class DownloadsViewModel(
             DownloadsPage(
                 if (isOnline) arriving else arriving.map(::offline),
                 needsYou,
-                onPhone.filter { it.key.toString() in keys }.map { ArrivedModel(it.key, Names.of(it.key)) },
+                onPhone.filter { it.key.toString() in keys }.map { ArrivedModel(it.key, Names.of(it.key), it.chats) },
                 StorageInfo(onPhone.sumOf { it.totalBytes }, freeBytes()),
             )
         }.flowOn(io)

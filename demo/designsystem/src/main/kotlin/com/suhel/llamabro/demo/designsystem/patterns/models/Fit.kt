@@ -9,13 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,35 +71,26 @@ internal fun FitLevel.ink(colors: DemoColors): Color =
 
 /**
  * The fit as a pace figure in its ink, [DemoSize.fitSymbol] square, grown with the font up to [DemoSize.fitSymbolMax].
- * [description] ("Runs well") is what a screen reader says and what a long press shows in a tooltip; the symbol carries
- * no words of its own.
+ * [description] ("Runs well") is what a screen reader says; the symbol carries no words of its own, and shows none on a
+ * long press, as the demo has no tooltips (docs/design/design-system.md, rule 31): the fit key under the list says
+ * them.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FitSymbol(level: FitLevel, description: String, modifier: Modifier = Modifier, small: Boolean = false) {
-    val ink = level.ink(LocalDemoColors.current)
-    TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text(description, style = DemoType.bodySmall) } },
-        state = rememberTooltipState(),
-        // the tooltip is for a finger: a screen reader gets the words as a plain description, not as a 20 dp control
-        // with a long-press action (which the accessibility check calls a tiny touch target)
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
-    ) {
-        Icon(
-            level.icon(),
-            contentDescription = null,
-            tint = ink,
-            modifier =
-                Modifier.size(
-                    if (small) {
-                        scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)
-                    } else {
-                        scaledWithText(DemoSize.fitSymbol, DemoSize.fitSymbolMax)
-                    },
-                ),
-        )
-    }
+    Icon(
+        level.icon(),
+        contentDescription = null,
+        tint = level.ink(LocalDemoColors.current),
+        // the words as a plain description, as before: no image role, so a row reads it as part of its own words
+        modifier =
+            modifier.clearAndSetSemantics { contentDescription = description }.size(
+                if (small) {
+                    scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)
+                } else {
+                    scaledWithText(DemoSize.fitSymbol, DemoSize.fitSymbolMax)
+                },
+            ),
+    )
 }
 
 /**

@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
+import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -35,7 +36,12 @@ fun samplingRows(library: List<LibraryModel>, changed: Map<String, Int>): List<S
     library.map { SamplingModelRow(it.key, it.name, changed[it.key.toString()] ?: 0) }
 
 @Composable
-fun InferenceScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpen: (HfModel) -> Unit) {
+fun InferenceScreen(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onGetModels: () -> Unit,
+    onOpen: (HfModel) -> Unit,
+) {
     val rows by viewModel.samplingRows.collectAsStateWithLifecycle()
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val contextLine by viewModel.contextLine.collectAsStateWithLifecycle()
@@ -45,6 +51,7 @@ fun InferenceScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpen: (H
         viewModel::setReplyLength,
         onOpen,
         onBack,
+        onGetModels,
     )
 }
 
@@ -71,21 +78,30 @@ fun InferenceContent(
     onLength: (ReplyLength) -> Unit,
     onOpen: (HfModel) -> Unit,
     onBack: () -> Unit,
+    onGetModels: () -> Unit,
 ) {
     SettingsPage("Inference", onBack, Modifier.testTag("inference_settings")) {
         Section("Context length") { ContextLength(state, onContext) }
         Section("Reply length") { ReplyLengthList(state.length, onLength) }
         Section("Models on this phone") {
-            GroupedList {
-                if (state.rows.isEmpty()) row { ListRow("No models yet", subtitle = "Get a model to set its values") }
-                for (r in state.rows) {
-                    row(key = r.key) {
-                        ListRow(
-                            r.name,
-                            subtitle = changedLine(r.changed),
-                            chevron = true,
-                            onClick = { onOpen(r.key) },
-                        )
+            // an empty section is one grey line with its way forward, never a card (rule 20)
+            if (state.rows.isEmpty()) {
+                Notice(
+                    "No models yet.",
+                    Modifier.testTag("inference_no_models"),
+                    TextAction("Get a model", onGetModels),
+                )
+            } else {
+                GroupedList {
+                    for (r in state.rows) {
+                        row(key = r.key) {
+                            ListRow(
+                                r.name,
+                                subtitle = changedLine(r.changed),
+                                chevron = true,
+                                onClick = { onOpen(r.key) },
+                            )
+                        }
                     }
                 }
             }

@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.sheets.NumberRange
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionSections
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsSheet
+import com.suhel.llamabro.demo.models.Format
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -48,15 +49,16 @@ private val sizeChoices = listOf("Fits this phone", "Any size", "Custom")
  * when every one is at its default, so the defaults are never spelled out.
  */
 internal fun filtersLine(filters: SearchFilters): String? =
-    listOfNotNull(
-        filters.sort.takeIf { it != SearchOrder.MostDownloaded }?.words,
-        when (val size = filters.size) {
-            SizeFilter.FitsPhone -> null
-            SizeFilter.Any -> "Any size"
-            is SizeFilter.Range -> rangeWords(size)
-        },
-        "Sees images".takeIf { filters.seesImages },
-    ).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    Format
+        .dotted(
+            filters.sort.takeIf { it != SearchOrder.MostDownloaded }?.words,
+            when (val size = filters.size) {
+                SizeFilter.FitsPhone -> null
+                SizeFilter.Any -> "Any size"
+                is SizeFilter.Range -> rangeWords(size)
+            },
+            "Sees images".takeIf { filters.seesImages },
+        ).ifEmpty { null }
 
 /** A range as the person typed it, in billions: "1–4 B", or with an open end (an older setting) "Up to 4 B". */
 internal fun rangeWords(range: SizeFilter.Range): String {

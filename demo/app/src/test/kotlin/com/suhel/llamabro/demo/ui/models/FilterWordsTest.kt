@@ -14,7 +14,7 @@ class FilterWordsTest {
         assertNull(filtersLine(SearchFilters()))
         assertEquals("Trending", filtersLine(SearchFilters(sort = SearchOrder.Trending)))
         assertEquals(
-            "Recently updated · 1.5–8 B · Sees images",
+            "Recently updated\u00A0· 1.5–8 B\u00A0· Sees images",
             filtersLine(
                 SearchFilters(SearchOrder.RecentlyUpdated, SizeFilter.Range(1_500_000_000, 8_000_000_000), true),
             ),

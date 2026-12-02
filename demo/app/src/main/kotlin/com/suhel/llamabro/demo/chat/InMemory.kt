@@ -43,11 +43,11 @@ fun HostState.inMemory(totalBytes: Long? = null): InMemory? =
     loaded()?.let { ready ->
         InMemory(
             Names.of(ready.key),
-            listOf(
+            Format.dotted(
                 Format.size(totalBytes?.takeIf { it > 0 } ?: ready.model.info.sizeBytes),
                 ready.model.loadReport.device.label,
                 contextLabel(ready.model.loadReport.contextSize),
-            ).joinToString(" · "),
+            ),
         )
     }
 

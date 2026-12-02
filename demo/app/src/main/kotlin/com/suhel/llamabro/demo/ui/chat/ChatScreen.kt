@@ -45,6 +45,7 @@ import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.copyToClipboard
+import com.suhel.llamabro.demo.ui.launchOr
 import com.suhel.llamabro.demo.ui.models.ModelCardStack
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.rememberSheetViewModelOwner
@@ -129,21 +130,16 @@ fun ChatScreen(
     val pickPhoto: () -> Unit =
         remember(vm, picker) {
             {
-                try {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                } catch (_: ActivityNotFoundException) {
-                    vm.problem.photoPickerMissing() // a phone with no picker at all: say so, don't crash
-                }
+                picker.launchOr(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    vm.problem::photoPickerMissing,
+                )
             }
         }
     val pickDocument: () -> Unit =
         remember(vm, filePicker) {
             {
-                try {
-                    filePicker.launch(TextImport.PICKER_TYPES)
-                } catch (_: ActivityNotFoundException) {
-                    vm.problem.filePickerMissing()
-                }
+                filePicker.launchOr(TextImport.PICKER_TYPES, vm.problem::filePickerMissing)
             }
         }
     val playing = vm.player.clip.collectAsStateWithLifecycle()

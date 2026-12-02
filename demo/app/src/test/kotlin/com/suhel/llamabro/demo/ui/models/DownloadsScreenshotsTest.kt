@@ -40,7 +40,7 @@ class DownloadsScreenshotsTest : Shots() {
         DownloadsPage(
             listOf(running, waiting, paused),
             listOf(failed),
-            listOf(ArrivedModel(Catalog.suggested[0].key, "Qwen3.5 0.8B")),
+            listOf(ArrivedModel(Catalog.suggested[0].key, "Qwen3.5 0.8B", chats = true)),
             storage,
         )
 

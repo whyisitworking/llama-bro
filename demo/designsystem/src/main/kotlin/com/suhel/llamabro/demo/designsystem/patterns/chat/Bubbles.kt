@@ -193,7 +193,12 @@ fun ModelBubble(
         ) {
             content()
             if (time != null || speed != null) {
-                Text(listOfNotNull(time, speed).joinToString(" · "), color = colors.muted, style = DemoType.bodySmall)
+                // a no-break space before the dot, as the app's lines have: a wrapped line never starts with it
+                Text(
+                    listOfNotNull(time, speed).joinToString("\u00A0· "),
+                    color = colors.muted,
+                    style = DemoType.bodySmall,
+                )
             }
         }
     }

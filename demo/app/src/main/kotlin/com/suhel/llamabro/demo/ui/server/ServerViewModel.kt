@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.server
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.suhel.llamabro.demo.models.Format
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.ZoneId
 import java.util.Locale
 
@@ -125,8 +127,11 @@ data class Approval(val code: String, val client: String, val request: PairingRe
  */
 data class ServeChoice(val key: HfModel, val name: String, val detail: String)
 
-/** The key as its row shows it ([shown]: masked unless [revealed]) and as Copy puts it on the clipboard ([copy]). */
-data class KeyView(val shown: String, val copy: String, val revealed: Boolean)
+/**
+ * The key as its row shows it ([shown]: masked unless [revealed]) and as Copy puts it on the clipboard ([copy]);
+ * [newKeyFailed] when the last new key couldn't be made, until it is closed or the next one is.
+ */
+data class KeyView(val shown: String, val copy: String, val revealed: Boolean, val newKeyFailed: Boolean = false)
 
 /** A connect snippet as its tab shows it (the key masked unless revealed) and as Copy copies it, key and all. */
 data class SnippetView(val tool: ConnectTool, val shown: String, val copy: String)
@@ -151,8 +156,9 @@ class ServerViewModel(
     private val chosen = MutableStateFlow<HfModel?>(null)
     private val slots = MutableStateFlow(1)
     private val revealed = MutableStateFlow(false)
+    private val newKeyFailed = MutableStateFlow(false)
 
-    private class Choices(val chosen: HfModel?, val slots: Int, val revealed: Boolean)
+    private class Choices(val chosen: HfModel?, val slots: Int, val revealed: Boolean, val newKeyFailed: Boolean)
 
     private class Phone(val addresses: List<String>, val charging: Boolean, val thermal: Thermal?)
 
@@ -165,7 +171,7 @@ class ServerViewModel(
     )
 
     private val serverNow = combine(server.state, server.served, server.log, server.key, server.busy, ::Server)
-    private val choices = combine(chosen, slots, revealed, ::Choices)
+    private val choices = combine(chosen, slots, revealed, newKeyFailed, ::Choices)
     private val phoneNow = combine(phone.addresses, phone.charging, phone.thermal, ::Phone)
 
     /** The page; null until its sources are read. */
@@ -188,7 +194,12 @@ class ServerViewModel(
         // a revealed key belongs to the session it was revealed in: once serving stops or starts again, the next
         // session opens masked
         viewModelScope.launch {
-            server.state.collect { if (it !is ServingState.Serving) revealed.value = false }
+            server.state.collect {
+                if (it !is ServingState.Serving) {
+                    revealed.value = false
+                    newKeyFailed.value = false
+                }
+            }
         }
     }
 
@@ -220,7 +231,21 @@ class ServerViewModel(
     }
 
     fun renewKey() {
-        background.launch { server.renewKey() }
+        background.launch {
+            newKeyFailed.value =
+                try {
+                    server.renewKey()
+                    false
+                } catch (e: IOException) {
+                    // the settings refused it: the old key stays. Its type only, as the message could hold a path
+                    Log.w("Server", "no new key: ${e.javaClass.simpleName}")
+                    true
+                }
+        }
+    }
+
+    fun dismissNewKeyFailure() {
+        newKeyFailed.value = false
     }
 
     fun approvePairing(request: PairingRequest) = server.answerPairing(request, approved = true)
@@ -242,7 +267,7 @@ class ServerViewModel(
             }
 
             is ServingState.Serving -> {
-                serving(state, s, c.revealed, p)
+                serving(state, s, c, p)
             }
 
             is ServingState.Failed -> {
@@ -265,7 +290,8 @@ class ServerViewModel(
         )
     }
 
-    private fun serving(state: ServingState.Serving, s: Server, revealed: Boolean, p: Phone): ServerPage.Serving {
+    private fun serving(state: ServingState.Serving, s: Server, c: Choices, p: Phone): ServerPage.Serving {
+        val revealed = c.revealed
         // in four groups wherever a person reads or pastes it; Typable matching takes it with or without the dashes
         val key = s.key?.let(ServerKey::grouped).orEmpty()
         val shownKey = if (revealed) key else ServerFormat.masked(key)
@@ -282,7 +308,7 @@ class ServerViewModel(
         return ServerPage.Serving(
             name = Names.of(state.model),
             urls = urls,
-            key = KeyView(shownKey, key, revealed),
+            key = KeyView(shownKey, key, revealed, c.newKeyFailed),
             slots = state.slots,
             busy = s.busy,
             asked = s.log.asked,
@@ -300,7 +326,7 @@ class ServerViewModel(
     private fun approvalOf(request: PairingRequest) =
         Approval(
             request.code,
-            listOfNotNull(request.client, ServerFormat.device(request.userAgent)).joinToString(" · "),
+            Format.dotted(request.client, ServerFormat.device(request.userAgent)),
             request,
         )
 
@@ -308,7 +334,7 @@ class ServerViewModel(
         ServeChoice(
             model.key,
             model.name,
-            listOfNotNull(model.key.tag, Format.size(model.totalBytes)).joinToString(" · "),
+            Format.dotted(model.key.tag, Format.size(model.totalBytes)),
         )
 
     /** The model for new chats, else the first on the phone. */

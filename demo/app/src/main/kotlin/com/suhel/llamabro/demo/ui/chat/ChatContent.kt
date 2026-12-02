@@ -72,6 +72,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.InitialAvatar
 import com.suhel.llamabro.demo.designsystem.patterns.chat.JumpToLatest
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Thumbnail
+import com.suhel.llamabro.demo.models.Format
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -238,18 +239,18 @@ private fun ChatListTitle(bar: ChatBar, onSwitcher: () -> Unit, size: TopBarTitl
 
 /** What goes with the model's name in the title: its ring and words while the model downloads; null otherwise. */
 private fun downloadIndicator(header: ChatHeader): (@Composable () -> Unit)? =
-    header.downloadFraction?.let { fraction -> { DownloadIndicator(fraction, header.downloadLabel) } }
+    header.downloadFraction?.let { fraction -> { DownloadIndicator(fraction, header.share, header.timeLeft) } }
 
 /** The download's ring and percentage. Inside the title it stays a stop of its own, read apart from the names. */
 @Composable
-private fun DownloadIndicator(fraction: Float, downloadLabel: String?) {
-    val label = "Arriving · ${downloadLabel.orEmpty()}".trimEnd(' ', '·')
+private fun DownloadIndicator(fraction: Float, share: String?, timeLeft: String?) {
+    val label = Format.dotted("Arriving", share, timeLeft)
     Inline(DemoSpacing.inline, Modifier.testTag("download_ring").semantics(mergeDescendants = true) {}) {
         DownloadRing(fraction, label = label, size = DemoSize.rowRing)
         // the ring already says it, with the time left, to a screen reader; the bar shows the percentage alone
-        downloadLabel?.let {
+        share?.let {
             Text(
-                it.substringBefore(" ·"),
+                it,
                 Modifier.clearAndSetSemantics { },
                 color = LocalDemoColors.current.muted,
                 // where a narrow title has no room for it (a small phone at a large font), it runs on into the pill's

@@ -178,7 +178,7 @@ injury and a wheelchair were sketched and rejected for that reason).
 
 - No "Runs great" words on rows or in the card's sizes (Basic tiers and the Advanced "On this phone" column show the
   symbol only).
-- Each symbol has its words as its content description, and long-press shows them as a tooltip.
+- Each symbol has its words as its content description; a long press shows nothing, as the app has no tooltips.
 - The card's header explains nothing about fit; the long-press and the screen reader carry the words.
 
 ### A row's fit, from the search list alone
@@ -235,8 +235,7 @@ Facts only, no labels:
 - The sheet becomes a full-screen-capable sheet with the model's page (`modelCard`) rendered by the chat's markdown
   renderer, extended where the page needs it (images, flattened HTML, sideways-scrolling tables).
 - Fit symbols and the two new capability icons (`code`, `select_all`) join `DemoIcons` as paths (Material Symbols,
-  Apache 2.0, and the drawn kneeling figure), with a fit-symbol component that carries its words as content description
-  and long-press tooltip.
+  Apache 2.0, and the drawn kneeling figure), with a fit-symbol component that carries its words as content description.
 - A row's fit is computed from `SearchRepo.gguf` (above); `ModelDiscovery.quickFit`'s tree call and the
   `fitSlots` semaphore go.
 - `demo-app.md` §4.3 rewritten.

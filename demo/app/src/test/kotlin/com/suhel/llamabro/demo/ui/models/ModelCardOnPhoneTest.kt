@@ -110,7 +110,7 @@ class ModelCardOnPhoneTest {
         models.shelf.value = listOf(q4, q8)
         val vm = card(ModelEntry.of(q8))
         assertEquals(
-            "On this phone · Q8_0 · 5.2\u00A0GB",
+            "On this phone\u00A0· Q8_0\u00A0· 5.2\u00A0GB",
             vm.view.value
                 ?.state
                 ?.text,

@@ -130,6 +130,7 @@ internal data class TokenPreview(
     val hasToken: Boolean,
     val text: String,
     val removing: Boolean = false,
+    val failure: TokenFailure? = null,
 ) {
     override fun toString() = name
 }
@@ -141,6 +142,13 @@ internal class TokenStates : PreviewParameterProvider<TokenPreview> {
             TokenPreview("Typing a token", hasToken = false, text = "hf_abc123"),
             TokenPreview("A token is saved", hasToken = true, text = ""),
             TokenPreview("Removing the token", hasToken = true, text = "", removing = true),
+            TokenPreview(
+                "The token couldn't be saved",
+                hasToken = false,
+                text = "hf_abc123",
+                failure = TokenFailure.Save,
+            ),
+            TokenPreview("The token couldn't be removed", hasToken = true, text = "", failure = TokenFailure.Remove),
         )
 }
 
@@ -160,6 +168,7 @@ internal fun TokenContentPreview(
             onRemove = {},
             onGetToken = {},
             onBack = {},
+            failure = p.failure,
         )
     }
 }
@@ -264,7 +273,16 @@ internal class InferenceStates : PreviewParameterProvider<InferencePreview> {
 internal fun InferenceContentPreview(
     @PreviewParameter(InferenceStates::class) p: InferencePreview,
 ) {
-    PreviewFrame { InferenceContent(p.state, onContext = {}, onLength = {}, onOpen = {}, onBack = {}) }
+    PreviewFrame {
+        InferenceContent(
+            p.state,
+            onContext = {},
+            onLength = {},
+            onOpen = {},
+            onBack = {},
+            onGetModels = {},
+        )
+    }
 }
 
 internal data class SamplingPreview(val name: String, val model: String, val repo: String, val own: Knobs) {

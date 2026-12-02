@@ -44,9 +44,9 @@ class ChatItemsTest {
         assertEquals(
             listOf(
                 ReplyDetail("Ran on", "NPU"),
-                ReplyDetail("Speed", "38 words/s · 14.2 tokens/s"),
+                ReplyDetail("Speed", "38 words/s\u00A0· 14.2 tokens/s"),
                 ReplyDetail("Reply", "212 tokens"),
-                ReplyDetail("Prompt", "1,024 tokens · 980 from the cache"),
+                ReplyDetail("Prompt", "1,024 tokens\u00A0· 980 from the cache"),
                 ReplyDetail("Prompt read at", "310.0 tokens/s"),
                 ReplyDetail("Thought for", "4 s"),
                 ReplyDetail("Drafts kept", "180 of 240"),

@@ -56,7 +56,7 @@ class ModelsJourneys : Journey() {
 
         world.downloads.advance(writer)
         tapDescription("Pause") // the ring's control
-        see("Paused · ", substring = true) // the row's line: "Paused · 0.6 of 2.5 GB"
+        see("Paused\u00A0· ", substring = true) // the row's line: "Paused · 0.6 of 2.5 GB"
         shot("2-paused")
         tapDescription("Resume")
         seeDescription("Pause")

@@ -47,6 +47,7 @@ private fun serving(
     urls: List<String> = listOf(URL),
     charging: Boolean = true,
     rows: List<LogRow> = log,
+    newKeyFailed: Boolean = false,
 ): ServerPage.Serving {
     val shown = if (revealed) KEY else ServerFormat.masked(KEY)
     val first = urls.firstOrNull()
@@ -65,7 +66,7 @@ private fun serving(
     return ServerPage.Serving(
         name = "Qwen3.5 4B",
         urls = urls,
-        key = KeyView(shown, KEY, revealed),
+        key = KeyView(shown, KEY, revealed, newKeyFailed),
         slots = 2,
         busy = if (rows.isEmpty()) 0 else 1,
         asked = rows.isNotEmpty(),
@@ -91,6 +92,7 @@ internal class ServerStates : PreviewParameterProvider<ServerPreview> {
             ServerPreview("Serving, key shown", serving(revealed = true)),
             ServerPreview("Serving, key shown, Claude Code", serving(revealed = true, rows = emptyList()), tab = 2),
             ServerPreview("Serving, no Wi-Fi, not charging", serving(urls = emptyList(), charging = false)),
+            ServerPreview("Serving, no new key", serving(newKeyFailed = true)),
             ServerPreview("Failed", ServerPage.Failed(ServingFailure.NotEnoughMemory)),
         )
 }

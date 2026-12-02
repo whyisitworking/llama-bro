@@ -345,7 +345,12 @@ class ModelsPageListTest {
             rule.waitForIdle()
             val height = row.getBoundsInRoot().height
             heights += height
-            val footer = rule.onAllNodesWithText("Downloading · Q4_K_M", useUnmergedTree = true).fetchSemanticsNodes()
+            val footer =
+                rule
+                    .onAllNodesWithText(
+                        "Downloading\u00A0· Q4_K_M",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes()
             // never the footer gone with the row still its old height: an empty band, then a snap
             assertTrue("frame $it: footer gone at the old height", footer.isNotEmpty() || height < before)
         }

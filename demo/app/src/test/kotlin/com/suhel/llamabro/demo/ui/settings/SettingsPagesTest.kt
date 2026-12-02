@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +29,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.data.ContextChoice
+import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import org.commonmark.parser.Parser
@@ -109,6 +112,53 @@ class SettingsPagesTest {
         rule.onNodeWithText("Last used").assertIsNotSelected()
         rule.onNodeWithText("Qwen3.5 0.8B").assertIsNotSelected().performClick()
         assertEquals(listOf<String?>(DefaultModelPreviewModels[0].key.toString()), picked)
+    }
+
+    @Test fun noModelsIsOneGreyLineWhoseLinkOpensModels() {
+        var opened = 0
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) {
+                InferenceContent(
+                    InferenceState(ContextChoice.Automatic, null, ReplyLength.Automatic, emptyList()),
+                    onContext = {},
+                    onLength = {},
+                    onOpen = {},
+                    onBack = {},
+                    onGetModels = { opened++ },
+                )
+            }
+        }
+        rule.onNodeWithTag("inference_no_models").performScrollTo()
+        inACard("No models yet.").assertDoesNotExist()
+        rule.onNodeWithText("Get a model").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun aTokenThatCouldntBeSavedSaysSoUnderTheFieldAndCloses() {
+        var closed = 0
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) {
+                TokenContent(
+                    hasToken = false,
+                    text = "hf_abc",
+                    onText = {},
+                    onSave = {},
+                    removing = false,
+                    onAskRemove = {},
+                    onRemove = {},
+                    onGetToken = {},
+                    onBack = {},
+                    failure = TokenFailure.Save,
+                    onDismissFailure = { closed++ },
+                )
+            }
+        }
+        rule.onNodeWithText("Couldn't save the token. Try again.", substring = true).assertExists()
+        val field = rule.onNodeWithTag("token_field").fetchSemanticsNode().boundsInRoot
+        val line = rule.onNodeWithTag("token_failure").fetchSemanticsNode().boundsInRoot
+        assertTrue("under the field", line.top >= field.bottom)
+        rule.onNodeWithContentDescription("Dismiss").performClick()
+        assertEquals(1, closed)
     }
 
     @Test fun aTokenCanBeFetchedOnlyByATapAndRemovedOnlyByItsQuestionsAnswer() {

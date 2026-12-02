@@ -203,7 +203,7 @@ a fresh answer from Hugging Face changes words in place, never the layout (F177)
   At font scale 1.3 and up the fit symbol moves under the name and the icons and marks take their own line.
 - **The fit symbol** (D116, D101): `sprint` runs great, `directions_run` runs well, `elderly` is slow here, a kneeling
   figure is too big, `block` can't chat. A 20 dp box, reserved, growing with the font to 32 dp; the words are its
-  content description and long-press tooltip, and no Models row shows them as text. One function gives every fit
+  content description (no tooltip: design-system.md, rule 31), and no Models row shows them as text. One function gives every fit
   (`Fits.quick`: the whole size for memory, the model file's active share for speed), so a model's row, switcher row
   and card agree, one fit per file (D121).
 - **Can't chat**: a model with no chat template, or an embedding or reranking model, shows the no-entry symbol, no

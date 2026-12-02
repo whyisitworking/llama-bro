@@ -66,6 +66,7 @@ class ServerActions(
     /** What the key's row asks: to make a new one ([onConfirmNewKey]), or not. */
     val onKeepKey: () -> Unit = {},
     val onConfirmNewKey: () -> Unit = {},
+    val onDismissNewKeyFailure: () -> Unit = {},
     /** Puts the text on the clipboard, marked sensitive: most of what the page copies holds the key. */
     val onCopy: (String) -> Unit = {},
     val onGetModels: () -> Unit = {},
@@ -99,6 +100,7 @@ fun ServerScreen(screens: Screens, onBack: (() -> Unit)?, onGetModels: () -> Uni
                     askingNewKey = false
                     vm.renewKey()
                 },
+                onDismissNewKeyFailure = vm::dismissNewKeyFailure,
                 onCopy = { copySecret(context, it) },
                 onGetModels = onGetModels,
                 onDock = onDock,
@@ -305,6 +307,15 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
 
 @Composable
 private fun Key(key: KeyView, actions: ServerActions, asking: Boolean) {
+    // above the key it is about, which is still the one in use (rule 22)
+    if (key.newKeyFailed) {
+        Notice(
+            "Try again.",
+            Modifier.testTag("server_new_key_failed"),
+            lead = "Couldn't make a new key.",
+            onClose = actions.onDismissNewKeyFailure,
+        )
+    }
     Section("Key") {
         val question =
             RowQuestion(

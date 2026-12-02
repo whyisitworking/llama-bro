@@ -43,6 +43,7 @@ import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.PassageSheet
+import com.suhel.llamabro.demo.ui.launchOr
 import com.suhel.llamabro.demo.ui.models.CancelQuestion
 import com.suhel.llamabro.demo.ui.models.DownloadViews
 
@@ -139,7 +140,7 @@ fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?) {
     val actions =
         remember(vm, picker, questions, onBack) {
             LibraryActions(
-                onImport = { picker.launch(TextImport.PICKER_TYPES) },
+                onImport = { picker.launchOr(TextImport.PICKER_TYPES, vm::filePickerMissing) },
                 onAskRemove = { questions.asking = Asking(document = it) },
                 onRemove = {
                     questions.asking = Asking()
@@ -232,7 +233,7 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
         }
         if (search is SearchOutcome.Failed) {
             Notice(
-                "${search.notice.lead} ${search.notice.text}",
+                listOfNotNull(search.notice.lead, search.notice.text).joinToString(" "),
                 Modifier.testTag("library_search_failed"),
                 action = TextAction("Try again", actions.onRetrySearch).takeIf { search.retryable },
             )

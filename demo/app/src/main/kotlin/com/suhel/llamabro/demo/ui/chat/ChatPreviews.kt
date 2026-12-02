@@ -53,7 +53,7 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
     private val writer = ChatBar(ChatPreviewData.header("Gemma 3 4B"), "Portfolio bio", waking = false)
 
     private val arriving =
-        ChatBar(ChatPreviewData.header("Qwen3.5 0.8B", 0.41f, "41% · about 2 min"), "Portfolio bio", waking = false)
+        ChatBar(ChatPreviewData.header("Qwen3.5 0.8B", 0.41f, "41%", "about 2 min"), "Portfolio bio", waking = false)
 
     override val values =
         sequenceOf(
@@ -86,7 +86,7 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                 "Downloading, a message held",
                 AppLayout.Sidebar,
                 screen(
-                    ChatBar(ChatPreviewData.header("Qwen3.5 0.8B", 0.41f, "41% · about 2 min"), "", false),
+                    ChatBar(ChatPreviewData.header("Qwen3.5 0.8B", 0.41f, "41%", "about 2 min"), "", false),
                     ChatPreviewData.held,
                 ),
                 draft = ComposerDraft(text = "One more thing"),

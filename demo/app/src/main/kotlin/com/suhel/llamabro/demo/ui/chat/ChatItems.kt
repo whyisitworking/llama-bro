@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
 import java.io.File
@@ -201,15 +202,15 @@ class ChatItems(
             s?.device?.let { add(ReplyDetail("Ran on", it)) }
             val words = speed(m.wordsPerSecond)
             val tokens = s?.tokensPerSecond?.takeIf { it > 0 }?.let(::rate)
-            listOfNotNull(words, tokens).takeIf { it.isNotEmpty() }?.let {
-                add(ReplyDetail("Speed", it.joinToString(" · ")))
-            }
+            Format.dotted(words, tokens).takeIf { it.isNotEmpty() }?.let { add(ReplyDetail("Speed", it)) }
             s?.replyTokens?.let { add(ReplyDetail("Reply", "${count.format(it)} tokens")) }
             s?.promptTokens?.let { prompt ->
                 val cached = s.cachedTokens?.takeIf { it > 0 }
                 val line =
-                    "${count.format(prompt)} tokens" +
-                        (cached?.let { " · ${count.format(it)} from the cache" }.orEmpty())
+                    Format.dotted(
+                        "${count.format(prompt)} tokens",
+                        cached?.let { "${count.format(it)} from the cache" },
+                    )
                 add(ReplyDetail("Prompt", line))
             }
             s?.promptPerSecond?.takeIf { it > 0 }?.let { add(ReplyDetail("Prompt read at", rate(it))) }

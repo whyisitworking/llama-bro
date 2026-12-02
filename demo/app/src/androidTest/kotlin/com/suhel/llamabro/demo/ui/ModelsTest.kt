@@ -414,9 +414,9 @@ class ModelsTest {
 
     @Test fun getNamesTheQuantOnlyInAdvanced() {
         openPhi()
-        waitFor("Get · ", substring = true)
+        waitFor("Get\u00A0· ", substring = true)
         compose.onNodeWithText("Advanced").performClick()
-        waitFor("Get Q4_K_M · ", substring = true)
+        waitFor("Get Q4_K_M\u00A0· ", substring = true)
     }
 
     @Test fun advancedRowsHaveEqualHeight() {
@@ -618,7 +618,7 @@ class ModelsTest {
         val used = sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M") + sizeOf("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
         showModels()
         // On this phone's note: "6.1\u00A0GB · 120\u00A0GB free"
-        waitFor("${Format.storage(used)} · ", substring = true)
+        waitFor("${Format.storage(used)}\u00A0· ", substring = true)
         compose.onNodeWithText(" free", substring = true).assertIsDisplayed()
         shots.capture("storage")
     }
@@ -664,7 +664,7 @@ class ModelsTest {
         showModels()
         waitFor("Qwen3.5 0.8B")
         compose.onNodeWithTag("library_model").performClick()
-        waitFor("On this phone · ", substring = true)
+        waitFor("On this phone\u00A0· ", substring = true)
         compose.onAllNodesWithTag("get_button").assertCountEquals(0)
         compose.onNodeWithTag("another_size").assertIsDisplayed()
         compose.onNodeWithTag("chat_with").performClick()
@@ -702,7 +702,7 @@ class ModelsTest {
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
         // the ring panel alone describes the download: no state line
-        waitFor("Downloading · Q4_K_M", substring = true)
+        waitFor("Downloading\u00A0· Q4_K_M", substring = true)
         compose.onAllNodesWithTag("sheet_state").assertCountEquals(0)
         compose.onAllNodesWithTag("get_button").assertCountEquals(0)
         compose
@@ -717,13 +717,13 @@ class ModelsTest {
         compose.waitUntil(10_000) { scheduler.enqueued.isNotEmpty() }
         hub.refuse(gemma, TestHub.Refusal.Unauthorized)
         showModels()
-        waitFor("Stopped · This model needs a Hugging Face token.") // the strip's line
+        waitFor("Stopped\u00A0· This model needs a Hugging Face token.") // the strip's line
         openSearch()
         compose.onNodeWithTag("download_row").performTouchInput { click(percentOffset(0.5f, 0.1f)) }
         compose.waitUntilAtLeastOneExists(hasTestTag("sheet_download"), 15_000)
         // the ring panel's Stopped: what stopped and why, with Try again and Cancel
         val panel = hasAnyAncestor(hasTestTag("sheet_download"))
-        compose.onNode(hasText("Stopped · Q4_K_M") and panel, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(hasText("Stopped\u00A0· Q4_K_M") and panel, useUnmergedTree = true).assertIsDisplayed()
         compose.onNode(hasContentDescription("Try again") and panel).assertIsDisplayed()
         compose.onNode(hasContentDescription("Remove download") and panel).assertIsDisplayed()
         shots.capture("card-failed")

@@ -10,7 +10,7 @@
     <string name="ds_attach_menu">Add to your message</string>
     <string name="ds_jump_to_latest">Back to the latest message</string>
     <string name="ds_think">Think</string>
-    <string name="ds_think_with_level">Think · %1$s</string>
+    <string name="ds_think_with_level">Think\u00A0· %1$s</string>
     <string name="ds_think_quick">Quick</string>
     <string name="ds_think_balanced">Balanced</string>
     <string name="ds_think_deep">Deep</string>
@@ -96,5 +96,5 @@
     <string name="ds_download_paused">Paused</string>
     <string name="ds_download_stopped">Stopped</string>
     <!-- A download panel's first line: the stage, then the file's quant ("Downloading · Q4_K_M"). -->
-    <string name="ds_download_line">%1$s · %2$s</string>
+    <string name="ds_download_line">%1$s\u00A0· %2$s</string>
 </resources>

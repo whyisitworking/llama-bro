@@ -110,7 +110,7 @@ class ServerServiceTest {
         idle()
         val note = asking()!!
         assertEquals("Pair a computer? Code 4821", note.title())
-        assertEquals("192.168.1.12 · Mac · Chrome asks for the key", note.text())
+        assertEquals("192.168.1.12\u00A0· Mac\u00A0· Chrome asks for the key", note.text())
         assertEquals(listOf("Approve", "Deny"), note.actions.map { it.title.toString() })
         assertEquals(
             NotificationManager.IMPORTANCE_HIGH,

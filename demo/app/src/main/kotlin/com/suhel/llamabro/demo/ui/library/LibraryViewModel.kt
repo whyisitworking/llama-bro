@@ -228,6 +228,11 @@ class LibraryViewModel(
         }
     }
 
+    /** The phone has no file picker to open: said until closed, as the chat says it. */
+    fun filePickerMissing() {
+        notice.value = PageNotice(null, "This phone has no file picker.")
+    }
+
     fun dismissNotice() {
         notice.value = null
     }

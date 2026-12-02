@@ -155,16 +155,22 @@ class SettingsScreenshotsTest {
 
     @Test fun removingTheToken() = capture("Settings-Token-Removing") { Token(removing = true) }
 
+    @Test fun aTokenThatCouldntBeSaved() =
+        capture("Settings-Token-NotSaved") { Token(removing = false, "hf_abc123", TokenFailure.Save) }
+
+    @Test fun aTokenThatCouldntBeRemoved() =
+        capture("Settings-Token-NotRemoved") { Token(removing = false, failure = TokenFailure.Remove) }
+
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h1300dp-xhdpi")
     fun removingTheTokenLargeFont() =
         capture("Settings-LargeFont-Token-Removing", fontScale = 2f) { Token(removing = true) }
 
     @Composable
-    private fun Token(removing: Boolean) =
+    private fun Token(removing: Boolean, text: String = "", failure: TokenFailure? = null) =
         TokenContent(
-            hasToken = true,
-            text = "",
+            hasToken = failure != TokenFailure.Save,
+            text = text,
             onText = {},
             onSave = {},
             removing = removing,
@@ -172,6 +178,7 @@ class SettingsScreenshotsTest {
             onRemove = {},
             onGetToken = {},
             onBack = {},
+            failure = failure,
         )
 
     @Test fun appearance() =
@@ -192,6 +199,27 @@ class SettingsScreenshotsTest {
     fun serverLargeFont() =
         capture("Server-LargeFont-Serving", fontScale = 2f) {
             ServerContent(ServerStates().values.first { it.name == "Serving, key masked" }.page, ServerActions(), 0, {})
+        }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h1800dp-xhdpi")
+    fun serverWithNoNewKey() =
+        capture("Server-Serving-NoNewKey") {
+            ServerContent(ServerStates().values.first { it.name == "Serving, no new key" }.page, ServerActions(), 0, {})
+        }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h1800dp-xhdpi")
+    fun inferenceWithNoModels() =
+        capture("Settings-Inference-NoModels") {
+            InferenceContent(
+                InferenceStates().values.first { it.name == "32k, no limit, no models yet" }.state,
+                onContext = {},
+                onLength = {},
+                onOpen = {},
+                onBack = {},
+                onGetModels = {},
+            )
         }
 
     @Test fun serverOffWithNoModels() =

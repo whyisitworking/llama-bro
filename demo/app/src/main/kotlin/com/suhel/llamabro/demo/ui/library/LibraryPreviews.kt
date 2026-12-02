@@ -193,6 +193,7 @@ internal val libraryStates =
             "Notice",
             page(notice = PageNotice("Couldn't remove Lease agreement.", "It is still in the library.")),
         ),
+        LibraryPreview("NoFilePicker", page(notice = PageNotice(null, "This phone has no file picker."))),
     )
 
 internal class LibraryStates : PreviewParameterProvider<LibraryPreview> {
