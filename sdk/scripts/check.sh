@@ -38,7 +38,7 @@
 #   device-contract (--device) the C API vs upstream llama-server on the phone's NPU (tests/device-contract/run.sh)
 #   device-speech (--device) LFM3-Omni-2B speaks through upstream /tts with everything on the NPU (patch 0005, F155;
 #                  tests/device-speech/run.sh, after device-contract, which builds the device tools)
-#   hub-device    (--device) Hub cache and fake download tests on the phone
+#   hub-device    (--device) Hub cache and fake download tests on the phone, and the download worker's
 #   hub-resume    (--device) acceptance-app kill/force-stop resume and notification checks on the phone
 #
 # usage: sdk/scripts/check.sh [--device] [--only step,step]
@@ -420,7 +420,7 @@ step_hub_device() (
         fi
         adb shell "chmod 644 $hub_files/$name" || return 1
     done
-    gradle :llamabro-hub:connectedDebugAndroidTest \
+    gradle :llamabro-hub:connectedDebugAndroidTest :llamabro-hub-work:connectedDebugAndroidTest \
         -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 )
 

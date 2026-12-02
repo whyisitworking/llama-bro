@@ -1,6 +1,7 @@
 package com.suhel.llamabro.server
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
@@ -39,6 +40,7 @@ private fun json(body: String): JsonObject = Json.parseToJsonElement(body).jsonO
 private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
 /** Pairing a laptop from its browser, approved on the phone (docs/design/server.md §6, D174). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PairingTest {
     private val approver = Approver()
 

@@ -4,6 +4,7 @@ import com.suhel.llamabro.internal.LlamaBroRuntime
 import com.suhel.llamabro.internal.MemoryBudget
 import com.suhel.llamabro.internal.RuntimeDispatchers
 import com.suhel.llamabro.spi.Engine
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -23,6 +24,7 @@ import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FitEstimateTest {
     @Test fun estimateFitUsesFirstLoadableDeviceAndSameBudget() =
         runBlocking {

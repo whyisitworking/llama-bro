@@ -241,8 +241,8 @@ androidComponents.onVariants { variant ->
 }
 configurations.configureEach {
     if (name in benchmarkBuilds.map { "${it}Implementation" }) {
-        dependencies.add(project.dependencies.create(project(":llamabro-testing")))
-        dependencies.add(project.dependencies.create(project(":llamabro-hub-testing")))
+        dependencies.add(project.dependencies.project(":llamabro-testing"))
+        dependencies.add(project.dependencies.project(":llamabro-hub-testing"))
     }
 }
 

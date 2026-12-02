@@ -94,7 +94,7 @@ internal class HubSearchTest {
         runBlocking {
             val repo = searchRepo("""{"id":"a/b-GGUF","gguf":{"total":5,"architecture":"bert"}}""")
             assertFalse(repo.gguf!!.hasChatTemplate)
-            assertNull(repo.gguf!!.contextLength)
+            assertNull(repo.gguf.contextLength)
         }
 
     private suspend fun searchRepo(item: String): SearchRepo {
@@ -635,7 +635,7 @@ internal class HubSearchTest {
                 client.download(HfModel("ggml-org/Cached-GGUF")).toList()
                 val blob =
                     cache.walkTopDown().single {
-                        it.isFile && it.parentFile.name == "blobs" && !it.name.endsWith(".downloadInProgress")
+                        it.isFile && it.parentFile?.name == "blobs" && !it.name.endsWith(".downloadInProgress")
                     }
                 spoil(blob)
                 transport.requests.clear()

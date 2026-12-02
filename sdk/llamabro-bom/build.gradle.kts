@@ -10,6 +10,6 @@ description = "Llama Bro's bill of materials: one version for every Llama Bro mo
 // llamabro.publish). No list is typed here: a module joins the BOM by applying its publish convention.
 rootProject.subprojects.filter { it != project }.forEach { module ->
     module.pluginManager.withPlugin("llamabro.publish") {
-        dependencies.constraints.add("api", module)
+        dependencies.constraints.add("api", dependencies.project(module.path))
     }
 }

@@ -28,7 +28,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -190,13 +189,9 @@ class HostNativeTest {
     @Test
     fun nativeTrafficMatchesLlamaServer() =
         runBlocking {
-            val lib = System.getProperty("llamabro.host.lib")
-            val server = System.getProperty("llamabro.host.server")
-            val modelPath = System.getProperty("llamabro.host.model")
-            assumeTrue(
-                "host end-to-end runs from sdk/scripts/check.sh",
-                lib != null && server != null && modelPath != null,
-            )
+            val lib = hostProperty("llamabro.host.lib")
+            val server = hostProperty("llamabro.host.server")
+            val modelPath = hostProperty("llamabro.host.model")
             val mmproj = System.getProperty("llamabro.host.mmproj")
 
             val engine = RecordingEngine(JniEngine)
@@ -383,8 +378,7 @@ class HostNativeTest {
     // --- load failures over the real core (F51) -------------------------------------------------
 
     private fun hostLlama(): LlamaBro {
-        val lib = System.getProperty("llamabro.host.lib")
-        assumeTrue("host end-to-end runs from sdk/scripts/check.sh", lib != null)
+        val lib = hostProperty("llamabro.host.lib")
         return LlamaBro(LlamaBroRuntime(JniEngine, tempDir(), lib, LlamaBroConfig.Default))
     }
 
@@ -406,8 +400,7 @@ class HostNativeTest {
     fun loadFailureCarriesUpstreamReason() =
         runBlocking {
             val llama = hostLlama()
-            val modelPath = System.getProperty("llamabro.host.model")
-            assumeTrue(modelPath != null)
+            val modelPath = hostProperty("llamabro.host.model")
             val truncated = File(tempDir(), "truncated.gguf")
             File(modelPath).inputStream().use { input ->
                 truncated.outputStream().use { it.write(input.readNBytes(20_000_000)) }
@@ -430,8 +423,7 @@ class HostNativeTest {
     fun everyEndpointReachesAHandler() =
         runBlocking {
             val llama = hostLlama()
-            val modelPath = System.getProperty("llamabro.host.model")
-            assumeTrue(modelPath != null)
+            val modelPath = hostProperty("llamabro.host.model")
             val model = llama.loadModel(ModelSource.file(modelPath)) { contextSize = ContextSize.Fixed(512) }
             try {
                 // "[]" is a bad body for every POST route, so nothing generates; GET routes ignore it. The whole cause

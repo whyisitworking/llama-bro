@@ -9,10 +9,11 @@ import kotlinx.validation.KotlinApiBuildTask
 import kotlinx.validation.KotlinApiCompareTask
 
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
-val bcvRuntime: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    description = "BCV's worker classpath (the same artifacts its plugin resolves)"
-}
+val bcvRuntime: Configuration =
+    configurations.create("bcvRuntime") {
+        isCanBeConsumed = false
+        description = "BCV's worker classpath (the same artifacts its plugin resolves)"
+    }
 dependencies {
     for (alias in listOf("kotlinx-bcv", "bcv-asm", "bcv-asm-tree", "kotlin-metadata-jvm")) {
         bcvRuntime(catalog.findLibrary(alias).get())

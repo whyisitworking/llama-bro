@@ -13,7 +13,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
@@ -38,9 +37,8 @@ class HostNativeLoadCancelTest {
     @Test
     fun cancelledLoadThrowsCancellation() =
         runBlocking {
-            val lib = System.getProperty("llamabro.host.lib")
-            val modelPath = System.getProperty("llamabro.host.model")
-            assumeTrue("host end-to-end runs from sdk/scripts/check.sh", lib != null && modelPath != null)
+            val lib = hostProperty("llamabro.host.lib")
+            val modelPath = hostProperty("llamabro.host.model")
             val engine = Statuses(JniEngine)
             val llama = LlamaBro(LlamaBroRuntime(engine, tempDir(), lib, LlamaBroConfig.Default))
             val config: ModelConfig.Builder.() -> Unit = { contextSize = ContextSize.Fixed(4096) }

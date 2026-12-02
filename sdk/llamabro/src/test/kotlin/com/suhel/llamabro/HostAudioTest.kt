@@ -164,7 +164,7 @@ class HostAudioTest {
             )
             val restored = model.restoreConversation(chat.toJson())
             val again = restored.turn("Last one?")
-            assertTrue(again.usage!!.promptTokens > third.usage!!.promptTokens)
+            assertTrue(again.usage!!.promptTokens > third.usage.promptTokens)
             val audio = (restored.messages.value.first() as Message.User).content[0] as Content.Audio
             assertTrue(audio.source is MediaSource.Bytes)
         }

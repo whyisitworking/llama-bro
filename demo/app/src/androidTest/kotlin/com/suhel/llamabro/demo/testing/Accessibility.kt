@@ -37,8 +37,11 @@ private object CutByAScrollingEdge : TypeSafeMatcher<AccessibilityViewCheckResul
     override fun matchesSafely(result: AccessibilityViewCheckResult): Boolean {
         val element = result.element ?: return false
         if (result.accessibilityHierarchyCheck !in sizeChecks) return false
-        val reaching = generateSequence(element) { it.parentView }.toList()
-        val scroller = reaching.drop(1).firstOrNull { it.isScrollable == true } ?: return false
+        val reaching: List<ViewHierarchyElement> =
+            generateSequence<ViewHierarchyElement>(
+                element,
+            ) { it.parentView }.toList()
+        val scroller: ViewHierarchyElement = reaching.drop(1).firstOrNull { it.isScrollable == true } ?: return false
         return cutByTheScroller(reaching, scroller) || cutByAFloatingBar(element, reaching, scroller)
     }
 

@@ -17,7 +17,6 @@ import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.hub.DownloadState
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.HubConfig
-import com.suhel.llamabro.hub.HubException
 import com.suhel.llamabro.hub.LlamaBroHub
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 
 /**
  * What the JVM tests can't reach without Robolectric: WorkManager's KEEP and cancel, the default notifications on a
@@ -112,7 +112,8 @@ class DownloadWorkDeviceTest {
 
         val finished = notifications.finished(context, model)
         assertEquals("Downloaded", finished?.extras?.getString(Notification.EXTRA_TITLE))
-        val failed = notifications.failed(context, model, networkError())
+        // the default failure notification is the same whatever failed
+        val failed = notifications.failed(context, model, IOException("connection refused"))
         assertEquals("Download failed", failed?.extras?.getString(Notification.EXTRA_TITLE))
     }
 
@@ -121,11 +122,4 @@ class DownloadWorkDeviceTest {
 
         override fun failed(context: android.content.Context, model: HfModel, error: Exception): Notification? = null
     }
-
-    /** HubException's constructors are internal to the hub; the test reaches one by reflection. */
-    private fun networkError(): HubException =
-        HubException.Network::class.java
-            .getDeclaredConstructor(String::class.java, Throwable::class.java, Boolean::class.javaPrimitiveType)
-            .apply { isAccessible = true }
-            .newInstance("connection refused", null, true)
 }

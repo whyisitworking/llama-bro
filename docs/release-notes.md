@@ -6,6 +6,14 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **Demo: About opens every licence notice the app ships**, one row for each, with its whole text kept in the app
+  so it opens offline. The repository has a security policy (`SECURITY.md`).
+- **Demo: the line above the message bar is read out** by screen readers as it appears, a refusal or a note as much
+  as a problem, since each answers what you just did.
+- **Demo: Stop from the reply notification always stops the reply**, even when it is pressed the moment the reply
+  starts.
+- **Demo: a choice in Settings is saved even if you leave as you make it.** Reopening the app from Recents no longer
+  opens Downloads again, and a tap on the download notification survives turning the phone before the app is ready.
 - **The hub's and the server's sockets are tagged for Android's network accounting** (D240), so an app that runs under
   StrictMode's untagged-socket guard no longer sees them flagged.
 - **Demo: debug builds run under every StrictMode guard** (D240), with a log line and a flash, and so does every device

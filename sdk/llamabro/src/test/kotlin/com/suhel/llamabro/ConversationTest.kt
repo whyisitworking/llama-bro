@@ -109,8 +109,8 @@ class ConversationTest {
     @Test
     fun valueOrNullIsTheValueOnlyForAValue() {
         assertEquals("Paris", Typed.Value("Paris", "Paris", null).valueOrNull())
-        assertEquals(null, Typed.Incomplete(FinishReason.Length, "Par").valueOrNull())
-        assertEquals(null, Typed.Invalid("{", IllegalArgumentException("bad")).valueOrNull())
+        assertNull(Typed.Incomplete(FinishReason.Length, "Par").valueOrNull())
+        assertNull(Typed.Invalid("{", IllegalArgumentException("bad")).valueOrNull())
     }
 
     private fun Message.text(): String? =

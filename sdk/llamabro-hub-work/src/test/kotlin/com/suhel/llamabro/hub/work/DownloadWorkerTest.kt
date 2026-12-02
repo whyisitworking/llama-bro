@@ -350,7 +350,7 @@ class DownloadWorkerTest {
                 LlamaBroWorkerFactory({ _, _, _ -> flowOf(complete()) }, RecordingNotifications(), { MemoryTries() }),
             )
             bad.setInputData(Data.Builder().putString(DownloadInput.MODEL, "not a repo").build())
-            assertEquals(ListenableWorker.Result.failure(), (bad.build() as DownloadWorker).doWork())
+            assertEquals(ListenableWorker.Result.failure(), bad.build().doWork())
 
             // WorkManager's default factory builds the worker by reflection when the app didn't register ours
             val unregistered =
@@ -358,7 +358,7 @@ class DownloadWorkerTest {
                     .from(TestContext(), DownloadWorker::class.java)
                     .setInputData(downloadInput(model, mmproj = true, draft = null))
                     .build()
-            assertEquals(ListenableWorker.Result.failure(), (unregistered as DownloadWorker).doWork())
+            assertEquals(ListenableWorker.Result.failure(), unregistered.doWork())
         }
 
     private fun worker(
@@ -378,7 +378,7 @@ class DownloadWorkerTest {
             .setRunAttemptCount(runAttemptCount)
             .setProgressUpdater(progress)
             .setForegroundUpdater(foreground)
-            .build() as DownloadWorker
+            .build()
 
     private fun downloadInput(model: HfModel, mmproj: Boolean, draft: DraftRequest?): Data =
         DownloadInput(model, mmproj, draft).toData()

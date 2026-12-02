@@ -48,6 +48,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.content.IntentCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.suhel.llamabro.chat.ChatEvent
@@ -597,7 +598,7 @@ class ChatScreenTest {
         compose.waitUntil(15_000) { sent.isNotEmpty() }
         val intent = sent.single()
         assertEquals("image/png", intent.type)
-        val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)!!
         val bitmap =
             compose.activity.contentResolver
                 .openInputStream(uri)!!

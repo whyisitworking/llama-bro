@@ -541,7 +541,7 @@ class MediaTest {
             val audio = (messages.first() as Message.User).content.single() as Content.Audio
             assertArrayEquals(WAV, (audio.source as MediaSource.Bytes).bytes)
             // toJson saved its own snapshot: the history, read
-            assertTrue(saved!!, saved!!.contains(Base64.getEncoder().encodeToString(WAV)))
+            assertTrue(saved!!, saved.contains(Base64.getEncoder().encodeToString(WAV)))
         }
 
     @Test

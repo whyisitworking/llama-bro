@@ -8,11 +8,11 @@ import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
 import com.suhel.llamabro.hostLlamaBro
+import com.suhel.llamabro.hostProperty
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -31,10 +31,10 @@ class HostServerContractTest {
     @Test
     fun servesUntilStopped() =
         runBlocking {
-            val lib = System.getProperty("llamabro.host.lib")
-            val modelPath = System.getProperty("llamabro.host.model")
-            val dir = System.getProperty("llamabro.server.dir")?.let(::File)
-            assumeTrue("the server contract runs from server-run.sh", lib != null && modelPath != null && dir != null)
+            val why = "the server contract runs from server-run.sh"
+            val lib = hostProperty("llamabro.host.lib", why)
+            val modelPath = hostProperty("llamabro.host.model", why)
+            val dir = File(hostProperty("llamabro.server.dir", why))
             val key = System.getProperty("llamabro.server.key")?.takeIf { it.isNotEmpty() }
             val embed = System.getProperty("llamabro.server.task") == "embed"
 

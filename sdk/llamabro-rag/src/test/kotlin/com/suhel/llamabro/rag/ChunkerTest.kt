@@ -211,7 +211,7 @@ class ChunkerTest {
 
     @Test
     fun byteFallbackCharactersAreSplitToFit() {
-        val fourEach = TokenCounter { text -> text.sumOf { if (it.code >= 0x0800) 4 else 1 as Int } }
+        val fourEach = TokenCounter { text -> text.sumOf { if (it.code >= 0x0800) 4 else 1 } }
         val text = (1..40).joinToString("\n\n") { n -> "段$n" + "漢字かな".repeat(6) }
         val chunks = chunk(text, max = 50, overlap = 0.15f, counter = fourEach)
         assertTrue(chunks.size > 10)

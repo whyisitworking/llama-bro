@@ -253,8 +253,8 @@ class TypedToolsTest {
                 .send("go")
                 .toList()
             assertEquals("call-7", seen!!.callId)
-            assertEquals("get_forecast", seen!!.toolName)
-            assertEquals(raw, seen!!.rawArguments)
+            assertEquals("get_forecast", seen.toolName)
+            assertEquals(raw, seen.rawArguments)
         }
 
     @Test

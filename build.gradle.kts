@@ -20,10 +20,11 @@ apply(from = "sdk/build-backends.gradle.kts")
 //           the Gradle plugin finds no Kotlin sources under AGP 9's built-in Kotlin)
 //   detekt: smells, complexity, naming and structure, configured by config/detekt/detekt.yml
 // `./gradlew qualityCheck` runs both and the unused-import check; `./gradlew ktlintFormat` fixes what ktlint can.
-val ktlint by configurations.creating {
-    // the tool's self-contained jar, not its dozens of modules
-    attributes.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
-}
+val ktlint: Configuration =
+    configurations.create("ktlint") {
+        // the tool's self-contained jar, not its dozens of modules
+        attributes.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
+    }
 dependencies { ktlint(libs.ktlint.cli) }
 
 val ktlintSources =

@@ -8,6 +8,7 @@ import com.suhel.llamabro.ModelTask
 import com.suhel.llamabro.Pooling
 import com.suhel.llamabro.embed
 import com.suhel.llamabro.hostLlamaBro
+import com.suhel.llamabro.hostProperty
 import com.suhel.llamabro.rag.store.LibraryStore
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -31,14 +32,13 @@ class HostLibraryTest {
     @Test
     fun addReopenOnBgeSmall() =
         runBlocking<Unit> {
-            val lib = System.getProperty("llamabro.host.lib")
-            val models = System.getProperty("llamabro.host.models")
-            assumeTrue("host end-to-end runs from sdk/scripts/check.sh", lib != null && models != null)
+            val lib = hostProperty("llamabro.host.lib")
+            val models = hostProperty("llamabro.host.models")
             val tmp = Files.createTempDirectory("llamabro-rag").toFile()
             val dir = File(tmp, "library").toOkioPath()
             val fs = FileSystem.SYSTEM
             hostLlamaBro(lib, tmp)
-                .loadModel(ModelSource.file(File(models!!, "bge-small-f16.gguf").path)) {
+                .loadModel(ModelSource.file(File(models, "bge-small-f16.gguf").path)) {
                     task = ModelTask.Embedding(Pooling.Mean)
                 }.use { model ->
                     val format = EmbeddingFormat.of(model.info)

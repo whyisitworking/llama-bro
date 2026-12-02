@@ -145,7 +145,7 @@ class HostRagEvalTest {
             } + 1
 
         fun repoRoot(): File =
-            generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+            generateSequence(File("").absoluteFile) { it.parentFile }
                 .first { File(it, "docs/architecture.md").isFile }
 
         // docs/*.md, docs/research/findings.md and docs/design/*.md, keyed by their path from the repo's root
@@ -153,7 +153,7 @@ class HostRagEvalTest {
             DOCS
                 .flatMap { dir ->
                     File(root, dir).listFiles { f -> f.isFile && f.name.endsWith(".md") }.orEmpty().toList()
-                }.filter { it.parentFile.name != "research" || it.name == "findings.md" }
+                }.filter { it.parentFile?.name != "research" || it.name == "findings.md" }
                 .associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
                 .toSortedMap()
 

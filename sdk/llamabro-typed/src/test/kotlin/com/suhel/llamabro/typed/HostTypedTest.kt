@@ -10,12 +10,12 @@ import com.suhel.llamabro.Typed
 import com.suhel.llamabro.chat.Reasoning
 import com.suhel.llamabro.chat.Sampling
 import com.suhel.llamabro.hostLlamaBro
+import com.suhel.llamabro.hostProperty
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.nio.file.Files
 
@@ -70,9 +70,8 @@ class HostTypedTest {
 
         suspend fun model(): Model {
             loaded?.let { return it }
-            val lib = System.getProperty("llamabro.host.lib")
-            val modelPath = System.getProperty("llamabro.host.model")
-            assumeTrue("host end-to-end runs from sdk/scripts/check.sh", lib != null && modelPath != null)
+            val lib = hostProperty("llamabro.host.lib")
+            val modelPath = hostProperty("llamabro.host.model")
             val llama = hostLlamaBro(lib, Files.createTempDirectory("llamabro-typed").toFile())
             return llama
                 .loadModel(ModelSource.file(modelPath)) { contextSize = ContextSize.Fixed(4096) }

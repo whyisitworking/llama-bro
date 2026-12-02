@@ -74,6 +74,8 @@ afterEvaluate {
 }
 
 dependencies {
+    // hostProperty skips a host test run outside check.sh
+    testFixturesImplementation(libs.junit)
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
