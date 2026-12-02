@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.DownloadPhase
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.hub.internal.AndroidStorage
 import com.suhel.llamabro.hub.internal.HttpTransport
 import com.suhel.llamabro.hub.internal.repoFolder
@@ -13,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
@@ -21,6 +23,9 @@ import java.io.File
  * large transfer.
  */
 class HubMeasureTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     @Test fun parallelismAndResumeVerification() =
         runBlocking {
             assumeTrue(InstrumentationRegistry.getArguments().getString("t8Measure") == "true")

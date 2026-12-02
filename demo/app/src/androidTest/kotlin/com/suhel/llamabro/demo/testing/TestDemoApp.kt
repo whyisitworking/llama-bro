@@ -1,11 +1,11 @@
 package com.suhel.llamabro.demo.testing
 
-import android.os.StrictMode
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import com.suhel.llamabro.LlamaBro
 import com.suhel.llamabro.demo.AppContainer
 import com.suhel.llamabro.demo.DemoApp
+import com.suhel.llamabro.demo.StrictGuards
 import com.suhel.llamabro.demo.audio.SessionFocus
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.TokenStore
@@ -15,8 +15,8 @@ import com.suhel.llamabro.hub.LlamaBroHub
 import java.io.File
 
 /**
- * The application of every instrumented test. Its container is rebuilt from a [TestConfig] by [use], and the main
- * thread runs under StrictMode with `penaltyDeath`: a disk or network call on it fails the test (set the
+ * The application of every instrumented test. Its container is rebuilt from a [TestConfig] by [use], and the app runs
+ * under every StrictMode guard (D240): each violation is recorded and `TestAppRule` fails the test for it (set the
  * instrumentation argument `strictMode` to `false` to look at a failure without it).
  */
 class TestDemoApp : DemoApp() {
@@ -26,23 +26,11 @@ class TestDemoApp : DemoApp() {
     override val container: AppContainer
         get() = synchronized(this) { current ?: build(config).also { current = it } }
 
-    override fun onCreate() {
+    // recorded rather than flashed; only code outside the app's APK is let off ([StrictViolations])
+    override fun guard() {
         if (InstrumentationRegistry.getArguments().getString("strictMode") != "false") {
-            // Violations are recorded, and `TestAppRule` fails the test for any except those raised inside the system
-            // server (OnePlus's binder proxy reads a file while the accessibility service registers a client): those
-            // reach the app through Binder with `com.android.server` frames and aren't ours.
-            StrictMode.setThreadPolicy(
-                StrictMode.ThreadPolicy
-                    .Builder()
-                    .detectDiskReads()
-                    .detectDiskWrites()
-                    .detectNetwork()
-                    .penaltyLog()
-                    .penaltyListener(Runnable::run) { StrictViolations.record(it) }
-                    .build(),
-            )
+            StrictGuards.install(StrictViolations::record)
         }
-        super.onCreate()
     }
 
     /**

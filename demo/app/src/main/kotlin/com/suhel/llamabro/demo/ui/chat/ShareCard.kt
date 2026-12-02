@@ -100,14 +100,18 @@ fun ShareCardRenderer(content: ShareCardContent?, onDone: () -> Unit) {
             withFrameNanos { }
             withFrameNanos { }
             val recorded = layer.toImageBitmap().asAndroidBitmap()
-            // a hardware bitmap can't always be compressed; draw it into a plain one
-            val bitmap =
-                if (recorded.config == Bitmap.Config.HARDWARE) {
-                    recorded.copy(Bitmap.Config.ARGB_8888, false)
-                } else {
-                    recorded
+            val uri =
+                withContext(Dispatchers.IO) {
+                    // a hardware bitmap can't always be compressed, so it is drawn into a plain one: reading its
+                    // pixels back is slow, and it is done here, off the main thread
+                    val bitmap =
+                        if (recorded.config == Bitmap.Config.HARDWARE) {
+                            recorded.copy(Bitmap.Config.ARGB_8888, false)
+                        } else {
+                            recorded
+                        }
+                    writePng(context, bitmap)
                 }
-            val uri = withContext(Dispatchers.IO) { writePng(context, bitmap) }
             val send =
                 Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"

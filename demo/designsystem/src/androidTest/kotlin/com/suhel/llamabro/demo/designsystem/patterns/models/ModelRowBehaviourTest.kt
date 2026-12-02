@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,9 @@ import org.junit.runner.RunWith
 /** The model row's pieces: the fit symbol, the capability line and the loading slot. */
 @RunWith(AndroidJUnit4::class)
 class ModelRowBehaviourTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     @get:Rule
     val rule = createComposeRule()
 

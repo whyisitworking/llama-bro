@@ -8,13 +8,18 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import androidx.work.WorkManager
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Confirms the app's foreground download notification shows live byte progress. */
 @RunWith(AndroidJUnit4::class)
 class BackgroundDownloadTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     @Test fun notificationProgressIncreases() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext

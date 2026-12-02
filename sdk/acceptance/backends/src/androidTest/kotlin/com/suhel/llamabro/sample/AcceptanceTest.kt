@@ -11,6 +11,7 @@ import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
 import com.suhel.llamabro.conversation
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
@@ -21,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -38,6 +40,9 @@ import java.io.File
  */
 @RunWith(Parameterized::class)
 class AcceptanceTest(private val file: String) {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val llama = LlamaBro.create(context)
     private val path = File(context.filesDir, file).path

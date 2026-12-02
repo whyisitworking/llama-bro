@@ -13,6 +13,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.suhel.llamabro.DownloadPhase
 import com.suhel.llamabro.DownloadProgress
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.hub.DownloadState
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.HubConfig
@@ -23,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -33,6 +35,9 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class DownloadWorkDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val model = HfModel("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
 

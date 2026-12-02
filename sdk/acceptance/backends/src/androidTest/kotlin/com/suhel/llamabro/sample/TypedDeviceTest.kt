@@ -8,6 +8,7 @@ import com.suhel.llamabro.LlamaBro
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.Typed
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.typed.generate
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
@@ -16,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -31,6 +33,9 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class TypedDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     @Serializable
     data class Person(val name: String, val age: Int)
 

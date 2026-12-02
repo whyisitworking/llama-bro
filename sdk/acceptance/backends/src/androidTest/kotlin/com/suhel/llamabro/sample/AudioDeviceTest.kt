@@ -13,12 +13,14 @@ import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.Content
 import com.suhel.llamabro.conversation
 import com.suhel.llamabro.conversation.Conversation
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.transcribe
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -41,6 +43,9 @@ import java.nio.ByteOrder
  */
 @RunWith(AndroidJUnit4::class)
 class AudioDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var model: Model
     private lateinit var clip: File

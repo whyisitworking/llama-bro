@@ -14,6 +14,7 @@ import com.suhel.llamabro.chat.ChatRequest
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.conversation
 import com.suhel.llamabro.conversation.Conversation
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -23,6 +24,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -47,6 +49,9 @@ import java.util.concurrent.atomic.AtomicLong
  */
 @RunWith(AndroidJUnit4::class)
 class TitleDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val args = InstrumentationRegistry.getArguments()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val llama = LlamaBro.create(context)

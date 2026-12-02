@@ -28,8 +28,14 @@ open class DemoApp :
     open val container: AppContainer by lazy { ContainerFactory.create(this) }
 
     override fun onCreate() {
+        guard()
         super.onCreate()
         onStartup()
+    }
+
+    /** Debug builds run under every StrictMode guard, with a log line and a flash (D240); release builds under none. */
+    protected open fun guard() {
+        if (BuildConfig.DEBUG) StrictGuards.install()
     }
 
     /**

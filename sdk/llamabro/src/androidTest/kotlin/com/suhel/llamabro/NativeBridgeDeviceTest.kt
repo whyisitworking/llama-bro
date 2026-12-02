@@ -3,6 +3,7 @@ package com.suhel.llamabro
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.internal.NativeBridge
 import com.suhel.llamabro.spi.RequestSink
 import org.json.JSONArray
@@ -12,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -25,6 +27,9 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(AndroidJUnit4::class)
 class NativeBridgeDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private class Sink : RequestSink {
         val chunks = mutableListOf<Pair<Int, String>>()
         val terminal = CountDownLatch(1)

@@ -11,6 +11,7 @@ import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.ModelTask
 import com.suhel.llamabro.Pooling
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -35,6 +37,9 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class TaskDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val llama = LlamaBro.create(context)
 

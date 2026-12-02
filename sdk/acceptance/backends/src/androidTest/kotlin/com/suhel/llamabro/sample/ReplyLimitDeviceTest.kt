@@ -11,6 +11,7 @@ import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.conversation
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -20,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -37,6 +39,9 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class ReplyLimitDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var model: Model
 

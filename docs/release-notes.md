@@ -6,6 +6,10 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **The hub's and the server's sockets are tagged for Android's network accounting** (D240), so an app that runs under
+  StrictMode's untagged-socket guard no longer sees them flagged.
+- **Demo: debug builds run under every StrictMode guard** (D240), with a log line and a flash, and so does every device
+  test. Sharing a reply as a picture no longer reads the picture back on the main thread.
 - **Fixed: `maxTurns` holds across an automatic compaction.** A send that compacted the history and went on could make
   up to twice `maxTurns` model requests; it now makes at most `maxTurns`, as documented.
 - **Fixed: the server's audio upload limit counts a text field's bytes**, as `maxBodyBytes` promises, not its

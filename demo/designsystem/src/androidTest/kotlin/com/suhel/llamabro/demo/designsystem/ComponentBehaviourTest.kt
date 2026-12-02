@@ -72,6 +72,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.PhotoViewer
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ViewerPhoto
 import com.suhel.llamabro.demo.designsystem.patterns.models.QuantRow
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,6 +84,9 @@ import kotlin.math.abs
 /** Behaviour the screenshots can't show. */
 @RunWith(AndroidJUnit4::class)
 class ComponentBehaviourTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     @get:Rule
     val rule = createComposeRule()
 

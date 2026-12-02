@@ -4,6 +4,11 @@ plugins {
 
 android {
     namespace = "com.suhel.llamabro.download"
+    // every device test runs under every StrictMode guard (D240) through the one shared rule
+    sourceSets
+        .getByName("androidTest")
+        .kotlin.directories
+        .add("../../device-testing/kotlin")
     compileSdk = 37
 
     defaultConfig {

@@ -39,6 +39,16 @@ class StrictModeGateTest {
             ),
         )
         assertTrue(StrictViolations.isForeign(listOf("libcore.io.Os", "com.android.server.am.Foo")))
+        assertTrue(
+            "StrictMode's own collection before it counts activities",
+            StrictViolations.isForeign(
+                listOf("java.lang.System.gc", "android.os.StrictMode.decrementExpectedActivityCount"),
+            ),
+        )
+        assertFalse(
+            "any other StrictMode frame is no excuse",
+            StrictViolations.isForeign(listOf("android.os.StrictMode.onReadFromDisk", "java.io.File.exists")),
+        )
         assertFalse(
             "unknown sources fail",
             StrictViolations.isForeign(listOf("java.io.File", "androidx.room.RoomDatabase")),

@@ -285,6 +285,7 @@ its amendments to know what holds now.
 | [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
 | [D210](#d210) Every public SDK declaration is documented, and detekt checks it | 2026-11-28 | |
 | [D239](#d239) The SDK stays in this repository, which releases it | 2026-12-02 | |
+| [D240](#d240) Every StrictMode guard, in debug builds and every device test; a library's violation counts as ours | 2026-12-03 | |
 
 ---
 
@@ -4428,3 +4429,26 @@ Decision: The SDK stays in this repository, still its own included build under `
 the demo.
 Consequences: One tag versions the SDK and the demo together, and the demo keeps consuming the SDK through the
 composite build, as D1 intended. Nothing is split out.
+
+<a id="d240"></a>
+### D240. Every StrictMode guard, in debug builds and every device test; a library's violation counts as ours
+
+Status: Decided (2026-12-03).
+
+Context: Only the demo's device tests ran under StrictMode, and only its disk and network checks on the main thread.
+The process-wide checks (leaked closeables and cursors, untagged sockets, unsafe intents and the rest) and the main
+thread's slow calls, unbuffered I/O and resource mismatches went unchecked; debug builds and the SDK's and the design
+system's device tests ran under none. Turning every guard on found a hardware bitmap copied on the main thread by the
+chat's share card, and untagged sockets in the hub, the server and a test's own requests.
+Decision: Every guard Android has (`detectAll()`, for the main thread and for the process) is on in debug builds and in
+every device test. Debug builds log a violation and flash the screen. The demo's test app records each violation and
+`TestAppRule` fails the test for it; the SDK's and the design system's device tests do the same through one shared
+rule, `StrictGuardRule` (`sdk/device-testing`), which each class applies outermost. A violation raised inside a
+library fails the test as one of ours: the fix is in how or where the app calls it. Only code that isn't in the app's
+APK is let off: the system server, the phone maker's UI code, the accessibility test framework, and StrictMode's own
+activity count, which collects garbage before it counts (a leak it then finds still fails). Release builds install no
+policy. The SDK tags the sockets it opens (the hub's requests, the server's) through `socketTag`, a coroutine context
+under the internal-API marker, which sets the thread's tag wherever the coroutine runs.
+Consequences: A new device test needs the rule (the SDK's and the design system's) or the test app (the demo's) to be
+checked. The share card copies its bitmap on the IO thread that writes the PNG. The SDK's device tests need the phone,
+so they show their violations only on a phone run.

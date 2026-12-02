@@ -1,6 +1,9 @@
 package com.suhel.llamabro.server
 
 import com.suhel.llamabro.Endpoint
+import com.suhel.llamabro.InternalLlamaBroApi
+import com.suhel.llamabro.spi.SERVER_SOCKETS
+import com.suhel.llamabro.spi.socketTag
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -24,6 +27,8 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -82,11 +87,21 @@ public class LlamaBroServer(private val config: ServerConfig, private val models
      * [state] becomes [ServerState.Serving], or
      * [ServerState.Failed] if the bind fails.
      */
+    @OptIn(DelicateCoroutinesApi::class, InternalLlamaBroApi::class)
     public suspend fun start() {
         lifecycle.withLock {
             if (engine != null) return
             mutableState.value = ServerState.Starting
-            val server = embeddedServer(CIO, host = config.host, port = config.port, module = { serve(config, models) })
+            val server =
+                // the scope the plain overload uses, with the listening socket and its connections tagged for the
+                // network accounting StrictMode asks for (D240)
+                GlobalScope.embeddedServer(
+                    CIO,
+                    host = config.host,
+                    port = config.port,
+                    parentCoroutineContext = socketTag(SERVER_SOCKETS),
+                    module = { serve(config, models) },
+                )
             try {
                 server.startSuspend(wait = false)
                 val port =

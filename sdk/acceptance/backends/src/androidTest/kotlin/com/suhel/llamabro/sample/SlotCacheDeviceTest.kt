@@ -13,9 +13,11 @@ import com.suhel.llamabro.chat
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.ChatRequest
 import com.suhel.llamabro.chat.Message
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -31,6 +33,9 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class SlotCacheDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val llama = LlamaBro.create(context)

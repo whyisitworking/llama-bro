@@ -4,9 +4,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.LlamaBro
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -14,6 +16,9 @@ import java.io.File
 /** On the OnePlus 13 the artifact alone makes HTP0 available (F36, F61). */
 @RunWith(AndroidJUnit4::class)
 class HexagonDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     @Test
     fun hexagonBackendLoads() =
         runBlocking {

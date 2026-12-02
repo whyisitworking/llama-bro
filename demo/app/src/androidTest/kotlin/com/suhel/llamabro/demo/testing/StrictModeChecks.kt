@@ -37,15 +37,21 @@ fun <T> assertNoMainThreadIo(block: () -> T): T {
 }
 
 /**
- * The StrictMode violations of the current test that are the app's to fix. A violation is left out only when its stack
- * has no frame of ours and has a frame of one of [FOREIGN], the three sources found by reading every stack of
- * the first device run (2026-11-10): the system server (a Binder call into OnePlus's code), OnePlus's UI-first manager
- * (inside `ViewRootImpl` and the keyboard bridge, in our process), and Google's accessibility test framework loading
- * its strings. A stack from anywhere else, or with one of our frames, fails the test.
+ * The StrictMode violations of the current test, from every guard (D240), whoever raised them: a library's count as the
+ * app's to fix. A violation is left out only when its stack has no frame of ours and has a frame of one of [FOREIGN],
+ * code that isn't in the app's APK, found by reading every stack of the first device run (2026-11-10): the system
+ * server (a Binder call into OnePlus's code), OnePlus's UI-first manager (inside `ViewRootImpl` and the keyboard
+ * bridge, in our process), Google's accessibility test framework loading its strings, and StrictMode's own activity
+ * count, which collects garbage before it counts (its explicit GC; a leak it then finds still fails).
  */
 object StrictViolations {
     private val FOREIGN =
-        listOf("com.android.server.", "com.oplus.", "com.google.android.apps.common.testing.accessibility.")
+        listOf(
+            "com.android.server.",
+            "com.oplus.",
+            "com.google.android.apps.common.testing.accessibility.",
+            "android.os.StrictMode.decrementExpectedActivityCount",
+        )
     private val own = CopyOnWriteArrayList<String>()
 
     fun isForeign(frames: List<String>): Boolean =
@@ -53,7 +59,7 @@ object StrictViolations {
             frames.any { frame -> FOREIGN.any { frame.startsWith(it) } }
 
     fun record(violation: Violation) {
-        if (!isForeign(violation.stackTrace.map { it.className })) {
+        if (!isForeign(violation.stackTrace.map { "${it.className}.${it.methodName}" })) {
             own +=
                 violation
                     .stackTraceToString()
@@ -67,5 +73,5 @@ object StrictViolations {
 
     fun reset() = own.clear()
 
-    fun assertNone() = assertTrue("main-thread I/O by the app:\n" + own.joinToString("\n--\n"), own.isEmpty())
+    fun assertNone() = assertTrue("StrictMode violations:\n" + own.joinToString("\n--\n"), own.isEmpty())
 }

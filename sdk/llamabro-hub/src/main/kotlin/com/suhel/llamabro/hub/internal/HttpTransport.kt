@@ -5,6 +5,8 @@ import com.suhel.llamabro.Logger
 import com.suhel.llamabro.hub.HubException
 import com.suhel.llamabro.hub.spi.Response
 import com.suhel.llamabro.hub.spi.Transport
+import com.suhel.llamabro.spi.HUB_SOCKETS
+import com.suhel.llamabro.spi.socketTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.DisposableHandle
@@ -49,7 +51,8 @@ internal class HttpTransport(
         rangeEnd: Long?,
     ): Response {
         val callerJob = coroutineContext[Job]
-        return withContext(Dispatchers.IO) {
+        // the request's socket is opened here, tagged for the network accounting StrictMode asks for (D240)
+        return withContext(Dispatchers.IO + socketTag(HUB_SOCKETS)) {
             checkRequest(method, range, rangeEnd)
             follow(method, URL(url), headers, range?.let { "bytes=$it-${rangeEnd ?: ""}" }, callerJob)
         }

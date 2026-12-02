@@ -8,6 +8,7 @@ import com.suhel.llamabro.ContextSize
 import com.suhel.llamabro.LlamaBro
 import com.suhel.llamabro.ModelConfig
 import com.suhel.llamabro.ModelSource
+import com.suhel.llamabro.devicetest.StrictGuardRule
 import com.suhel.llamabro.hub.internal.AndroidStorage
 import com.suhel.llamabro.hub.internal.HttpTransport
 import com.suhel.llamabro.hub.internal.repoFolder
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -24,6 +26,9 @@ import java.security.MessageDigest
 /** Checks the Hub cache on a phone using the loopback fake server started by check.sh. */
 @RunWith(AndroidJUnit4::class)
 class HubDeviceTest {
+    @get:Rule(order = Int.MIN_VALUE)
+    val strict = StrictGuardRule()
+
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val cacheDir get() = File(context.noBackupFilesDir, "llamabro/hub-test")
 

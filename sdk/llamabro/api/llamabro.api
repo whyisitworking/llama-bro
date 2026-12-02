@@ -1975,3 +1975,9 @@ public abstract interface class com/suhel/llamabro/spi/RequestSink {
 	public abstract fun onDone ()V
 }
 
+public final class com/suhel/llamabro/spi/SocketTagKt {
+	public static final field HUB_SOCKETS I
+	public static final field SERVER_SOCKETS I
+	public static final fun socketTag (I)Lkotlin/coroutines/CoroutineContext;
+}
+
