@@ -1,7 +1,11 @@
 package com.suhel.llamabro.demo.benchmark
 
 import android.content.Intent
+import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.Metric
+import androidx.benchmark.macro.StartupMode
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
@@ -17,6 +21,28 @@ const val BIG_CHAT_TITLE = "Big chat of 300 messages"
 private const val WAIT_MILLIS = 30_000L
 private const val SEED_WAIT_MILLIS = 180_000L
 private const val SEED_POLL_MILLIS = 3_000L
+
+/**
+ * A warm run of [measure] with the Baseline Profile, [StartupBenchmark.ITERATIONS] times: each run starts the app,
+ * waits for its home, then does [ready], what the measured part starts from.
+ */
+fun MacrobenchmarkRule.measureWarm(
+    metrics: List<Metric>,
+    ready: MacrobenchmarkScope.() -> Unit = {},
+    measure: MacrobenchmarkScope.() -> Unit,
+) = measureRepeated(
+    packageName = PACKAGE,
+    metrics = metrics,
+    iterations = StartupBenchmark.ITERATIONS,
+    startupMode = StartupMode.WARM,
+    compilationMode = CompilationMode.Partial(),
+    setupBlock = {
+        startActivityAndWait()
+        waitForHome()
+        ready()
+    },
+    measureBlock = measure,
+)
 
 /**
  * The first launch seeds the database (300 chats, one of 300 messages) off the main thread; every benchmark starts from

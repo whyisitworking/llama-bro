@@ -1,8 +1,6 @@
 package com.suhel.llamabro.demo.benchmark
 
-import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
-import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -23,17 +21,9 @@ class SheetAndLayoutBenchmark {
     @get:Rule val rule = MacrobenchmarkRule()
 
     @Test fun switchTheModelSheetBetweenBasicAndAdvanced() =
-        rule.measureRepeated(
-            packageName = PACKAGE,
+        rule.measureWarm(
             metrics = listOf(FrameTimingMetric()),
-            iterations = StartupBenchmark.ITERATIONS,
-            startupMode = StartupMode.WARM,
-            compilationMode = CompilationMode.Partial(),
-            setupBlock = {
-                startActivityAndWait()
-                waitForHome()
-                openAModelSheet()
-            },
+            ready = { openAModelSheet() },
         ) {
             repeat(SWITCHES) {
                 device.findObject(By.text("Advanced")).click()
@@ -46,15 +36,9 @@ class SheetAndLayoutBenchmark {
 
     /** The model sheet opened and slid away: with glass sheets (D176), the page under it is drawn again each frame. */
     @Test fun openAndCloseTheModelSheet() =
-        rule.measureRepeated(
-            packageName = PACKAGE,
+        rule.measureWarm(
             metrics = listOf(FrameTimingMetric()),
-            iterations = StartupBenchmark.ITERATIONS,
-            startupMode = StartupMode.WARM,
-            compilationMode = CompilationMode.Partial(),
-            setupBlock = {
-                startActivityAndWait()
-                waitForHome()
+            ready = {
                 device.findObject(By.text("Models")).click()
             },
         ) {
@@ -67,15 +51,9 @@ class SheetAndLayoutBenchmark {
         }
 
     @Test fun switchTheLayoutBackAndForth() =
-        rule.measureRepeated(
-            packageName = PACKAGE,
+        rule.measureWarm(
             metrics = listOf(FrameTimingMetric()),
-            iterations = StartupBenchmark.ITERATIONS,
-            startupMode = StartupMode.WARM,
-            compilationMode = CompilationMode.Partial(),
-            setupBlock = {
-                startActivityAndWait()
-                waitForHome()
+            ready = {
                 device.findObject(By.text("Settings")).click()
                 device.wait(Until.hasObject(By.text("Appearance")), WAIT)
                 device.findObject(By.text("Appearance")).click()

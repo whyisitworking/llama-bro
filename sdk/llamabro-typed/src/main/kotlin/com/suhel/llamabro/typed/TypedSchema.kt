@@ -345,7 +345,8 @@ private class SchemaWriter(private val json: Json) {
             )
         }
         val inner = stack + descriptor
-        val properties = LinkedHashMap<String, JsonElement>()
+        // a map, not a builder: each name is checked against those already in it
+        val properties = mutableMapOf<String, JsonElement>()
         val required = mutableListOf<String>()
         discriminator?.let { (name, value) ->
             properties[name] = JsonObject(mapOf("const" to str(value)))

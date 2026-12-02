@@ -48,7 +48,8 @@ def results():
 
 def mapped_tests():
     """[(requirement, kind, name)] from the map's table rows."""
-    text = open(plan, encoding="utf-8").read()
+    with open(plan, encoding="utf-8") as source:
+        text = source.read()
     start = text.index("| Design |")
     end = len(text)
     rows = []

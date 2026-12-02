@@ -36,7 +36,8 @@ def public_composables():
         for file in files:
             if not file.endswith(".kt"):
                 continue
-            text = open(os.path.join(root, file), encoding="utf-8").read()
+            with open(os.path.join(root, file), encoding="utf-8") as source:
+                text = source.read()
             package = re.search(r"^package\s+([\w.]+)", text, re.M).group(1)
             annotations = []
             for line in text.splitlines():
@@ -60,10 +61,11 @@ def main():
     composables_path, classes_path = report("composables"), report("classes")
     print(f"reading {os.path.relpath(composables_path, demo)} and {os.path.relpath(classes_path, demo)}")
     entries = {}
-    for line in open(composables_path, encoding="utf-8"):
-        m = re.search(r"\bfun\s+([\w.]+)\(", line)
-        if m:
-            entries.setdefault(m.group(1), []).append(line.split(" fun ")[0])
+    with open(composables_path, encoding="utf-8") as composables:
+        for line in composables:
+            m = re.search(r"\bfun\s+([\w.]+)\(", line)
+            if m:
+                entries.setdefault(m.group(1), []).append(line.split(" fun ")[0])
     offenders = []
     publics = public_composables()
     for name in publics:
@@ -74,9 +76,10 @@ def main():
         for head in heads:
             if head.startswith("restartable") and "skippable" not in head.split():
                 offenders.append(f"{name}: {head}")
-    for line in open(classes_path, encoding="utf-8"):
-        if line.startswith("unstable class"):
-            offenders.append(line.strip().rstrip("{").strip())
+    with open(classes_path, encoding="utf-8") as classes:
+        for line in classes:
+            if line.startswith("unstable class"):
+                offenders.append(line.strip().rstrip("{").strip())
     for offender in offenders:
         print(f"  {offender}")
     print(f"{len(publics)} public composables checked; {len(offenders)} offender(s)")

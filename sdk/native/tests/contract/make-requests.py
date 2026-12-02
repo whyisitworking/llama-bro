@@ -27,11 +27,12 @@ def chat(user, **kw):
 
 
 out = []
-for line in open(os.path.join(here, "t2.jsonl")):
-    spec = json.loads(line)
-    if spec["id"] == "t2-14-image":
-        spec["needs"] = ["mmproj"]
-    out.append(spec)
+with open(os.path.join(here, "t2.jsonl")) as specs:
+    for line in specs:
+        spec = json.loads(line)
+        if spec["id"] == "t2-14-image":
+            spec["needs"] = ["mmproj"]
+        out.append(spec)
 
 
 def add(id_, endpoint, body=None, **opts):

@@ -40,7 +40,8 @@ INFO = [
 def load(paths):
     found = {}
     for path in paths:
-        data = json.load(open(path))
+        with open(path) as source:
+            data = json.load(source)
         if "javaHeapAllocatedPeakKb" in data:  # written by HeapSampler, beside the benchmark's own results
             found["heap_alloc"] = data["javaHeapAllocatedPeakKb"]
             continue
@@ -106,7 +107,8 @@ def main(args):
     text = "\n".join(lines)
     print(text)
     if report:
-        open(report, "w").write(text + "\n")
+        with open(report, "w") as out:
+            out.write(text + "\n")
     not_run = any(l.startswith("NOT RUN") for l in lines)
     if missed:
         return 1

@@ -1,10 +1,8 @@
 package com.suhel.llamabro.demo.benchmark
 
-import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MemoryUsageMetric
-import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,8 +22,7 @@ class StreamingBenchmark {
     @get:Rule val rule = MacrobenchmarkRule()
 
     @Test fun streamAReply() =
-        rule.measureRepeated(
-            packageName = PACKAGE,
+        rule.measureWarm(
             metrics =
                 listOf(
                     FrameTimingMetric(),
@@ -34,31 +31,16 @@ class StreamingBenchmark {
                     TraceSectionMetric("ChatEngine.onDelta", TraceSectionMetric.Mode.Count, label = "onDeltaCount"),
                     TraceSectionMetric("Markdown.parse", TraceSectionMetric.Mode.Count, label = "parseCount"),
                 ),
-            iterations = ITERATIONS,
-            startupMode = StartupMode.WARM,
-            compilationMode = CompilationMode.Partial(),
-            setupBlock = {
-                startActivityAndWait()
-                waitForHome()
-                openBigChat()
-            },
+            ready = { openBigChat() },
         ) {
             askAndWaitForTheReply()
         }
 
     @Test fun memoryWhileStreaming() =
-        rule.measureRepeated(
-            packageName = PACKAGE,
+        rule.measureWarm(
             // the footprint is reported; the budget is on what the heap holds, sampled by HeapSampler
             metrics = listOf(MemoryUsageMetric(MemoryUsageMetric.Mode.Max)),
-            iterations = ITERATIONS,
-            startupMode = StartupMode.WARM,
-            compilationMode = CompilationMode.Partial(),
-            setupBlock = {
-                startActivityAndWait()
-                waitForHome()
-                openBigChat()
-            },
+            ready = { openBigChat() },
         ) {
             sampling { askAndWaitForTheReply() }
         }
@@ -66,7 +48,5 @@ class StreamingBenchmark {
     companion object {
         @JvmStatic @BeforeClass
         fun seed() = seedTheApp()
-
-        const val ITERATIONS = StartupBenchmark.ITERATIONS
     }
 }

@@ -104,7 +104,8 @@ def normalized(path):
 
 
 def raw_text(path):
-    return "".join(json.loads(line)["data"] for line in open(path))
+    with open(path) as lines:
+        return "".join(json.loads(line)["data"] for line in lines)
 
 
 def timings_of(path, fields):
@@ -164,7 +165,8 @@ def realtime_events(path):
         if isinstance(obj, list):
             return [walk(v) for v in obj]
         return obj
-    return [walk(json.loads(json.loads(line)["data"])) for line in open(path)]
+    with open(path) as lines:
+        return [walk(json.loads(json.loads(line)["data"])) for line in lines]
 
 
 def tokens_only(msg):
@@ -190,11 +192,13 @@ def near_tie(na, nb, gap):
 def main(a, b, requests=None, tie_gap=None):
     specs = {}
     if requests:
-        for line in open(requests):
-            if line.strip() and not line.startswith("#"):
-                spec = json.loads(line)
-                specs[spec["id"]] = spec
-    ids = [json.loads(l)["id"] for l in open(os.path.join(a, "summary.jsonl"))]
+        with open(requests) as lines:
+            for line in lines:
+                if line.strip() and not line.startswith("#"):
+                    spec = json.loads(line)
+                    specs[spec["id"]] = spec
+    with open(os.path.join(a, "summary.jsonl")) as lines:
+        ids = [json.loads(l)["id"] for l in lines]
     bad = ties = 0
     for rid in ids:
         spec = specs.get(rid, {})
