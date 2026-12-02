@@ -22,6 +22,12 @@ data class ChatSummaryRow(
 /** A new chat's id and its first message's. */
 data class FirstRow(val chatId: Long, val messageId: Long)
 
+/**
+ * The files removed rows held, read in the transaction that removes them: [images] as each row stores them (joined),
+ * the [audio] recordings and the [documents].
+ */
+data class RowFiles(val images: List<String>, val audio: List<String>, val documents: List<String>)
+
 /** When a model last answered in any chat. */
 data class ModelUseRow(val modelKey: String, val lastUsed: Long)
 
@@ -84,12 +90,6 @@ abstract class ChatDao {
 
     @Query("SELECT COUNT(*) FROM messages WHERE chatId = :chatId AND kind = 'user'")
     abstract suspend fun userMessageCount(chatId: Long): Int
-
-    @Query("SELECT images FROM messages WHERE chatId = :chatId AND images != ''")
-    abstract suspend fun imagesOf(chatId: Long): List<String>
-
-    @Query("SELECT audio FROM messages WHERE chatId = :chatId AND audio IS NOT NULL")
-    abstract suspend fun audioOf(chatId: Long): List<String>
 
     @Query("SELECT audio FROM messages WHERE chatId = :chatId AND position >= :position AND audio IS NOT NULL")
     abstract suspend fun audioFrom(chatId: Long, position: Int): List<String>
@@ -158,7 +158,8 @@ abstract class ChatDao {
     /**
      * Rewrites chat [chatId] from [position], all of it or nothing: removes its rows from there on, appends [added] in
      * their place as [append] does ([title] is the new user message's), and changes row [askAgain] with [hold].
-     * Apart, a crash or a cancellation between the steps would lose the message.
+     * Apart, a crash or a cancellation between the steps would lose the message. Returns the files the removed rows
+     * held.
      */
     @Transaction
     open suspend fun rewriteFrom(
@@ -169,11 +170,24 @@ abstract class ChatDao {
         title: String?,
         askAgain: Long?,
         hold: (MessageEntity) -> MessageEntity,
-    ) {
+    ): RowFiles {
+        val removed = filesFrom(chatId, position)
         deleteFrom(chatId, position)
         added.forEach { append(it, now, title) }
         if (askAgain != null) modify(askAgain, now, hold)
+        return removed
     }
+
+    /** Deletes chat [chatId] with its rows, and returns the files they held, read in the same transaction. */
+    @Transaction
+    open suspend fun deleteWithFiles(chatId: Long): RowFiles {
+        val removed = filesFrom(chatId, 0)
+        deleteChat(chatId)
+        return removed
+    }
+
+    private suspend fun filesFrom(chatId: Long, position: Int) =
+        RowFiles(imagesFrom(chatId, position), audioFrom(chatId, position), documentsFrom(chatId, position))
 
     /**
      * Writes the model's [title] and closes it, unless it was closed meanwhile (a rename) or the chat is gone, in one

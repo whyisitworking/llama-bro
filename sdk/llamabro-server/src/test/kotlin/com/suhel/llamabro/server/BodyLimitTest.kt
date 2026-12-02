@@ -45,6 +45,8 @@ class BodyLimitTest {
     private suspend fun chunked(port: Int, body: String): Int =
         withContext(Dispatchers.IO) {
             val connection = URL("http://127.0.0.1:$port$chat").openConnection() as HttpURLConnection
+            // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+            connection.setRequestProperty("Connection", "close")
             try {
                 connection.requestMethod = "POST"
                 connection.doOutput = true

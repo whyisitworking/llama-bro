@@ -40,9 +40,6 @@ interface ServerControl {
     /** The key clients send; null until the first start makes one. */
     val key: Flow<String?>
 
-    /** The requests being answered now. */
-    val busy: Flow<Int>
-
     suspend fun start(model: HfModel, slots: Int)
 
     suspend fun stop()
@@ -162,15 +159,9 @@ class ServerViewModel(
 
     private class Phone(val addresses: List<String>, val charging: Boolean, val thermal: Thermal?)
 
-    private class Server(
-        val state: ServingState,
-        val served: HfModel?,
-        val log: RequestLog,
-        val key: String?,
-        val busy: Int,
-    )
+    private class Server(val state: ServingState, val served: HfModel?, val log: RequestLog, val key: String?)
 
-    private val serverNow = combine(server.state, server.served, server.log, server.key, server.busy, ::Server)
+    private val serverNow = combine(server.state, server.served, server.log, server.key, ::Server)
     private val choices = combine(chosen, slots, revealed, newKeyFailed, ::Choices)
     private val phoneNow = combine(phone.addresses, phone.charging, phone.thermal, ::Phone)
 
@@ -280,7 +271,7 @@ class ServerViewModel(
         return Docked.Showing(
             asked = s.log.asked,
             speed = s.log.tokensPerSecond?.let { ServerFormat.number(it, locale) },
-            busy = ServerFormat.slots(s.busy, state.slots),
+            busy = ServerFormat.slots(s.log.busy, state.slots),
             heat = p.thermal?.let(ServerFormat::heat),
             last =
                 s.log.lines
@@ -310,7 +301,7 @@ class ServerViewModel(
             urls = urls,
             key = KeyView(shownKey, key, revealed, c.newKeyFailed),
             slots = state.slots,
-            busy = s.busy,
+            busy = s.log.busy,
             asked = s.log.asked,
             speed = s.log.tokensPerSecond?.let { ServerFormat.speed(it, locale) },
             heat = p.thermal?.let(ServerFormat::heat),

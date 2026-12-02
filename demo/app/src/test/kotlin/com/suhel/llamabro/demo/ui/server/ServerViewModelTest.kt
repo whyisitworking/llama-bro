@@ -20,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -67,7 +68,6 @@ class ServerViewModelTest {
         override val served = MutableStateFlow<HfModel?>(null)
         override val log = MutableStateFlow(RequestLog())
         override val key = MutableStateFlow<String?>("K7QM4RTX9HCD2WNB")
-        override val busy = MutableStateFlow(0)
         override val pairing = MutableStateFlow<PairingRequest?>(null)
         val answers = mutableListOf<Pair<PairingRequest, Boolean>>()
         val started = mutableListOf<Pair<HfModel, Int>>()
@@ -347,7 +347,7 @@ class ServerViewModelTest {
     @Test fun busyFollowsTheRequestsUnderWay() {
         val vm = viewModel()
         serving()
-        server.busy.value = 1
+        server.log.update { it.copy(busy = 1) }
         val page = vm.page() as ServerPage.Serving
         assertEquals(1, page.busy)
         assertEquals("1 of 2 busy", ServerFormat.busy(page.busy, page.slots))
@@ -385,8 +385,7 @@ class ServerViewModelTest {
     @Test fun dockedShowsTokensPerSecondHeatSlotsAndLastRequest() {
         val vm = viewModel()
         serving()
-        server.busy.value = 1
-        server.log.value = answered
+        server.log.value = answered.copy(busy = 1)
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertEquals("16.5", docked.speed)
         assertEquals("1 of 2", docked.busy)

@@ -47,7 +47,6 @@ class ServerRequestsTest {
             override val served = MutableStateFlow<HfModel?>(qwen)
             override val log = requests.log
             override val key = MutableStateFlow<String?>("K7QM4RTX9HCD2WNB")
-            override val busy = requests.busy
             override val pairing = MutableStateFlow<PairingRequest?>(null)
 
             override suspend fun start(model: HfModel, slots: Int) = Unit

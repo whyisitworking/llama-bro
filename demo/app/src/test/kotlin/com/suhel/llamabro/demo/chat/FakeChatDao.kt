@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.data.db.ChatSummaryRow
 import com.suhel.llamabro.demo.data.db.FirstRow
 import com.suhel.llamabro.demo.data.db.MessageEntity
 import com.suhel.llamabro.demo.data.db.ModelUseRow
+import com.suhel.llamabro.demo.data.db.RowFiles
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -182,16 +183,6 @@ class FakeChatDao : ChatDao() {
     override suspend fun userMessageCount(chatId: Long): Int =
         tables.value.messages.count { it.chatId == chatId && it.kind == "user" }
 
-    override suspend fun imagesOf(chatId: Long): List<String> =
-        tables.value.messages
-            .filter { it.chatId == chatId && it.images.isNotEmpty() }
-            .map { it.images }
-
-    override suspend fun audioOf(chatId: Long): List<String> =
-        tables.value.messages
-            .filter { it.chatId == chatId }
-            .mapNotNull { it.audio }
-
     override suspend fun audioFrom(chatId: Long, position: Int): List<String> =
         tables.value.messages
             .filter { it.chatId == chatId && it.position >= position }
@@ -220,6 +211,9 @@ class FakeChatDao : ChatDao() {
     /** Awaited before a chat is cut from a position: a test holds an edit's or a regenerate's cut open. */
     var beforeDeleteFrom: suspend () -> Unit = {}
 
+    /** Awaited as a transaction that removes rows begins (an edit's, a regenerate's or a deletion's). */
+    var beforeTransaction: suspend () -> Unit = {}
+
     /** As Room's transaction: a failure or a cancellation puts back what was there. */
     override suspend fun rewriteFrom(
         chatId: Long,
@@ -229,15 +223,20 @@ class FakeChatDao : ChatDao() {
         title: String?,
         askAgain: Long?,
         hold: (MessageEntity) -> MessageEntity,
-    ) {
+    ): RowFiles {
+        beforeTransaction()
         val before = tables.value
         var done = false
         try {
-            super.rewriteFrom(chatId, position, added, now, title, askAgain, hold)
-            done = true
+            return super.rewriteFrom(chatId, position, added, now, title, askAgain, hold).also { done = true }
         } finally {
             if (!done) tables.value = before
         }
+    }
+
+    override suspend fun deleteWithFiles(chatId: Long): RowFiles {
+        beforeTransaction()
+        return super.deleteWithFiles(chatId)
     }
 
     override suspend fun deleteFrom(chatId: Long, position: Int) {

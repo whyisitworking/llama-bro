@@ -293,7 +293,7 @@ class LibraryRepository(
         const val PARTIAL = ".tmp"
     }
 
-    // a document id is a content URI: its hash names the file
+    // a document id is a short hash of its content URI (TextImport.idOf); a hash of the id names the file
     private fun textName(id: String) = id.encodeUtf8().sha256().hex() + ".txt"
 
     private fun pagesName(id: String) = id.encodeUtf8().sha256().hex() + ".pages"

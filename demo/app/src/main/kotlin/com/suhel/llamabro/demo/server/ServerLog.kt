@@ -40,12 +40,14 @@ data class LogLine(
 /**
  * The requests so far: the newest [lines], and what those can't say. [asked] is whether any request has come, which is
  * true before the first has ended and has its line. [tokensPerSecond] is the last one's that wrote anything, whose line
- * may be gone by now.
+ * may be gone by now. [busy] is the requests under way now: started and not yet ended (a refusal never reached the
+ * model, so it is none). One value, so a reader never sees a request's end without its line.
  */
 data class RequestLog(
     val lines: List<LogLine> = emptyList(),
     val asked: Boolean = false,
     val tokensPerSecond: Double? = null,
+    val busy: Int = 0,
 )
 
 /**
@@ -58,23 +60,15 @@ class ServerLog(private val clock: () -> Long) {
     private val _log = MutableStateFlow(RequestLog())
     val log: StateFlow<RequestLog> = _log.asStateFlow()
 
-    private val _busy = MutableStateFlow(0)
-
-    /** The requests under way now: started and not yet ended. A refusal never reached the model, so it is none. */
-    val busy: StateFlow<Int> = _busy.asStateFlow()
-
     fun record(event: ServerEvent) {
         when (event) {
             is ServerEvent.RequestStarted -> {
                 started[event.id] = clock() to event
-                // before the count rises: a request under way has always been asked
-                _log.update { it.copy(asked = true) }
-                _busy.value = started.size
+                _log.update { it.copy(asked = true, busy = started.size) }
             }
 
             is ServerEvent.RequestEnded -> {
                 val (time, start) = started.remove(event.id) ?: return
-                _busy.value = started.size
                 add(
                     LogLine(
                         time,
@@ -98,7 +92,7 @@ class ServerLog(private val clock: () -> Long) {
     /** Forgets the requests still open: a stopped server ends none of them in its events. */
     fun forgetOpen() {
         started.clear()
-        _busy.value = 0
+        _log.update { it.copy(busy = 0) }
     }
 
     private fun add(line: LogLine) =
@@ -107,6 +101,7 @@ class ServerLog(private val clock: () -> Long) {
                 lines = (listOf(line) + log.lines).take(MAX_LINES),
                 asked = true,
                 tokensPerSecond = line.tokensPerSecond ?: log.tokensPerSecond,
+                busy = started.size,
             )
         }
 

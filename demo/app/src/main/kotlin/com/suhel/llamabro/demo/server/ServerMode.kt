@@ -103,9 +103,6 @@ class ServerMode(
     /** The requests served and refused, newest first, at most 200 of them in lines. */
     val log: StateFlow<RequestLog> = book.log
 
-    /** The requests being answered now, of the slots the model was loaded with. */
-    val busy: StateFlow<Int> = book.busy
-
     /** The computer asking to pair now, for the dialog and the notification; null when none asks. */
     val pairing: StateFlow<PairingRequest?> = approvals.shown
 

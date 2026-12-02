@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.data.db.MessageEntity
 import com.suhel.llamabro.demo.data.db.NEW_CHAT_TITLE
 import com.suhel.llamabro.demo.data.db.ReplyStats
+import com.suhel.llamabro.demo.data.db.RowFiles
 import com.suhel.llamabro.demo.data.settings.Knobs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -214,22 +215,18 @@ class ChatRepository(
         askAgain: Long? = null,
     ) {
         val kept = added.flatMapTo(mutableSetOf()) { it.images + listOfNotNull(it.document?.file) }
-        val documents = dao.documentsFrom(chatId, position).filterNot { it in kept }
-        val recordings = dao.audioFrom(chatId, position)
-        val names = dao.imagesFrom(chatId, position).flatMap(::imageNames).filterNot { it in kept }
         val now = clock()
-        dao.rewriteFrom(
-            chatId,
-            position,
-            added.map { it.toEntity(chatId, now) },
-            now,
-            title = added.firstNotNullOfOrNull { it.title() },
-            askAgain,
-            hold = { it.changed(MessageChange(state = MessageState.Held)) },
-        )
-        audioStore?.delete(recordings)
-        imageStore.delete(names)
-        documentStore?.delete(documents)
+        val removed =
+            dao.rewriteFrom(
+                chatId,
+                position,
+                added.map { it.toEntity(chatId, now) },
+                now,
+                title = added.firstNotNullOfOrNull { it.title() },
+                askAgain,
+                hold = { it.changed(MessageChange(state = MessageState.Held)) },
+            )
+        removed.delete(imageStore, audioStore, documentStore, kept)
     }
 
     /** The model of the chat's last turn, or null when the chat is gone. */
@@ -261,15 +258,7 @@ class ChatRepository(
     }
 
     /** Deletes the chat, its messages (cascade) and the images, recordings and documents they hold. */
-    suspend fun delete(chatId: Long) {
-        val names = dao.imagesOf(chatId).flatMap(::imageNames)
-        val recordings = dao.audioOf(chatId)
-        val documents = dao.documentsFrom(chatId, position = 0)
-        dao.deleteChat(chatId)
-        imageStore.delete(names)
-        audioStore?.delete(recordings)
-        documentStore?.delete(documents)
-    }
+    suspend fun delete(chatId: Long) = dao.deleteWithFiles(chatId).delete(imageStore, audioStore, documentStore)
 
     /** After a process death: a reply that was `Streaming` becomes `Stopped` with the text it had; `Held` stays. */
     suspend fun recoverInterrupted() {
@@ -345,8 +334,6 @@ class ChatRepository(
          * How long a draft's pictures outlive their draft's last pick: far past any saved state a person returns to.
          */
         const val DRAFT_AGE_MILLIS = 14 * ORPHAN_AGE_MILLIS
-
-        fun imageNames(joined: String): List<String> = joined.split('\n').filter { it.isNotEmpty() }
     }
 }
 
@@ -389,13 +376,28 @@ private fun MessageEntity.changed(change: MessageChange) =
 private val MessageKind.key get() = name.lowercase()
 private val MessageState.key get() = name.lowercase()
 
+/** A row's pictures, as its `images` column holds them: their names, one a line. */
+private fun imageNames(joined: String): List<String> = joined.split('\n').filter { it.isNotEmpty() }
+
+/** Deletes the files removed rows held, but those still [kept] by a row that took their place. */
+private suspend fun RowFiles.delete(
+    images: ImageStore,
+    recordings: AudioStore?,
+    documents: DocumentStore?,
+    kept: Set<String> = emptySet(),
+) {
+    recordings?.delete(audio)
+    images.delete(this.images.flatMap(::imageNames).filterNot { it in kept })
+    documents?.delete(this.documents.filterNot { it in kept })
+}
+
 private const val TITLE_MAX_CHARS = 40
 private const val VOICE_TITLE = "Voice message"
 
 /**
  * A chat's title until the model writes one, and for good when it can't (D220): the first line of its first message,
- * cut at 40 characters on a word boundary with an ellipsis; a message without words takes its [document]'s name, a
- * voice message is "Voice message" and a message of only images "Image".
+ * cut at [TITLE_MAX_CHARS] characters on a word boundary with an ellipsis; a message without words takes its
+ * [document]'s name, a voice message is "Voice message" and a message of only images "Image".
  */
 internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = false, document: String? = null): String {
     val line =
@@ -408,6 +410,6 @@ internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = fals
             }
     if (line.length <= TITLE_MAX_CHARS) return line
     val head = line.take(TITLE_MAX_CHARS)
-    val cut = if (line[40].isWhitespace()) head else head.substringBeforeLast(' ', head)
+    val cut = if (line[TITLE_MAX_CHARS].isWhitespace()) head else head.substringBeforeLast(' ', head)
     return cut.trimEnd() + "…"
 }

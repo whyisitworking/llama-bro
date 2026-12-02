@@ -84,6 +84,8 @@ class AudioRoutesTest {
     ): Reply =
         withContext(Dispatchers.IO) {
             val connection = URL("http://127.0.0.1:$port$transcriptions").openConnection() as HttpURLConnection
+            // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+            connection.setRequestProperty("Connection", "close")
             try {
                 connection.requestMethod = "POST"
                 connection.doOutput = true
@@ -109,6 +111,8 @@ class AudioRoutesTest {
     private suspend fun speak(port: Int, body: String) =
         withContext(Dispatchers.IO) {
             val connection = URL("http://127.0.0.1:$port$speech").openConnection() as HttpURLConnection
+            // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+            connection.setRequestProperty("Connection", "close")
             try {
                 connection.requestMethod = "POST"
                 connection.doOutput = true

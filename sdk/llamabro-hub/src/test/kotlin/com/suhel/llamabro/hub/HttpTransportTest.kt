@@ -190,6 +190,8 @@ internal class HttpTransportTest {
 
     private fun listedOid(repo: String, token: String? = null): String {
         val connection = URL("${hub.apiUrl}api/models/$repo/tree/${"a".repeat(40)}?recursive=true").openConnection()
+        // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+        connection.setRequestProperty("Connection", "close")
         if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
         val listing = connection.getInputStream().bufferedReader().use { it.readText() }
         return Json

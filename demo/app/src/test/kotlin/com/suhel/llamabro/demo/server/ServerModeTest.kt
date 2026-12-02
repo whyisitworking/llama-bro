@@ -578,6 +578,8 @@ private const val READ_TIMEOUT_MILLIS = 10_000
 private suspend fun call(port: Int, path: String, key: String? = null, body: String? = null): Reply =
     withContext(Dispatchers.IO) {
         val connection = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
+        // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+        connection.setRequestProperty("Connection", "close")
         // a bound, so a request that hangs fails the test rather than holding it: a blocking read ignores a cancel
         connection.readTimeout = READ_TIMEOUT_MILLIS
         try {

@@ -19,26 +19,26 @@ class ServerLogTest {
     private fun end(id: Long) = log.record(ServerEvent.RequestEnded(id, 200, 1_000, 10, 20))
 
     @Test fun busyCountRisesAndFallsWithRequests() {
-        assertEquals(0, log.busy.value)
+        assertEquals(0, log.log.value.busy)
         start(1)
         start(2)
-        assertEquals(2, log.busy.value)
+        assertEquals(2, log.log.value.busy)
         // a refusal never reached the model: it takes no slot
         log.record(ServerEvent.Rejected("192.168.1.31", "/v1/models", 401, "no key"))
-        assertEquals(2, log.busy.value)
+        assertEquals(2, log.log.value.busy)
         end(1)
-        assertEquals(1, log.busy.value)
+        assertEquals(1, log.log.value.busy)
         // an end whose start was dropped changes nothing
         end(7)
-        assertEquals(1, log.busy.value)
+        assertEquals(1, log.log.value.busy)
         end(2)
-        assertEquals(0, log.busy.value)
+        assertEquals(0, log.log.value.busy)
     }
 
     @Test fun aRequestCountsFromItsStartAndItsSpeedOutlastsItsLine() {
         assertEquals(RequestLog(), log.log.value)
         start(1)
-        assertEquals(RequestLog(asked = true), log.log.value)
+        assertEquals(RequestLog(asked = true, busy = 1), log.log.value)
         end(1)
         assertEquals(20.0, log.log.value.tokensPerSecond)
         repeat(201) { log.record(ServerEvent.Rejected("192.168.1.31", "/v1/models", 401, "no key")) }
@@ -55,19 +55,21 @@ class ServerLogTest {
         assertEquals(20.0, log.log.value.tokensPerSecond)
     }
 
-    @Test fun aRequestUnderWayHasAlwaysBeenAsked() =
+    @Test fun aRequestUnderWayHasAlwaysBeenAskedAndOneThatEndedHasItsLine() =
         runTest(UnconfinedTestDispatcher()) {
-            val seen = mutableListOf<Pair<Int, Boolean>>()
-            // unconfined: it reads the log at the moment the count changes
-            val reader = launch { log.busy.collect { seen += it to log.log.value.asked } }
+            val seen = mutableListOf<RequestLog>()
+            // unconfined: it sees every value the log takes
+            val reader = launch { log.log.collect { seen += it } }
             start(1)
+            end(1)
             reader.cancel()
-            assertEquals(listOf(0 to false, 1 to true), seen)
+            assertEquals(listOf(0 to false, 1 to true, 0 to true), seen.map { it.busy to it.asked })
+            assertEquals("the count falls with the line", listOf(0, 0, 1), seen.map { it.lines.size })
         }
 
     @Test fun aStoppedServerHasNothingBusy() {
         start(1)
         log.forgetOpen()
-        assertEquals(0, log.busy.value)
+        assertEquals(0, log.log.value.busy)
     }
 }

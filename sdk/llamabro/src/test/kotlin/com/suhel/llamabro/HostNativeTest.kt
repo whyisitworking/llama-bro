@@ -128,6 +128,8 @@ class HostNativeTest {
 
     private fun post(server: String, endpoint: String, body: String): Pair<Int, ByteArray> {
         val c = URL(server + paths.getValue(endpoint)).openConnection() as HttpURLConnection
+        // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+        c.setRequestProperty("Connection", "close")
         c.requestMethod = "POST"
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json")

@@ -284,6 +284,8 @@ internal class FakeHub(extraRepos: JsonObject = buildJsonObject {}) : Closeable 
 
     private fun request(path: String, body: String? = null): String {
         val connection = URL(apiUrl + path.removePrefix("/")).openConnection() as HttpURLConnection
+        // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+        connection.setRequestProperty("Connection", "close")
         try {
             connection.connectTimeout = 5_000
             connection.readTimeout = 5_000

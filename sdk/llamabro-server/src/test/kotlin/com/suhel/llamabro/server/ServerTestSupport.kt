@@ -34,6 +34,8 @@ suspend fun call(
 ): Reply =
     withContext(Dispatchers.IO) {
         val connection = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
+        // a fresh connection each time: a kept-alive one may lead to an earlier test's server on the same port
+        connection.setRequestProperty("Connection", "close")
         try {
             connection.requestMethod = method
             headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
@@ -69,6 +71,8 @@ class Streaming(port: Int, path: String, body: String) {
     private val reader: BufferedReader
 
     init {
+        // kept alive, unlike the other calls: the server is to see the client hang up mid-stream. It finds no kept-alive
+        // connection to pick up, as every other call closes its own
         connection.requestMethod = "POST"
         send(connection, body)
         status = connection.responseCode
