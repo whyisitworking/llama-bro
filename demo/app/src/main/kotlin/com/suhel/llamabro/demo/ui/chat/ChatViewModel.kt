@@ -287,7 +287,7 @@ class ChatViewModel(
                 handle,
                 viewModelScope,
                 canRecord = {
-                    hears.value && draft.value.editing == null && dictation?.shown?.value == null &&
+                    hears.value && draft.value.editing == null && dictation?.now == null &&
                         document?.reading != true && !handle.draftNeedsEmbedder.value
                 },
                 sending = sending,

@@ -181,7 +181,7 @@ its amendments to know what holds now.
 | [D77](#d77-section-labels-line-up-with-the-text-under-them-the-sidebars-actions-move-to-one-row-of-icons-its-chats-to-48-dp-rows) Section labels line up with the text under them; the sidebar's actions move to one row of icons,… | 2026-11-15 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) |
 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length) The demo lets the person choose the context length and the reply length | 2026-11-15 | |
 | [D100](#d100-the-demos-voice-mode-a-full-screen-view-entered-from-the-message-bar-hold-to-talk-saved-as-an-ordinary-chat) The demo's voice mode: a full-screen view entered from the message bar, hold to talk, saved as… | 2026-11-18 | [D109](#d109-captions-of-the-users-words-move-to-the-app-it-transcribes-its-own-recording-of-each-turn), [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply), [D161](#d161-the-logo-replaces-the-orb), [D189](#d189), [D190](#d190), [D191](#d191), [D220](#d220) |
-| [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | [D192](#d192), [D193](#d193) |
+| [D140](#d140-the-demo-dictates-a-tap-on-the-mic-writes-speech-into-the-message-bar-a-hold-records-a-voice-message) The demo dictates: a tap on the mic writes speech into the message bar, a hold records a voice message | 2026-11-23 | [D192](#d192), [D193](#d193), [D235](#d235) |
 | [D141](#d141-the-demo-reads-a-typed-reply-aloud-on-a-model-that-speaks) The demo reads a typed reply aloud on a model that speaks | 2026-11-23 | |
 | [D101](#d101-the-demos-fit-is-a-formula-on-file-sizes-against-half-the-phones-total-ram-no-network-read-no-free-memory-reading) The demo's fit is a formula on file sizes against half the phone's total RAM; no network read,… | 2026-11-19 | [D116](#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure) |
 | [D108](#d108-streaming-markdown-re-parses-from-the-last-top-level-block-lists-and-tables-are-not-resumed-row-by-row) Streaming markdown re-parses from the last top-level block; lists and tables are not resumed row… | 2026-11-19 | |
@@ -239,7 +239,7 @@ its amendments to know what holds now.
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
 | [D192](#d192) A tap on the message bar's mic dictates; a hold records a voice message that is sent on release | 2026-11-30 | |
-| [D193](#d193) Dictation ends at a pause | 2026-11-30 | |
+| [D193](#d193) Dictation ends at a pause | 2026-11-30 | [D235](#d235) |
 | [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | [D223](#d223), [D228](#d228) |
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
 | [D218](#d218) The Library's parts: a document row, a divider that starts on the text, one trailing edge, a bar with its reason | 2026-11-30 | [D228](#d228) |
@@ -260,6 +260,7 @@ its amendments to know what holds now.
 | [D232](#d232) Core counts a prompt's tokens, and a conversation sends media before the words | 2026-12-02 | |
 | [D233](#d233) A document goes whole when the very prompt that will be sent leaves room for the reply | 2026-12-02 | |
 | [D234](#d234) Each chat has one owner of its turns, whichever screens it is open on | 2026-12-02 | |
+| [D235](#d235) A dictation has one life, and each way of writing it down hands on what it hasn't written | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4325,3 +4326,29 @@ Decision:
 Consequences: The owner of each chat opened stays in memory until the chat is deleted or the app ends; it is small, and
 keeps no conversation. Leaving during a regenerate removes the old reply, and the new one starts when the chat is opened
 again.
+
+<a id="d235"></a>
+### D235. A dictation has one life, and each way of writing it down hands on what it hasn't written
+
+Status: Decided (2026-12-02). Amends D140 and D193.
+
+Context: A dictation's state was six flags and its text two copies of the same audio, kept by the three ways of writing
+speech down. Tests showed what that allowed. When a realtime session failed, what it had been given and not yet written
+was in no piece: only the last pass over the whole recording had it, and when that failed too it was lost. A session the
+server ended was never noticed, so what was said after it went nowhere. In the message bar, a dictation whose setup
+failed left the bar on "preparing", with the model held.
+Decision:
+
+- **One life.** A dictation is new, listening, failed, writing or discarded, and moves only on: from new to listening,
+  failed, writing (finished before it began) or discarded; from listening to writing, failed or discarded; from failed
+  to writing, whose answer is that the recording failed, or discarded; and from writing to discarded.
+- **Writers.** Each way of writing speech down is one part: waiting for the session, with one list of what is said
+  meanwhile; the realtime session; and pieces sent to `transcribe`. When the session is refused, fails or is ended by
+  the server, the dictation goes on in pieces with the text so far and what the session hadn't written: its unanswered
+  and failed commits and what came after them. A live session commits only at the end and doesn't say which audio its
+  text covers, so it hands on nothing, and the last pass over the whole recording still has it.
+- **The message bar** is idle, preparing, listening or finishing, and what it shows comes from that. A dictation that
+  can't be set up lets the model go and says "Dictation couldn't start. Try again."
+
+Consequences: That a session the dictation closes itself isn't taken for the server's end is not covered by a test: it
+matters only when the server ends it as the dictation finishes.

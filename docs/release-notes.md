@@ -18,6 +18,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   the history, and empty "New chat" entries from earlier versions are cleared out unless you renamed
   them or set their sampling. After a reply, a model of at least 1 billion parameters writes the chat's title in the
   background; a title you set always stays. A chat of a smaller model keeps its first words.
+- **Demo: dictation keeps what was said when its live session fails or ends** (D235), and one that can't start says so
+  and lets the model go.
 - **Demo: leaving a chat no longer loses an edit or a model switch** (D234). The bar keeps an edit until it is saved.
   A chat open on two screens replies to a message once, and a message you stopped stays stopped.
 - **Demo: an edit or a regenerate can no longer lose a message.** The old messages go and what replaces them is stored

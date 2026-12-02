@@ -140,51 +140,75 @@ class Dictation(
     private val steps = Steps(scope, dispatcher)
     private val confined = steps.dispatcher
     private val chunks = Channel<ShortArray>(Channel.UNLIMITED)
-    private var started = false
+
+    /** Where a dictation is in its life. It only moves on: see [become]. */
+    private sealed interface Life {
+        data object New : Life
+
+        /** The microphone is on, or was until it ended by itself; [gaveUp] when that was for want of speech. */
+        class Listening(var gaveUp: Boolean = false) : Life
+
+        class Failed(val why: RecordingFailure) : Life
+
+        /** Asked to finish: [answer] is how it ended. */
+        class Writing(val answer: Deferred<DictationResult>) : Life
+
+        data object Discarded : Life
+    }
+
+    private var life: Life = Life.New
+
+    private fun become(next: Life) {
+        val allowed =
+            when (life) {
+                // finished before it started: nothing was heard
+                Life.New -> {
+                    next is Life.Listening || next is Life.Failed || next is Life.Writing ||
+                        next == Life.Discarded
+                }
+
+                is Life.Listening -> {
+                    next is Life.Writing || next is Life.Failed || next == Life.Discarded
+                }
+
+                is Life.Failed -> {
+                    next is Life.Writing || next == Life.Discarded
+                }
+
+                is Life.Writing -> {
+                    next == Life.Discarded
+                }
+
+                Life.Discarded -> {
+                    false
+                }
+            }
+        check(allowed) { "a dictation can't go from $life to $next" }
+        life = next
+    }
+
     private var reader: Job? = null
     private var processor: Job? = null
     private var connector: Job? = null
-    private var collector: Job? = null
-
-    private var stopped = false
-    private var discarded = false
 
     // the one word the actor sends the reader: stop after the block being read, which is kept
     private val recording = MutableStateFlow(true)
-    private var failure: RecordingFailure? = null
     private var onFailure: (RecordingFailure) -> Unit = {}
     private var onEnd: (ListeningEnd) -> Unit = {}
-    private var finishing: Deferred<DictationResult>? = null
 
     // the recording, as the processor has taken it
     private var rate = 0
     private var samples = 0L
 
-    // the realtime session, once it answered; refused or failed, the pieces go to transcribe
-    private var session: TranscriptionSession? = null
-    private var sessionFailed = false
-    private val pending = mutableListOf<ShortArray>()
-
-    // the text: a realtime session's items in order, or the pieces' text
-    private val items = LinkedHashMap<String, String>()
-    private var piecesText = ""
-    private var inFlight = 0
-    private var piecesCommitted = 0
-    private var failedCommits = 0
-    private var audioSinceCommit = false
+    /** How what is said is written down now: one way at a time, each handing on to the next. */
+    private var writer: Writer = Connecting()
 
     // upstream starts it true: until a piece is cut, what was said counts as speech
-    private var speechSinceCommit = true
-    private val idle = MutableStateFlow(true)
-
-    // pieces for a model without a realtime session
-    private val piece = ByteArrayOutputStream()
-    private var pieceJob: Job? = null
+    private var speechSinceCut = true
     private val pauses = PauseDetector.forPieces(VoiceRecorder.BLOCK_MS)
 
-    // where listening ends by itself (D193), and whether it did for want of anything said
+    // where listening ends by itself (D193)
     private val end = DictationEnd(VoiceRecorder.BLOCK_MS)
-    private var gaveUp = false
 
     /** The reader's end when the recording failed: the reason travels with the channel's close. */
     private class CaptureFailed(val why: RecordingFailure) : Exception()
@@ -197,11 +221,11 @@ class Dictation(
      */
     fun start(onFailure: (RecordingFailure) -> Unit = {}, onEnd: (ListeningEnd) -> Unit = {}) {
         steps.run {
-            if (started || stopped) return@run
-            started = true
+            if (life != Life.New) return@run
             this@Dictation.onFailure = onFailure
             this@Dictation.onEnd = onEnd
             val (source, wav) = openCapture() ?: return@run
+            become(Life.Listening())
             rate = source.rate
             // the session is told the source's own rate, so its audio and the recording's agree
             connector = scope.launch(confined) { connect(source.rate) }
@@ -279,21 +303,20 @@ class Dictation(
             return
         }
         // [finish] and [cancel] stop the reader themselves; any other end is the recording's own
-        if (!stopped) endedByItself()
+        (life as? Life.Listening)?.let(::endedByItself)
     }
 
     /** The microphone is closed and nobody asked: the bar no longer says it listens, and the owner is told. */
-    private fun endedByItself() {
+    private fun endedByItself(listening: Life.Listening) {
         // words that came in meanwhile are kept, whatever the levels said
-        val nothingSaid = gaveUp && _state.value.text.isBlank()
+        val nothingSaid = listening.gaveUp && _state.value.text.isBlank()
         if (!nothingSaid) _state.update { it.copy(listening = false) }
         onEnd(if (nothingSaid) ListeningEnd.NothingSaid else ListeningEnd.WriteDown)
     }
 
     private fun fail(why: RecordingFailure) {
-        if (failure != null) return
-        failure = why
-        stopped = true
+        if (life != Life.New && life !is Life.Listening) return
+        become(Life.Failed(why))
         onFailure(why)
     }
 
@@ -304,27 +327,11 @@ class Dictation(
         _state.update {
             it.copy(levels = (it.levels + level).takeLast(MAX_LEVELS), millis = samples * MILLIS_PER_SECOND / rate)
         }
-        val live = session
-        when {
-            live != null -> {
-                live.append(chunk)
-                audioSinceCommit = true
-            }
-
-            sessionFailed -> {
-                piece.write(Wav.bytes(chunk))
-            }
-
-            else -> {
-                // still connecting: kept, so nothing said meanwhile is lost whichever way it goes
-                pending += chunk
-                piece.write(Wav.bytes(chunk))
-            }
-        }
+        writer.add(chunk)
         val db = Levels.detectorDb(chunk, chunk.size)
         val atPause = pauses.push(db)
-        if (pauses.heardSpeech) speechSinceCommit = true
-        if (atPause && cut()) speechSinceCommit = false
+        if (pauses.heardSpeech) speechSinceCut = true
+        if (atPause && writer.cut()) speechSinceCut = false
         endIfOver(db)
     }
 
@@ -342,44 +349,11 @@ class Dictation(
             // a voice too quiet for the levels but not for the model is being written down: it isn't given up on
             DictationEnd.Word.NothingSaid -> {
                 if (_state.value.text.isBlank()) {
-                    gaveUp = true
+                    (life as? Life.Listening)?.gaveUp = true
                     recording.value = false
                 }
             }
         }
-    }
-
-    /** A place to cut: commits a piece to a session that transcribes per commit, or sends one to `transcribe`. */
-    private fun cut(): Boolean {
-        val live = session
-        return when {
-            live != null && !live.isLive -> commitPiece(live)
-            sessionFailed -> sendPiece()
-            else -> false
-        }
-    }
-
-    private fun commitPiece(live: TranscriptionSession): Boolean {
-        if (!audioSinceCommit || inFlight > 0) return false
-        audioSinceCommit = false
-        inFlight++
-        piecesCommitted++
-        idle.value = false
-        live.commit()
-        return true
-    }
-
-    private fun sendPiece(): Boolean {
-        if (pieceJob?.isActive == true || piece.size() == 0) return false
-        val wavBytes = Wav.file(piece.toByteArray(), rate)
-        piece.reset()
-        pieceJob =
-            scope.launch(confined) {
-                val text = transcribe(MediaSource.bytes(wavBytes)) ?: return@launch
-                piecesText = Transcripts.join(piecesText, text)
-                showText()
-            }
-        return true
     }
 
     /** Opens the realtime session; a model without one goes on in pieces (upstream's HTTP fallback). */
@@ -392,85 +366,29 @@ class Dictation(
             } catch (expected: LlamaBroException) {
                 null
             }
+        val connecting = writer as? Connecting ?: return
         if (opened == null) {
-            fallBack()
+            handOn(connecting.blocks, "")
             return
         }
-        if (stopped) {
+        if (life !is Life.Listening) {
             opened.close()
             return
         }
-        session = opened
-        // the session has it all from here
-        piece.reset()
-        for (chunk in pending) opened.append(chunk)
-        audioSinceCommit = pending.isNotEmpty()
-        pending.clear()
-        _state.update { it.copy(route = if (opened.isLive) DictationRoute.Live else DictationRoute.PerPause) }
-        collector =
-            scope.launch(confined) {
-                try {
-                    opened.events.collect(::onEvent)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: LlamaBroException) {
-                    // the session failed (the model closed under it): what it wrote stands, the rest goes in pieces
-                    piecesText = sessionText()
-                    opened.close()
-                    session = null
-                    fallBack()
-                }
-            }
+        writer = Session(opened, connecting.blocks)
     }
 
-    /** No realtime session (refused, or failed): the pieces go to `transcribe`, as upstream's client does. */
-    private fun fallBack() {
-        sessionFailed = true
-        pending.clear()
-        inFlight = 0
-        idle.value = true
+    /**
+     * Goes on in pieces from [text], with [blocks] that nothing has written down yet as the first piece: no realtime
+     * session, or the one there was went away.
+     */
+    private fun handOn(blocks: List<ShortArray>, text: String) {
+        writer = Pieces(blocks, text)
         _state.update { it.copy(route = DictationRoute.Pieces) }
     }
 
-    private fun onEvent(event: TranscriptionEvent) {
-        when (event) {
-            is TranscriptionEvent.Text -> {
-                items[event.itemId] = items[event.itemId].orEmpty() + event.delta
-                showText()
-            }
-
-            is TranscriptionEvent.Done -> {
-                items[event.itemId] = event.transcript
-                settle()
-                showText()
-            }
-
-            is TranscriptionEvent.Error -> {
-                // while a commit is out, the answer to it: nothing is on its way for it, and unless the commit was
-                // empty, its transcription failed. An error with no commit out (a bad event) answers none
-                if (inFlight > 0) {
-                    if (event.type != COMMIT_EMPTY) failedCommits++
-                    settle()
-                }
-            }
-
-            else -> {
-                Unit
-            }
-        }
-    }
-
-    private fun settle() {
-        inFlight = (inFlight - 1).coerceAtLeast(0)
-        if (inFlight == 0) idle.value = true
-    }
-
-    private fun sessionText(): String =
-        items.values.fold("") { all, item -> Transcripts.join(all, Transcripts.clean(item).trim()) }
-
     private fun showText() {
-        val text = if (session != null) sessionText() else piecesText
-        _state.update { it.copy(text = text) }
+        _state.update { it.copy(text = writer.text) }
     }
 
     /**
@@ -484,11 +402,20 @@ class Dictation(
         steps
             .run {
                 answer =
-                    if (discarded) {
-                        CompletableDeferred(DictationResult.Discarded)
-                    } else {
-                        // the last steps run apart from the queue, so a cancel asked meanwhile still stops them
-                        finishing ?: scope.async(confined) { stopAndWrite() }.also { finishing = it }
+                    when (val now = life) {
+                        Life.Discarded -> {
+                            CompletableDeferred(DictationResult.Discarded)
+                        }
+
+                        is Life.Writing -> {
+                            now.answer
+                        }
+
+                        else -> {
+                            val failed = now is Life.Failed
+                            // the last steps run apart from the queue, so a cancel asked meanwhile still stops them
+                            scope.async(confined) { stopAndWrite(failed) }.also { become(Life.Writing(it)) }
+                        }
                     }
             }.join()
         val asked = answer ?: return DictationResult.Discarded
@@ -501,9 +428,9 @@ class Dictation(
         }
     }
 
-    private suspend fun stopAndWrite(): DictationResult {
+    private suspend fun stopAndWrite(failed: Boolean): DictationResult {
         stopCapture()
-        if (failure != null) {
+        if (failed) {
             discardAll()
             return DictationResult.RecordingFailed
         }
@@ -515,8 +442,8 @@ class Dictation(
             return DictationResult.Heard("")
         }
         // a session still opening isn't waited for: the whole recording is transcribed now anyway
-        if (session == null && !sessionFailed) connector?.cancel() else connector?.join()
-        val result = finalText()
+        if (writer is Connecting) connector?.cancelAndJoin() else connector?.join()
+        val result = writer.finish(speechSinceCut) { transcribe(MediaSource.file(clip.path)) }
         _state.update { it.copy(text = (result as? DictationResult.Heard)?.text.orEmpty()) }
         withContext(io + NonCancellable) { clip.delete() }
         return result
@@ -524,71 +451,11 @@ class Dictation(
 
     /** The reader stops after the block it is reading and closes the recording; every block it read has been taken. */
     private suspend fun stopCapture() {
-        stopped = true
         recording.value = false
         reader?.join()
         // a dictation that never got to read has no reader to close it
         chunks.close()
         processor?.join()
-    }
-
-    private suspend fun finalText(): DictationResult {
-        val live = session
-        val whole: suspend () -> String? = { transcribe(MediaSource.file(clip.path)) }
-        return when {
-            live != null -> {
-                // more than one piece: the text was cut at pauses, maybe inside a sentence
-                val split = !live.isLive && piecesCommitted + (if (speechSinceCommit) 1 else 0) > 1
-                val pieces = finishSession(live)
-                val all = if (split) whole() else null
-                when {
-                    !all.isNullOrBlank() -> DictationResult.Heard(all)
-
-                    pieces.isNotBlank() -> DictationResult.Heard(pieces)
-
-                    // nothing written down, and a pass failed: the whole one, or (with none) a commit the session
-                    // answered with an error. A whole pass that succeeded is trusted, empty or not
-                    split && all == null -> DictationResult.TranscriptionFailed
-
-                    !split && failedCommits > 0 -> DictationResult.TranscriptionFailed
-
-                    else -> DictationResult.Heard(pieces)
-                }
-            }
-
-            sessionFailed -> {
-                // the whole clip now, punctuated by meaning; a piece still on its way would hold the model up
-                pieceJob?.cancel()
-                val all = whole()
-                when {
-                    all != null -> DictationResult.Heard(all)
-                    piecesText.isNotEmpty() -> DictationResult.Heard(piecesText)
-                    else -> DictationResult.TranscriptionFailed
-                }
-            }
-
-            else -> {
-                whole()?.let { DictationResult.Heard(it) } ?: DictationResult.TranscriptionFailed
-            }
-        }
-    }
-
-    /** The last piece and the text of all of them. A silent rest is left out: a model may hear a word in silence. */
-    private suspend fun finishSession(live: TranscriptionSession): String {
-        withTimeoutOrNull(finishMillis) {
-            idle.first { it }
-            val commitRest = live.isLive || speechSinceCommit || sessionText().isEmpty()
-            if (audioSinceCommit && commitRest) {
-                audioSinceCommit = false
-                inFlight++
-                idle.value = false
-                live.finish()
-                idle.first { it }
-            }
-        }
-        collector?.cancel()
-        live.close()
-        return sessionText()
     }
 
     private suspend fun transcribe(source: MediaSource): String? =
@@ -606,8 +473,8 @@ class Dictation(
      */
     fun cancel(): Job =
         steps.run {
-            stopped = true
-            discarded = true
+            val finishing = (life as? Life.Writing)?.answer
+            if (life != Life.Discarded) become(Life.Discarded)
             finishing?.cancelAndJoin()
             discardAll()
         }
@@ -616,10 +483,239 @@ class Dictation(
         stopCapture()
         // each waited for: once this returns, no session is opening and no transcription runs, so the hold may go
         connector?.cancelAndJoin()
-        collector?.cancelAndJoin()
-        pieceJob?.cancelAndJoin()
-        session?.close()
+        writer.close()
         withContext(io + NonCancellable) { clip.delete() }
+    }
+
+    /** A way of writing down what is said. */
+    private interface Writer {
+        /** What it has written down so far. */
+        val text: String
+
+        fun add(block: ShortArray)
+
+        /** A pause, where a piece can end; whether one did. */
+        fun cut(): Boolean
+
+        /** How the dictation ended, once the microphone is closed; [whole] transcribes the whole recording. */
+        suspend fun finish(speechSinceCut: Boolean, whole: suspend () -> String?): DictationResult
+
+        /** Stops all it does, and waits until nothing of it runs. */
+        suspend fun close()
+    }
+
+    /** While the realtime session opens: what is said is kept, whichever way it then goes. */
+    private class Connecting : Writer {
+        val blocks = mutableListOf<ShortArray>()
+        override val text = ""
+
+        override fun add(block: ShortArray) {
+            blocks += block
+        }
+
+        override fun cut() = false
+
+        // no session answered: the whole recording is all there is
+        override suspend fun finish(speechSinceCut: Boolean, whole: suspend () -> String?): DictationResult =
+            whole()?.let { DictationResult.Heard(it) } ?: DictationResult.TranscriptionFailed
+
+        override suspend fun close() = Unit
+    }
+
+    /**
+     * Upstream's realtime session, live or per commit, given [first], what was said while it opened. When it fails or
+     * the server ends it, the dictation goes on in pieces, with what it wrote and what it hadn't written yet. A live
+     * session commits only at the end and doesn't say which audio its text covers, so it hands on none: the last pass
+     * over the whole recording still has it.
+     */
+    private inner class Session(private val live: TranscriptionSession, first: List<ShortArray>) : Writer {
+        private val items = LinkedHashMap<String, String>()
+        private var inFlight = 0
+        private var piecesCommitted = 0
+        private var failedCommits = 0
+        private var audioSinceCommit = false
+        private val idle = MutableStateFlow(true)
+
+        /** A per-commit session's audio by commit, oldest first, until its text is done; then what came after. */
+        private val committed = ArrayDeque<List<ShortArray>>()
+        private val failedAudio = mutableListOf<ShortArray>()
+        private val sinceCommit = mutableListOf<ShortArray>()
+
+        /** Whether the dictation itself closes it: then its end is no failure. */
+        private var closing = false
+        private val collector: Job
+
+        init {
+            for (block in first) add(block)
+            _state.update { it.copy(route = if (live.isLive) DictationRoute.Live else DictationRoute.PerPause) }
+            collector = scope.launch(confined) { collect() }
+        }
+
+        override val text: String
+            get() = items.values.fold("") { all, item -> Transcripts.join(all, Transcripts.clean(item).trim()) }
+
+        override fun add(block: ShortArray) {
+            live.append(block)
+            audioSinceCommit = true
+            if (!live.isLive) sinceCommit += block
+        }
+
+        override fun cut(): Boolean {
+            if (live.isLive || !audioSinceCommit || inFlight > 0) return false
+            commit()
+            piecesCommitted++
+            live.commit()
+            return true
+        }
+
+        private fun commit() {
+            audioSinceCommit = false
+            inFlight++
+            idle.value = false
+            committed += sinceCommit.toList()
+            sinceCommit.clear()
+        }
+
+        private suspend fun collect() {
+            try {
+                live.events.collect(::onEvent)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: LlamaBroException) {
+                // the session failed (the model closed under it): as below
+            }
+            if (!closing && writer === this) {
+                // the server ended it, or it failed: what it wrote stands, and the rest goes in pieces
+                live.close()
+                handOn(if (live.isLive) emptyList() else unwritten(), text)
+            }
+        }
+
+        /** What it was given and hasn't written down: commits not answered or failed, and what came after. */
+        private fun unwritten(): List<ShortArray> = failedAudio + committed.flatten() + sinceCommit
+
+        private fun onEvent(event: TranscriptionEvent) {
+            when (event) {
+                is TranscriptionEvent.Text -> {
+                    items[event.itemId] = items[event.itemId].orEmpty() + event.delta
+                    showText()
+                }
+
+                is TranscriptionEvent.Done -> {
+                    items[event.itemId] = event.transcript
+                    committed.removeFirstOrNull()
+                    settle()
+                    showText()
+                }
+
+                is TranscriptionEvent.Error -> {
+                    // while a commit is out, the answer to it: nothing is on its way for it, and unless the commit was
+                    // empty, its transcription failed. An error with no commit out (a bad event) answers none
+                    if (inFlight > 0) {
+                        val audio = committed.removeFirstOrNull().orEmpty()
+                        if (event.type != COMMIT_EMPTY) {
+                            failedCommits++
+                            failedAudio += audio
+                        }
+                        settle()
+                    }
+                }
+
+                else -> {
+                    Unit
+                }
+            }
+        }
+
+        private fun settle() {
+            inFlight = (inFlight - 1).coerceAtLeast(0)
+            if (inFlight == 0) idle.value = true
+        }
+
+        override suspend fun finish(speechSinceCut: Boolean, whole: suspend () -> String?): DictationResult {
+            // more than one piece: the text was cut at pauses, maybe inside a sentence
+            val split = !live.isLive && piecesCommitted + (if (speechSinceCut) 1 else 0) > 1
+            val pieces = lastPiece(speechSinceCut)
+            val all = if (split) whole() else null
+            return when {
+                !all.isNullOrBlank() -> DictationResult.Heard(all)
+
+                pieces.isNotBlank() -> DictationResult.Heard(pieces)
+
+                // nothing written down, and a pass failed: the whole one, or (with none) a commit the session answered
+                // with an error. A whole pass that succeeded is trusted, empty or not
+                split && all == null -> DictationResult.TranscriptionFailed
+
+                !split && failedCommits > 0 -> DictationResult.TranscriptionFailed
+
+                else -> DictationResult.Heard(pieces)
+            }
+        }
+
+        /**
+         * The last piece and the text of all of them. A silent rest is left out: a model may hear a word in silence.
+         */
+        private suspend fun lastPiece(speechSinceCut: Boolean): String {
+            withTimeoutOrNull(finishMillis) {
+                idle.first { it }
+                val commitRest = live.isLive || speechSinceCut || text.isEmpty()
+                if (audioSinceCommit && commitRest) {
+                    commit()
+                    live.finish()
+                    idle.first { it }
+                }
+            }
+            close()
+            return text
+        }
+
+        override suspend fun close() {
+            closing = true
+            collector.cancelAndJoin()
+            live.close()
+        }
+    }
+
+    /** Each piece, cut at a pause, goes to `transcribe` (upstream's HTTP fallback), from [first] on. */
+    private inner class Pieces(first: List<ShortArray>, override var text: String) : Writer {
+        private val piece = ByteArrayOutputStream()
+        private var job: Job? = null
+
+        init {
+            for (block in first) add(block)
+        }
+
+        override fun add(block: ShortArray) {
+            piece.write(Wav.bytes(block))
+        }
+
+        override fun cut(): Boolean {
+            if (job?.isActive == true || piece.size() == 0) return false
+            val wavBytes = Wav.file(piece.toByteArray(), rate)
+            piece.reset()
+            job =
+                scope.launch(confined) {
+                    val written = transcribe(MediaSource.bytes(wavBytes)) ?: return@launch
+                    text = Transcripts.join(text, written)
+                    showText()
+                }
+            return true
+        }
+
+        override suspend fun finish(speechSinceCut: Boolean, whole: suspend () -> String?): DictationResult {
+            // the whole clip now, punctuated by meaning; a piece still on its way would hold the model up
+            job?.cancel()
+            val all = whole()
+            return when {
+                all != null -> DictationResult.Heard(all)
+                text.isNotEmpty() -> DictationResult.Heard(text)
+                else -> DictationResult.TranscriptionFailed
+            }
+        }
+
+        override suspend fun close() {
+            job?.cancelAndJoin()
+        }
     }
 
     companion object {

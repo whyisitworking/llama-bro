@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -103,6 +104,7 @@ class DictationComposerTest {
         hold: suspend () -> ModelHold?,
         open: () -> SampleSource = Mic()::source,
         clip: File = File(folder.root, "dictation.wav"),
+        language: suspend () -> String? = { null },
     ) = DictationComposer(
         owner,
         hold = {
@@ -113,7 +115,7 @@ class DictationComposerTest {
             dictationsMade.incrementAndGet()
             Dictation(model, open, clip, work, language)
         },
-        language = { null },
+        language = language,
         canDictate = { true },
         onText = { texts += it },
         onUsed = {},
@@ -134,9 +136,9 @@ class DictationComposerTest {
                 .joinAll()
         }
 
-    private suspend fun DictationComposer.listening() = eventually("listening") { shown.value?.preparing == false }
+    private suspend fun DictationComposer.listening() = eventually("listening") { now?.preparing == false }
 
-    private fun DictationComposer.heardMillis(): Long = shown.value?.dictation?.millis ?: 0
+    private fun DictationComposer.heardMillis(): Long = now?.dictation?.millis ?: 0
 
     @Test
     fun leavingWhileTheModelIsHeldDropsTheDictationAndLetsTheLateHoldGo() =
@@ -151,18 +153,40 @@ class DictationComposerTest {
                     holdOf(model)
                 })
             c.onMain { start() }
-            assertEquals(true, c.shown.value?.preparing)
+            assertEquals(true, c.now?.preparing)
             withTimeout(TIMEOUT) { asked.await() }
             c.onMain { leave() }
-            assertNull(c.shown.value)
+            assertNull(c.now)
             // the hold can't be stopped halfway: it arrives after the person left, and is let go
             loaded.complete(Unit)
             eventually("the late hold let go") { releases.get() == 1 }
             settled()
             assertEquals(1, releases.get())
             assertEquals(0, dictationsMade.get())
-            assertNull(c.shown.value)
+            assertNull(c.now)
             assertTrue(texts.isEmpty())
+        }
+
+    @Test
+    fun aDictationThatCantBeSetUpLetsTheModelGoAndCanBeTriedAgain() =
+        runBlocking {
+            val model = model { streamsAudio = true }
+            var broken = true
+            val c =
+                composer(
+                    hold = { holdOf(model) },
+                    language = { if (broken) throw IOException("no settings") else null },
+                )
+            c.onMain { start() }
+            eventually("the model is let go") { releases.get() == 1 }
+            eventually("the bar is as it was") { c.now == null }
+            assertEquals(listOf("Dictation couldn't start. Try again."), problems.toList())
+            broken = false
+            c.onMain { start() }
+            c.listening()
+            c.onMain { discard() }
+            settled()
+            assertEquals(2, releases.get())
         }
 
     @Test
@@ -170,13 +194,13 @@ class DictationComposerTest {
         runBlocking {
             val c = composer(hold = { null })
             c.onMain { start() }
-            eventually("the bar closed") { c.shown.value == null }
+            eventually("the bar closed") { c.now == null }
             settled()
             assertEquals(0, dictationsMade.get())
             assertTrue(texts.isEmpty())
             c.onMain { start() }
             eventually("a second tap asked again") { holdsAsked.get() == 2 }
-            eventually("the bar closed again") { c.shown.value == null }
+            eventually("the bar closed again") { c.now == null }
         }
 
     @Test
@@ -186,7 +210,7 @@ class DictationComposerTest {
             val c = composer(hold = { holdOf(model) }, open = { error("no microphone") })
             c.onMain { start() }
             eventually("the model let go") { releases.get() == 1 }
-            eventually("the bar closed") { c.shown.value == null }
+            eventually("the bar closed") { c.now == null }
             settled()
             assertEquals(1, releases.get())
             assertEquals(listOf("The microphone couldn't be opened."), problems)
@@ -230,7 +254,7 @@ class DictationComposerTest {
             val c = composer(hold = { holdOf(model) }, open = mic::source, clip = clip)
             c.onMain { start() }
             eventually("the model let go") { releases.get() == 1 }
-            eventually("the bar closed") { c.shown.value == null }
+            eventually("the bar closed") { c.now == null }
             settled()
             assertEquals(1, releases.get())
             assertEquals(listOf("There's no room to listen. Free some space and try again."), problems)
@@ -252,7 +276,7 @@ class DictationComposerTest {
             }
             c.onMain { finish() }
             eventually("the model let go") { releases.get() == 1 }
-            eventually("the bar closed") { c.shown.value == null }
+            eventually("the bar closed") { c.now == null }
             settled()
             assertEquals(1, releases.get())
             assertTrue(texts.isEmpty())
@@ -286,7 +310,7 @@ class DictationComposerTest {
             settled()
             assertEquals(listOf("Call the bank."), texts)
             assertEquals(1, releases.get())
-            assertNull(c.shown.value)
+            assertNull(c.now)
             assertTrue(problems.isEmpty())
         }
 
@@ -324,7 +348,7 @@ class DictationComposerTest {
             c.onMain { start() }
             c.listening()
             c.onMain { discard() }
-            assertNull(c.shown.value)
+            assertNull(c.now)
             assertTrue("the model was let go under the microphone", withTimeout(TIMEOUT) { micClosedAtRelease.await() })
             settled()
             assertEquals(1, releases.get())
@@ -355,7 +379,7 @@ class DictationComposerTest {
                 settled()
                 assertEquals(listOf("Call the bank."), texts)
                 assertEquals(1, releases.get())
-                assertNull(c.shown.value)
+                assertNull(c.now)
                 assertTrue(problems.isEmpty())
             }
         }
@@ -369,7 +393,7 @@ class DictationComposerTest {
             val c = composer(hold = { holdOf(model) }, open = mic::source)
             c.onMain { start() }
             c.listening()
-            eventually("the bar closed") { c.shown.value == null }
+            eventually("the bar closed") { c.now == null }
             settled()
             assertEquals(1, releases.get())
             assertTrue(mic.closed)

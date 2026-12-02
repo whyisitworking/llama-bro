@@ -75,7 +75,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             assertFalse(vm.composerState.value.showsMic)
             eventually("the voice was heard") {
                 vm.dictation!!
-                    .shown.value
+                    .now
                     ?.dictation
                     ?.let { it.millis >= 500L + QUIET_BLOCKS * 50 } == true
             }
@@ -83,7 +83,7 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             // transcribes the whole clip instead (D140), which this fake has no transcript for
             eventually("the live session") {
                 vm.dictation!!
-                    .shown.value
+                    .now
                     ?.dictation
                     ?.route == DictationRoute.Live
             }

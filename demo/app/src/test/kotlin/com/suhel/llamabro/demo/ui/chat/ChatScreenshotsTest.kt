@@ -29,6 +29,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** The line when dictation can't start (D235). */
+private const val DICTATION_FAILED = "Dictation not started"
+
 /**
  * The chat's top bar and the line above its message bar, and a chat's actions (D224): goldens in `src/test/snapshots`,
  * light and dark, as the Library page's, with the fullest bars and the question at twice the font size too.
@@ -43,7 +46,7 @@ class ChatScreenshotsTest {
     private val chats =
         ChatScreenStates()
             .values
-            .filter { it.name in setOf(DOWNLOADING, "$DOWNLOADING, bubbles", "No photo picker") }
+            .filter { it.name in setOf(DOWNLOADING, "$DOWNLOADING, bubbles", "No photo picker", DICTATION_FAILED) }
             .toList()
 
     private val downloads = chats.filter { it.name.startsWith(DOWNLOADING) }

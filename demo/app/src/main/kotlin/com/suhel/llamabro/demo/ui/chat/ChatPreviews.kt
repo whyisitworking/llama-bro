@@ -138,6 +138,15 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                     bottom = ChatBottom(false, ChatProblem("This phone has no photo picker.", true), null),
                 ),
             ),
+            ChatPreview(
+                "Dictation not started",
+                AppLayout.Sidebar,
+                screen(
+                    writer,
+                    ChatPreviewData.conversation,
+                    bottom = ChatBottom(false, ChatProblem("Dictation couldn't start. Try again."), null),
+                ),
+            ),
             ChatPreview("Stored chat, downloading", AppLayout.Sidebar, screen(arriving, ChatPreviewData.held)),
             ChatPreview(
                 "Stored chat, downloading, bubbles",

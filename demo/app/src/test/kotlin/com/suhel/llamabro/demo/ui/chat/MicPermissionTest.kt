@@ -102,7 +102,7 @@ class MicPermissionTest : ChatViewModelFixture() {
         runBlocking {
             eventually("dictating") {
                 vm.dictation!!
-                    .shown.value
+                    .now
                     ?.preparing == false
             }
         }
@@ -162,7 +162,7 @@ class MicPermissionTest : ChatViewModelFixture() {
     @Test fun aGrantAfterATapDictatesAlsoWhenThePhoneWasTurnedMeanwhile() {
         val (vm, screen) = show()
         rule.runOnUiThread { actions.onDictate!!() }
-        assertNull(vm.dictation!!.shown.value)
+        assertNull(vm.dictation!!.now)
         screen.emulateSavedInstanceStateRestore()
         answer(granted = true)
         endDictation(vm)
