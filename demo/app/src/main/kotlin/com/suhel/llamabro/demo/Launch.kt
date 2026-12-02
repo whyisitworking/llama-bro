@@ -41,6 +41,7 @@ internal class LaunchRecovery(private val chats: ChatRepository, scope: Coroutin
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
+            // each recovery step is best effort: one that fails mustn't stop the launch
             Log.w("LaunchRecovery", "could not $what: ${e.javaClass.simpleName}")
         }
     }

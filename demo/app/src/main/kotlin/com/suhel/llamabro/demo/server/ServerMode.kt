@@ -256,7 +256,7 @@ class ServerMode(
         } catch (e: CancellationException) {
             throw e
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
+            @Suppress("TooGenericExceptionCaught") e: Exception, // any load failure ends serving with its reason
         ) {
             fail(loadFailure(e), e)
             null

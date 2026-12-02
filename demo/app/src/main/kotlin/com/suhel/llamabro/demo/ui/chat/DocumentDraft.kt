@@ -105,6 +105,7 @@ class DocumentDraft(
                 } catch (
                     @Suppress("TooGenericExceptionCaught") ignored: Exception,
                 ) {
+                    // anything else that stops the import is an unreadable file
                     fail(job, ImportRefused.Reason.Unreadable)
                 }
             }

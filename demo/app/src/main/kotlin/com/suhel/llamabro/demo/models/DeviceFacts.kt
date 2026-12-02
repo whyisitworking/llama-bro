@@ -38,6 +38,7 @@ data class DeviceFacts(
             } catch (e: CancellationException) {
                 throw e
             } catch (ignored: Exception) {
+                // facts that can't be read fall back to [Fallback]
                 Fallback
             }
 

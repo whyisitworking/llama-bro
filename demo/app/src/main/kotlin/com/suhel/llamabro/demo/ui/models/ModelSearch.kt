@@ -58,6 +58,8 @@ internal class ModelSearch(
 
     val query: StateFlow<String> = queryInput.asStateFlow()
 
+    // eagerly: the saved filters are read as the page opens, before its first search
+
     /** The filters as the settings hold them; null until they are read, so nothing is asked under the defaults. */
     private val savedFilters: StateFlow<SearchFilters?> = searchFilters.stateIn(scope, SharingStarted.Eagerly, null)
 

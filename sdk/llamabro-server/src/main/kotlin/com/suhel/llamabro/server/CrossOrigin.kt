@@ -66,7 +66,7 @@ private fun namesThisMachine(name: String): Boolean =
  * DNS rebinding guard). With an `Origin` it must be the request's own `Host`. Without one a request passes, unless the
  * browser says it came from another site, and then only a GET navigation to the frontend path ([frontendPath]) does.
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // the request's own values, one each, so tests call the guard without a server
 internal fun originAllowed(
     localAddress: String,
     host: String?,

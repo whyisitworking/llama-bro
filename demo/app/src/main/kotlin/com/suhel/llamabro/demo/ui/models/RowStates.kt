@@ -66,7 +66,8 @@ internal class RowStates(
      * the Hub's facts the search brought (F175). A row with no size of its own (no parameter count, or one its name
      * contradicts) has none until the card has cached the repo's files, and then theirs. An [exactFit] replaces a
      * guess. Kept per file ([fileOf]), never per model: a suggestion, its download in another quant and the file on
-     * the phone each have their own fit.
+     * the phone each have their own fit. Eager in [scope], the row's own: its first frame draws the value already
+     * known, and the flow ends with the row.
      */
     fun fit(row: ModelEntry, scope: CoroutineScope): StateFlow<FitView?> {
         val file = fileOf(row)

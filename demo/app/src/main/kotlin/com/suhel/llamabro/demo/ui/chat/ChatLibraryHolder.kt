@@ -32,7 +32,8 @@ class ChatLibraryHolder(
 
     /**
      * The source sheet: the passage at once, then with its surroundings once the document's text is read, if the
-     * document is still in the library; null while no source is open.
+     * document is still in the library; null while no source is open. Eager, as the chat view model's flows are: it
+     * runs as long as the chat is open.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val passage: StateFlow<PassageView?> =

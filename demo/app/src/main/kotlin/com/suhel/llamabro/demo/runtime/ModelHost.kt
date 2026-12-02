@@ -185,6 +185,7 @@ class ModelHost(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
+                // a load that fails for any reason is the host's Failed state
                 failed = true
                 if (current === this) _state.value = HostState.Failed(key, e)
                 Result.failure(e)

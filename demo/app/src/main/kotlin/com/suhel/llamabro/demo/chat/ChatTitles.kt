@@ -198,6 +198,7 @@ internal class ChatTitles(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
+                // a title is a nicety: any failure leaves the chat untitled
                 Log.w("ChatTitles", "no title: ${e.javaClass.simpleName}")
                 null
             }

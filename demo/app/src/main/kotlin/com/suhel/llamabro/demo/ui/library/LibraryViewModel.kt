@@ -179,7 +179,7 @@ class LibraryViewModel(
             } catch (_: LibraryBusy) {
                 notice.value = PageNotice("Couldn't rebuild the index.", "Adding is still under way.")
             } catch (
-                @Suppress("TooGenericExceptionCaught") _: Exception,
+                @Suppress("TooGenericExceptionCaught") _: Exception, // any other failure leaves the index as it was
             ) {
                 notice.value = PageNotice("Couldn't rebuild the index.", "Nothing was deleted.")
             }
@@ -197,6 +197,7 @@ class LibraryViewModel(
             } catch (
                 @Suppress("TooGenericExceptionCaught") _: Exception,
             ) {
+                // the document stays when removing it fails, whatever failed
                 val title =
                     library.documents
                         .first()
@@ -272,6 +273,7 @@ class LibraryViewModel(
                 } catch (
                     @Suppress("TooGenericExceptionCaught") _: Exception,
                 ) {
+                    // any other failure of the search leaves the documents as they are
                     unavailable("Your documents are unchanged.")
                 },
             )

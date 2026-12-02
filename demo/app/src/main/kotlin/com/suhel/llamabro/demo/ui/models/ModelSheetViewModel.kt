@@ -124,6 +124,7 @@ class ModelSheetViewModel(
             .distinctUntilChanged()
             .flatMapLatest { key -> if (key == null) flowOf(null) else downloadOf(key) }
 
+    // eagerly: the reads start with the card, before anything collects [view], which waits for them all
     private val local: StateFlow<CardInputs?> =
         combine(here, download, hub.files(repo), hub.page(repo), hub.repoFacts(repo), ::CardInputs)
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)

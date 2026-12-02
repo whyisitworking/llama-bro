@@ -245,6 +245,7 @@ class Dictation(
                     try {
                         open()
                     } catch (ignored: Exception) {
+                        // whatever stops the microphone opening is a microphone failure
                         why = RecordingFailure.Microphone
                         return@withContext
                     }

@@ -88,6 +88,7 @@ class VoiceRecorder(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (ignored: Exception) {
+                        // whatever stops the microphone opening is a microphone failure
                         _take.value = null
                         onFailure(RecordingFailure.Microphone)
                         return@launch

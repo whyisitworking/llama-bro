@@ -50,6 +50,8 @@ internal class FailureLine(private val limit: MutableStateFlow<Limit?>, scope: C
         return failed?.target ?: if (waits) RetryTarget.Held else RetryTarget.Reply
     }
 
+    // eagerly: the view model reads its value directly, when the bar is drawn and when it sends
+
     /** The draft's document waits for the embedder: until it is on the phone, or the document goes. */
     val draftNeedsEmbedder: StateFlow<Boolean> =
         combine(limit, failure) { now, failed ->

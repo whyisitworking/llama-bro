@@ -104,7 +104,7 @@ internal class LocalCopies(
     /** Whether any snapshot entry of [repo] still links to [blob]. */
     private fun linkedFromSnapshots(repo: String, blob: File): Boolean =
         layout.snapshotsDir(repo).walkTopDown().any { link ->
-            linkedBlob(link.toPath(), blob.parentFile.toPath())?.toFile()?.canonicalPath == blob.canonicalPath
+            linkedBlob(link.toPath(), layout.blobsDir(repo).toPath())?.toFile()?.canonicalPath == blob.canonicalPath
         }
 
     /** A record's file with the repo and commit whose snapshot holds it. */

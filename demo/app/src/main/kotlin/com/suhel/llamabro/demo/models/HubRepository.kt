@@ -297,6 +297,7 @@ class HubRepository(
             setStatus(key) { it.copy(refreshing = false) }
             throw e
         } catch (e: Exception) {
+            // any failure is the status the page shows; the stored rows stay
             setStatus(key) { Status(failure = e) }
         } finally {
             withContext(NonCancellable) { lock.withLock { inFlight.remove(key) } }

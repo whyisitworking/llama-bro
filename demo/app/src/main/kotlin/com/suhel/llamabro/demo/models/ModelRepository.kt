@@ -465,6 +465,8 @@ class ModelRepository(
     /** One mapped state per model for the life of the repository; the hub's own state flows live that long too. */
     private val states = ConcurrentHashMap<HfModel, StateFlow<DownloadStatus>>()
 
+    // eagerly: [shownNow] reads a download's value directly, without collecting it
+
     /** [model]'s download as the screens read it; one paused before any byte arrived reads `Partial` with none. */
     override fun state(model: HfModel): StateFlow<DownloadStatus> =
         states.computeIfAbsent(model) {

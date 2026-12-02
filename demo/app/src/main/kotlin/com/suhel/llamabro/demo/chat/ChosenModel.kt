@@ -36,6 +36,9 @@ internal class ChosenModel(
     private val settings: SettingsRepository,
     scope: CoroutineScope,
 ) {
+    // every flow here is eager in the chat handle's scope: they run as long as the chat is open, and the chat's
+    // view model reads the model's state directly
+
     /** The model this chat uses (null until it is known), for the switcher's check mark. */
     val current: StateFlow<HfModel?> =
         choice

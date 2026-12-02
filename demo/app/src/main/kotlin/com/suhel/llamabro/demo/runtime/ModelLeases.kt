@@ -113,6 +113,7 @@ internal class ModelLeases(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
+                // any failure to load is a limit line, never a crash
                 limit.value = Limits.forLoadFailure(name, e) ?: Limits.didNotStart(name)
                 return null
             }

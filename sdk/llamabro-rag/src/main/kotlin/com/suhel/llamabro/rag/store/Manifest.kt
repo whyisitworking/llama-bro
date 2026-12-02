@@ -29,7 +29,7 @@ internal fun embedderIdentity(
 }
 
 /** [modelPooling] is the GGUF's `<arch>.pooling_type`, llama.cpp's enum as a number, read when [pooling] defers. */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // the identity's facts as plain values, so tests build one without a model
 internal fun embedderIdentity(
     name: String?,
     description: String,

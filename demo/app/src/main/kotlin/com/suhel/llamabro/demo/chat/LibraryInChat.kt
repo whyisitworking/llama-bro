@@ -171,6 +171,7 @@ internal class ChatLibraryUse(
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
+            // a failed search answers without passages; onFailure says why
             onFailure(e)
             emptyList()
         }

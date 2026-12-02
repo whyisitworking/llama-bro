@@ -214,7 +214,10 @@ class ModelsViewModel(
     /** The row whose card is open; kept here so a rotation keeps the card. */
     val opened: StateFlow<ModelEntry?> = openInput.asStateFlow()
 
-    /** The phone's facts, read once: every row's fit is figured from them with no further call. */
+    /**
+     * The phone's facts, read once: every row's fit is figured from them with no further call. Eager, so they are read
+     * once for the screen's life, not again each time the screen comes back.
+     */
     private val deviceFacts: StateFlow<DeviceFacts?> =
         flow { emit(facts()) }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

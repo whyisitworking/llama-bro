@@ -74,6 +74,7 @@ class HubPagesMediator(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // the paging library shows any failure as its error state
             MediatorResult.Error(e)
         } finally {
             fetching(false)

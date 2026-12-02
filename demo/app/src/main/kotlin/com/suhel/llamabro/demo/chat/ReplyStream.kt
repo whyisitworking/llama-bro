@@ -58,6 +58,7 @@ internal class ReplyStream(
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
+            // any failure ends the reply as failed, with a limit line where one fits
             ticker.cancel()
             val limit = Limits.forLoadFailure(modelName(), e)
             replies.finish(replyId, user, draft.failed(limit?.line ?: "That didn't work."))

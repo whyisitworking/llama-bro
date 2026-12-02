@@ -26,6 +26,7 @@ internal class MessageFiles(private val chats: ChatRepository, private val docum
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
+            // whatever stopped the store, the draft gets its pictures and document back
             chats.returnDraftImages(pictures)
             if (document != null && documentMoved) documents?.uncommit(document)
             throw e

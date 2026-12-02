@@ -261,6 +261,7 @@ internal class TurnListener(
                 try {
                     opened = microphone()
                 } catch (ignored: Exception) {
+                    // whatever stops the microphone opening is a refusal
                     refused = true
                 }
             }

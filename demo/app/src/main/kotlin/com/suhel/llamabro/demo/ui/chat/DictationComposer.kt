@@ -121,6 +121,7 @@ class DictationComposer(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
+                // whatever stopped it starting, the held model is let go
                 Log.w("DictationComposer", "dictation couldn't start: ${e.javaClass.simpleName}")
                 held.release()
                 if (endIf(preparing)) problem(COULDNT_START)
@@ -192,6 +193,7 @@ class DictationComposer(
             } catch (
                 @Suppress("TooGenericExceptionCaught") ignored: Exception,
             ) {
+                // any failure to finish is a failed transcription
                 DictationResult.TranscriptionFailed
             }
         if (!endIf(finishing)) return
