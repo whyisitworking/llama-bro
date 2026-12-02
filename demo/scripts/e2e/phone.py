@@ -4,6 +4,7 @@ It drives the real app from outside its process, as a person would, so it can fo
 pictures between steps. Every call is on one device (`serial`).
 """
 import re
+import shlex
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -98,8 +99,8 @@ class Phone:
         return found[0] if found else None
 
     def wait(self, timeout: float = 30, poll: float = 1.0, what: str = "", **kw) -> Node:
-        deadline = time.time() + timeout
-        while time.time() < deadline:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             node = self.find(**kw)
             if node:
                 return node
@@ -107,8 +108,8 @@ class Phone:
         raise TimeoutError(f"did not see {what or kw} within {timeout:.0f} s")
 
     def gone(self, timeout: float = 30, poll: float = 1.0, **kw) -> bool:
-        deadline = time.time() + timeout
-        while time.time() < deadline:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             if not self.find(**kw):
                 return True
             time.sleep(poll)
@@ -135,7 +136,8 @@ class Phone:
         self.shell(f"input swipe {x1} {y1} {x2} {y2} {millis}")
 
     def type_text(self, text: str):
-        self.shell("input text " + subprocess.list2cmdline([text.replace(" ", "%s")]).replace("'", "\\'"))
+        # the device's shell reads the line: quote it for a POSIX shell; `input text` takes %s for a space
+        self.shell("input text " + shlex.quote(text.replace(" ", "%s")))
 
     def key(self, name: str):
         self.shell(f"input keyevent {name}")

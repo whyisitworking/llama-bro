@@ -11,6 +11,7 @@ Steps (each timed, screenshotted, and asserted on structure, not on the model's 
   5  switch to Gemma 3 4B mid-chat (the divider and a reply); edit the first message; regenerate
   6  Chat list layout; find the chat by search; share a reply (the share sheet appears)
   7  remove Gemma 3 4B: its chat shows the missing-model line
+  8  the main screens in the system, light and dark themes, a picture of each
 Airplane mode is never toggled. Pictures of the photo picker are never kept (it shows the phone's own gallery).
 """
 import argparse
@@ -70,7 +71,6 @@ def reply_started(p: Phone):
 
 
 STUCK_AFTER_S = 100  # a Qwen3.5 0.8B reply is done in well under this; a streaming screen is also hard to dump, so Stop is looked for patiently
-STUCK_AFTER_S_DEFAULT = 100
 
 
 def wait_reply_done(p: Phone, timeout: float, replies_before: int = 0) -> int:
@@ -80,11 +80,11 @@ def wait_reply_done(p: Phone, timeout: float, replies_before: int = 0) -> int:
     is no guide on its own: a long reply scrolls the earlier ones out of the list, so it may never rise. A reply so quick
     that Stop was never seen is caught by the count, when it does rise.
     """
-    started = time.time()
+    started = time.monotonic()
     deadline = started + timeout
     seen_busy = False
     quiet = 0
-    while time.time() < deadline:
+    while time.monotonic() < deadline:
         nodes = p.dump()
         if nodes:  # a failed dump (the screen is changing too fast) is no evidence either way
             replies = len(p.match(nodes, tag="reply_message"))
@@ -93,7 +93,7 @@ def wait_reply_done(p: Phone, timeout: float, replies_before: int = 0) -> int:
             if replies > replies_before and not busy and not p.match(nodes, tag="streaming_reply"):
                 return replies
             # Stop may never be caught by a poll when a reply is quick: after a few seconds, Send back and no Stop is enough
-            settled = seen_busy or time.time() - started > 8
+            settled = seen_busy or time.monotonic() - started > 8
             quiet = quiet + 1 if (settled and not busy and p.match(nodes, desc="Send")) else 0
             if quiet >= 2:
                 return replies
@@ -108,7 +108,7 @@ def text_within(nodes, container) -> str:
     return " ".join(n.text for n in inside)
 
 
-def finish_or_stop(p: Phone, label: str, replies_before: int = 0, timeout: float = STUCK_AFTER_S_DEFAULT) -> bool:
+def finish_or_stop(p: Phone, label: str, replies_before: int = 0, timeout: float = STUCK_AFTER_S) -> bool:
     """Waits for the reply to finish. A reply still coming after [timeout] is a small model that will not stop (F113):
     that is recorded as partial, Stop is pressed and must end it, and the journey goes on. Returns whether it finished."""
     try:
@@ -136,7 +136,6 @@ def fresh_install(p: Phone, apk: str):
     say(f"installed {Path(apk).name} on {p.serial}")
 
 
-OUT = Path("/tmp/e2e")
 
 
 # ---- the steps -------------------------------------------------------------------------------------------------
@@ -144,7 +143,7 @@ def step1(p: Phone):
     say("step 1: first open (Models) -> Qwen3.5 0.8B -> Get -> ask before the download ends")
     p.force_stop()
     p.logcat_clear()
-    opened = time.time()
+    opened = time.monotonic()
     p.start()
     # a fresh install starts on the Models page, whose empty state first run is (models-page design §2)
     p.wait(60, what="the Models page", tag="models")
@@ -157,15 +156,15 @@ def step1(p: Phone):
     # the chat opens with the question held until the model is on the phone
     type_in_composer(p, "What can you do?")
     send(p)
-    asked = time.time()
+    asked = time.monotonic()
     p.wait(30, what="the held note", text="will answer the moment it's here")
     p.shot("1-held")
     say(f"question held {asked - opened:.1f} s after first open; waiting for the download and the first token")
     first_token = None
-    deadline = time.time() + 15 * 60
-    while time.time() < deadline:
+    deadline = time.monotonic() + 15 * 60
+    while time.monotonic() < deadline:
         if reply_started(p):
-            first_token = time.time()
+            first_token = time.monotonic()
             break
         time.sleep(1)
     if first_token is None:
@@ -174,7 +173,7 @@ def step1(p: Phone):
     results["question_to_first_token_s"] = round(first_token - asked, 1)
     say(f"first token {first_token - opened:.1f} s after first open")
     finish_or_stop(p, "step1", 0, 300)
-    done = time.time()
+    done = time.monotonic()
     results["first_open_to_finished_reply_s"] = round(done - opened, 1)
     nodes = p.dump()
     replies = p.match(nodes, tag="reply_message")
@@ -190,19 +189,19 @@ def set_think(p: Phone, level: str):
     """Opens the Think menu from the bulb in the bar's button row (its description starts with "Think") and picks [level]."""
     bulb = p.wait(20, what="the Think bulb", desc="Think")  # "Think" or "Think · Quick": a substring match
     p.tap(bulb)
-    p.wait(20, text="THINK BEFORE ANSWERING")
+    p.wait(20, text="Think before answering")
     p.tap_text(level, exact=True)
     time.sleep(1.2)
 
 
-def step2(p: Phone):
+def step2(p: Phone, out: Path):
     say("step 2: think it through at Quick and at Deep")
     for level in ("Quick", "Deep"):
         set_think(p, level)
         before = count_replies(p)
         type_in_composer(p, "How many R letters are in strawberry? Think it through.")
         send(p)
-        started = time.time()
+        started = time.monotonic()
         try:
             wait_reply_done(p, STUCK_AFTER_S, before)
         except TimeoutError:
@@ -211,7 +210,7 @@ def step2(p: Phone):
             nodes = p.dump()
             text = " ".join(n.text for n in nodes if n.text)
             p.shot(f"2-think-{level.lower()}-still-going")
-            (OUT / f"2-think-{level.lower()}-still-going.txt").write_text(text)
+            (out / f"2-think-{level.lower()}-still-going.txt").write_text(text)
             p.tap(p.wait(60, what="Stop", desc="Stop", poll=0.5))
             gone = p.gone(60, desc="Stop")
             p.shot(f"2-think-{level.lower()}-stopped")
@@ -225,7 +224,7 @@ def step2(p: Phone):
             ), "no thought fold or 'Stopped' after Stop"
             say(f"  {level}: still going after {STUCK_AFTER_S} s; Stop pressed, worked={gone}")
             continue
-        took = time.time() - started
+        took = time.monotonic() - started
         nodes = p.dump()
         fold = [n for n in nodes if re.search(r"Thought for \d+ s", n.text + n.desc)]
         p.shot(f"2-think-{level.lower()}")
@@ -293,7 +292,7 @@ def step3(p: Phone, out: Path):
 def step4(p: Phone):
     say("step 4: get Gemma 3 4B, force-stop during the download, relaunch, resume")
     p.tap(p.wait(20, tag="model_title"))
-    p.wait(20, text="ON THIS PHONE")
+    p.wait(20, text="On this phone")
     p.tap_text("Get more models")
     p.wait(20, what="Models", tag="models")
     p.tap(p.wait(20, text="Gemma 3 4B", exact=True))
@@ -320,9 +319,9 @@ def step4(p: Phone):
     # logcat's ring buffer is 256 KiB: read the hub's log early and as we go, or the resume's lines roll off
     hub_lines: set = set()
     hub_lines.update(p.logcat("LlamaBroHub").splitlines())
-    deadline = time.time() + 20 * 60
+    deadline = time.monotonic() + 20 * 60
     polls = 0
-    while time.time() < deadline:
+    while time.monotonic() < deadline:
         polls += 1
         if polls % 6 == 0:
             hub_lines.update(p.logcat("LlamaBroHub").splitlines())
@@ -394,9 +393,9 @@ def step5(p: Phone):
     before_text = last_reply_text()
     regen = p.wait(30, what="Regenerate", desc="Regenerate reply")
     p.tap(regen)
-    deadline = time.time() + 90
+    deadline = time.monotonic() + 90
     started = False
-    while time.time() < deadline and not started:
+    while time.monotonic() < deadline and not started:
         nodes = p.dump()
         if nodes and (p.match(nodes, desc="Stop") or (last_reply_text() not in ("", before_text))):
             started = True
@@ -588,7 +587,7 @@ def step8(p: Phone):
     say("step 8 done: pictures in the system, light and dark themes")
 
 
-STEPS = {1: step1, 2: step2, 4: step4, 5: step5, 6: step6, 7: step7, 8: step8}
+STEPS = {1: step1, 2: step2, 3: step3, 4: step4, 5: step5, 6: step6, 7: step7, 8: step8}
 
 
 def main():
@@ -600,8 +599,6 @@ def main():
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    global OUT
-    OUT = out
     p = Phone(args.serial, PACKAGE, out / "shots")
     if args.fresh:
         fresh_install(p, args.fresh)
@@ -610,13 +607,13 @@ def main():
         p.start()  # a step other than the first starts from a running app
         time.sleep(4)
     for n in [int(x) for x in args.only.split(",")]:
-        started = time.time()
+        started = time.monotonic()
         try:
-            if n == 3:
-                step3(p, out)
+            if n in (2, 3):
+                STEPS[n](p, out)
             else:
                 STEPS[n](p)
-            results[f"step{n}_seconds"] = round(time.time() - started, 1)
+            results[f"step{n}_seconds"] = round(time.monotonic() - started, 1)
         except Exception as e:  # noqa: BLE001
             failed = f"step {n}: {type(e).__name__}: {e}"
             say("FAILED " + failed)
