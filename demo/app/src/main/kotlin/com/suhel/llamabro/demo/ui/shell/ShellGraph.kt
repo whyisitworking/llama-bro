@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -107,16 +106,11 @@ private fun NavGraphBuilder.chatPages(
     shell: ShellViewModel,
     chatScreen: @Composable (Long, ChatChrome) -> Unit,
 ) {
-    composable(Routes.CHATS) { entry: NavBackStackEntry ->
-        // a second tap while the list slides away would open the chat again over the first: the list opens only
-        // while it is the page on top
-        fun open(id: Long) {
-            if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) moves.openChat(id)
-        }
+    composable(Routes.CHATS) {
         ChatListHome(
             shell,
-            ::open,
-            onNewChat = { open(Routes.NEW_CHAT_ID) },
+            moves::openChat,
+            onNewChat = { moves.openChat(Routes.NEW_CHAT_ID) },
             onDelete = moves.deleteChat,
         )
     }

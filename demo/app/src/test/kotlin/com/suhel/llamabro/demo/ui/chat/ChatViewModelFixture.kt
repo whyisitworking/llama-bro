@@ -19,6 +19,7 @@ import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.models.Catalog
@@ -278,6 +279,12 @@ abstract class ChatViewModelFixture {
                 dispatcher = Dispatchers.Default,
             )
         }
+
+    /** Picks [name] and waits for it in the bar: a pick is saved on the app's scope, off the caller's thread. */
+    protected suspend fun ChatViewModel.attached(name: String) {
+        attachWith { name }
+        eventually("$name attached") { name in composer.value.attachments }
+    }
 
     /** What a process restored after its death hands the view model: the values saved, nothing live. */
     protected fun restored(saved: SavedStateHandle) =

@@ -444,9 +444,11 @@ class ShellTest {
         scrollToTheEnd()
         compose.onNodeWithText("About").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("about"), 10_000)
-        for (text in listOf("Version", "MIT licence", "Figtree", "Source Serif 4")) {
-            compose.onNodeWithText(text).assertIsDisplayed()
+        // one row per notice makes the page longer than the screen: each is brought into view first
+        for (text in listOf("Version", "Figtree", "Source Serif 4")) {
+            compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
         }
+        compose.onAllNodesWithText("MIT licence").assertCountEquals(6) // one row per notice: llama.cpp and five more
         compose.onAllNodesWithText("SIL Open Font Licence 1.1").assertCountEquals(2) // the two bundled fonts
         compose.onAllNodesWithText("llama.cpp").assertCountEquals(2) // the build, and its licence
     }

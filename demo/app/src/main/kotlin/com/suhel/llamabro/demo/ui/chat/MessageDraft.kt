@@ -7,7 +7,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.demo.chat.ChatEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
@@ -86,9 +85,9 @@ internal class MessageDraft(
     /** Attaches the picture [save] stores; at most [ChatEngine.MAX_IMAGES], and never while a message is edited. */
     fun attach(save: suspend () -> String) {
         if (!draft.value.canTakePhoto()) return
-        // saved on the app's scope: a chat closed during the save deletes the picture rather than lose it
-        // undispatched: a save that needs no wait attaches at once, as the person picked it
-        val saving = background.async(start = CoroutineStart.UNDISPATCHED) { runCatching { save() } }
+        // saved on the app's scope: a chat closed during the save deletes the picture rather than lose it; started
+        // there, never on the caller's thread, which is the main one
+        val saving = background.async { runCatching { save() } }
         scope.launch {
             val saved =
                 try {

@@ -55,8 +55,8 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
         fun fail() = goOn()
     }
 
-    private fun ChatViewModel.sendWith(picture: String) {
-        attachWith { staged(picture) }
+    private suspend fun ChatViewModel.sendWith(picture: String) {
+        attached(staged(picture))
         onText("what is this?")
         send()
     }
@@ -149,8 +149,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
         runBlocking {
             reply("first answer")
             val vm = viewModel()
-            vm.attachWith { "starter.jpg" }
-            assertEquals(listOf("starter.jpg"), vm.composer.value.attachments)
+            vm.attached("starter.jpg")
             vm.sendStarter("What is rain?")
             eventually("deleted") { discarded.toList() == listOf("starter.jpg") }
             eventually("answered") {
@@ -158,7 +157,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
                     vm.handle.messages.value
                         .all { it.state == MessageState.Done }
             }
-            vm.attachWith { "edit.jpg" }
+            vm.attached("edit.jpg")
             vm.startEdit(
                 vm.handle.messages.value
                     .first { it.kind == MessageKind.User }
@@ -170,9 +169,11 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
     @Test fun attachingKeepsAtMostFourAndRemovingForgets() =
         runBlocking {
             val vm = viewModel()
-            var n = 0
-            // Main is unconfined and the save never suspends: each pick has finished when attachWith returns
-            repeat(6) { vm.attachWith { "pic${n++}.jpg" } }
+            repeat(4) { vm.attached("pic$it.jpg") }
+            // a fifth and a sixth pick, with four in the bar, save nothing
+            vm.attachWith { "pic4.jpg" }
+            vm.attachWith { "pic5.jpg" }
+            letAWrongActionLand()
             assertEquals(listOf("pic0.jpg", "pic1.jpg", "pic2.jpg", "pic3.jpg"), vm.composer.value.attachments)
             vm.removeAttachment("pic1.jpg")
             assertEquals(listOf("pic0.jpg", "pic2.jpg", "pic3.jpg"), vm.composer.value.attachments)
@@ -214,8 +215,10 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
                     .isEmpty(),
             )
             vm.attachWith { "ok.jpg" }
-            eventually("attached") { vm.composer.value.attachments == listOf("ok.jpg") }
-            assertNull(vm.problem.shown.value) // a good pick clears it
+            // the picture lands in the bar, then the line clears: from this thread they are seen one after the other
+            eventually("attached, and the line gone") {
+                vm.composer.value.attachments == listOf("ok.jpg") && vm.problem.shown.value == null
+            }
         }
 
     @Test fun aPhotoThatLosesTheRaceForTheLastSlotIsDeleted() =
