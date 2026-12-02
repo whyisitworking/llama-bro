@@ -12,11 +12,6 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.audio.Wav
 import com.suhel.llamabro.demo.audio.levelsOf
 import com.suhel.llamabro.demo.chat.Instructions
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.LimitAction
-import com.suhel.llamabro.demo.chat.Limits
-import com.suhel.llamabro.demo.chat.ModelHold
-import com.suhel.llamabro.demo.chat.holdUncancelled
 import com.suhel.llamabro.demo.chat.key
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
@@ -26,6 +21,11 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.NewVoice
 import com.suhel.llamabro.demo.data.SettingsRepository
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.runtime.holdUncancelled
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.voiceSession
 import kotlinx.coroutines.CancellationException

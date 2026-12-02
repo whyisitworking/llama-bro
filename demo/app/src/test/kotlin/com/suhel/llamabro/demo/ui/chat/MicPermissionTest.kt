@@ -16,9 +16,9 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.runtime.LimitAction
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

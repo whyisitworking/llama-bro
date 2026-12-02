@@ -1,12 +1,12 @@
 package com.suhel.llamabro.demo.ui.models
 
-import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

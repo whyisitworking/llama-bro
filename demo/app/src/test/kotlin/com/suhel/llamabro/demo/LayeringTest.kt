@@ -29,9 +29,11 @@ class LayeringTest {
             "models" to setOf("data", "data.settings"),
             "audio" to setOf("data", "data.settings"),
             "library" to setOf("data", "data.settings", "models"),
-            "chat" to setOf("data", "data.settings", "models", "audio"),
-            "voice" to setOf("data", "data.settings", "models", "audio", "chat"),
-            "server" to setOf("data", "data.settings", "models", "audio", "chat"),
+            // a loaded model's lease, its limits and where it runs: what chat, voice and server mode share
+            "runtime" to setOf("data", "data.settings", "models"),
+            "chat" to setOf("data", "data.settings", "models", "audio", "runtime"),
+            "voice" to setOf("data", "data.settings", "models", "audio", "runtime", "chat"),
+            "server" to setOf("data", "data.settings", "models", "audio", "runtime", "chat"),
         )
 
     @Test fun everyDomainPackageImportsOnlyThoseBelowIt() {
@@ -117,7 +119,19 @@ class LayeringTest {
         // layers that may import any other
         val ANY = setOf(UI, ROOT, BENCHMARK)
         val LAYERS =
-            setOf("data", "models", "audio", "library", "chat", "voice", "server", UI, "designsystem", BENCHMARK)
+            setOf(
+                "data",
+                "models",
+                "audio",
+                "library",
+                "runtime",
+                "chat",
+                "voice",
+                "server",
+                UI,
+                "designsystem",
+                BENCHMARK,
+            )
         val TEST_SETS = setOf("test", "androidTest", "sharedTest", "testFixtures")
 
         // the package (or class) path after the demo's base package, for a name written out in full in code

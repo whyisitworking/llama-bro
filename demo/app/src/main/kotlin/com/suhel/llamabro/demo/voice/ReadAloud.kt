@@ -2,8 +2,8 @@ package com.suhel.llamabro.demo.voice
 
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.demo.audio.SpeechOutput
-import com.suhel.llamabro.demo.chat.ModelHold
-import com.suhel.llamabro.demo.chat.holdUncancelled
+import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.runtime.holdUncancelled
 import com.suhel.llamabro.speak
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher

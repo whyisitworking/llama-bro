@@ -10,6 +10,7 @@ import com.suhel.llamabro.chat.FinishReason
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.Exchange
+import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

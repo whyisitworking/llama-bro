@@ -3,8 +3,8 @@ package com.suhel.llamabro.demo.voice
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.audio.SpeechOutput
-import com.suhel.llamabro.demo.chat.ModelHold
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.runtime.ModelHold
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

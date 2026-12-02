@@ -1,11 +1,11 @@
 package com.suhel.llamabro.demo.voice
 
-import com.suhel.llamabro.demo.chat.HostState
-import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.Limits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel

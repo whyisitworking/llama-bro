@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.testing.FakeLlamaBroHub
 import com.suhel.llamabro.testing.FakeLlamaBro

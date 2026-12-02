@@ -1,10 +1,9 @@
-package com.suhel.llamabro.demo.chat
+package com.suhel.llamabro.demo.runtime
 
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelInfo
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.loadConfig
-import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
@@ -17,18 +16,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
-
-/**
- * Records what the model could do and spoke with on this load (D76, D100, D155): its word replaces the header's, the
- * Think chip, photos, the mic and the voice-mode button show by it before its next load, and Settings › Voice lists
- * its voices.
- */
-internal suspend fun rememberSenses(settings: SettingsRepository, key: HfModel, info: ModelInfo) {
-    val senses = info.senses(Catalog.byRepo(key.repo))
-    if (settings.modelSenses.first()[key.toString()] != senses) settings.setSenses(key.toString(), senses)
-    val voices = if (info.supportsAudio) info.voices else emptyList()
-    if (settings.talkingModels.first()[key.toString()].orEmpty() != voices) settings.setVoices(key.toString(), voices)
-}
 
 /**
  * An audio feature's hold on the loaded [model] (voice mode D100, dictation D140, reading aloud D141): [release] it
@@ -62,6 +49,8 @@ internal class ModelLeases(
     private val settings: SettingsRepository,
     /** The model server mode serves: a turn on it shares its load, whatever its config. */
     private val served: () -> HfModel? = { null },
+    /** What a load that works records of the model it loaded (the chat's word for what it can do, D76). */
+    private val onLoaded: suspend (HfModel, ModelInfo) -> Unit = { _, _ -> },
 ) {
     /** Turns under way in every chat, from the load to the end of the reply: the engine's own count, in and out. */
     val activeTurns = MutableStateFlow(0)
@@ -154,7 +143,7 @@ internal class ModelLeases(
         var handedOver = false
         try {
             lease = load(key, name, limit, slots, notes) ?: return null
-            rememberSenses(settings, key, lease.model.info)
+            onLoaded(key, lease.model.info)
             handedOver = true
         } finally {
             // no model, or a throw after the load: the caller gets no hold to release, so nothing may stay held

@@ -3,6 +3,8 @@ package com.suhel.llamabro.demo.chat
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.data.Exchange
 import com.suhel.llamabro.demo.data.settings.LoadConfig
+import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope

@@ -2,12 +2,12 @@ package com.suhel.llamabro.demo.server
 
 import android.util.Log
 import com.suhel.llamabro.LlamaBroException
-import com.suhel.llamabro.demo.chat.HostState
-import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.models.NotOnPhone
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.Advertise
 import com.suhel.llamabro.server.Cors

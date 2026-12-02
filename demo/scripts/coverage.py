@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The coverage gate: the unit and the device JaCoCo reports of :app merged line by line, against these floors:
 
-  90% lines and 80% branches in com.suhel.llamabro.demo.{data,models,chat}
+  90% lines and 80% branches in com.suhel.llamabro.demo.{data,models,runtime,chat}
   85% lines in every *ViewModel
   75% lines overall
 
@@ -28,6 +28,7 @@ EXCLUDED_FILE = re.compile(r"(Previews?\.kt|PreviewData\.kt|BuildConfig\.java|_I
 GROUPS = [
     ("data", lambda pkg, _: pkg == f"{PACKAGE}/data", 90, 80),
     ("models", lambda pkg, _: pkg == f"{PACKAGE}/models", 90, 80),
+    ("runtime", lambda pkg, _: pkg == f"{PACKAGE}/runtime", 90, 80),
     ("chat", lambda pkg, _: pkg == f"{PACKAGE}/chat", 90, 80),
     ("view models", lambda _, file: file.endswith("ViewModel.kt"), 85, None),
     ("overall", lambda pkg, _: pkg.startswith(PACKAGE), 75, None),

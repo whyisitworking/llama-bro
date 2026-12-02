@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async

@@ -1,4 +1,4 @@
-package com.suhel.llamabro.demo.chat
+package com.suhel.llamabro.demo.runtime
 
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.DevicePolicy
@@ -75,3 +75,11 @@ fun contextLine(ready: HostState.Ready?, chosen: ContextChoice, replying: Boolea
     val target = chosen.tokens?.let(::kTokens) ?: "the most that fits"
     return if (replying) "Reloads at $target after this reply." else "Reloads at $target with the next message."
 }
+
+/**
+ * A token count in whole thousands of 1,024, rounded down so it never claims more than there is: "15k" for 15 872.
+ * Settings › Memory's sizes and lines read it.
+ */
+internal fun kTokens(tokens: Int): String = "${tokens / TOKENS_PER_K}k"
+
+private const val TOKENS_PER_K = 1_024

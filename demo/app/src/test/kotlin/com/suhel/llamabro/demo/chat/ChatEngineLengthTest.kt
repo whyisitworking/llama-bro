@@ -17,6 +17,11 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.contextLine
+import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro

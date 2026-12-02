@@ -11,7 +11,6 @@ import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.DocumentIndexes
 import com.suhel.llamabro.demo.chat.FakeChatDao
-import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
@@ -27,6 +26,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.demo.voice.Dictation

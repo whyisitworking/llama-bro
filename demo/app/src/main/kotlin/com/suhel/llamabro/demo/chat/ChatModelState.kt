@@ -4,6 +4,9 @@ import com.suhel.llamabro.demo.data.ModelSenses
 import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.hub.HfModel
 
 /** The state of a chat's model that isn't on the phone: still arriving, its download failed, or missing. */

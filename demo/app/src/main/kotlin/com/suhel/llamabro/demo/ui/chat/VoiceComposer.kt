@@ -4,9 +4,9 @@ import com.suhel.llamabro.demo.audio.RecordingFailure
 import com.suhel.llamabro.demo.audio.Take
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatEngine
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.Limits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow

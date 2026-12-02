@@ -3,10 +3,10 @@ package com.suhel.llamabro.demo.ui.chat
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.LimitAction
 
 /**
  * The top bar: the model's name, the chat's own title (empty until the chat is stored), whether the model is

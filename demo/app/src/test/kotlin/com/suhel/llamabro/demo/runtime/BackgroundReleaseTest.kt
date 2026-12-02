@@ -1,4 +1,4 @@
-package com.suhel.llamabro.demo.chat
+package com.suhel.llamabro.demo.runtime
 
 import android.content.ComponentCallbacks2
 import androidx.lifecycle.Lifecycle

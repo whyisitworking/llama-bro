@@ -1,6 +1,6 @@
 package com.suhel.llamabro.demo
 
-import com.suhel.llamabro.demo.chat.ModelHost
+import com.suhel.llamabro.demo.runtime.ModelHost
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask

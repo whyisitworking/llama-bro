@@ -13,9 +13,6 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatModelState
 import com.suhel.llamabro.demo.chat.ChatServing
-import com.suhel.llamabro.demo.chat.ClosedNotes
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.chat.NewChatChoices
 import com.suhel.llamabro.demo.chat.RetryTarget
 import com.suhel.llamabro.demo.chat.StreamingReply
@@ -25,6 +22,9 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.DictationBar
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.designsystem.patterns.chat.RecordingState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
+import com.suhel.llamabro.demo.runtime.ClosedNotes
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.demo.ui.shell.ChatListFormat
 import com.suhel.llamabro.demo.voice.ReadAloud
 import com.suhel.llamabro.demo.voice.Transcripts

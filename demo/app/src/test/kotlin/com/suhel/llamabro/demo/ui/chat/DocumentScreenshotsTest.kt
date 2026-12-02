@@ -9,14 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.suhel.llamabro.demo.chat.DocumentLimits
-import com.suhel.llamabro.demo.chat.Limit
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeMarker
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LocalCodeMarker
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
+import com.suhel.llamabro.demo.runtime.DocumentLimits
+import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.ui.Shots
 import org.junit.Test
 import org.junit.runner.RunWith

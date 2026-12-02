@@ -16,9 +16,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.suhel.llamabro.ContextSize
 import com.suhel.llamabro.demo.ReplyKeeper
-import com.suhel.llamabro.demo.chat.HostState
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.runtime.HostState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout

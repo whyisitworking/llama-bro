@@ -32,7 +32,6 @@ import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.DocumentIndexes
-import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingStore
 import com.suhel.llamabro.demo.chat.Streamer
@@ -69,6 +68,7 @@ import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.WorkDownloadScheduler
 import com.suhel.llamabro.demo.models.connection
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.server.NetworkState
 import com.suhel.llamabro.demo.server.ServerKey
 import com.suhel.llamabro.demo.server.ServerMode

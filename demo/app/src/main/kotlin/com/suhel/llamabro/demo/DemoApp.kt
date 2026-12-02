@@ -14,7 +14,7 @@ import androidx.work.WorkerParameters
 import com.suhel.llamabro.LlamaBroConfig
 import com.suhel.llamabro.LogLevel
 import com.suhel.llamabro.Logger
-import com.suhel.llamabro.demo.chat.BackgroundRelease
+import com.suhel.llamabro.demo.runtime.BackgroundRelease
 import com.suhel.llamabro.hub.HubConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

@@ -1,8 +1,8 @@
 package com.suhel.llamabro.demo.ui.chat
 
-import com.suhel.llamabro.demo.chat.LimitAction
-import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.runtime.Limits
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

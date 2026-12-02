@@ -1,11 +1,11 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import com.suhel.llamabro.demo.audio.VoiceRecorder
-import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.voice.DictationRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

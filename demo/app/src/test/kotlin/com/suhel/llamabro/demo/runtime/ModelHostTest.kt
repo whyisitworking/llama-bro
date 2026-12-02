@@ -1,4 +1,4 @@
-package com.suhel.llamabro.demo.chat
+package com.suhel.llamabro.demo.runtime
 
 import com.suhel.llamabro.Endpoint
 import com.suhel.llamabro.LlamaBroException

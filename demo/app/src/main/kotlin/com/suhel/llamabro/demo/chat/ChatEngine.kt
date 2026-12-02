@@ -27,6 +27,16 @@ import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.runtime.DocumentLimits
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.ModelLeases
+import com.suhel.llamabro.demo.runtime.holdUncancelled
+import com.suhel.llamabro.demo.runtime.label
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -195,7 +205,8 @@ class ChatEngine(
     /** Whether a model is asked for titles at all, by what its load says of it (F206). */
     writesTitles: (ModelInfo) -> Boolean = ChatTitle::isWrittenBy,
 ) {
-    private val leases = ModelLeases(host, settings) { served.value }
+    private val leases =
+        ModelLeases(host, settings, served = { served.value }) { key, info -> rememberSenses(settings, key, info) }
 
     /** Stores each model's header senses once it is on the phone, for every chat (D155). */
     private val sensesReader = SensesReader(settings, readSenses)

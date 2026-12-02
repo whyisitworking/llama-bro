@@ -1,4 +1,4 @@
-package com.suhel.llamabro.demo.chat
+package com.suhel.llamabro.demo.runtime
 
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.demo.data.settings.LoadConfig

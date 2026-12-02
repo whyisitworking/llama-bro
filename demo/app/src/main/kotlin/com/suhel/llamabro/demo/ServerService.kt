@@ -61,7 +61,7 @@ class ServingFeed(
  * from the start of serving to its end ([keepServing] starts it, in front: Android 12 refuses a foreground service
  * started from the background); there is no time limit, as the notification and Stop are the person's control. When
  * the Wi-Fi goes the server goes on (it is bound to every address) and the notification says so until it is back.
- * It holds no model itself: [com.suhel.llamabro.demo.chat.BackgroundRelease] frees nothing while serving.
+ * It holds no model itself: [com.suhel.llamabro.demo.runtime.BackgroundRelease] frees nothing while serving.
  * A computer asking to pair while the app is behind another gets a high-importance notification of its own, with the
  * code, the address and Approve and Deny (docs/design/server.md §6, D174); in front, the app's dialog asks instead.
  * Approve needs the phone unlocked, and the lock screen shows neither the code nor the address.

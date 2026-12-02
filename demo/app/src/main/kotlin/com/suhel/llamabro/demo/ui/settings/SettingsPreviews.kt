@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.suhel.llamabro.DeviceKind
-import com.suhel.llamabro.demo.chat.ChipFallback
 import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.AppLayout
@@ -18,6 +17,7 @@ import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.runtime.ChipFallback
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 import com.suhel.llamabro.hub.HfModel

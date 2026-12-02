@@ -66,12 +66,13 @@ edge this list forbids, on any domain package that names `ui` or the design syst
 |---|---|---|
 | `data.settings` | The plain types the settings persist: `Knobs`, `CardSampling`, `LoadConfig`, `SearchFilters` and its parts, `Theme` | none |
 | `data` (with `data.db`) | Room, the settings, token, image and audio stores, `ChatRepository` | `data.settings` |
-| `models` | The catalog, the hub and its cache, downloads, the library, fit; `ModelInUse`, which the chat's model host implements | `data`, `data.settings` |
+| `models` | The catalog, the hub and its cache, downloads, the library, fit; `ModelInUse`, which `runtime`'s model host implements | `data`, `data.settings` |
 | `audio` | The microphone and its capture, `VoiceRecorder`, `VoicePlayer`, `SpeechOutput`, WAV, pause detection | `data`, `data.settings` |
 | `library` | The Library page's domain (docs/design/rag.md): `EmbedderHost` (the embedder beside the chat model), `LibraryRepository` over `llamabro-rag`, `TextImport` | `data`, `data.settings`, `models` |
-| `chat` | `ChatEngine`, `ModelHost`, history, limits, sampling, `Think`, the reply draft, `BackgroundRelease` | `data`, `models`, `audio` |
-| `server` | Server mode: `ServerMode` (the SDK's server over a served model), its key, settings, request log, Wi-Fi addresses and thermal readings (`HostServedModels`, `ServerLog`, `NetworkState`, `Thermal`); `ServerService`, its foreground service, is in the root | `data`, `data.settings`, `models`, `audio`, `chat` |
-| `voice` | Voice mode (`VoiceConversation`), `Dictation`, `ReadAloud`, captions, transcripts, `Steps` | `chat`, `audio`, `models`, `data` |
+| `runtime` | What a loaded model is to the app, shared by chat, voice and server mode (D237): `ModelHost` and its leases (`ModelLeases`, `ModelHold`), the `Limit`s, where a model runs (`ChipFallback`), `BackgroundRelease` | `data`, `data.settings`, `models` |
+| `chat` | `ChatEngine`, history, sampling, `Think`, the reply draft, a model's senses | `data`, `models`, `audio`, `runtime` |
+| `server` | Server mode: `ServerMode` (the SDK's server over a served model), its key, settings, request log, Wi-Fi addresses and thermal readings (`HostServedModels`, `ServerLog`, `NetworkState`, `Thermal`); `ServerService`, its foreground service, is in the root | `data`, `data.settings`, `models`, `audio`, `runtime`, `chat` |
+| `voice` | Voice mode (`VoiceConversation`), `Dictation`, `ReadAloud`, captions, transcripts, `Steps` | `chat`, `runtime`, `audio`, `models`, `data` |
 | `ui` | Screens and view models by feature (`ui.chat`, `ui.library`, `ui.models`, `ui.server`, `ui.settings`, `ui.shell`), `Screens`, the Markdown parser; domain enums (`Theme`, `Think`, `VoiceStage`) are mapped to the design system's at this edge | all, and `designsystem` |
 | root | `DemoApp`, `MainActivity`, `ReplyService`, `AppContainer`, `ContainerFactory`: the Android entry points and the composition root | all |
 

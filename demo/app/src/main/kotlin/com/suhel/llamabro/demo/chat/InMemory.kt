@@ -4,6 +4,10 @@ import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.kTokens
+import com.suhel.llamabro.demo.runtime.label
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -18,16 +22,8 @@ import kotlinx.coroutines.flow.map
  */
 data class InMemory(val name: String, val detail: String)
 
-/**
- * A token count in whole thousands of 1,024, rounded down so it never claims more than there is: "15k" for 15 872.
- * Settings › Memory's sizes and lines read it.
- */
-internal fun kTokens(tokens: Int): String = "${tokens / TOKENS_PER_K}k"
-
 /** The context the SDK picked, as the In memory now row reads it: "16k context". */
 internal fun contextLabel(tokens: Int): String = "${kTokens(tokens)} context"
-
-private const val TOKENS_PER_K = 1_024
 
 /**
  * The loaded model [HostState] holds: the one that is ready, or the one a load waits to replace (it stays in memory

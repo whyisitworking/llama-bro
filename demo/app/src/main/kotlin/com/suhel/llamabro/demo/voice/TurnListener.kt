@@ -4,8 +4,8 @@ import com.suhel.llamabro.demo.audio.Levels
 import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.audio.blocks
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.Limits
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.Limits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

@@ -29,7 +29,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.chat.Thinking
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -42,6 +41,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuSheet
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
+import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.copyToClipboard
 import com.suhel.llamabro.demo.ui.launchOr

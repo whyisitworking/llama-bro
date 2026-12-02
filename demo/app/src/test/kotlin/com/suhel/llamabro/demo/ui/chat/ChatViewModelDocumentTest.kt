@@ -3,7 +3,6 @@ package com.suhel.llamabro.demo.ui.chat
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import com.suhel.llamabro.LlamaBroException
-import com.suhel.llamabro.demo.chat.DocumentLimits
 import com.suhel.llamabro.demo.chat.RetryTarget
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.MessageKind
@@ -15,6 +14,7 @@ import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.library.ImportRefused
 import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.ReadFile
+import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.ui.clear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first

@@ -6,12 +6,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.DeviceKind
-import com.suhel.llamabro.demo.chat.label
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.layout.Section
+import com.suhel.llamabro.demo.runtime.label
 
 @Composable
 fun ProcessorScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {

@@ -202,7 +202,7 @@ its amendments to know what holds now.
 | [D129](#d129-the-demos-state-is-derived-a-mutable-holder-is-only-a-source) The demo's state is derived; a mutable holder is only a source | 2026-11-21 | |
 | [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | [D226](#d226) |
 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies) A softer neutral palette: cool-grey light, dimmed dark replies | 2026-11-21 | |
-| [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | |
+| [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | [D237](#d237) |
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
 | [D146](#d146-a-reply-is-one-row-while-it-is-written-and-once-it-is-saved-and-its-actions-ease-in) A reply is one row while it is written and once it is saved, and its actions ease in | 2026-11-24 | |
 | [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | [D190](#d190), [D191](#d191) |
@@ -262,6 +262,7 @@ its amendments to know what holds now.
 | [D234](#d234) Each chat has one owner of its turns, whichever screens it is open on | 2026-12-02 | |
 | [D235](#d235) A dictation has one life, and each way of writing it down hands on what it hasn't written | 2026-12-02 | |
 | [D236](#d236) A removed or replaced document's text is erased from the library's files at once | 2026-12-02 | |
+| [D237](#d237) A `runtime` package holds what chat, voice and server mode share of a loaded model | 2026-12-02 | |
 
 **Repository and process**
 
@@ -4377,3 +4378,18 @@ Consequences: Every removal rewrites both data files. On a Mac it took 49 to 73 
 and 185 to 220 ms for 50,000 (102 MB), and an open that erased took about the same (F208). The phone is not measured.
 "Erased" means the files no longer hold the text; the file system may keep the freed blocks until they are reused, as
 it does for any deleted file.
+
+<a id="d237"></a>
+### D237. A `runtime` package holds what chat, voice and server mode share of a loaded model
+
+Status: Decided (2026-12-02). Amends D144.
+
+Context: The model host, its leases, the limits and where a model runs were in `chat`, so voice mode and server mode
+imported the chat package for them, and the chat package's coverage floor was the only one they met.
+Decision: They move to `runtime`, between `models` and `chat`: `ModelHost` with `HostState`, `ModelLeases` and
+`ModelHold`, `Limit`, `LimitAction`, `Limits` and `DocumentLimits`, `ChipFallback` with the chip and context lines, and
+`BackgroundRelease`. `runtime` imports only `data`, `data.settings` and `models`. What a load records of the model (its
+senses, D76) is the chat's, so `ModelLeases` takes it as `onLoaded` from the chat engine. `LayeringTest` holds the new
+layer, and `coverage.py` gives `runtime` the floors of `data`, `models` and `chat`: 90% of lines and 80% of branches.
+Consequences: Nothing the person sees changes. The tests of the lease and the borrow go through the chat engine, so
+they stay with the chat's tests; the host's own tests move with it.

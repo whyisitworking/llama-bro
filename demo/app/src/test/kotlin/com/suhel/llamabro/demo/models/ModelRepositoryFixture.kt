@@ -1,9 +1,9 @@
 package com.suhel.llamabro.demo.models
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.suhel.llamabro.demo.chat.ModelHost
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.hub.CachedModel
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro

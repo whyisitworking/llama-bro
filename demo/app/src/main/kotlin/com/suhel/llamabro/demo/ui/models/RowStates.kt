@@ -1,6 +1,5 @@
 package com.suhel.llamabro.demo.ui.models
 
-import com.suhel.llamabro.demo.chat.Limits
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.FitView
@@ -11,6 +10,7 @@ import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
+import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

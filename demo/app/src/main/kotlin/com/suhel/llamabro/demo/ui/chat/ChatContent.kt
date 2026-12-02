@@ -37,8 +37,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -73,6 +71,8 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.JumpToLatest
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
 import com.suhel.llamabro.demo.designsystem.patterns.chat.Thumbnail
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.LimitAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

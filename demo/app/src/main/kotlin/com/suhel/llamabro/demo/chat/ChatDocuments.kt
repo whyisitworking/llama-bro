@@ -6,6 +6,8 @@ import com.suhel.llamabro.Model
 import com.suhel.llamabro.demo.data.DocumentStore
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.runtime.DocumentLimits
+import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.rag.search

@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.chat.KnobSource
 import com.suhel.llamabro.demo.chat.SamplingLayers
-import com.suhel.llamabro.demo.chat.kTokens
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.data.settings.Knob
@@ -26,6 +25,7 @@ import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.runtime.kTokens
 import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
 

@@ -3,8 +3,8 @@ package com.suhel.llamabro.demo.ui.chat
 import android.util.Log
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.demo.audio.RecordingFailure
-import com.suhel.llamabro.demo.chat.ModelHold
-import com.suhel.llamabro.demo.chat.holdUncancelled
+import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.runtime.holdUncancelled
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.DictationResult
 import com.suhel.llamabro.demo.voice.DictationState

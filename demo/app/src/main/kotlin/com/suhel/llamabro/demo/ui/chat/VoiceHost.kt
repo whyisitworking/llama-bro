@@ -8,12 +8,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.suhel.llamabro.demo.chat.LimitAction
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceDialog
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoicePhase
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewActions
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewState
+import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.voice.HandsFreeEar
 import com.suhel.llamabro.demo.voice.MicOff
 import com.suhel.llamabro.demo.voice.VoiceConversation

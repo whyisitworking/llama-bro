@@ -3,6 +3,8 @@ package com.suhel.llamabro.demo.chat
 import android.util.Log
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.Model
+import com.suhel.llamabro.demo.runtime.DocumentLimits
+import com.suhel.llamabro.demo.runtime.Limit
 
 /** Whether a message's document goes whole, or why that isn't decided. */
 sealed interface DocumentChoice {

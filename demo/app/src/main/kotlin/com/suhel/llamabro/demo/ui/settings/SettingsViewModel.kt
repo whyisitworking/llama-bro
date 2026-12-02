@@ -9,8 +9,6 @@ import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.chat.ModelMemory
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.chat.SamplingStore
-import com.suhel.llamabro.demo.chat.contextLine
-import com.suhel.llamabro.demo.chat.runsOnLine
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.AppSettings
 import com.suhel.llamabro.demo.data.ChipChoice
@@ -27,6 +25,8 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.forChat
+import com.suhel.llamabro.demo.runtime.contextLine
+import com.suhel.llamabro.demo.runtime.runsOnLine
 import com.suhel.llamabro.demo.ui.theme
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.Job

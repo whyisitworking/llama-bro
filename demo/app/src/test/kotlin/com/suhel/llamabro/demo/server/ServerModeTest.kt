@@ -7,10 +7,6 @@ import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.FakeChatDao
-import com.suhel.llamabro.demo.chat.HostState
-import com.suhel.llamabro.demo.chat.Limit
-import com.suhel.llamabro.demo.chat.ModelHost
-import com.suhel.llamabro.demo.chat.use
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.SettingsRepository
@@ -22,6 +18,10 @@ import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.NotOnPhone
 import com.suhel.llamabro.demo.models.TestHub
+import com.suhel.llamabro.demo.runtime.HostState
+import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.ServerEvent
