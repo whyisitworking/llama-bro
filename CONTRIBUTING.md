@@ -176,7 +176,7 @@ keeps the APK as a workflow artifact instead. The version name is the tag, and t
 number, so it only grows. Google Play uploads are made by hand.
 
 ```bash
-git tag 2.0.0-alpha && git push origin 2.0.0-alpha
+git tag <version> && git push origin <version>
 ```
 
 Every release build signs with the upload key when these four Gradle properties are set, on the maintainer's machine in

@@ -7,7 +7,7 @@
 #                   it finds. Never a pre-release, even for -alpha: the README's download links use releases/latest,
 #                   which skips pre-releases
 #
-#   git tag 2.0.0-alpha && git push origin 2.0.0-alpha   both; the tag must be the catalog's llamabro version
+#   git tag <version> && git push origin <version>       both; the tag must be the catalog's llamabro version
 #   Actions > Release > Run workflow                     the demo's APK and the SDK's signed local publication as
 #                                                        workflow artifacts; no release, no upload
 #

@@ -1,8 +1,10 @@
 # One Models screen: design
 
-Status: superseded by [models-page.md](models-page.md) (D130), 2026-11-21. Was: built, 2026-11-20. Amended
-[demo-app.md](demo-app.md) §4.3 (since rewritten for the Models page); the decision is D116 in
-[../decisions.md](../decisions.md#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure), which also lists where the build departed from this design (the sheet's height, the fit symbol's target, images in model pages, the kept catalog `about`).
+Status: history, superseded by [models-page.md](models-page.md) (D130), the current design, 2026-11-21. Was: built,
+2026-11-20. Amended [demo-app.md](demo-app.md) §4.3 (since rewritten for the Models page); the decision is D116 in
+[../decisions.md](../decisions.md#d116-one-models-screen-replaces-get-models-and-the-library-a-rows-fit-is-guessed-from-the-search-list-and-drawn-as-a-pace-figure),
+which also lists where the build departed from this design (the sheet's height, the fit symbol's target, images in model
+pages, the kept catalog `about`).
 
 ## Why
 

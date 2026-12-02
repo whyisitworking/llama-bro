@@ -7,7 +7,8 @@ cited elsewhere as `D<n>`, and the measurements that justify them as `F<n>` (see
 
 Records are never renumbered or rewritten: a later record that changes one says "Amends D<n>", and the index below
 lists those amendments beside each record, so the current state of a decision is the record plus its amendments. A
-new record goes at the end, with a row in the index under its area and a link in the rows of the records it amends.
+new record goes at the end, with a row in the index under its area and a link in the rows of the records it amends. D195
+to D199 were never used: those numbers were skipped, and stay unused.
 
 Phase labels (P0, P1, PA, P2, PF, P3, PD, PH) and workstream labels (W1 to W9) are summarised in the
 [research history](./research/history.md#summary-of-the-phases).
@@ -206,13 +207,13 @@ its amendments to know what holds now.
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
 | [D146](#d146-a-reply-is-one-row-while-it-is-written-and-once-it-is-saved-and-its-actions-ease-in) A reply is one row while it is written and once it is saved, and its actions ease in | 2026-11-24 | |
 | [D147](#d147-hands-free-voice-mode-ends-a-turn-at-a-pause-and-talking-can-interrupt-a-reply) Hands-free voice mode ends a turn at a pause, and talking can interrupt a reply | 2026-11-24 | [D190](#d190), [D191](#d191) |
-| [D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) Pages scroll edge to edge under floating bars; the drawer holds still under the page | 2026-11-24 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger), [D187](#d187), [D188](#d188) |
+| [D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) Pages scroll edge to edge under floating bars; the drawer holds still under the page | 2026-11-24 | [D158](#d158-pressed-glass-swells-and-lights-up-under-the-finger), [D175](#d175), [D177](#d177), [D187](#d187), [D188](#d188) |
 | [D149](#d149-the-demos-debug-build-installs-beside-the-release-with-its-own-name-and-icon) The demo's debug build installs beside the release, with its own name and icon | 2026-11-24 | |
 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree) Replies in the serif, the rest in Figtree | 2026-11-25 | [D159](#d159-the-sidebar-chats-title-is-small-its-name-over-its-model), [D180](#d180), [D181](#d181) |
 | [D151](#d151-a-debug-build-tunes-the-glass-on-the-phone) A debug build tunes the glass on the phone | 2026-11-25 | D152 |
 | [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | [D223](#d223), [D229](#d229) |
 | [D153](#d153-the-glass-scales-to-the-phone-lighter-where-the-phone-doesnt-vouch-for-itself) The glass scales to the phone: lighter where the phone doesn't vouch for itself | 2026-11-25 | D154, [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) |
-| [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | |
+| [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | [D158](#d158) |
 | [D155](#d155-a-chat-knows-what-its-model-can-do-before-it-loads-the-hub-reads-the-installed-headers-each-load-corrects-it) A chat knows what its model can do before it loads: the hub reads the installed headers; each load corrects it | 2026-11-25 | |
 | [D156](#d156-a-link-on-a-models-page-to-another-gguf-model-opens-its-card-in-the-same-sheet-every-card-opens-on-hugging-face-from-its-top-row) A link on a model's page to another GGUF model opens its card in the same sheet; every card opens on Hugging Face from its top row | 2026-11-25 | [D222](#d222) |
 | [D157](#d157-settings-groups-options-by-what-they-change-inference-what-the-model-reads-and-writes-processor-where-it-runs-memory-how-long-it-stays) Settings groups options by what they change: Inference (what the model reads and writes), Processor (where it runs), Memory (how long it stays) | 2026-11-25 | |
@@ -230,8 +231,8 @@ its amendments to know what holds now.
 | [D181](#d181) A reply is set on GitHub's heading scale, with inline code on a rounded tint | 2026-11-27 | |
 | [D182](#d182) The design system's files are in packages by role | 2026-11-27 | |
 | [D183](#d183) One rule for selection: the chosen thing is filled, the outline is for picture cards | 2026-11-27 | [D228](#d228) |
-| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217), [D223](#d223), [D228](#d228) |
-| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216), [D224](#d224), [D228](#d228) |
+| [D184](#d184) Variants instead of flags, and one action shape | 2026-11-27 | [D216](#d216), [D217](#d217), [D218](#d218), [D223](#d223), [D228](#d228) |
+| [D185](#d185) Library parts the screens kept rebuilding: TopBar(onBack), PageIntro, QuietText, SecretField, ReplyAction, confirm in place | 2026-11-27 | [D216](#d216), [D218](#d218), [D224](#d224), [D228](#d228) |
 | [D186](#d186) An expandable sheet has two stops, compact and full, and drags itself at full | 2026-11-27 | [D222](#d222) |
 | [D187](#d187) A tappable title is a pill that fills the bar | 2026-11-27 | [D224](#d224) |
 | [D188](#d188) Glass floats, tonal fills sit on the page, and no button is raised | 2026-11-27 | |
@@ -269,7 +270,7 @@ its amendments to know what holds now.
 
 | Decision | Date | Amended by |
 |---|---|---|
-| [D1](#d1-where-the-sdk-lives) Where the SDK lives | 2026-11-03 | |
+| [D1](#d1-where-the-sdk-lives) Where the SDK lives | 2026-11-03 | [D239](#d239) |
 | [D2](#d2-coordinates) Coordinates | 2026-11-03 | |
 | [D3](#d3-minimum-sdk-level) Minimum SDK level | 2026-11-03 | |
 | [D4](#d4-distribution) Distribution | 2026-11-03 | |
@@ -282,6 +283,7 @@ its amendments to know what holds now.
 | [D200](#d200) One set of build conventions, one module list | 2026-11-27 | |
 | [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
 | [D210](#d210) Every public SDK declaration is documented, and detekt checks it | 2026-11-28 | |
+| [D239](#d239) The SDK stays in this repository, which releases it | 2026-12-02 | |
 
 ---
 
@@ -4412,3 +4414,16 @@ engine, which is built after it because the engine reads the served model. The h
 both exist. Building them strictly in order would need a shared flow or a late hook instead, and unloading on the
 `served` flow would run before the server lets go of its lease. The activity and the tests pass `container.screens`
 where they passed the container.
+
+<a id="d239"></a>
+### D239. The SDK stays in this repository, which releases it
+
+Status: Decided (2026-12-02). Amends D1.
+
+Context: D1 kept the SDK as its own included Gradle build under `sdk/` and planned to split it into a separate
+repository when it was published. Its releases have been made from this repository since 2.0.0-alpha: the release
+workflow signs every SDK module and its BOM for the Maven Central Portal and builds the demo's APK from the same tag.
+Decision: The SDK stays in this repository, still its own included build under `sdk/`, and is released from here with
+the demo.
+Consequences: One tag versions the SDK and the demo together, and the demo keeps consuming the SDK through the
+composite build, as D1 intended. Nothing is split out.

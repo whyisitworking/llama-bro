@@ -436,8 +436,7 @@ What is still open, as of 2026-11-27. Finished work is recorded in the phases ab
 - **Phone runs of the server and the library.** The server's and the Library page's runs on a phone are still to do; the
   multilingual embedder comparison is open too (F191).
 - **Known and tolerated.** Llama 3.2 3B repeats a tool call until the turn limit (F27), as it does on upstream.
-- **Upstream reports to post** (drafts only, never posted from here): the hybrid-SWA cache stop
-  ([`research/ph/cache-stop/`](../../research/ph/cache-stop/), patch 0004), Hexagon's tiled weight read by a lookup
+- **Upstream reports to post** (drafts only, never posted from here): Hexagon's tiled weight read by a lookup
   ([`research/ph/speech-output/`](../../research/ph/speech-output/)), and the Q4_K shader fix for Qualcomm Vulkan
   ([`research/vulkan-adreno/`](../../research/vulkan-adreno/)).
 - **The held-message note (F138).** Its intermittent misses came from a test reading before the screen settled; the

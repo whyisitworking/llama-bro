@@ -6,7 +6,7 @@ This is the consolidated design of the demo chat app in [`demo/`](../../demo/REA
 
 The app is an everyday on-device chat app that people reach for without thinking, the way they reach for a hosted assistant, and that never gets in the way. It is also the SDK's largest consumer, so its tests double as integration tests of the public API, but it is built as a product and not as a showcase: nothing in it exists to prove a point about the SDK.
 
-The intended feel is calm, powerful, smooth, refreshing and trustworthy, with the aesthetic care of a finished system app. The tool never stands between a person and what they came to do.
+The intended feel is calm and quick, with the finish of a system app. The tool never stands between a person and what they came to do.
 
 It serves four moments:
 

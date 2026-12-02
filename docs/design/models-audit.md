@@ -5,9 +5,11 @@ the phone after the merged Models screen was built (D116). Every state was drawn
 and 2.0, and four transitions were recorded frame by frame (16 ms) in the order the view models emit. Three
 independent reviews were merged here and de-duplicated; what the capture itself got wrong is listed at the end.
 
-Status: answered by the [Models page](models-page.md) (D130), built 2026-11-21. Each finding is marked fixed or ruled
-out, with the commit or decision, in [Where each finding stands](#where-each-finding-stands); the measured
-jitter, before and after, is F177. The final build's frame-by-frame recapture on the phone is the maintainer's.
+Status: history. Answered by the [Models page](models-page.md) (D130), built 2026-11-21, which is the current design.
+The IDs below (M, R, F and S with a number) are this audit's own: F1 here is not the research finding F1. Each finding
+is marked fixed or ruled out, with the commit or decision, in [Where each finding stands](#where-each-finding-stands);
+the measured jitter, before and after, is F177. The final build's frame-by-frame recapture on the phone is the
+maintainer's.
 
 Severity: **P0** blocks or misleads, **P1** major, **P2** minor, **P3** polish.
 

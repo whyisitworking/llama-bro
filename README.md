@@ -213,7 +213,7 @@ llama.loadModel(source) { contextSize = ContextSize.Auto }
 ```
 
 On a code edit, drafting takes Qwen3.5 4B on the NPU from <!-- bench:edit-off.predictedTps -->14.9<!-- /bench --> to
-<!-- bench:edit-ngram-mtp.predictedTps -->119.6<!-- /bench --> tokens a second.
+<!-- bench:edit-ngram-mtp.predictedTps -->120<!-- /bench --> tokens a second.
 
 [Faster chips](sdk/README.md#faster-chips) · [Context size](sdk/README.md#context-size)
 
@@ -246,14 +246,12 @@ build `:demo:app` from source.
   you download it, and downloads that carry on in the background and resume where they stopped.
 - **Chat.** Streaming replies with markdown and code, a fold for the model's thinking, four think levels, pictures, and
   edit and regenerate.
-- **Voice.** Hold to talk and hear a spoken reply with captions. Tap the mic to dictate, or hold it to send a voice
+- **Voice.** Talk and hear a spoken reply with captions; talking over it interrupts. Tap the mic to dictate, or hold it to send a voice
   message, and have a reply read aloud.
 - **Glass.** Frosted bars that blur the chat scrolling beneath them and light up under your finger, scaled to what your
   phone can draw smoothly.
 - **Your setup.** Choose the chip under Settings › Processor, a sidebar of chats or a messaging-style list, and a light
   or dark theme.
-
-The APK is the latest release. Glass, dictation and read-aloud arrive with the next one.
 
 ## Installation
 
