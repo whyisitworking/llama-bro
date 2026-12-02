@@ -79,7 +79,8 @@ The engine runs in the application's process (D5). Core opens no socket (an app 
  +--------------------------+                                       v
  | native/                  |                              llamabro.loadModel(...)
  |  C API (llamabro.h)      |
- |  C++ bridge              |        also: llamabro-typed (+ -ksp), llamabro-hub-work
+ |  C++ bridge              |        also: llamabro-typed (+ -ksp), llamabro-hub-work,
+ |                          |              llamabro-server, llamabro-rag
  |                          |        test-only: llamabro-testing, llamabro-hub-testing
  |  llama.cpp b12653        |
  +--------------------------+
@@ -96,6 +97,7 @@ The engine runs in the application's process (D5). Core opens no socket (an app 
 | `llamabro-hub-testing` | [`sdk/llamabro-hub-testing`](../sdk/llamabro-hub-testing) | `FakeLlamaBroHub`, the real hub over a scripted Hub and disk for JVM tests (D70, D75). Apart from `llamabro-testing` so that apps without the hub never get it. |
 | `llamabro-typed` | [`sdk/llamabro-typed`](../sdk/llamabro-typed) | Typed output and typed tools over kotlinx.serialization: the JSON-schema converter and its annotations (D63, section 5.8). Pure Kotlin, no native code. |
 | `llamabro-typed-ksp` | [`sdk/llamabro-typed-ksp`](../sdk/llamabro-typed-ksp) | The KSP processor that turns `@LbToolbox` classes into `asToolbox()` extensions over `llamabro-typed`'s `tool(…)`, with a build error for each misuse D61 lists (section 5.8). A JVM library that apps add with `ksp(…)`; it never ships in the app. |
+| `llamabro-server` | [`sdk/llamabro-server`](../sdk/llamabro-server) | llama-server's HTTP API over a loaded model, for other devices on the network: Ktor CIO, opt-in, and the only module that listens for connections (D163, section 5.9). |
 | `llamabro-rag` | [`sdk/llamabro-rag`](../sdk/llamabro-rag) | Documents cut into passages, embedded and searched, kept in a folder: hybrid keyword and vector search, an optional rerank, and a search tool for a conversation (D167-D172, section 5.10). Pure Kotlin, no native code. |
 | `native/` | [`sdk/native`](../sdk/native) | The stable C API (`llamabro.h`), the C++ bridge, the JNI layer, build presets, patches and host tests. |
 | Acceptance apps | [`sdk/acceptance`](../sdk/acceptance) | Small apps used by device tests: `backends` (device choice, lifecycle, the full suite) and `download` (background download with a worker and a user-initiated job). |
@@ -117,6 +119,8 @@ dependencies {
     implementation("io.github.whyisitworking:llamabro-hub-work")    // optional: background downloads (WorkManager)
     implementation("io.github.whyisitworking:llamabro-typed")       // optional: typed replies and tools
     ksp("io.github.whyisitworking:llamabro-typed-ksp")               // optional: annotated toolboxes (with the KSP plugin)
+    implementation("io.github.whyisitworking:llamabro-rag")         // optional: search over the app's documents
+    implementation("io.github.whyisitworking:llamabro-server")      // optional: llama-server's HTTP API on the network
 }
 ```
 
@@ -124,7 +128,7 @@ Backend artifacts are `runtimeOnly`: the application never calls them. Each back
 
 ### 2.2 Coordinates and packaging
 
-The Maven group is `io.github.whyisitworking`; Kotlin packages and Android namespaces stay under `com.suhel.llamabro` (D2). The minimum SDK level is 29, with newer platform APIs behind runtime checks (D3). The only supported ABI is `arm64-v8a`, with 16 KB page alignment. The SDK lives in its own included Gradle build (D1).
+The Maven group is `io.github.whyisitworking`; Kotlin packages and Android namespaces stay under `com.suhel.llamabro` (D2). The minimum SDK level is 29, with newer platform APIs behind runtime checks (D3). The only supported ABI is `arm64-v8a`, with 16 KB page alignment. The SDK lives in its own included Gradle build in this repository, which releases it (D1, D239).
 
 The modules are listed once, in `sdk/modules.gradle.kts`, and share their build through conventions in `sdk/build-logic`: `llamabro.library` (explicit API, the copy-visibility flag, the test runner, consumer rules, host-test properties), `llamabro.native` (the NDK and ABI), `llamabro.backend` (a backend's libraries as jniLibs and assets), `llamabro.api-check` (the API dump) and `llamabro.publish` (coordinates and POM). The BOM picks its modules by `llamabro.publish`, and the aggregate tasks (`sdkApiCheck`, `sdkLint`, `sdkUnitTest`, `checkPureAars` and the rest) by the conventions a module applies; `check.sh` and CI run those tasks (D200). In the core, `chat` holds the request and reply types and imports neither `conversation` nor `audio`, `spi` the seams other Llama Bro modules use, and `internal` the transport and the runtime (D204). Okio is the file library of rag, the server and new code; the hub and the backends keep `java.io`/`java.nio` (D208).
 
@@ -335,14 +339,16 @@ The three levels share one engine. A beginner uses `Conversation` and still reac
 | Field | Default | Meaning |
 |---|---|---|
 | `contextSize` | `Auto` | `Auto`, `UpTo(maxTokens)` or `Fixed(tokens)` (section 9) |
-| `speculative` | `Auto` | `Auto`, `Off`, `Mtp`, `Ngram` or `DFlash` (section 11) |
+| `speculative` | `Off` | `Off`, `Mtp`, `Ngram` or `DFlash` (section 11) |
 | `devicePolicy` | `Auto` | `Auto`, `Prefer(kind)` or `Only(kind)` (section 8) |
+| `encoderDevice` | unset | Where the image and audio encoder runs; unset follows the model (D53) |
 | `threads` | unset | CPU threads |
 | `seed` | unset | Sampling seed of requests that set none (`--seed`); a voice session's replies have no seed of their own (F168) |
 | `batchSize`, `microBatchSize` | 512, 512 | Logical and physical batch sizes (D17) |
 | `parallelSlots` | 1 | Concurrent sequences (D17) |
 | `ramCacheMib` | 1024 | Prompt cache across conversations (D17) |
 | `memoryReserveMib` | 512 | Memory `Auto` leaves free (D45) |
+| `memoryCheck` | `Warn` | Below the smallest automatic context, load with a warning or `Refuse` (D57) |
 | `checkpointsPerSlot` | 8 | Prompt checkpoints per slot (D17) |
 | `task` | `Generate` | `Generate`, `Embedding(pooling)` or `Rerank` |
 | `kvCacheType` | `F16` | KV cache element type |
@@ -690,16 +696,15 @@ Every value except those marked as not exposed can be overridden in `ModelConfig
 
 | Mode | Behaviour | Source |
 |---|---|---|
-| `Off` | No speculation | |
-| `Auto` | Chosen per device; off on every chip today | D35, F67, F68 |
+| `Off` | No speculation; the default, whose `loadReport` says why for the chip (D136) | D35, F67, F68 |
 | `Mtp(draftMax = 3)` | Multi-token prediction from a head inside the GGUF | F67 |
 | `Ngram(then = null)` | n-gram lookup with upstream's `--spec-default` (ngram-mod, n_match 24, n_min 48, n_max 64); can be combined with `Mtp` as `Ngram(then = Mtp(n))` | D35, F72 |
 | `DFlash(draftMax = 15)` | A separate draft head loaded from `ModelSource.draft` | D36, D41, F73 |
 
 Measured behaviour that shaped the defaults:
 
-- **n-gram** decodes code edits about 7 times faster on the NPU and 2.3 times faster on the CPU with byte-identical replies, but partly repeating output is 10-15% slower on the CPU, so `Auto` stays off (F72).
-- **DFlash** decodes structured output about 1.5 times faster than MTP and 2.3 times faster than no speculation on the NPU, but loses on prose and on the CPU, needs about 2.9 GB more memory, and is never used on the GPU (F73, F80). It is never chosen by `Auto`.
+- **n-gram** decodes code edits about 7 times faster on the NPU and 2.3 times faster on the CPU with byte-identical replies, but partly repeating output is 10-15% slower on the CPU, so it stays off by default (F72).
+- **DFlash** decodes structured output about 1.5 times faster than MTP and 2.3 times faster than no speculation on the NPU, but loses on prose and on the CPU, needs about 2.9 GB more memory, and is never used on the GPU (F73, F80).
 - **MTP** is the opt-in for structured output on the NPU (F67, F68).
 - EAGLE-3 and DSpark are not supported: they lost everywhere with the checkpoints that exist (D36).
 

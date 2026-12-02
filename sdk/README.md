@@ -907,7 +907,8 @@ install took <!-- bench:qwen-gpu.loadMs/1000 -->40.3<!-- /bench --> s and a late
 keeps them in the app's cache directory.
 
 Multi-token prediction (a model's MTP head guessing the next tokens) is off by default. With Qwen3.5 4B on the NPU
-it makes JSON and tool-call output about 1.5× faster, but prose slower, and it slows prompt reading a little. If
+it makes JSON and tool-call output about 1.5× faster, but prose slower
+([F68](../docs/research/findings.md#f68)), and it slows prompt reading a little. If
 your app mostly produces structured output (an agent, tool calls, JSON), turn it on:
 
 ```kotlin
@@ -924,9 +925,9 @@ drafting, below, keeps replies identical.
 n-gram drafting needs no extra model: it looks the last few tokens up in the prompt and earlier replies and guesses that
 what followed them comes again. When a reply copies its input (code edits, rewrites, quoting), it is much faster: a code
 edit with Qwen3.5 4B on the NPU, with n-gram drafting and MTP together (below), decodes at
-<!-- bench:edit-ngram-mtp.predictedTps -->119.6<!-- /bench --> tokens a second against
+<!-- bench:edit-ngram-mtp.predictedTps -->120<!-- /bench --> tokens a second against
 <!-- bench:edit-off.predictedTps -->14.9<!-- /bench --> without. Prose is unaffected, but on the CPU a reply that only
-partly repeats its input can be 10–15% slower. On the NPU it combines with MTP (n-grams first, MTP when they have
+partly repeats its input can be 10–15% slower ([F72](../docs/research/findings.md#f72)). On the NPU it combines with MTP (n-grams first, MTP when they have
 nothing):
 
 ```kotlin
