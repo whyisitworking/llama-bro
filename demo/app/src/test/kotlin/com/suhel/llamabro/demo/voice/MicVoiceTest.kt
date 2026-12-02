@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.voice
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.runtime.VoiceLimits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -374,14 +375,20 @@ class MicVoiceTest : MicVoiceFixture() {
             val (_, voice) = conversation()
             voice.open()
             listening(voice)
+            // no reply scripted: the session answers the turn with an error, a line about the answer, not the mic
+            scriptATurn()
+            eventually("the line, and listening again") {
+                voice.limit.value?.line == "Voice couldn't answer that." && voice.ui.value.phase == VoiceStage.Listening
+            }
+            val opens = mic.opens.get()
+            val closes = mic.closes.get()
             voice.setMic(false)
-            eventually("closed") { mic.closes.get() == 1 }
-            // closing a disk-full line, or Try again on an answer that failed, is not a request to listen
-            voice.limit.value = Limits.microphoneTaken()
+            eventually("closed") { mic.closes.get() == closes + 1 }
+            // Try again on an answer that failed, like closing a disk-full line, is not a request to listen
             voice.retry()
             letAWrongActionLand()
             assertFalse(voice.ui.value.micOn)
-            assertEquals(1, mic.opens.get())
+            assertEquals(opens, mic.opens.get())
             assertNull(voice.limit.value)
             voice.close()
         }
@@ -393,7 +400,7 @@ class MicVoiceTest : MicVoiceFixture() {
             listening(voice)
             mic.lost = true
             eventually("muted, saying why") { voice.ui.value.mutedBy == MicOff.Problem }
-            assertEquals(Limits.microphoneTaken(), voice.limit.value)
+            assertEquals(VoiceLimits.microphoneTaken(), voice.limit.value)
             voice.dismissLimit()
             assertNull(voice.limit.value)
             assertFalse(voice.ui.value.micOn)

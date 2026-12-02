@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -267,7 +268,7 @@ class ChatViewModel(
         }
 
     /** The reply being read aloud, or null (always null without a speaker). */
-    val reading: StateFlow<Long?> = readAloud?.reading ?: MutableStateFlow(null)
+    val reading: StateFlow<Long?> = readAloud?.reading ?: MutableStateFlow<Long?>(null).asStateFlow()
 
     /** The bar's voice messages (D76); null without a microphone. */
     val voice: VoiceComposer? =

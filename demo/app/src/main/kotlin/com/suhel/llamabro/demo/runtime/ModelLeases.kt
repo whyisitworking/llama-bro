@@ -11,10 +11,13 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -52,14 +55,26 @@ internal class ModelLeases(
     /** What a load that works records of the model it loaded (the chat's word for what it can do, D76). */
     private val onLoaded: suspend (HfModel, ModelInfo) -> Unit = { _, _ -> },
 ) {
-    /** Turns under way in every chat, from the load to the end of the reply: the engine's own count, in and out. */
-    val activeTurns = MutableStateFlow(0)
+    private val _activeTurns = MutableStateFlow(0)
+
+    /** Turns under way in every chat, from the load to the end of the reply ([counted], [hold]). */
+    val activeTurns: StateFlow<Int> = _activeTurns.asStateFlow()
+
+    /** Runs [block] as a turn: counted in [activeTurns] until it ends, however it ends. */
+    suspend fun <T> counted(block: suspend () -> T): T {
+        _activeTurns.update { it + 1 }
+        try {
+            return block()
+        } finally {
+            _activeTurns.update { it - 1 }
+        }
+    }
 
     /**
      * The loaded model whose note (memory or chip) was shown: once per load, in whichever chat loads it first. A model
      * loaded again (after it was freed, or after a switch) is a new object, so its note is shown again.
      */
-    @Volatile private var noted: java.lang.ref.WeakReference<Model>? = null
+    @Volatile private var noted: WeakReference<Model>? = null
 
     /**
      * A lease on the model for [key] (shown as [name]) on the chip and context chosen in Settings (D72), or
@@ -98,8 +113,7 @@ internal class ModelLeases(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                limit.value = Limits.forLoadFailure(name, e)
-                    ?: Limit("$name didn't start. Try again.", LimitAction.Retry, "Try again")
+                limit.value = Limits.forLoadFailure(name, e) ?: Limits.didNotStart(name)
                 return null
             }
         var handedOver = false
@@ -126,7 +140,7 @@ internal class ModelLeases(
     @Synchronized
     private fun firstNote(loaded: Model): Boolean {
         if (noted?.get() === loaded) return false
-        noted = java.lang.ref.WeakReference(loaded)
+        noted = WeakReference(loaded)
         return true
     }
 
@@ -138,7 +152,7 @@ internal class ModelLeases(
         limit: MutableStateFlow<Limit?>,
         notes: Boolean = true,
     ): ModelHold? {
-        activeTurns.update { it + 1 }
+        _activeTurns.update { it + 1 }
         var lease: ModelHost.Lease? = null
         var handedOver = false
         try {
@@ -149,13 +163,13 @@ internal class ModelLeases(
             // no model, or a throw after the load: the caller gets no hold to release, so nothing may stay held
             if (!handedOver) {
                 lease?.release()
-                activeTurns.update { it - 1 }
+                _activeTurns.update { it - 1 }
             }
         }
         val held = checkNotNull(lease)
         return ModelHold(held.model) {
             held.release()
-            activeTurns.update { it - 1 }
+            _activeTurns.update { it - 1 }
         }
     }
 }

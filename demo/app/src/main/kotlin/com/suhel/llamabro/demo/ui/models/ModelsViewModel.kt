@@ -23,6 +23,7 @@ import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.isChatModel
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -208,7 +209,7 @@ class ModelsViewModel(
     val downloadItems: StateFlow<List<DownloadItem>> =
         models
             .downloadItems()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+            .stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     /** The row whose card is open; kept here so a rotation keeps the card. */
     val opened: StateFlow<ModelEntry?> = openInput.asStateFlow()
@@ -221,12 +222,12 @@ class ModelsViewModel(
     private val library: StateFlow<List<LibraryModel>?> =
         models.library
             .map { it.withoutEmbedder() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     private val downloading: StateFlow<List<HfModel>?> =
         models.downloading
             .map { keys -> keys.filterNot { isLibraryEmbedder(it.repo) } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /**
      * The catalog's models with the Hub's facts for each repo as Room holds them, read in the same flow: the first
@@ -313,7 +314,7 @@ class ModelsViewModel(
             )
         }.flowOn(io)
             .distinctUntilChanged()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     private val find =
         ModelSearch(
@@ -378,7 +379,7 @@ class ModelsViewModel(
         combine(focusInput, find.query, downloads.question, removal.question) { focused, text, cancelling, removing ->
             (focused || text.isNotBlank()) to (cancelling != null || removing != null)
         }.scan(initialQuery.isNotBlank()) { was, (searches, asks) -> searches || (was && asks) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), initialQuery.isNotBlank())
+            .stateIn(viewModelScope, WhileOnScreen, initialQuery.isNotBlank())
 
     /** The rows are about to be others: a question left behind would be answered, unseen, by the next Back. */
     private fun dropQuestions() {
@@ -497,8 +498,6 @@ class ModelsViewModel(
 
     companion object {
         const val MIN_QUERY = 2
-
-        private const val STOP_TIMEOUT = 5_000L
     }
 }
 

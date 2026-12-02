@@ -121,7 +121,7 @@ class LibraryRepository(
     private val lock = Mutex()
 
     /** The library open on a loaded embedder; opened again when the host has loaded the embedder again. */
-    private var open: Pair<Model, Library>? = null
+    private var open: OpenLibrary? = null
 
     private val worker = LibraryWorker(scope) { file, onPage -> addition(file.id.toUri(), onPage) }
 
@@ -139,8 +139,8 @@ class LibraryRepository(
         // passages) goes too, and the library opens again on the next use, under its lease
         embedders.onClose { model ->
             lock.withLock {
-                if (open?.first === model) {
-                    open?.second?.close()
+                if (open?.embedder === model) {
+                    open?.library?.close()
                     open = null
                 }
             }
@@ -325,7 +325,7 @@ class LibraryRepository(
                 lock.withLock {
                     rebuilding = true
                     // a removal's commit may still be writing: the rebuild rewrites the folder only once it has (D209)
-                    open?.second?.closeAndJoin()
+                    open?.library?.closeAndJoin()
                     open = null
                 }
                 try {
@@ -356,14 +356,14 @@ class LibraryRepository(
                 lock.withLock {
                     // the rebuild owns the folder: opening it now would delete the rebuild's half-written folder
                     if (rebuilding) throw LibraryBusy("the library is being rebuilt")
-                    open?.takeIf { it.first === model }?.second ?: openOn(model)
+                    open?.takeIf { it.embedder === model }?.library ?: openOn(model)
                 }
             block(library)
         }
 
     private suspend fun openOn(model: Model): Library {
         // the folder is opened again on another embedder only once the old library's last write has ended (D209)
-        open?.second?.closeAndJoin()
+        open?.library?.closeAndJoin()
         open = null
         val library =
             try {
@@ -373,7 +373,10 @@ class LibraryRepository(
                 throw e
             }
         _mismatch.value = null
-        open = model to library
+        open = OpenLibrary(model, library)
         return library
     }
 }
+
+/** The library open on the loaded [embedder] it was opened with. */
+private class OpenLibrary(val embedder: Model, val library: Library)

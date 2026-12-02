@@ -76,6 +76,8 @@ class DownloadsViewModel(
                 StorageInfo(onPhone.sumOf { it.totalBytes }, freeBytes()),
             )
         }.flowOn(io)
+            // no grace after the page is left ([WhileOnScreen] has one): a model that lands under another page is
+            // marked seen only by the page that shows it
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     // user input: a cancel that didn't happen, until its line is closed

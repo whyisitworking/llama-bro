@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.HubQuery
 import com.suhel.llamabro.demo.models.HubSearch
 import com.suhel.llamabro.demo.models.query
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -70,7 +71,7 @@ internal class ModelSearch(
     val nothingFits: StateFlow<Boolean> =
         combine(savedFilters, deviceFacts) { chosen, phone -> fitsNothing(chosen, phone) }
             .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+            .stateIn(scope, WhileOnScreen, false)
 
     /**
      * What the Hub is asked for the typed query, or null under two characters, before the saved filters and the
@@ -90,7 +91,7 @@ internal class ModelSearch(
                 else -> HubRequest(chosen.query(text, phone), attempt)
             }
         }.distinctUntilChanged()
-            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(scope, WhileOnScreen, null)
 
     private fun fitsNothing(chosen: SearchFilters?, phone: DeviceFacts?): Boolean =
         chosen?.size == SizeFilter.FitsPhone && phone != null && Guess.fitCap(phone) < Guess.SMALLEST_MODEL
@@ -123,7 +124,7 @@ internal class ModelSearch(
         hubRequest
             .flatMapLatest { request -> request?.let { hub.fetching(it.query) } ?: flowOf(false) }
             .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+            .stateIn(scope, WhileOnScreen, false)
 
     /**
      * Search mode's body: the recent searches and the local models whose name has the query (all of them with none).
@@ -149,7 +150,7 @@ internal class ModelSearch(
         }.distinctUntilChanged()
             .stateIn(
                 scope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+                WhileOnScreen,
                 SearchView(initialQuery, emptyList(), emptyList(), emptyList(), emptyList(), HubAnswer.Idle),
             )
 
@@ -184,7 +185,6 @@ internal class ModelSearch(
 
     private companion object {
         const val QUERY_KEY = "query"
-        const val STOP_TIMEOUT = 5_000L
     }
 }
 

@@ -542,7 +542,7 @@ class ChatEngine(
         /** The chat's model, looked up again when none was chosen: one may have been got meanwhile. */
         private suspend fun modelKey(): HfModel? {
             lookup.join()
-            return choice.value.key ?: initialModelKey()?.also { choice.value = ModelChoice.Chosen(it) }
+            return choice.value.key ?: initialModelKey()?.also(turns::choose)
         }
 
         /**
@@ -605,7 +605,7 @@ class ChatEngine(
                 val switching = isSwitch(rows())
                 prompts.forget()
                 _limit.value = null
-                choice.value = ModelChoice.Chosen(key)
+                turns.choose(key)
                 newChatModel.value = key
                 val id = _chatId.value
                 if (id != 0L) {
@@ -769,19 +769,18 @@ class ChatEngine(
          * One turn's frame, for an answer and a continue: counted from before the load to its end, with
          * [block] run on the loaded model under a lease released when it ends; nothing runs when the load fails.
          */
-        private suspend fun leasedTurn(key: HfModel, block: suspend (Model) -> Unit) {
-            activeTurns.update { it + 1 }
-            var lease: ModelHost.Lease? = null
-            try {
-                beforeTurn()
-                val held = leases.load(key, Names.of(key), _limit) ?: return
-                lease = held
-                block(held.model)
-            } finally {
-                lease?.release()
-                activeTurns.update { it - 1 }
+        private suspend fun leasedTurn(key: HfModel, block: suspend (Model) -> Unit) =
+            leases.counted {
+                var lease: ModelHost.Lease? = null
+                try {
+                    beforeTurn()
+                    val held = leases.load(key, Names.of(key), _limit) ?: return@counted
+                    lease = held
+                    block(held.model)
+                } finally {
+                    lease?.release()
+                }
             }
-        }
 
         /**
          * Continues the cut reply at [position] (D60): the chat's last row, cut at its length limit, written by the
@@ -952,7 +951,7 @@ class ChatEngine(
                 val id = _chatId.value
                 if (id != 0L && chats.modelKey(id) == null) _chatId.compareAndSet(id, 0L)
                 val found = initialModelKey()
-                choice.update { it.lookedUp(found) }
+                turns.lookedUp(found)
                 // the library may have come first, and found no model to answer with
                 turns.wake()
             }

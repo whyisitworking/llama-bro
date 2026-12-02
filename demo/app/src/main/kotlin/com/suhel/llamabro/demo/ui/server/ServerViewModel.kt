@@ -13,12 +13,12 @@ import com.suhel.llamabro.demo.server.ServerMode
 import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.PairingRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -173,18 +173,18 @@ class ServerViewModel(
     /** The page; null until its sources are read. */
     val page: StateFlow<ServerPage?> =
         combine(serverNow, chatModels, choices, phoneNow) { s, models, c, p -> pageOf(s, models, c, p) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /** The docked view; null until its sources are read. */
     val docked: StateFlow<Docked?> =
         combine(serverNow, phoneNow) { s, p -> dockedOf(s, p) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /** The pairing to approve or deny, over the Server page and the docked view; null when none asks. */
     val approval: StateFlow<Approval?> =
         server.pairing
             .map { request -> request?.let(::approvalOf) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     fun choose(model: HfModel) {
         chosen.value = model
@@ -331,8 +331,6 @@ class ServerViewModel(
         )?.key
 
     private companion object {
-        const val STOP_TIMEOUT_MILLIS = 5_000L
-
         /** The log's newest rows the page lists; the server keeps more. */
         const val LOG_ROWS = 20
     }

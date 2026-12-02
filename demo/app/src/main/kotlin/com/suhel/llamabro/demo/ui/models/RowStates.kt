@@ -115,18 +115,21 @@ internal class RowStates(
      * with the ring panel's view, else on the phone when any quant is.
      */
     fun state(row: ModelEntry, scope: CoroutineScope): StateFlow<RowState?> {
-        val repo = row.repo.lowercase()
         val where = { onPhone: List<LibraryModel>?, downloads: List<HfModel>? ->
-            val installed = onPhone.orEmpty().any { it.key.repo.lowercase() == repo }
-            downloads.orEmpty().firstOrNull { it.repo.lowercase() == repo } to installed
+            val downloading = downloads.orEmpty().firstOrNull { it.repo.equals(row.repo, ignoreCase = true) }
+            when {
+                downloading != null -> RowWhere.Downloading(downloading)
+                onPhone.orEmpty().any { it.key.repo.equals(row.repo, ignoreCase = true) } -> RowWhere.OnPhone
+                else -> RowWhere.Absent
+            }
         }
         return combine(library, downloading) { onPhone, downloads -> where(onPhone, downloads) }
             .distinctUntilChanged()
-            .flatMapLatest { (key, installed) ->
-                when {
-                    key != null -> downloadState(key)
-                    installed -> flowOf(RowState(RowBadge.OnPhone, null))
-                    else -> flowOf(null)
+            .flatMapLatest { here ->
+                when (here) {
+                    is RowWhere.Downloading -> downloadState(here.key)
+                    RowWhere.OnPhone -> flowOf(RowState(RowBadge.OnPhone, null))
+                    RowWhere.Absent -> flowOf(null)
                 }
             }.distinctUntilChanged()
             .stateIn(
@@ -140,25 +143,24 @@ internal class RowStates(
      * The row's state as the first frame draws it, from what is already read: a download's row has its panel from the
      * first frame (§3, "heights never change within a mode"), its total from the row's own size, which is the record's.
      */
-    private fun firstState(row: ModelEntry, where: Pair<HfModel?, Boolean>): RowState? {
-        val (key, installed) = where
-        return when {
-            key != null -> {
+    private fun firstState(row: ModelEntry, here: RowWhere): RowState? =
+        when (here) {
+            is RowWhere.Downloading -> {
+                val key = here.key
                 val status = models.shownNow(key)
                 val ahead = lastAhead[key].takeIf { status == DownloadStatus.Absent }
                 val bytes = row.size?.bytes.takeIf { row.key == key }
                 RowState(badgeOf(status), DownloadViews.of(key, status, bytes, ahead))
             }
 
-            installed -> {
+            RowWhere.OnPhone -> {
                 RowState(RowBadge.OnPhone, null)
             }
 
-            else -> {
+            RowWhere.Absent -> {
                 null
             }
         }
-    }
 
     private fun downloadState(key: HfModel): Flow<RowState> =
         combine(models.shown(key), models.records.map { it[key] }.distinctUntilChanged()) { status, record ->
@@ -197,3 +199,12 @@ private fun badgeOf(status: DownloadStatus): RowBadge =
 
 private fun recommendedSize(files: List<RepoFile>): SizeText? =
     Sizes.tiers(files)[SizeTier.Recommended]?.let { SizeText.Exact(it.bytes + it.encoderBytes, it.bytes) }
+
+/** Where a repo stands here: a quant of it downloading ([key]), else on the phone, else neither. */
+private sealed interface RowWhere {
+    data class Downloading(val key: HfModel) : RowWhere
+
+    data object OnPhone : RowWhere
+
+    data object Absent : RowWhere
+}

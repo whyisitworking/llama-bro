@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.chat
 
 import android.util.Log
+import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -66,8 +68,19 @@ internal class ChatTurns(scope: CoroutineScope, private val holdBackTitles: susp
             .limitedParallelism(1)
     private val scope = CoroutineScope(scope.coroutineContext + dispatcher)
 
+    // the screens' writes: a choice ([choose]) and the lookup's answer ([lookedUp])
+    private val _model = MutableStateFlow<ModelChoice>(ModelChoice.Unknown)
+
     /** The chat's model; its screens share it, so each sees a switch made on another. */
-    val model = MutableStateFlow<ModelChoice>(ModelChoice.Unknown)
+    val model: StateFlow<ModelChoice> = _model.asStateFlow()
+
+    /** The first send or a switch chose [key]. */
+    fun choose(key: HfModel) {
+        _model.value = ModelChoice.Chosen(key)
+    }
+
+    /** The lookup found [found]; a key chosen meanwhile stands. */
+    fun lookedUp(found: HfModel?) = _model.update { it.lookedUp(found) }
 
     // its own source
     private val _state = MutableStateFlow<TurnState>(TurnState.Idle)

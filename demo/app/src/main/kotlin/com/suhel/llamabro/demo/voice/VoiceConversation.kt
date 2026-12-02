@@ -22,9 +22,8 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.NewVoice
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.runtime.Limit
-import com.suhel.llamabro.demo.runtime.LimitAction
-import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.runtime.VoiceLimits
 import com.suhel.llamabro.demo.runtime.holdUncancelled
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.voiceSession
@@ -129,11 +128,11 @@ class VoiceConversation(
     private val _ui = MutableStateFlow(VoiceUi())
     val ui: StateFlow<VoiceUi> = _ui.asStateFlow()
 
-    /**
-     * Why voice mode can't go on (the model didn't load, the microphone was refused), with its way out. An outside
-     * event: the session's failures, and the load's, which the engine writes.
-     */
-    val limit = MutableStateFlow<Limit?>(null)
+    // an outside event: the session's failures, and the load's, which the engine writes
+    private val _limit = MutableStateFlow<Limit?>(null)
+
+    /** Why voice mode can't go on (the model didn't load, the microphone was refused), with its way out. */
+    val limit: StateFlow<Limit?> = _limit.asStateFlow()
 
     private var held: ModelHold? = null
 
@@ -167,7 +166,7 @@ class VoiceConversation(
             steps,
             io,
             microphone,
-            limit,
+            _limit,
             _ui,
             object : TurnListener.Callbacks {
                 override fun onAppend(chunk: ShortArray) {
@@ -191,7 +190,7 @@ class VoiceConversation(
 
                             TurnListener.EarEnd.Lost -> {
                                 // not a retry: nothing is wrong with the app, someone else has the microphone
-                                limit.value = Limits.microphoneTaken()
+                                _limit.value = VoiceLimits.microphoneTaken()
                                 MicOff.Problem
                             }
                         }
@@ -234,7 +233,7 @@ class VoiceConversation(
      */
     fun setMic(on: Boolean) {
         // a tap after a microphone problem is a retry
-        if (on && _ui.value.mutedBy == MicOff.Problem) limit.value = null
+        if (on && _ui.value.mutedBy == MicOff.Problem) _limit.value = null
         _ui.update {
             when {
                 on -> {
@@ -264,7 +263,7 @@ class VoiceConversation(
      * again if it had closed (D191). A line the microphone has nothing to do with leaves it as it is.
      */
     fun retry() {
-        limit.value = null
+        _limit.value = null
         if (_ui.value.mutedBy == MicOff.Problem) {
             setMic(true)
             open()
@@ -273,7 +272,7 @@ class VoiceConversation(
 
     /** A line with nothing to retry (a note): it goes, and nothing else changes. */
     fun dismissLimit() {
-        limit.value = null
+        _limit.value = null
     }
 
     /** The microphone off, for [reason]: the person's tap, or voice mode's own, which says why (D191). */
@@ -419,9 +418,9 @@ class VoiceConversation(
     }
 
     private suspend fun openSession(): Boolean {
-        limit.value = null
+        _limit.value = null
         val now = settings.settings.first()
-        val lease = holdUncancelled { hold(if (now.voice.captionYou) 2 else 1, limit) } ?: return false
+        val lease = holdUncancelled { hold(if (now.voice.captionYou) 2 else 1, _limit) } ?: return false
         val info = lease.model.info
         val voice = now.voice.name?.takeIf { it in info.voices } ?: info.voices.firstOrNull()
         val opened =
@@ -441,7 +440,7 @@ class VoiceConversation(
                 throw e
             } catch (expected: LlamaBroException) {
                 lease.release()
-                limit.value = Limit("Voice couldn't start.", LimitAction.Retry, "Try again")
+                _limit.value = VoiceLimits.didNotStart()
                 return false
             }
         held = lease
@@ -499,7 +498,7 @@ class VoiceConversation(
     /** The server ended the session: unless voice mode is closing, the microphone mutes and the line says why. */
     private suspend fun stoppedTalking() {
         if (closed) return
-        limit.value = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Try again")
+        _limit.value = VoiceLimits.stoppedTalking(name)
         mute(MicOff.Problem)
     }
 
@@ -573,7 +572,7 @@ class VoiceConversation(
      * after its audio was appended, and the SDK asks for no reply after a commit with none.)
      */
     private suspend fun onError() {
-        limit.value = Limit("Voice couldn't answer that.", LimitAction.Retry, "Try again")
+        _limit.value = VoiceLimits.couldNotAnswer()
         awaiting = false
         cancelOnStart = false
         listenAgain()
@@ -734,8 +733,7 @@ class VoiceConversation(
                 )
             }
         } catch (expected: IOException) {
-            limit.value =
-                Limit.note("This turn couldn't be kept in the chat. Free some space.")
+            _limit.value = VoiceLimits.turnNotKept()
             null
         }
 

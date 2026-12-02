@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.audio.blocks
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.runtime.VoiceLimits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -244,8 +245,7 @@ internal class TurnListener(
         if (mic.rate != INPUT_RATE) {
             // the session was told the rate before the microphone opened: audio at another would play wrong
             mic.close()
-            limit.value =
-                Limit.note("This phone's microphone records at a rate voice mode can't take.")
+            limit.value = VoiceLimits.microphoneRate()
             return null
         }
         return mic

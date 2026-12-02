@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.library.LibraryBusy
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.demo.ui.chat.PassageView
 import com.suhel.llamabro.demo.ui.chat.Passages
@@ -16,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -94,7 +94,7 @@ class LibraryViewModel(
     val page: StateFlow<LibraryPage?> =
         combine(snapshots, notice, results) { snapshot, notice, search ->
             snapshot?.let { copy.page(it, notice, search) }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /**
      * The document opened from its row, read from the text the library keeps: null when none is open, and once the
@@ -105,7 +105,7 @@ class LibraryViewModel(
             documents?.firstOrNull { it.id == id }
         }.distinctUntilChanged()
             .mapLatest { info -> info?.let { view(it) } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /**
      * The passage a search result opened, at once and then with its document's text around it, if the document is
@@ -123,7 +123,7 @@ class LibraryViewModel(
                         emit(Passages.view(source, library.documentText(source.documentId)).copy(number = null))
                     }
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /**
      * Adds the picked files, one after another: the library queues them in the order given, so each starts when the
@@ -281,7 +281,6 @@ class LibraryViewModel(
         SearchOutcome.Failed(PageNotice("Couldn't search your documents.", text), retryable = true)
 
     private companion object {
-        const val STOP_TIMEOUT = 5_000L
         const val SEARCH_DEBOUNCE = 300L
 
         // a text this long reads as a page; past it the sheet shows the start, and says so

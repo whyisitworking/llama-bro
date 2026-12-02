@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.mode
 import com.suhel.llamabro.demo.ui.models.DownloadsGlance
 import com.suhel.llamabro.demo.ui.models.downloadItems
@@ -21,7 +22,6 @@ import com.suhel.llamabro.demo.ui.settings.SavedGlass
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -67,12 +67,12 @@ class ShellViewModel(
     val layout: StateFlow<AppLayout?> =
         settings.settings
             .map<_, AppLayout?> { it.layout }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     val theme: StateFlow<ThemeMode> =
         settings.settings
             .map { it.theme.mode() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ThemeMode.System)
+            .stateIn(viewModelScope, WhileOnScreen, ThemeMode.System)
 
     /**
      * The app's glass (D152): the saved one, or the default when none is; null until the settings are read, so the
@@ -81,13 +81,13 @@ class ShellViewModel(
     val glass: StateFlow<GlassTheme?> =
         settings.settings
             .map<_, GlassTheme?> { SavedGlass.decode(it.glass) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /** Whether first run has been seen; null until the settings are read. The Models page's intro starts from it. */
     val seenFirstRun: StateFlow<Boolean?> =
         settings.settings
             .map<_, Boolean?> { it.seenFirstRun }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /**
      * Whether the app starts on first run, the Models page: nothing seen yet and no chat model on the phone
@@ -99,7 +99,7 @@ class ShellViewModel(
             settings.settings.map { it.seenFirstRun },
             models.library.map { it.forChat().isEmpty() },
         ) { seen, noChatModel -> !seen && noChatModel }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     // user input: the drawer's search, kept across process death
     private val query = savedState.getMutableStateFlow(QUERY_KEY, "")
@@ -108,13 +108,13 @@ class ShellViewModel(
     val chats: StateFlow<List<ChatSummary>> =
         query
             .flatMapLatest { chatRepository.chats(it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+            .stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     /** The chats in the drawer's groups. */
     val groups: StateFlow<List<ChatGroup>> =
         chats
             .map { ChatListFormat.group(it, clock(), zone) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+            .stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     /** Where each download the Models page lists stands. */
     private val downloads: Flow<List<Pair<HfModel, DownloadStatus>>> =
@@ -140,17 +140,17 @@ class ShellViewModel(
             val onPhone = (library.map { it.key } + landed).distinct().size
             val arriving = downloads.count { (_, status) -> status is DownloadStatus.Downloading }
             if (onPhone == 0 && arriving > 0) ModelCount.Downloading(arriving) else ModelCount.OnPhone(onPhone)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /** The downloads at a glance, for the drawer's row; null until they are read. */
     val downloadsGlance: StateFlow<DownloadsGlance?> =
         models
             .downloadItems()
             .map(DownloadsGlance::of)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     val serving: StateFlow<Boolean> =
-        serving.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+        serving.stateIn(viewModelScope, WhileOnScreen, false)
 
     fun search(q: String) {
         query.value = q
@@ -171,7 +171,6 @@ class ShellViewModel(
     fun zone(): ZoneId = zone
 
     private companion object {
-        const val STOP_TIMEOUT = 5_000L
         const val QUERY_KEY = "query"
     }
 }

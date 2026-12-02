@@ -27,12 +27,12 @@ import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.runtime.contextLine
 import com.suhel.llamabro.demo.runtime.runsOnLine
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.theme
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -60,7 +60,7 @@ class SettingsViewModel(
     val state: StateFlow<AppSettings> =
         settings.settings.stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+            WhileOnScreen,
             AppSettings(),
         )
 
@@ -68,13 +68,13 @@ class SettingsViewModel(
     val library: StateFlow<List<LibraryModel>> =
         models.library.map { it.forChat() }.stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+            WhileOnScreen,
             emptyList(),
         )
 
     /** The model in memory now, or null (Settings › Memory). */
     val inMemory: StateFlow<InMemory?> =
-        memory.inMemory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        memory.inMemory.stateIn(viewModelScope, WhileOnScreen, null)
 
     /** A reply holds the model: Unload waits until it ends. */
     val replying: StateFlow<Boolean> get() = memory.replying
@@ -85,7 +85,7 @@ class SettingsViewModel(
     val chips: StateFlow<Set<DeviceKind>> =
         kinds.stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+            WhileOnScreen,
             DeviceKind.entries.toSet(),
         )
 
@@ -113,19 +113,19 @@ class SettingsViewModel(
 
                 else -> runsOnLine(ready, s.chip, replying)
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /** The line under the context length: when a model loaded at another length reloads at the one chosen. */
     val contextLine: StateFlow<String?> =
         combine(memory.ready, settings.settings, memory.replying) { ready, s, replying ->
             contextLine(ready, s.context, replying)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /** Settings › Inference's models, each with how many of its values were changed (D60). */
     val samplingRows: StateFlow<List<SamplingModelRow>> =
         combine(models.library, sampling.changed) { lib, changed ->
             samplingRows(lib.forChat(), changed.mapValues { it.value.values.size })
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+        }.stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     /** [key]'s card and its own values. */
     fun samplingOf(key: HfModel): Flow<SamplingLayers> = sampling.model(key)
@@ -187,7 +187,7 @@ class SettingsViewModel(
     val voices: StateFlow<List<String>> =
         settings.talkingModels
             .map { models -> models.values.flatten().distinct() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+            .stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     fun setVoice(voice: String) {
         viewModelScope.launch { settings.voice.setVoice(voice) }
@@ -199,11 +199,7 @@ class SettingsViewModel(
 
     /** The phone's language, offered for dictation (D140); read once, as the app's locale stands when it opens. */
     val phoneLanguage: PhoneLanguage =
-        PhoneLanguage.of(
-            java.util.Locale
-                .getDefault()
-                .language,
-        )
+        PhoneLanguage.of(Locale.getDefault().language)
 
     fun setDictationLanguage(language: String?) {
         viewModelScope.launch { settings.voice.setDictationLanguage(language) }
@@ -216,13 +212,13 @@ class SettingsViewModel(
 
     /** Whether a token is saved: asked of the store at the start and after every write. */
     val hasToken: StateFlow<Boolean> =
-        tokenSaved.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+        tokenSaved.stateIn(viewModelScope, WhileOnScreen, false)
 
     /** Settings › Default model; null until the settings and the library are read. */
     val defaultModel: StateFlow<DefaultModelState?> =
         combine(settings.settings.map { it.defaultModel }, models.library) { pinned, library ->
             DefaultModelState(pinned, library.forChat())
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+        }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /** The Settings page: what each row says is chosen, or what its page is about until that is read. */
     val home: StateFlow<SettingsHomeState> =
@@ -232,7 +228,7 @@ class SettingsViewModel(
             kinds.unreadFirst(),
             tokenSaved.unreadFirst(),
         ) { s, onPhone, chips, token -> SettingsHomeState.of(s, onPhone, chips, token) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), SettingsHomeState())
+            .stateIn(viewModelScope, WhileOnScreen, SettingsHomeState())
 
     /** This flow's values after a null, so one not read yet holds back no other. */
     private fun <T : Any> Flow<T>.unreadFirst(): Flow<T?> = onStart<T?> { emit(null) }
@@ -304,10 +300,6 @@ class SettingsViewModel(
     private fun tokenFailed(e: Exception): Boolean {
         Log.w("Settings", "token not stored: ${e.javaClass.simpleName}")
         return false
-    }
-
-    private companion object {
-        const val STOP_TIMEOUT = 5_000L
     }
 }
 

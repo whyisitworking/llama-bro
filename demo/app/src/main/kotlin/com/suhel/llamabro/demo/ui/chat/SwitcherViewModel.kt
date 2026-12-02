@@ -9,10 +9,10 @@ import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.forChat
+import com.suhel.llamabro.demo.ui.WhileOnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -39,14 +39,17 @@ class SwitcherViewModel(
     private val unloadModel: suspend () -> Unit,
     private val background: CoroutineScope,
 ) : ViewModel() {
-    private val shown = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS)
-
     /** The chat models on the phone ([forChat]); null until read (the model card waits for it). */
-    val library: StateFlow<List<LibraryModel>?> = library.map { it.forChat() }.stateIn(viewModelScope, shown, null)
+    val library: StateFlow<List<LibraryModel>?> =
+        library.map { it.forChat() }.stateIn(
+            viewModelScope,
+            WhileOnScreen,
+            null,
+        )
 
-    val facts: StateFlow<DeviceFacts> = facts.stateIn(viewModelScope, shown, DeviceFacts.Fallback)
+    val facts: StateFlow<DeviceFacts> = facts.stateIn(viewModelScope, WhileOnScreen, DeviceFacts.Fallback)
 
-    val inMemory: StateFlow<InMemory?> = inMemory.stateIn(viewModelScope, shown, null)
+    val inMemory: StateFlow<InMemory?> = inMemory.stateIn(viewModelScope, WhileOnScreen, null)
 
     val replying: StateFlow<Boolean> = replying
 
@@ -54,7 +57,7 @@ class SwitcherViewModel(
     val chatSampling: StateFlow<Knobs?> =
         chatId
             .flatMapLatest { id -> if (id == 0L) flowOf(null) else chatSampling(id) }
-            .stateIn(viewModelScope, shown, null)
+            .stateIn(viewModelScope, WhileOnScreen, null)
 
     /** "Use for new chats" on [key] (a model's key as text). */
     fun pinDefault(key: String) {
@@ -66,8 +69,6 @@ class SwitcherViewModel(
         background.launch { unloadModel() }
     }
 }
-
-private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 /**
  * The chat's sampling sheet: the model's values with the chat's own on top, and the edits. The edits run on
@@ -82,7 +83,7 @@ class ChatSamplingViewModel(
     val layers: StateFlow<SamplingLayers?> =
         layers.stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            WhileOnScreen,
             null,
         )
 

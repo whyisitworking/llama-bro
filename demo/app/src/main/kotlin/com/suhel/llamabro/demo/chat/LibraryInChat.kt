@@ -16,6 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -74,7 +76,10 @@ internal class ChatLibraryUse(
     restored: Boolean = false,
 ) {
     // user input: a new chat's "Use my library", until its first message creates the chat with it
-    val pending = MutableStateFlow(restored)
+    private val _pending = MutableStateFlow(restored)
+
+    /** A new chat's "Use my library", until its first message creates the chat with it ([set] with 0 writes it). */
+    val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
     /** The passages the turn under way showed the model: its reply's sources. */
     val found = TurnSources()
@@ -89,7 +94,7 @@ internal class ChatLibraryUse(
 
     /** Turns "Use my library" on or off for chat [id], or for the new chat (0) it will be created with. */
     suspend fun set(id: Long, on: Boolean) {
-        if (id == 0L) pending.value = on else chats.setUseLibrary(id, on)
+        if (id == 0L) _pending.value = on else chats.setUseLibrary(id, on)
     }
 
     /** The library, when chat [id] (0: not created yet) answers from it. */

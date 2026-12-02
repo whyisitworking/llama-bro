@@ -130,8 +130,8 @@ object Limits {
             dismissible = true,
         )
 
-    /** Another app or a call took the microphone from voice mode (D191): a note, nothing to retry. */
-    fun microphoneTaken() = Limit.note("Another app or a call took the microphone.")
+    /** A model that failed to load for a reason with no line of its own ([forLoadFailure] gave none). */
+    fun didNotStart(name: String) = Limit("$name didn't start. Try again.", LimitAction.Retry, "Try again")
 
     /**
      * The microphone permission was refused, for a voice message, dictation or voice mode (D76, D192): Android's own
@@ -251,4 +251,25 @@ object DocumentLimits {
 
     /** [needsEmbedder], for the catalog's. */
     fun needsEmbedder() = Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
+}
+
+/** The lines of voice mode (D100), apart from a load's, which [Limits] has. */
+object VoiceLimits {
+    /** Another app or a call took the microphone from voice mode (D191): a note, nothing to retry. */
+    fun microphoneTaken() = Limit.note("Another app or a call took the microphone.")
+
+    /** The phone's microphone records at a rate voice mode can't take: a note, since trying again can't change it. */
+    fun microphoneRate() = Limit.note("This phone's microphone records at a rate voice mode can't take.")
+
+    /** Voice mode's session couldn't be set up. */
+    fun didNotStart() = Limit("Voice couldn't start.", LimitAction.Retry, "Try again")
+
+    /** The voice model [name] ended its spoken reply early. */
+    fun stoppedTalking(name: String) = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Try again")
+
+    /** Voice mode's turn ended in an error from the session. */
+    fun couldNotAnswer() = Limit("Voice couldn't answer that.", LimitAction.Retry, "Try again")
+
+    /** A voice turn couldn't be written to the chat (the disk is full): a note; the conversation goes on. */
+    fun turnNotKept() = Limit.note("This turn couldn't be kept in the chat. Free some space.")
 }
