@@ -81,7 +81,11 @@ class DownloadsScreenshotsTest : Shots() {
 
     @Test fun nothingArrivingAndACancelThatFailed() =
         capture("Downloads-Empty") {
-            Page(DownloadsPage(storage = storage), 520.dp, Problem("Couldn't cancel Gemma 3 4B.", "Try again."))
+            Page(
+                DownloadsPage(storage = storage),
+                520.dp,
+                Problem("Couldn't cancel the download of Gemma 3 4B.", "Try again."),
+            )
         }
 
     @Composable

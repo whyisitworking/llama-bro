@@ -83,7 +83,8 @@ internal class DownloadWorker(
         } catch (
             @Suppress("TooGenericExceptionCaught") error: Exception, // anything else still ends with "Download failed"
         ) {
-            Log.e(TAG, "download of ${input.model} failed", error)
+            // the type only: a message or a trace can carry a file path or a URL
+            Log.e(TAG, "download of ${input.model} failed: ${error.javaClass.simpleName}")
             fail(notificationId, input, error)
         }
     }
@@ -137,7 +138,7 @@ internal class DownloadWorker(
         } catch (cancelled: CancellationException) {
             throw cancelled // a CancellationException is an IllegalStateException: never mistake one for a refusal
         } catch (refused: IllegalStateException) {
-            Log.w(TAG, "foreground not allowed now; downloading in the background: ${refused.message}")
+            Log.w(TAG, "foreground not allowed now; downloading in the background (${refused.javaClass.simpleName})")
             false
         }
 

@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /**
- * The Library page's state, derived from the library, the embedder's download and fit, and the activity of the imports.
+ * The Library page's state, derived from the library, the embedder's download, and the activity of the imports.
  * Imports and rebuilds run on [background], the app's scope, so leaving the page never stops one halfway; what they are
  * doing and what failed is the repository's ([LibraryControl.activity]), so a page opened meanwhile shows it and can
  * stop it.

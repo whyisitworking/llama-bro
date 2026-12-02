@@ -6,7 +6,7 @@ package com.suhel.llamabro
  * never stops the runtime: it's here with its [error], and models load on the backends that did load.
  */
 public data class Backend internal constructor(
-    /** `cpu`, or the name a backend artifact announces (`hexagon`, `opencl`, `vulkan`). */
+    /** `cpu`, or the name a backend artifact announces (`hexagon`, `opencl`). */
     public val name: String,
     /** Whether it loaded; a backend that did not is here with its [error]. */
     public val loaded: Boolean,

@@ -25,7 +25,7 @@ public class LlamaBroConfig internal constructor(
      * ([D90](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d90)). On, the waiting CPU core
      * never idles, so chat runs 4-7% faster and speech about 30% faster, but the chip runs hotter while busy (findings
      * [F156](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f156)). Each empty poll
-     * reads the queue without blocking (patch 0007), so the DSP library no longer floods logcat
+     * reads without blocking, so the DSP library does not flood logcat
      * ([F162](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f162)). Read once, when
      * the backends start.
      */

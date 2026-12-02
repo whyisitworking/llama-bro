@@ -38,7 +38,7 @@ interface Screens {
     /** The Server page: server mode, the models it can serve and the phone's network, charger and heat. */
     fun serverViewModel(): ServerViewModel
 
-    /** The Library page: the documents, the embedder's download and fit, import, remove and rebuild. */
+    /** The Library page: the documents, the embedder's download, import, remove and rebuild. */
     fun libraryViewModel(): LibraryViewModel
 
     /** The model switcher's state and writes for the chat under [handle]. */
