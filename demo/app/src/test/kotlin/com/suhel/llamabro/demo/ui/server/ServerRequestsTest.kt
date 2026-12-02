@@ -44,7 +44,6 @@ class ServerRequestsTest {
     private val server =
         object : ServerControl {
             override val state = MutableStateFlow<ServingState>(ServingState.Serving(qwen, PORT, 2))
-            override val served = MutableStateFlow<HfModel?>(qwen)
             override val log = requests.log
             override val key = MutableStateFlow<String?>("K7QM4RTX9HCD2WNB")
             override val pairing = MutableStateFlow<PairingRequest?>(null)

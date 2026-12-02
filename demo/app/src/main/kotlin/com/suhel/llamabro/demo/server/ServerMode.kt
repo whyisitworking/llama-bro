@@ -35,15 +35,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Where server mode is (docs/design/server.md §3). */
+/** Where server mode is (docs/design/server.md §3), and the [model] it serves from the start of its load. */
 sealed interface ServingState {
+    val model: HfModel? get() = null
+
     data object Off : ServingState
 
-    /** The model is loading: [progress] is ModelHost's, 0 to 1, once the load reports any. */
-    data class Starting(val progress: Float? = null) : ServingState
+    /** [model] is loading: [progress] is ModelHost's, 0 to 1, once the load reports any. */
+    data class Starting(override val model: HfModel, val progress: Float? = null) : ServingState
 
     /** Answering on [port] (every network the phone is on) with [model], loaded with [slots] requests at once. */
-    data class Serving(val model: HfModel, val port: Int, val slots: Int) : ServingState
+    data class Serving(override val model: HfModel, val port: Int, val slots: Int) : ServingState
 
     /** Not serving, because of [cause]; the exception's own text stays out of it. */
     data class Failed(val cause: ServingFailure) : ServingState
@@ -139,8 +141,7 @@ class ServerMode(
         val work =
             control.withLock {
                 shutDown()
-                _state.value = ServingState.Starting()
-                _served.value = model
+                become(ServingState.Starting(model))
                 scope.async(start = CoroutineStart.UNDISPATCHED) { open(model, slots) }.also { starting = it }
             }
         work.join()
@@ -186,8 +187,8 @@ class ServerMode(
                 if (running == null) {
                     withContext(NonCancellable) { current.models.drained() }
                     current.lease.release()
+                    // bind failed through fail(), which cleared what is served
                     session = null
-                    _served.value = null
                     unbound = true
                 } else {
                     current.running = running
@@ -211,8 +212,7 @@ class ServerMode(
             current.lease.release()
         }
         session = null
-        _served.value = null
-        _state.value = ServingState.Off
+        become(ServingState.Off)
     }
 
     private suspend fun open(model: HfModel, slots: Int) {
@@ -284,7 +284,7 @@ class ServerMode(
     private suspend fun showLoadProgress(model: HfModel) {
         host.state.collect { hosted ->
             if (hosted is HostState.Waking && hosted.key == model) {
-                _state.update { if (it is ServingState.Starting) ServingState.Starting(hosted.progress) else it }
+                _state.update { if (it is ServingState.Starting) it.copy(progress = hosted.progress) else it }
             }
         }
     }
@@ -307,7 +307,7 @@ class ServerMode(
             }
             when (val bound = server.state.value) {
                 is ServerState.Serving -> {
-                    _state.value = ServingState.Serving(model, bound.port, slots)
+                    become(ServingState.Serving(model, bound.port, slots))
                     return Running(server, log, bound.port)
                 }
 
@@ -341,8 +341,13 @@ class ServerMode(
     /** Not serving because of [cause]. Only [error]'s class is logged: its text can hold a path or a model's name. */
     private fun fail(cause: ServingFailure, error: Throwable?) {
         Log.w("ServerMode", "not serving: $cause, ${error?.javaClass?.simpleName}")
-        _served.value = null
-        _state.value = ServingState.Failed(cause)
+        become(ServingState.Failed(cause))
+    }
+
+    // the one write of both: [served] is the state's model, so the two never disagree
+    private fun become(next: ServingState) {
+        _served.value = next.model
+        _state.value = next
     }
 
     private suspend fun Running.close() {

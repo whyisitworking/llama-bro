@@ -75,7 +75,7 @@ fun ChatScreen(
     val streaming = vm.streaming.collectAsStateWithLifecycle()
     // snapshot state, read where it is drawn: a keystroke reaches the field in the same frame
     val draft = vm.composer
-    val composer = vm.composerState
+    val bar = vm.bar.collectAsStateWithLifecycle()
     val open = rememberChatPassing()
     val voice = rememberComposerVoiceActions(vm)
     val library = vm.library.useLibrary.collectAsStateWithLifecycle()
@@ -115,7 +115,7 @@ fun ChatScreen(
             ChatLive(
                 streaming = { streaming.value },
                 draft = { draft.value },
-                composer = { composer.value },
+                composer = { vm.composerOf(draft.value, bar.value) },
                 thumbnail = vm::thumbnail,
                 library = { library.value == true },
                 document = { vm.document?.shown?.value },

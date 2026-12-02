@@ -65,7 +65,7 @@ data class StreamingItem(
 )
 
 /** What the message bar takes from the engine and the recorder: Think, a reply coming, hearing, talking, a take. */
-private data class BarInputs(
+internal data class BarInputs(
     val think: ThinkLevel? = null,
     val busy: Boolean = false,
     val hears: Boolean = false,
@@ -353,26 +353,31 @@ class ChatViewModel(
     val composer: State<ComposerDraft> = draft
 
     /**
-     * What the bar takes from the engine and the recorder, combined into one value and held as snapshot state: the one
-     * bridge from those flows, so [composerState] is derived with the draft in the keystroke's own call.
+     * What the bar takes from the engine and the recorder, in one value. The screen collects it as state and draws
+     * [composerOf] it and the draft in the keystroke's own call, so typing never waits on a flow.
      */
-    private val barInputs = mutableStateOf(BarInputs())
+    internal val bar: StateFlow<BarInputs> =
+        combine(
+            combine(
+                handle.think.map { it?.level() },
+                handle.busy,
+                hears,
+                talks,
+                voice?.shown ?: flowOf(null),
+                ::BarInputs,
+            ),
+            dictation?.shown ?: flowOf(null),
+            micHint.shown,
+            handle.draftNeedsEmbedder,
+        ) { inputs, dictating, hint, waits ->
+            inputs.copy(dictation = dictating, micHint = hint, needsEmbedder = waits)
+        }.stateIn(viewModelScope, eager, BarInputs())
 
     /**
-     * What the design system's message bar draws, derived synchronously from the draft (no Think bulb: null).
-     *
-     * Built on each read rather than cached by `derivedStateOf`: [barInputs] is written from whichever thread its flows
-     * emit on, and a `derivedStateOf` read on another thread can keep a stale value for good (F182). A read inside
-     * composition still observes [draft] and [barInputs].
+     * What the design system's message bar draws from [d] and [bar] (no Think bulb: null). A function of its inputs,
+     * not cached: a `derivedStateOf` read on one thread while another writes its inputs can keep a stale value (F182).
      */
-    val composerState: State<ComposerState> =
-        object : State<ComposerState> {
-            override val value: ComposerState get() = composerStateNow()
-        }
-
-    private fun composerStateNow(): ComposerState {
-        val d = draft.value
-        val bar = barInputs.value
+    internal fun composerOf(d: ComposerDraft, bar: BarInputs): ComposerState {
         val waits = document?.reading == true || bar.needsEmbedder
         return ComposerState(
             text = d.text,
@@ -391,23 +396,6 @@ class ChatViewModel(
     }
 
     init {
-        viewModelScope.launch {
-            combine(
-                combine(
-                    handle.think.map { it?.level() },
-                    handle.busy,
-                    hears,
-                    talks,
-                    voice?.shown ?: flowOf(null),
-                    ::BarInputs,
-                ),
-                dictation?.shown ?: flowOf(null),
-                micHint.shown,
-                handle.draftNeedsEmbedder,
-            ) { inputs, dictating, hint, waits ->
-                inputs.copy(dictation = dictating, micHint = hint, needsEmbedder = waits)
-            }.collect { barInputs.value = it }
-        }
         // a new chat's id, once its first message made it: the restored screen reopens it instead of a blank chat
         viewModelScope.launch { handle.chatId.collect { if (it != 0L) savedState[CHAT_ID_KEY] = it } }
         // until then, only the saved state holds what was chosen for it
@@ -686,3 +674,6 @@ class ChatViewModel(
             )
     }
 }
+
+/** The bar as it is now, read outside composition: what a test sees the screen draw. */
+internal fun ChatViewModel.composerNow(): ComposerState = composerOf(composer.value, bar.value)

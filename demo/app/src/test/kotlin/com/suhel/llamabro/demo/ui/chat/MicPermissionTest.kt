@@ -69,7 +69,7 @@ class MicPermissionTest : ChatViewModelFixture() {
                 rememberHearing(swift)
                 settings.voice.setSeenMicHint()
                 viewModel(recorder = microphone(1), dictating = 10).also {
-                    eventually("the mic") { it.composerState.value.showsMic }
+                    eventually("the mic") { it.composerNow().showsMic }
                 }
             }
         val screen = StateRestorationTester(rule)
@@ -114,7 +114,7 @@ class MicPermissionTest : ChatViewModelFixture() {
         assertFalse("no recording, so the mic isn't held", rule.runOnUiThread(actions.onHold))
         answer(granted = true)
         assertNull(vm.voice!!.take.value)
-        runBlocking { eventually("the line") { vm.composerState.value.micHint } }
+        runBlocking { eventually("the line") { vm.composerNow().micHint } }
     }
 
     @Test fun aGrantAfterTheRecordActionRecords() {
@@ -124,7 +124,7 @@ class MicPermissionTest : ChatViewModelFixture() {
         screen.emulateSavedInstanceStateRestore()
         answer(granted = true)
         assertTrue(vm.voice!!.take.value != null)
-        assertFalse(vm.composerState.value.micHint)
+        assertFalse(vm.composerNow().micHint)
     }
 
     @Test fun theRefusalsLineGoesOnceTheMicrophoneIsAllowedWhateverUsesIt() {

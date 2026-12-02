@@ -94,7 +94,7 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
 
     /** A recording waiting in [vm]'s bar. */
     private suspend fun record(vm: ChatViewModel) {
-        eventually("the mic") { vm.composerState.value.canRecord }
+        eventually("the mic") { vm.composerNow().canRecord }
         vm.voice!!.start()
         eventually("the recording waits") {
             vm.voice!!
@@ -198,7 +198,7 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
             seesAndHears(seer)
             val vm = viewModel(seer, recorder = VoiceRecorder(audio, { slow }, scope))
             try {
-                eventually("the mic") { vm.composerState.value.canRecord }
+                eventually("the mic") { vm.composerNow().canRecord }
                 attach(vm, "p.jpg")
                 vm.voice!!.start()
                 eventually("the recording is still being written") { slow.reached }
@@ -220,7 +220,7 @@ class ChatViewModelBackTest : ChatViewModelFixture() {
             fake.raw(200, """{"tokens":[1]}""")
             fake.raw(200, """{"input_tokens":10}""")
             try {
-                eventually("the mic") { vm.composerState.value.canRecord }
+                eventually("the mic") { vm.composerNow().canRecord }
                 vm.attachDocument(Uri.parse("content://files/Lease.txt"))
                 eventually("read") {
                     vm.document!!

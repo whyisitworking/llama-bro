@@ -262,7 +262,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
                     .first()
                     .position,
             )
-            assertFalse(vm.composerState.value.canAttach)
+            assertFalse(vm.composerNow().canAttach)
             // Main is unconfined and the save never suspends: a pick that were taken would be in the draft by now
             vm.attachWith { "late.jpg" }
             assertTrue(

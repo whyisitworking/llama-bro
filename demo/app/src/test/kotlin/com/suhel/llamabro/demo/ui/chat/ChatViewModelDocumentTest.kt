@@ -72,13 +72,13 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             vm.onText("Can I have a cat?")
             vm.attachDocument(lease)
             eventually("its page") { label(vm) == DocumentLabel("Lease.pdf", "Reading page 3 of 12") }
-            assertFalse("send waits", vm.composerState.value.canAct)
+            assertFalse("send waits", vm.composerNow().canAct)
             vm.send()
             letAWrongActionLand()
             assertEquals("nothing is sent", 0L, vm.handle.chatId.value)
             rest.complete(Unit)
             eventually("read") { label(vm) == DocumentLabel("Lease.pdf", "12\u00A0pages") }
-            assertTrue(vm.composerState.value.canAct)
+            assertTrue(vm.composerNow().canAct)
         }
 
     @Test fun aDocumentAloneIsSentAndLeavesTheBar() =
@@ -277,9 +277,9 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             fake.raw(200, """{"tokens":${List(5_000) { 1 }}}""")
             vm.onText("Can I have a cat?")
             vm.send()
-            eventually("send waits") { !vm.composerState.value.canAct }
+            eventually("send waits") { !vm.composerNow().canAct }
             vm.document!!.remove()
-            eventually("it can be sent without it") { vm.composerState.value.canAct }
+            eventually("it can be sent without it") { vm.composerNow().canAct }
             assertNull("and the line about it is gone", vm.handle.limit.value)
         }
 

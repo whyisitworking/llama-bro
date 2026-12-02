@@ -216,7 +216,7 @@ class ServerServiceTest {
             testScheduler.advanceUntilIdle()
             assertNull(shadowOf(context as android.app.Application).nextStartedService)
 
-            gate.value = ServingState.Starting()
+            gate.value = ServingState.Starting(model)
             testScheduler.advanceUntilIdle()
             val started = shadowOf(context as android.app.Application).nextStartedService
             assertEquals(ServerService::class.java.name, started.component?.className)
@@ -242,7 +242,7 @@ class ServerServiceTest {
         // a restart: Off, then Starting a moment later, as ServerMode.start does after a stop
         state.value = ServingState.Off
         idle()
-        state.value = ServingState.Starting()
+        state.value = ServingState.Starting(model)
         settle()
         assertFalse(shadowOf(service).isStoppedBySelf)
         state.value = ServingState.Serving(model, 8080, 2)
@@ -329,7 +329,7 @@ class ServerServiceTest {
     }
 
     @Test fun loadingShowsTheModelBeforeItServes() {
-        state.value = ServingState.Starting(0.4f)
+        state.value = ServingState.Starting(model, 0.4f)
         val service = running()
         assertEquals("Loading ${Names.of(model)}", shown().title())
         state.value = ServingState.Serving(model, 8080, 1)

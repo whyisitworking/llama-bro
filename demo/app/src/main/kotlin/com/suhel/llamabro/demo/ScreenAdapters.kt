@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.map
 /** Server mode as the Server page drives it. */
 internal class ServerModeControl(private val server: ServerMode, private val keys: ServerKey) : ServerControl {
     override val state = server.state
-    override val served = server.served
     override val log = server.log
     override val key = keys.value
 

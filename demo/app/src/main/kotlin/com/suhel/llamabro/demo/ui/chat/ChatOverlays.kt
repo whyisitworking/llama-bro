@@ -149,7 +149,8 @@ private fun ChatSheets(
         }
 
         Sheet.Think -> {
-            ThinkMenu(vm.composerState.value.think ?: ThinkLevel.Off, vm::setThink) { onSheet(null) }
+            val bar by vm.bar.collectAsStateWithLifecycle()
+            ThinkMenu(bar.think ?: ThinkLevel.Off, vm::setThink) { onSheet(null) }
         }
 
         Sheet.Smaller -> {

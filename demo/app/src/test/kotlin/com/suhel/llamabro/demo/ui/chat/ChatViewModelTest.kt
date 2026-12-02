@@ -28,9 +28,9 @@ class ChatViewModelTest : ChatViewModelFixture() {
             reply("hello")
             val vm = viewModel()
             vm.onText("Hi there")
-            assertEquals("Hi there", vm.composerState.value.text)
+            assertEquals("Hi there", vm.composerNow().text)
             vm.send()
-            eventually("the bar is empty") { vm.composerState.value.text == "" }
+            eventually("the bar is empty") { vm.composerNow().text == "" }
             assertEquals(emptyList<String>(), vm.composer.value.attachments)
             eventually("the reply") { vm.rows.value.any { it is ReplyItem && it.text == "hello" } }
             assertEquals("Hi there", (vm.rows.value.first() as UserItem).text)
@@ -60,9 +60,9 @@ class ChatViewModelTest : ChatViewModelFixture() {
             val vm = viewModel()
             for (text in listOf("H", "He", "Hel")) {
                 vm.onText(text)
-                assertEquals(text, vm.composerState.value.text) // no coroutine between the keystroke and the field
+                assertEquals(text, vm.composerNow().text) // no coroutine between the keystroke and the field
             }
-            assertTrue(vm.composerState.value.canAct)
+            assertTrue(vm.composerNow().canAct)
         }
 
     @Test fun theDraftSurvivesProcessDeathThroughTheSavedState() =
@@ -74,7 +74,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
             eventually("attached") { vm.composer.value.attachments == listOf("pic.jpg") }
             val again = viewModel(saved = restored(saved))
             assertEquals(ComposerDraft("half a thought", listOf("pic.jpg")), again.composer.value)
-            assertTrue(again.composerState.value.hasAttachment)
+            assertTrue(again.composerNow().hasAttachment)
         }
 
     @Test fun aNewChatSavesItsIdSoTheRestoredScreenReopensIt() =
@@ -150,15 +150,15 @@ class ChatViewModelTest : ChatViewModelFixture() {
                 vm.header.value.name
                     .isNotEmpty()
             }
-            assertNull(vm.composerState.value.think)
+            assertNull(vm.composerNow().think)
         }
 
     @Test fun thinkChipShowsForAModelThatThinks() =
         runBlocking {
             val vm = viewModel(swift)
-            eventually("the chip") { vm.composerState.value.think == ThinkLevel.Off }
+            eventually("the chip") { vm.composerNow().think == ThinkLevel.Off }
             vm.setThink(ThinkLevel.Balanced)
-            eventually("the level") { vm.composerState.value.think == ThinkLevel.Balanced }
+            eventually("the level") { vm.composerNow().think == ThinkLevel.Balanced }
         }
 
     @Test fun editPutsTextInComposer() =
@@ -338,7 +338,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
             readSenses = { key -> headerThinks.takeIf { key == searchThinker } }
             val vm = viewModel(searchThinker)
             // the header said so: the chip shows, and nothing was loaded to find out (D155)
-            eventually("the chip") { vm.composerState.value.think == ThinkLevel.Off }
+            eventually("the chip") { vm.composerNow().think == ThinkLevel.Off }
             assertEquals(0, fake.openModels)
             assertTrue(fake.chatRequests.isEmpty())
         }
@@ -347,14 +347,14 @@ class ChatViewModelTest : ChatViewModelFixture() {
         runBlocking {
             reply("hello")
             val vm = viewModel(swift)
-            eventually("the chip") { vm.composerState.value.think == ThinkLevel.Off }
+            eventually("the chip") { vm.composerNow().think == ThinkLevel.Off }
             vm.setThink(ThinkLevel.Balanced)
-            eventually("the level") { vm.composerState.value.think == ThinkLevel.Balanced }
+            eventually("the level") { vm.composerNow().think == ThinkLevel.Balanced }
             vm.onText("Hi there")
             vm.send()
             eventually("the request") { fake.chatRequests.isNotEmpty() }
             assertTrue(fake.chatRequests.single(), "\"reasoning_budget_tokens\":2048" in fake.chatRequests.single())
-            assertEquals(ThinkLevel.Balanced, vm.composerState.value.think)
+            assertEquals(ThinkLevel.Balanced, vm.composerNow().think)
         }
 
     @Test fun aModelTheLoadSaysCantThinkLosesTheChip() =
@@ -362,13 +362,13 @@ class ChatViewModelTest : ChatViewModelFixture() {
             reply("hello")
             readSenses = { key -> headerThinks.takeIf { key == searchThinker } }
             val vm = viewModel(searchThinker)
-            eventually("the chip") { vm.composerState.value.think == ThinkLevel.Off }
+            eventually("the chip") { vm.composerNow().think == ThinkLevel.Off }
             vm.setThink(ThinkLevel.Deep)
             vm.onText("Hi there")
             vm.send()
             // the fake's template has no sign of thinking: the load is the final word
             eventually("the reply") { vm.rows.value.any { it is ReplyItem && it.text == "hello" } }
-            eventually("the chip goes") { vm.composerState.value.think == null }
+            eventually("the chip goes") { vm.composerNow().think == null }
             val request = fake.chatRequests.single()
             assertFalse(request, "enable_thinking" in request || "reasoning_budget_tokens" in request)
         }
@@ -384,7 +384,7 @@ class ChatViewModelTest : ChatViewModelFixture() {
             val vm = viewModel(swift)
             eventually("the header was read") { reads.get() > 0 }
             // the catalog's word stands, and nothing was stored for the corrupt header
-            eventually("the chip") { vm.composerState.value.think == ThinkLevel.Off }
+            eventually("the chip") { vm.composerNow().think == ThinkLevel.Off }
             assertEquals(emptyMap<String, ModelSenses>(), settings.modelSenses.first())
             vm.onText("Hi there")
             vm.send()

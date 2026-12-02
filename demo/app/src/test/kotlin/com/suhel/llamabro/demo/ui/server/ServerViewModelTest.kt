@@ -65,7 +65,6 @@ class ServerViewModelTest {
 
     private class FakeServer : ServerControl {
         override val state = MutableStateFlow<ServingState>(ServingState.Off)
-        override val served = MutableStateFlow<HfModel?>(null)
         override val log = MutableStateFlow(RequestLog())
         override val key = MutableStateFlow<String?>("K7QM4RTX9HCD2WNB")
         override val pairing = MutableStateFlow<PairingRequest?>(null)
@@ -107,7 +106,6 @@ class ServerViewModelTest {
     private fun ServerViewModel.page(): ServerPage? = page.keepAlive(background).value
 
     private fun serving(slots: Int = 2) {
-        server.served.value = qwen
         server.state.value = ServingState.Serving(qwen, 8080, slots)
     }
 
@@ -185,10 +183,9 @@ class ServerViewModelTest {
 
     @Test fun startingShowsProgress() {
         val vm = viewModel()
-        server.served.value = qwen
-        server.state.value = ServingState.Starting()
+        server.state.value = ServingState.Starting(qwen)
         assertEquals(ServerPage.Starting("Qwen3.5 4B", null), vm.page())
-        server.state.value = ServingState.Starting(0.4f)
+        server.state.value = ServingState.Starting(qwen, 0.4f)
         assertEquals(ServerPage.Starting("Qwen3.5 4B", 0.4f), vm.page())
     }
 
@@ -315,6 +312,17 @@ class ServerViewModelTest {
         assertFalse((vm.page() as ServerPage.Serving).key.newKeyFailed)
     }
 
+    @Test fun aNewKeyFailureBelongsToItsSession() {
+        val vm = viewModel()
+        serving()
+        server.renewFails = true
+        vm.renewKey()
+        assertTrue((vm.page() as ServerPage.Serving).key.newKeyFailed)
+        server.state.value = ServingState.Off
+        serving()
+        assertFalse("the next session starts without it", (vm.page() as ServerPage.Serving).key.newKeyFailed)
+    }
+
     @Test fun renewAndStopGoToServerMode() {
         val vm = viewModel()
         serving()
@@ -339,7 +347,6 @@ class ServerViewModelTest {
         val vm = viewModel()
         serving()
         assertTrue(vm.page() is ServerPage.Serving)
-        server.served.value = null
         server.state.value = ServingState.Off
         assertTrue(vm.page() is ServerPage.Off)
     }
@@ -358,14 +365,13 @@ class ServerViewModelTest {
         serving()
         vm.reveal(true)
         assertTrue((vm.page() as ServerPage.Serving).key.revealed)
-        server.served.value = null
         server.state.value = ServingState.Off
         serving()
         val next = vm.page() as ServerPage.Serving
         assertFalse("the next session opens with the key masked", next.key.revealed)
         // and a restart (Starting again) masks it too
         vm.reveal(true)
-        server.state.value = ServingState.Starting()
+        server.state.value = ServingState.Starting(qwen)
         serving()
         assertFalse((vm.page() as ServerPage.Serving).key.revealed)
     }
