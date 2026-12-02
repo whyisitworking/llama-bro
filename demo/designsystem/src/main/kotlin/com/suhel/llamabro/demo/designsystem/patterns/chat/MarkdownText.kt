@@ -84,7 +84,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.ink
  *
  * A [page] (a model's page under its card) sits under the card's own lines, quiet (D123): small airy text in the muted
  * ink, every heading a soft quiet label, links muted with their underline, so the app speaks first and the page's H1
- * never outweighs the model's name; a table narrower than the page spans its width (S26).
+ * never outweighs the model's name; a table narrower than the page spans its width.
  */
 @Composable
 fun MarkdownText(

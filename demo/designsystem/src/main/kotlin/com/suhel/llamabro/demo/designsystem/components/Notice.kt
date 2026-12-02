@@ -29,7 +29,7 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 /**
  * An error, an empty list or a search with no results (models-page design §5, "Notices"): one plain bodyMedium line
  * where the content would be, in the muted ink, and its [action] ("Try again") as a text action of the standard
- * height at the line's end, as [LimitLine]'s is (C2), its words ending on the text edge ([DemoSpacing.textEdge]): one
+ * height at the line's end, as [LimitLine]'s is, its words ending on the text edge ([DemoSpacing.textEdge]): one
  * layout for every notice, so an action never lands after the text's last word on one screen and at the line's end on
  * another. [inset] starts the line at the inner inset, like [SectionLabel] and a list's rows' text; false puts it on
  * the gutter, where a sheet's own lines start. A notice for something lost starts with a [lead], a complete short

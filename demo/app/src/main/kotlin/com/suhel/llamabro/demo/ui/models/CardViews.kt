@@ -125,9 +125,8 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     }
 
     /**
-     * A cached page as the card shows it: the leading heading that repeats the name dropped (models audit S5). A page
-     * that couldn't be read is [PageView.Failed], which the card leaves unsaid: the choice's one notice retries it
-     * (S20).
+     * A cached page as the card shows it: the leading heading that repeats the name dropped. A page that couldn't
+     * be read is [PageView.Failed], which the card leaves unsaid: the choice's one notice retries it.
      */
     fun page(cached: Cached<PageFacts>): PageView {
         val markdown = cached.value?.markdown

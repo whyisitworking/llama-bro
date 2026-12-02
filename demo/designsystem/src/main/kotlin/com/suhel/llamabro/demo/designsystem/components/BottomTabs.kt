@@ -43,9 +43,9 @@ import com.suhel.llamabro.demo.designsystem.layout.vertical
 data class BottomTab(val label: String, val icon: ImageVector)
 
 /**
- * The chat list layout's bottom tabs (Chats, Models, Settings), floating over the page's bottom (D148): a pill of glass
- * on the gutter, above the navigation bar, over the page that is [backdrop] (the screens under it, blurred under the
- * tabs' layer and bent through the pill); the selected one's icon sits in a soft accent pill.
+ * The chat list layout's bottom tabs (Chats, Models, Library, Server, Settings), floating over the page's bottom
+ * (D148): a pill of glass on the gutter, above the navigation bar, over the page that is [backdrop] (the screens under
+ * it, blurred under the tabs' layer and bent through the pill); the selected one's icon sits in a soft accent pill.
  */
 @Composable
 fun BottomTabs(

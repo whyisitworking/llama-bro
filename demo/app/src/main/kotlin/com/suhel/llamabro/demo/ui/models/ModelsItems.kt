@@ -78,7 +78,7 @@ internal fun SizeText.text(): String =
 /**
  * The state's small mark on line 2 (§3). A model on the phone says only whether new chats use it ("Default"): under
  * "On this phone" an "On phone" pill repeats the label. While a download's footer is there the
- * footer alone says where it stands ("Downloading · Q4_K_M"), so there is no pill to repeat it (page 5). Any other row
+ * footer alone says where it stands ("Downloading · Q4_K_M"), so there is no pill to repeat it. Any other row
  * says its repo has a file here ("On phone"), if it has.
  */
 internal fun stateWord(entry: ModelEntry, state: RowState?): String? =

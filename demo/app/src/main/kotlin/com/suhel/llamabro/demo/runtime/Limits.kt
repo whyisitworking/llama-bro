@@ -190,7 +190,7 @@ object Limits {
     /** The line for a failed download (the hub's [failure]). */
     fun forDownload(failure: DownloadFailure): Limit =
         when {
-            // what stopped and why, never "paused" for a failure: a pause is the person's own (models audit R5, S7)
+            // what stopped and why, never "paused" for a failure: a pause is the person's own
             failure.kind == DownloadFailure.Kind.Network -> {
                 Limit("The connection dropped.", LimitAction.Retry, "Try again")
             }

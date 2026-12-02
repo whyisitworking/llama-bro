@@ -48,11 +48,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalGlassChips
 import com.suhel.llamabro.demo.designsystem.effects.softShadow
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
@@ -85,6 +87,7 @@ fun DemoDrawer(
     content: @Composable () -> Unit,
 ) {
     val colors = LocalDemoColors.current
+    val closeMenu = stringResource(R.string.ds_close_menu)
     val still = animationsDisabled()
     BoxWithConstraints(modifier.fillMaxSize().background(colors.panel)) {
         val width = with(LocalDensity.current) { minOf(maxWidth, DemoSize.drawerWidth).toPx() }
@@ -140,7 +143,7 @@ fun DemoDrawer(
                         .matchParentSize()
                         .drawBehind { drawRect(colors.scrim, alpha = (state.offset / width).coerceIn(0f, 1f)) }
                         .clickable(interactionSource = null, indication = null) { reportOpen(false) }
-                        .semantics { contentDescription = "Close the menu" },
+                        .semantics { contentDescription = closeMenu },
                 )
             }
         }

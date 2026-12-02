@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
@@ -217,21 +216,3 @@ internal fun ModelCardPreview(
 internal fun ModelCardLargeTextPreview(
     @PreviewParameter(CardStates::class) state: Pair<String, CardView>,
 ) = CardInFrame(state.second)
-
-@DemoPreviews
-@Composable
-internal fun CancelDownloadPreview() {
-    PreviewFrame {
-        Column(Modifier.gutterPadding()) {
-            DialogCard(
-                "Cancel the download?",
-                "0.9 GB has arrived. Cancelling deletes it.",
-                "Cancel download",
-                {},
-                {},
-                cancellable = true,
-                danger = true,
-            )
-        }
-    }
-}

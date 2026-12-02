@@ -158,7 +158,6 @@ class ModelsPageComponentsTest {
                     {},
                     {},
                     cancellable = true,
-                    danger = true,
                 )
             }
         }
@@ -181,7 +180,6 @@ class ModelsPageComponentsTest {
                     {},
                     {},
                     cancellable = true,
-                    danger = true,
                 )
             }
         }

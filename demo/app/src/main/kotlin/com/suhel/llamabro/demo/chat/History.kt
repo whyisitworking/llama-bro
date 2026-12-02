@@ -10,7 +10,7 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.StoredMessage
 import java.io.File
 
-/** The chat history as the model sees it, rebuilt from stored messages (Review focus 1). */
+/** The chat history as the model sees it, rebuilt from stored messages. */
 object History {
     /**
      * The messages before position [upTo], for a model. Divider rows and failed replies aren't sent. A user message

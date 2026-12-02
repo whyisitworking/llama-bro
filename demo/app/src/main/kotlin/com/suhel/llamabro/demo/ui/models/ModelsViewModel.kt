@@ -245,7 +245,7 @@ class ModelsViewModel(
 
     /**
      * The makers the Hub's cached facts name for the repos on the phone: a library row has only the catalog's maker,
-     * and a landed download's record is gone, so the row and its card read the maker from here (models audit S13).
+     * and a landed download's record is gone, so the row and its card read the maker from here.
      */
     private val libraryMakers: Flow<Map<String, String>> =
         library

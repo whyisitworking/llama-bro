@@ -165,9 +165,8 @@ object DemoSize {
     val hairline = 1.dp
 
     /**
-     * The "this is chosen" outline (D125, narrowed by D183), always in the accent on the chosen thing's own shape: now
-     * a picture card's (a layout choice) and a radio mark's ring, and, until stage 4, the model card's size tiers and
-     * Advanced's quant rows; every other choice is filled.
+     * The "this is chosen" outline (D125, narrowed by D183), in the accent on the chosen thing's own shape: a picture
+     * card's (a layout choice). A radio mark's ring is drawn at this width too; every other choice is filled.
      */
     val selectedStroke = 2.dp
 

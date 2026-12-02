@@ -177,7 +177,7 @@ fun ModelsScreen(
             SearchField(
                 page.search.query,
                 actions.onQuery,
-                // the field filters your own models first; where the extra rows come from, their label says (F2)
+                // the field filters your own models first; where the extra rows come from, their label says
                 "Search models",
                 Modifier
                     .fillMaxWidth()
@@ -213,7 +213,7 @@ fun ModelsScreen(
         gutter = true,
     ) { bars ->
         // the intro is browse's (§2): the list's first item, so it scrolls away with the rows; it goes as search mode
-        // starts and comes back with Back (page 13)
+        // starts and comes back with Back
         val intro = page.intro && !page.searching
         val items = modelsItems(page, tooBigOpen)
         val slots = ModelsSlots(row, pick, strip, { questionOf(it, page, actions) }) { tooBigOpen = it }

@@ -53,7 +53,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The sheet and the model page (models-page design §4; models audit S3, S5, S9, S25, S26, S27, S30): the card keeps the
+ * The sheet and the model page (models-page design §4): the card keeps the
  * height of its first layout, slides down before it goes, keeps its action in a 64 dp foot; the page's headings sit
  * under the sheet's own and its tables span the width.
  */

@@ -328,7 +328,7 @@ private fun TitleFirst(
             for (part in trailingPlaced) {
                 if (beside) {
                     // on a tall row a part sits on the first line: its centre is half a line (12 dp) from the top
-                    val top = if (tall) FIRST_LINE_HALF.roundToPx() - part.height / 2 else (height - part.height) / 2
+                    val top = if (tall) FirstLineCentre.roundToPx() - part.height / 2 else (height - part.height) / 2
                     part.placeRelative(width - part.width, top)
                 } else {
                     part.placeRelative(0, y)
@@ -337,9 +337,6 @@ private fun TitleFirst(
         }
     }
 }
-
-/** Half the height of a line of text: where a tall row's first line is centred. */
-private val FIRST_LINE_HALF = FirstLineCentre
 
 /** A row's title wraps rather than give way; past this many lines it ellipsises. */
 private const val TITLE_LINES = 3

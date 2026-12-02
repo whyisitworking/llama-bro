@@ -87,7 +87,7 @@ import kotlinx.coroutines.launch
 /**
  * One card of a [ModelCardStack]: the stateful end. Its view model lives in the store of its [place] in the stack,
  * cleared when the card is popped or the sheet closes, which stops its work, and kept across a rotation. Every action
- * that closes the card slides it down first (models audit S9): Get asks about notifications, starts the download and
+ * that closes the card slides it down first: Get asks about notifications, starts the download and
  * closes; "Start a chat" opens a new chat on the model and closes; a null [onChatWith] (a card opened from a chat, on
  * the model it runs) offers none. Back, and a link on the page to another model, slide it down too before the next
  * card rises (D156); any other link, and "Open on Hugging Face" beside the name, open the browser. [onExactFit] hears
@@ -269,7 +269,7 @@ class CardActions(
  * The card, stateless (docs/design/models-page.md §4): the expandable sheet with the [view]'s parts in its one scroll
  * and its foot pinned under it. [problem] (a cancel that couldn't stop the work) sits under the
  * state line, and [opening] (the repo a tapped link names, while it is looked up) where it would; [asking] is the
- * question a Cancel past 300 MB asks, in a dialog whose confirm is in danger. On a card with [CardActions.onBack],
+ * question a Cancel past 300 MB asks, in place in the foot ([AskInPlace]). On a card with [CardActions.onBack],
  * the system's Back goes back a card before it closes the sheet. While the foot asks to remove the model
  * ([removing]), Back keeps the model instead.
  */
@@ -336,8 +336,8 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: Problem?
 
 /**
  * The foot pinned under the scroll: Get, the ring panel, "Start a chat" over its text actions, or why there is
- * nothing to get. All but the third are one button tall, so nothing moves as a download starts (models audit S18,
- * S29). On the phone the foot grows upward by its text actions; the sheet's top and the card's parts stay put.
+ * nothing to get. All but the third are one button tall, so nothing moves as a download starts. On the
+ * phone the foot grows upward by its text actions; the sheet's top and the card's parts stay put.
  */
 @Composable
 fun ColumnScope.CardFootView(
@@ -660,8 +660,8 @@ private fun SizeTier.title() =
     }
 
 /**
- * Every quant in the sheet's one scroll (no nested list, models audit S15), its fit column titled "Runs here" (S8),
- * "Recommended" or "On phone" as words under the quant (S2), then the image reader as a matching row.
+ * Every quant in the sheet's one scroll (no nested list), its fit column titled "Runs here", "Recommended" or
+ * "On phone" as words under the quant, then the image reader as a matching row.
  */
 @Composable
 private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
@@ -706,10 +706,10 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
 }
 
 /**
- * The model's page under the card's own parts, after a larger gap: a quiet "About" that says whose words follow
- * (models audit S6), the page in page mode, muted and small (D123), and its source, the [repo], at its end; nothing
- * while it isn't known (no bar, S4), and nothing when it couldn't be read: the choice's one notice and its Try again
- * cover it (S20). A tapped link goes to [onLink], which opens a linked model's card or the browser (D156).
+ * The model's page under the card's own parts, after a larger gap: a quiet "About" that says whose words follow,
+ * the page in page mode, muted and small (D123), and its source, the [repo], at its end; nothing
+ * while it isn't known (no bar), and nothing when it couldn't be read: the choice's one notice and its Try again
+ * cover it. A tapped link goes to [onLink], which opens a linked model's card or the browser (D156).
  */
 @Composable
 private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {

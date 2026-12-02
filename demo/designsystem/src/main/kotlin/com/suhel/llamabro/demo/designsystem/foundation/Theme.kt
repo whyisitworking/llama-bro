@@ -15,8 +15,8 @@ enum class ThemeMode { System, Light, Dark }
  * Material 3's scheme derived from the tokens. Every role is mapped, so no stock Material colour can
  * reach a screen through a Material widget; the tonal elevation tint is switched off. The roles the design doesn't
  * name follow one rule: secondary and tertiary track the accent (their "on" roles the onAccent), surface containers
- * are the surface, an error is the danger ink on the plain surface (never the "slow here" sand, which is a fit: models
- * audit R4), the inverse roles swap ink and canvas, and the scrim is the darkest token.
+ * are the surface, an error is the danger ink on the plain surface (never the "slow here" sand, which is a fit), the
+ * inverse roles swap ink and canvas, and the scrim is the darkest token.
  */
 internal fun DemoColors.toScheme(): ColorScheme =
     ColorScheme(

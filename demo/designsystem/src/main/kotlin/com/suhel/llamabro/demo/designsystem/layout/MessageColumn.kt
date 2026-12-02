@@ -4,12 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -27,15 +25,13 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 /**
  * The messages of a chat: a lazy column on the gutter, the turns a [DemoSpacing.section] apart, [DemoSpacing.item]
  * above the first and below the last, edge to edge under the floating bars whose heights are [bars] (D148). Meta lines
- * (time, speed) are inside a message, [DemoSpacing.inline] from its text. Rows move with [messageMotion]. The
- * [overlay] is laid out clear of the bars.
+ * (time, speed) are inside a message, [DemoSpacing.inline] from its text. Rows move with [messageMotion].
  */
 @Composable
 fun MessageColumn(
     state: LazyListState,
     modifier: Modifier = Modifier,
     bars: PaddingValues = PaddingValues(),
-    overlay: @Composable BoxScope.() -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     // the messages fade in when the list first shows (the first message of a new chat, a chat opening), since rows that
@@ -56,6 +52,5 @@ fun MessageColumn(
             verticalArrangement = Arrangement.spacedBy(DemoSpacing.section),
             content = content,
         )
-        Box(Modifier.matchParentSize().padding(bars.vertical()), content = overlay)
     }
 }

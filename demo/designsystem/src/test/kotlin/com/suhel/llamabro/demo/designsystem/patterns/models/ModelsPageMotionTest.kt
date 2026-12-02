@@ -218,7 +218,7 @@ class ModelsPageMotionTest {
         }
     }
 
-    /** One notice: its action underlined text of the standard height (C2), the line on the gutter. */
+    /** One notice: its action underlined text of the standard height, the line on the gutter. */
     @Test
     fun aNoticesActionIsTextAndItsLineCanSitOnTheGutter() {
         show {

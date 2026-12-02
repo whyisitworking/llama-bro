@@ -981,7 +981,7 @@ class ChatEngine(
     }
 
     companion object {
-        /** Builder's call, settled here: at most four images per message. */
+        /** At most four images per message. */
         const val MAX_IMAGES = 4
     }
 }

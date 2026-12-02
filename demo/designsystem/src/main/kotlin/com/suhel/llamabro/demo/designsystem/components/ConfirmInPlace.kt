@@ -44,7 +44,7 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import kotlinx.coroutines.delay
 
 /**
- * Q3: a row that asks in place (D185). While [asking], [content] fades through (D119) to the [question] (title ink),
+ * A row that asks in place (D185). While [asking], [content] fades through (D119) to the [question] (title ink),
  * the [detail] (bodyMedium muted: what goes with it), then Cancel (a text action) and [confirm] (the filled
  * [PrimaryButtonStyle.Danger] button, D216) at the end, stacked at large font, [DemoSpacing.compact] under the words.
  * The confirm ignores touch for a double tap's length after the question appears, because it can come under the finger

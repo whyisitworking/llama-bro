@@ -125,6 +125,7 @@ private fun FieldPill(
     trailing: (@Composable () -> Unit)?,
 ) {
     val colors = LocalDemoColors.current
+    val loadingWords = stringResource(R.string.ds_loading)
     val shape = CircleShape
     val sweep = if (loading && !animationsDisabled()) rememberLoop(DemoMotion.SWEEP_MILLIS) else null
     // floating over a page (Models, Chats, the drawer), a pill of glass (D148); elsewhere a raised surface
@@ -140,7 +141,7 @@ private fun FieldPill(
             ).then(
                 if (loading) {
                     Modifier
-                        .semantics { stateDescription = "Loading" }
+                        .semantics { stateDescription = loadingWords }
                         .drawWithContent {
                             drawContent()
                             val line = DemoSize.trackThin.toPx()

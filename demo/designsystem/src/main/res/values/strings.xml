@@ -25,6 +25,9 @@
     <string name="ds_photo_position">Photo %1$d of %2$d</string>
     <string name="ds_open_photo">Open photo</string>
     <string name="ds_close_photo">Close photo</string>
+    <string name="ds_close_menu">Close the menu</string>
+    <!-- what a screen reader says of a search field while its results load -->
+    <string name="ds_loading">Loading</string>
     <string name="ds_photo_unavailable">This photo can\'t be shown.</string>
     <string name="ds_record">Record a voice message</string>
     <string name="ds_dictate">Dictate</string>

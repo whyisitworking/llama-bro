@@ -78,7 +78,7 @@ data class ModelEntry(
 
         /**
          * A suggestion with the Hub's [facts] for its repo when they are stored: the catalog's own fill the same fields
-         * until then, so the row has every line a search row has (audit M5).
+         * until then, so the row has every line a search row has.
          */
         fun suggestion(entry: CatalogEntry, facts: SearchModel?) =
             of(entry).copy(
@@ -140,7 +140,8 @@ data class ModelEntry(
             return known.copy(
                 name = record?.name ?: Names.of(key),
                 canChat = isChatModel(key),
-                // the catalog's maker wins over the one recorded (P2-3); the recorded one through the one map
+                // the catalog's maker wins over the one recorded (models-page design); the recorded one through the
+                // one map
                 maker = Catalog.byRepo(key.repo)?.maker ?: record?.maker?.let(Names::maker) ?: known.maker,
                 // the model file alone for the fit's speed, as recorded at Get; a record from before
                 // version 6 has none: the catalog's for its own file, else the total

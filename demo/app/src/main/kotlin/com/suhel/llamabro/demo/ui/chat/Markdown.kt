@@ -61,9 +61,9 @@ object Markdown {
      * and inline tags go, leaving their words. Images keep their alt text: the app has no image loader (D116). A
      * leading heading that only repeats [dropHeading] (the model's name, already the sheet's title) is left out: the
      * first heading before any text of the page's own, after the HTML logos and badges many pages open with, read as
-     * [Names.key] reads a repo's name and without separators, so "# Qwen3.5-4B-GGUF" goes under "Qwen3.5 4B" (models
-     * audit S5). What a page carries for GitHub rather than for a reader is left out first ([PageNoise], D123): its
-     * note and warning boxes, and paragraphs or HTML blocks that are only links or badge images. Given the [pageRepo]
+     * [Names.key] reads a repo's name and without separators, so "# Qwen3.5-4B-GGUF" goes under "Qwen3.5 4B". What
+     * a page carries for GitHub rather than for a reader is left out first ([PageNoise], D123): its note and warning
+     * boxes, and paragraphs or HTML blocks that are only links or badge images. Given the [pageRepo]
      * the page is from, its relative links point into that repo on Hugging Face ([HubLinks.absolute], D156); a reply's
      * stay dropped.
      */

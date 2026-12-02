@@ -138,8 +138,8 @@ internal fun DemoSheet(
         tonalElevation = 0.dp,
         // the scrim is drawn above, from the sheet's position; Material's still takes the tap that closes the sheet
         scrimColor = Color.Transparent,
-        // Material's handle carries a tooltip and takes focus whenever the sheet opens without touch (models audit
-        // S27); the sheet draws its own
+        // Material's handle carries a tooltip and takes focus whenever the sheet opens without touch; the sheet draws
+        // its own
         dragHandle = null,
         // an expandable sheet takes no top inset: Material pads its content by the status bar until it knows the
         // sheet's offset (it consumes the top inset by `offset`, NaN before the first placement), so the first

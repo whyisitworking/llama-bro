@@ -51,7 +51,7 @@ internal class ChosenModel(
 
     /**
      * The model's name for the header, whatever state it is in; empty until the model is looked up, then
-     * [NO_MODEL_TITLE] for a new chat with no model chosen, which left the header blank.
+     * [NO_MODEL_TITLE] for a new chat with no model chosen.
      */
     val name: StateFlow<String> =
         choice

@@ -143,7 +143,7 @@ private fun PageRow(viewModel: ModelsViewModel, entry: ModelEntry, fromHub: Bool
     val fit by remember(ModelEntry.listKey(entry)) { viewModel.fit(entry, scope) }.collectAsStateWithLifecycle()
     val sizeKey = entry.key?.toString() ?: entry.repo.lowercase()
     val size by remember(sizeKey) { viewModel.size(entry, scope) }.collectAsStateWithLifecycle()
-    // read whatever the row is, so the composition is one across a landing (page 11); a model on the phone says only
+    // read whatever the row is, so the composition is one across a landing; a model on the phone says only
     // Default, and what its repo downloads is another row's (§3)
     val repoState by remember(entry.repo.lowercase()) { viewModel.state(entry, scope) }.collectAsStateWithLifecycle()
     val state = repoState.takeIf { !entry.onPhone }

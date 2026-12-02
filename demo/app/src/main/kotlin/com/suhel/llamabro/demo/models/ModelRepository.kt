@@ -538,7 +538,7 @@ class ModelRepository(
     }
 
     private companion object {
-        /** Builder's call, settled here: a cancelled transfer stops within a second or two. */
+        /** A cancelled transfer stops within a second or two. */
         const val STOP_WAIT_MILLIS = 5_000L
     }
 }

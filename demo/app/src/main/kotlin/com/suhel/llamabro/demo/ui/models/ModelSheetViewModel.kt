@@ -228,7 +228,7 @@ class ModelSheetViewModel(
         pickInput.value = quant
     }
 
-    /** The card's one Try again (models audit S20): asks again for each of the files, page and facts that failed. */
+    /** The card's one Try again: asks again for each of the files, page and facts that failed. */
     fun retry() {
         val now = local.value ?: return
         if (now.files.failure != null) viewModelScope.launch { hub.refreshFiles(row.repo) }

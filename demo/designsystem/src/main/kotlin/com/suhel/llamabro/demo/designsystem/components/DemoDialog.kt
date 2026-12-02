@@ -29,10 +29,10 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
 /**
- * A small question with two answers ("Remove Qwen3.5 0.8B? This frees 0.7 GB."): the surface card on the scrim, the
- * title, one plain line, a filled primary [confirmLabel] and, when it is [cancellable], a text "Cancel" beside it: the
- * answer that does something is the only filled shape (C1). A [danger] confirm (it deletes: "Cancel download",
- * "Remove") is filled in the danger ink ([PrimaryButtonStyle.Danger]), never the accent. [content], when given, sits
+ * A pop-up that explains, or asks what no row can ("Pair a computer?"): the surface card on the scrim, the title, one
+ * plain line, a filled primary [confirmLabel] and, when it is [cancellable], a text "Cancel" beside it: the answer
+ * that does something is the only filled shape. A question about deleting asks in place instead ([AskInPlace]),
+ * where its confirm is in the danger ink. [content], when given, sits
  * between the line and the buttons (the fit symbols' key in "What's a model?"). The window is Material's; the card is
  * [DialogCard].
  */
@@ -46,7 +46,6 @@ fun DemoDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     cancellable: Boolean = false,
-    danger: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
@@ -57,7 +56,6 @@ fun DemoDialog(
             onConfirm,
             onDismiss,
             cancellable = cancellable,
-            danger = danger,
             content = content,
         )
     }
@@ -80,7 +78,6 @@ fun DialogCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     cancellable: Boolean = false,
-    danger: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalDemoColors.current
@@ -109,26 +106,15 @@ fun DialogCard(
             Text(text, color = colors.muted, style = DemoType.bodyMedium)
             content?.invoke()
         }
-        DialogButtons(confirmLabel, onConfirm, cancellable, onDismiss, danger)
+        DialogButtons(confirmLabel, onConfirm, cancellable, onDismiss)
     }
 }
 
 /** The dialog's two buttons, one height: side by side at the end, or stacked full width at large font. */
 @Composable
-private fun DialogButtons(
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    cancellable: Boolean,
-    onDismiss: () -> Unit,
-    danger: Boolean,
-) {
+private fun DialogButtons(confirmLabel: String, onConfirm: () -> Unit, cancellable: Boolean, onDismiss: () -> Unit) {
     val confirm: @Composable (Modifier) -> Unit = { m ->
-        PrimaryButton(
-            confirmLabel,
-            onConfirm,
-            m,
-            style = if (danger) PrimaryButtonStyle.Danger else PrimaryButtonStyle.Accent,
-        )
+        PrimaryButton(confirmLabel, onConfirm, m)
     }
     val dismiss: @Composable (Modifier) -> Unit = { m ->
         if (cancellable) QuietButton(stringResource(R.string.ds_cancel), onDismiss, m, maxLines = Int.MAX_VALUE)
