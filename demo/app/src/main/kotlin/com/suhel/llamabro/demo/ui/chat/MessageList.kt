@@ -26,6 +26,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import com.suhel.llamabro.demo.designsystem.effects.messageMotion
+import com.suhel.llamabro.demo.designsystem.effects.riseFromBar
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.layout.MessageColumn
 import kotlinx.coroutines.CancellationException
@@ -63,12 +64,16 @@ internal fun MessageList(
     val count = rows.size + if (busy) 1 else 0 // not the laid-out count, which can still be the old one
     // the message the reader last sent, so that coming back to the chat (or turning the phone) does not count again
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
+    // the one that has just been sent rises from the bar, once (D253); one there when the list was first shown doesn't
+    val opened = remember { bottom?.key }
+    var rising by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(bottom?.key, busy) {
         // the reader sent a message (or asked again): they want to see the answer, wherever they had scrolled to; a
         // reply finishing or stopping leaves a reader who scrolled away where they are
         if (bottom is UserItem && bottom.key != sent) {
             sent = bottom.key
+            if (bottom.key != opened) rising = bottom.key
             follow.follow()
         }
         if (follow.following && count > 0) listState.animateScrollToItem(count - 1, Int.MAX_VALUE)
@@ -104,7 +109,12 @@ internal fun MessageList(
     ) {
         items(rows, key = { it.key }, contentType = { it.type }) { item ->
             // a finished reply takes the streaming row's place: it is already on screen, so it does not fade in again
-            Box(Modifier.messageMotion(this, still, appear = item !is ReplyItem)) {
+            val rises = item.key == rising
+            Box(
+                Modifier
+                    .messageMotion(this, still, appear = item !is ReplyItem)
+                    .riseFromBar(rises) { if (rising == item.key) rising = null },
+            ) {
                 val showActions = !busy && item.key == lastReplyKey
                 val easeIn = item.key == finished.key
                 MessageRow(item, style, actions, showActions, easeIn)

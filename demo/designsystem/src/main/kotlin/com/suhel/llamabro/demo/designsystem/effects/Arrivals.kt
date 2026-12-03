@@ -40,11 +40,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
@@ -72,6 +76,39 @@ fun Modifier.messageMotion(row: LazyItemScope, still: Boolean, appear: Boolean =
             fadeOutSpec = null,
         )
     }
+
+/**
+ * A message the person has just sent rises into place from the message bar (D253): about 12 dp up and from a little
+ * smaller, growing from its corner by the bar, over an arrival's [DemoMotion.ENTER_MILLIS], while [messageMotion] fades
+ * it in. Only while [rising]; [onRisen] says it has landed, so it never rises again. Still with animations off.
+ */
+@Composable
+fun Modifier.riseFromBar(rising: Boolean, onRisen: () -> Unit): Modifier {
+    if (!rising || animationsDisabled()) return this
+    val landed by rememberUpdatedState(onRisen)
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(DemoMotion.ENTER_MILLIS, easing = DemoMotion.enter))
+        landed()
+    }
+    val distance = with(LocalDensity.current) { RiseDistance.toPx() }
+    // a sent message sits at the end: its corner by the bar is the bottom end, whichever way the text runs
+    val corner = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f
+    return graphicsLayer {
+        val left = 1f - progress.value
+        translationY = left * distance
+        val scale = 1f - left * (1f - RiseScale)
+        scaleX = scale
+        scaleY = scale
+        transformOrigin = TransformOrigin(corner, 1f)
+    }
+}
+
+/** How far below its place a sent message starts. */
+private val RiseDistance = 12.dp
+
+/** How much smaller a sent message starts. */
+private const val RiseScale = 0.96f
 
 /**
  * Text that changes in place fades through (models-page design §5, D119): the shown words fade out in
