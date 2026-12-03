@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.models
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.hub.HfModel
@@ -32,7 +33,8 @@ class SizeTruthTest {
                 "row" to ModelEntry.of(small).size!!.text(),
                 "guessed row" to SizeText.About(36_000_000).text(),
                 "card" to card(small).state.text.orEmpty(),
-                "foot" to (absent.foot as CardFoot.Get).label,
+                // the foot says Download and its time; the size is the choice's, just above it (D252)
+                "choice" to Format.size(absent.choice!!.quants.single { it.quant == absent.choice!!.selected }.bytes),
                 "storage" to storageNote(StorageInfo(small.totalBytes, 120_000_000_000)),
             )
         for ((where, text) in shown) {

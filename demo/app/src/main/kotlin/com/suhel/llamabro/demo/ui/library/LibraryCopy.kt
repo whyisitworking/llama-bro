@@ -95,7 +95,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
     private fun bar(card: EmbedderCard): LibraryBar =
         when (card) {
             is EmbedderCard.Missing -> {
-                LibraryBar(LibraryBar.Kind.Get, "Get ${Format.dotted(embedderName, Format.size(embedderBytes))}")
+                LibraryBar(LibraryBar.Kind.Get, "Download ${Format.dotted(embedderName, Format.size(embedderBytes))}")
             }
 
             is EmbedderCard.Arriving -> {

@@ -29,8 +29,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 @Composable
 internal fun ActionsSamples() {
     SampleFrame {
-        PrimaryButton("Get Qwen3.5 4B · about 3 min", onClick = {}, modifier = Modifier.fillMaxWidth())
-        PrimaryButton("Get Qwen3.5 0.8B", onClick = {}, modifier = Modifier.fillMaxWidth(), enabled = false)
+        PrimaryButton("Download · about 3 min", onClick = {}, modifier = Modifier.fillMaxWidth())
+        PrimaryButton("Download", onClick = {}, modifier = Modifier.fillMaxWidth(), enabled = false)
         PrimaryButton(
             "Remove download",
             onClick = {},

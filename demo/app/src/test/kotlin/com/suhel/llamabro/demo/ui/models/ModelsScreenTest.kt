@@ -290,9 +290,9 @@ class ModelsScreenTest {
         page = page.copy(browse = browse(suggested = emptyList(), shortOnMemory = swift).copy(pick = swift))
         show()
         rule.onNodeWithText("This phone is short on memory", substring = true).assertIsDisplayed()
-        // the model it names is the pick, under the line, with its purpose, its cost and Get
+        // the model it names is the pick, under the line, with its purpose, its cost and Download
         rule.onNodeWithText("Quick answers").assertIsDisplayed()
-        rule.onNodeWithText("Get").assertIsDisplayed()
+        rule.onNodeWithText("Download").assertIsDisplayed()
     }
 
     /** Hugging Face's paged rows are drawn in the one list, under their label and below the person's own matches. */

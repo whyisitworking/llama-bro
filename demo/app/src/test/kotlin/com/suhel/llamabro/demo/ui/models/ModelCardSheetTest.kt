@@ -80,8 +80,8 @@ class ModelCardSheetTest {
     fun theFootIsSixtyFourDpInEveryStateButOnThePhone() {
         val feet =
             listOf(
-                CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min"),
-                CardFoot.Get("Get", enabled = false),
+                CardFoot.Get("Download", enabled = true, time = "about 8 min"),
+                CardFoot.Get("Download", enabled = false),
                 CardFoot.CantChat,
             ) +
                 DownloadStage.entries.map { stage ->
@@ -116,7 +116,7 @@ class ModelCardSheetTest {
     fun atTwiceTheFontGetAndItsDownloadAreOneHeightAndGetIsNeverCut() {
         val feet =
             listOf(
-                CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min"),
+                CardFoot.Get("Download", enabled = true, time = "about 8 min"),
                 CardFoot.Download(
                     DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "0.9 of 3.4 GB · 4 min left"),
                 ),
@@ -136,7 +136,7 @@ class ModelCardSheetTest {
         // the shown Get and its measured twin (never placed, kept out of the merged tree) are one text
         val get =
             rule
-                .onAllNodes(hasText("Get · 3.4 GB", substring = true), useUnmergedTree = true)
+                .onAllNodes(hasText("Download", substring = true), useUnmergedTree = true)
                 .onFirst()
                 .fetchSemanticsNode()
                 .config[SemanticsActions.GetTextLayoutResult]
@@ -223,8 +223,9 @@ class ModelCardSheetTest {
         assertEquals(DemoType.sheetTitle.fontSize, fontSize(base.header.name))
         assertEquals(DemoType.bodyMedium.fontSize, fontSize("Not on this phone"))
         assertEquals(FontWeight.Normal, fontWeight("Not on this phone"))
-        // a size is a choice, as any other is drawn
-        assertEquals(DemoType.title.fontSize, fontSize("Recommended"))
+        // a size is a quant in the choice's table, its title a quiet note under it (D252)
+        assertEquals(DemoType.label.fontSize, fontSize("Q4_K_M"))
+        assertEquals(DemoType.bodySmall.fontSize, fontSize("Recommended"))
     }
 
     @Test
@@ -271,7 +272,7 @@ class ModelCardSheetTest {
         repeat(FRAMES) {
             rule.mainClock.advanceTimeBy(FRAME_MILLIS)
             rule.waitForIdle()
-            val get = rule.onAllNodes(hasText("Get · 3.4 GB", substring = true), true).fetchSemanticsNodes().size
+            val get = rule.onAllNodes(hasText("Download\u00A0·", substring = true), true).fetchSemanticsNodes().size
             val ring = rule.onAllNodes(hasText("Downloading\u00A0· Q4_K_M"), true).fetchSemanticsNodes().size
             assertTrue("frame $it shows both feet", get == 0 || ring == 0)
             // not a hard swap either: the old foot is still the one drawn while it fades out
@@ -283,10 +284,8 @@ class ModelCardSheetTest {
     }
 
     @Test
-    fun aQuantOnThePhoneCantBePickedInAdvanced() {
-        // card "Open": Basic disabled the tier on the phone; Advanced must too
-        val another = state("Another size")
-        showCard(another.copy(choice = another.choice!!.copy(mode = SheetMode.Advanced), page = PageView.None))
+    fun aQuantOnThePhoneCantBePicked() {
+        showCard(state("Another size").copy(page = PageView.None))
         rule.onNode(hasTestTag("quant_row") and hasText("Q4_K_M")).assertIsNotEnabled().assertIsNotSelected()
         rule.onNodeWithText("Image reader", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("mmproj", useUnmergedTree = true).assertDoesNotExist()
@@ -297,7 +296,7 @@ class ModelCardSheetTest {
         // after "Get another size" there was no way back and nothing said why Smaller was selected
         var done = 0
         showCard(state("Another size").copy(page = PageView.None), CardActions(onDoneChoosing = { done++ }))
-        rule.onNodeWithText("The 3.4 GB size is on this phone.").assertExists()
+        rule.onNodeWithText("Q4_K_M is already on this phone.").assertExists()
         rule.onNodeWithTag("done_choosing").performClick()
         assertEquals(1, done)
     }
@@ -370,16 +369,14 @@ class ModelCardSheetTest {
         view = another
         rule.waitForIdle()
         rule
-            .onNode(
-                hasText("On this phone", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
-                useUnmergedTree = true,
-            ).assertIsDisplayed()
-        rule.onNode(hasTestTag("tier_Best"), useUnmergedTree = true).assertIsDisplayed()
+            .onNode(hasTestTag("quant_row") and hasText("Q4_K_M", substring = true) and hasText("On phone"))
+            .assertIsDisplayed()
+        rule.onNode(hasTestTag("quant_row") and hasText("Q8_0", substring = true)).assertIsDisplayed()
     }
 
     /**
      * "Get another size" is one motion: the sheet grows with its scroll held, and only then, if the
-     * size Get would fetch is still off screen, the least scroll brings it into view; in Advanced as in Basic.
+     * size Download would fetch is still off screen, the least scroll brings it into view.
      */
     @Test
     fun getAnotherSizeGrowsTheSheetFirstThenBringsOnlyTheSelectedSizeIntoView() {
@@ -396,11 +393,11 @@ class ModelCardSheetTest {
         val choice = checkNotNull(another.choice)
         val more =
             listOf("Q2_K", "Q3_K_S", "IQ4_XS", "Q4_K_S", "Q5_K_S", "Q5_K_M", "Q6_K", "Q8_K_XL").mapIndexed { i, q ->
-                QuantView(q, 2_000_000_000L + i * 300_000_000L, null, recommended = false, onPhone = false)
+                QuantView(q, 2_000_000_000L + i * 300_000_000L, null, tier = null, onPhone = false)
             }
         val advanced =
             another.copy(
-                choice = choice.copy(mode = SheetMode.Advanced, quants = choice.quants + more, selected = "Q6_K"),
+                choice = choice.copy(quants = choice.quants + more, selected = "Q6_K"),
             )
         var view by mutableStateOf(onPhone)
         rule.setContent { DemoTheme(ThemeMode.Light) { ModelCardSheet(view, CardActions(), onDismiss = {}) } }

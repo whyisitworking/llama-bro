@@ -34,7 +34,7 @@ internal fun SurfacesSamples() {
             "3.4 GB · about 8 min",
             FitLevel.Well,
             "Runs well",
-            "Get",
+            "Download",
             onGet = {},
             onClick = {},
         )
@@ -68,7 +68,7 @@ internal fun SheetSamples() {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            PrimaryButton("Get Qwen3.5 0.8B", onClick = {}, modifier = Modifier.fillMaxWidth())
+            PrimaryButton("Download", onClick = {}, modifier = Modifier.fillMaxWidth())
             Text(
                 "From Hugging Face",
                 Modifier.fillMaxWidth().padding(top = 10.dp),

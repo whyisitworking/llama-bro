@@ -504,7 +504,7 @@ internal fun EntryPick(
     entry.size?.let { Format.dotted(it.text(), Format.downloadTime(it.bytes)) }.orEmpty(),
     fit?.label?.level(),
     fit?.label?.text().orEmpty(),
-    "Get",
+    "Download",
     onGet,
     onOpen,
     modifier.testTag(MODELS_PICK),

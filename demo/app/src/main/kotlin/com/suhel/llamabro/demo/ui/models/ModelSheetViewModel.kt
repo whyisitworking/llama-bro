@@ -44,7 +44,7 @@ import kotlin.coroutines.CoroutineContext
 /**
  * A model's card (docs/design/models-page.md §4). Everything shown is [view], one `combine` of local flows: the
  * library and the queue, the download's state and record, and the Hub's cached files, page and facts; the person's
- * inputs are the mode, the quant picked and "Another size". [view] is null until each of those local reads has
+ * inputs are the quant picked and "Another size". [view] is null until each of those local reads has
  * answered once (Room only, never the network), so the card's first drawn frame is final from the cache; the reserved
  * shapes (three blank sizes, the maker's line) show only when the cache truly holds nothing (D118). It asks the Hub
  * to refresh the files, the page and the facts once. [CardViews] derives the view. [onExactFit] hears the Recommended
@@ -76,7 +76,6 @@ class ModelSheetViewModel(
     private val cards = CardViews(row, startTier)
 
     // user input: Basic or Advanced
-    private val modeInput = MutableStateFlow(SheetMode.Basic)
 
     // user input: the quant picked
     private val pickInput = MutableStateFlow<String?>(null)
@@ -147,7 +146,7 @@ class ModelSheetViewModel(
      */
     private val device: Flow<DeviceFacts?> = flow<DeviceFacts?> { emit(facts()) }
 
-    private val choices: Flow<CardChoices> = combine(modeInput, pickInput, choosingInput, device, ::CardChoices)
+    private val choices: Flow<CardChoices> = combine(pickInput, choosingInput, device, ::CardChoices)
 
     /** The card, null until every local read has answered once; the route shows the sheet from then on. */
     val view: StateFlow<CardView?> =
@@ -219,10 +218,6 @@ class ModelSheetViewModel(
                 }.filterNotNull().first()
             onExactFit(exact)
         }
-    }
-
-    fun setMode(mode: SheetMode) {
-        modeInput.value = mode
     }
 
     fun select(quant: String) {

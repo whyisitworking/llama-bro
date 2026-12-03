@@ -150,7 +150,6 @@ internal fun ModelSheetRoute(
     val actions =
         remember(viewModel, get, onChatWith, onDismiss, place, uri) {
             CardActions(
-                onMode = viewModel::setMode,
                 onSelect = viewModel::select,
                 onGet = get,
                 onRetry = viewModel::retry,
@@ -241,7 +240,6 @@ internal class CardCloser(private val sheet: DemoSheetState, private val scope: 
 /** What the card's controls do. */
 @Immutable
 class CardActions(
-    val onMode: (SheetMode) -> Unit = {},
     val onSelect: (String) -> Unit = {},
     val onGet: () -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -375,7 +373,7 @@ private fun largeFootKinds(foot: CardFoot): List<@Composable () -> Unit> {
     return listOf({ FootOf(get, none) }, { FootOf(CardFoot.Download(panel), none) })
 }
 
-private val RESERVE_GET = Format.dotted("Get Q4_K_M", "3.4\u00A0GB")
+private const val RESERVE_GET = "Download"
 private const val RESERVE_TIME = "about 8 min"
 private val RESERVE_PANEL =
     DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 of 3.4 GB · 4 min left")
@@ -555,47 +553,14 @@ private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetRe
 
             is ChoiceNotice.OtherSizes, null -> {
                 choice.alreadyHere?.let { line -> AlreadyHere(line, actions.onDoneChoosing) }
-                SegmentedButton(
-                    options = listOf("Basic", "Advanced"),
-                    selected = choice.mode.ordinal,
-                    onSelect = { actions.onMode(SheetMode.entries[it]) },
-                    modifier = Modifier.fillMaxWidth().testTag("mode_switch"),
-                )
-                ChoiceSizes(choice, actions, reveal)
+                // every quant in one list, the three sizes' titles under theirs (D252)
+                if (choice.quants.isNotEmpty()) AdvancedQuants(choice, actions, reveal)
                 if (notice is ChoiceNotice.OtherSizes) {
                     Notice(
                         "Other sizes need the network.",
                         action = TextAction("Try again", actions.onRetry).takeIf { notice.retryable },
                         inset = false,
                     )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Basic's three sizes and Advanced's every quant: a body that changes kind fades through while the part's height eases
- * between them. The size Get would fetch carries [reveal]'s modifier, in either mode.
- */
-@Composable
-private fun ChoiceSizes(choice: ChoiceView, actions: CardActions, reveal: SheetReveal?) {
-    val target = reveal?.modifier ?: Modifier
-    FadeThrough(choice, Modifier.fillMaxWidth(), contentKey = { it.mode }, sizeEases = true) { shown ->
-        Stack(DemoSpacing.block, Modifier.fillMaxWidth()) {
-            when (shown.mode) {
-                SheetMode.Basic -> {
-                    GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
-                        shown.tiers.forEach {
-                            // a placeholder is never the selected one
-                            val selected = it.quant != null && it.quant == shown.selected
-                            row(it.tier) { TierOption(it, selected, actions, if (selected) target else Modifier) }
-                        }
-                    }
-                }
-
-                SheetMode.Advanced -> {
-                    AdvancedQuants(shown, actions, reveal)
                 }
             }
         }
@@ -620,48 +585,8 @@ private fun AlreadyHere(line: String, onDone: () -> Unit) {
 }
 
 /**
- * One of Basic's sizes: its title, the whole size under it ("3.4 GB"), a radio mark before them and the fit symbol. A
- * size the upload lacks stays, disabled, as "Not in this upload"; one not yet known holds its place.
- */
-@Composable
-private fun TierOption(tier: TierView, selected: Boolean, actions: CardActions, modifier: Modifier = Modifier) {
-    val quant = tier.quant
-    val enabled = quant != null && !tier.onPhone
-    val line =
-        when {
-            tier.missing -> {
-                "Not in this upload"
-            }
-
-            quant == null -> {
-                tier.note.orEmpty()
-            }
-
-            else -> {
-                Format.dotted(tier.bytes?.let(Format::size), ON_PHONE.takeIf { tier.onPhone })
-            }
-        }
-    ChoiceRow(
-        tier.tier.title(),
-        selected,
-        onClick = { quant?.let(actions.onSelect) },
-        modifier = modifier.testTag("tier_${tier.tier.name}"),
-        subtitle = line,
-        enabled = enabled,
-        end = tier.fit?.let { fit -> { FitSymbol(fit.label.level(), fit.label.text()) } },
-    )
-}
-
-private fun SizeTier.title() =
-    when (this) {
-        SizeTier.Smaller -> "Smaller"
-        SizeTier.Recommended -> "Recommended"
-        SizeTier.Best -> "Best quality"
-    }
-
-/**
- * Every quant in the sheet's one scroll (no nested list), its fit column titled "Runs here", "Recommended" or
- * "On phone" as words under the quant, then the image reader as a matching row.
+ * Every quant in the sheet's one scroll (no nested list), its fit column titled "Runs here", "On phone" or the size's
+ * title ("Smaller", "Recommended", "Best quality") as words under the quant, then the image reader as a matching row.
  */
 @Composable
 private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
@@ -679,12 +604,7 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
                     // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
                     included = quant.onPhone,
                     onClick = { if (!quant.onPhone) actions.onSelect(quant.quant) },
-                    note =
-                        when {
-                            quant.onPhone -> "On phone"
-                            quant.recommended -> "Recommended"
-                            else -> null
-                        },
+                    note = if (quant.onPhone) "On phone" else quant.tier?.title(),
                     notes = true,
                     symbol = { quant.fit?.let { FitSymbol(it.label.level(), it.label.text()) } },
                 )
@@ -749,3 +669,11 @@ internal const val PAGE_OVERLINE = "About"
 internal const val ANOTHER_SIZE = "Another size"
 private const val HUB_ORIGIN = "https://huggingface.co"
 private const val ON_PHONE = "On this phone"
+
+/** The three sizes' titles, under their quants in the choice (D252). */
+private fun SizeTier.title() =
+    when (this) {
+        SizeTier.Smaller -> "Smaller"
+        SizeTier.Recommended -> "Recommended"
+        SizeTier.Best -> "Best quality"
+    }

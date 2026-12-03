@@ -103,11 +103,10 @@ class ModelsJourneys : Journey() {
         compose.onAllNodesWithTag("model_row").assertCountEquals(1) // one row for the model, not one per file
         shot("1-results")
         tap("Phi 4 mini")
-        tap("Advanced")
         see("Q8_0")
         tap("Q8_0")
-        shot("2-advanced")
-        tap("Get Q8_0", substring = true)
+        shot("2-sizes")
+        tap("Download\u00A0·", substring = true)
 
         // the search is still on screen, the model now among the person's own, its row saying what the repository says
         seeTag("download_row")

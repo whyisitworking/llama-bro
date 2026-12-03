@@ -83,7 +83,7 @@ internal val libraryStates =
             page(
                 EmbedderCard.Missing(EMBEDDER, Format.dotted("Needed to index and search", "36\u00A0MB")),
                 emptyList(),
-                LibraryBar(LibraryBar.Kind.Get, "Get ${Format.dotted(EMBEDDER, "36\u00A0MB")}"),
+                LibraryBar(LibraryBar.Kind.Get, "Download ${Format.dotted(EMBEDDER, "36\u00A0MB")}"),
             ),
         ),
         LibraryPreview(

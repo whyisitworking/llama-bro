@@ -9,8 +9,6 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.SizeTier
 
-enum class SheetMode { Basic, Advanced }
-
 /**
  * The card's header: the name, "by [maker]", the [repo] on its own line, what the model can do, and how it runs here
  * ([fit], spelled out only here; null until the phone's facts and a file are known).
@@ -34,31 +32,15 @@ data class CardHeader(
 data class CardState(val text: String?)
 
 /**
- * One of Basic's three sizes, the file [quant]: titled by its [tier], with the whole size ([bytes], file and image
- * reader) under the title. [missing] when the upload has no file for it ("Not in this upload", disabled); [reserved]
- * while the listing isn't known, so the choice holds its final shape. A tier [onPhone] can't be got again.
+ * One quant of the size choice: its whole size, how it runs here, and under its name "On phone", or which of the
+ * three sizes it is ([tier]: "Smaller", "Recommended", "Best quality", D252).
  */
-@Immutable
-data class TierView(
-    val tier: SizeTier,
-    val quant: String?,
-    val bytes: Long?,
-    val fit: FitView?,
-    val missing: Boolean = false,
-    val onPhone: Boolean = false,
-    /** Why a size isn't known yet, said in its place ("Needs the network"); null holds it blank. */
-    val note: String? = null,
-) {
-    val reserved: Boolean get() = quant == null && !missing
-}
-
-/** One quant in Advanced: its whole size, how it runs here, and "Recommended" or "On phone" under its name. */
 @Immutable
 data class QuantView(
     val quant: String,
     val bytes: Long,
     val fit: FitView?,
-    val recommended: Boolean,
+    val tier: SizeTier?,
     val onPhone: Boolean,
 )
 
@@ -73,11 +55,9 @@ sealed interface ChoiceNotice {
     data object NoFile : ChoiceNotice
 }
 
-/** The size choice: the [mode], Basic's [tiers], Advanced's [quants], the quant [selected], the image reader's size. */
+/** The size choice: every quant (D252), the quant [selected], the image reader's size. */
 @Immutable
 data class ChoiceView(
-    val mode: SheetMode,
-    val tiers: List<TierView>,
     val quants: List<QuantView>,
     val selected: String?,
     val readerBytes: Long?,
@@ -108,8 +88,8 @@ sealed interface PageView {
 @Immutable
 sealed interface CardFoot {
     /**
-     * "Get · 3.4 GB · about 8 min", and in Advanced "Get Q4_K_M · 3.4 GB · about 8 min": [lead] names the size, [time]
-     * how long it takes, a line of its own at large font.
+     * "Download · about 8 min": [lead] says what it does, the size being chosen just above it (D252), and [time] how
+     * long it takes, a line of its own at large font.
      */
     data class Get(val lead: String, val enabled: Boolean, val time: String? = null) : CardFoot {
         val label: String get() = Format.dotted(lead, time)

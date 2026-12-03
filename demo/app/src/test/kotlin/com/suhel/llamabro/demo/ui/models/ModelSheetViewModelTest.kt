@@ -146,24 +146,23 @@ class ModelSheetViewModelTest {
             hub.page.value = Cached(PageFacts("# Qwen3.5-4B\n\nThe latest generation.", null), false, null)
             val view = viewModel().now
             val choice = checkNotNull(view.choice)
-            assertEquals(listOf("Q3_K_M", "Q4_K_M", "Q8_0"), choice.tiers.map { it.quant })
-            assertTrue(choice.tiers.all { it.fit != null && it.bytes != null })
+            assertEquals(listOf("Q3_K_M", "Q4_K_M", "Q8_0", "BF16"), choice.quants.map { it.quant })
+            assertTrue(choice.quants.all { it.fit != null })
             assertEquals("Q4_K_M", choice.selected)
             assertEquals(Fits.quick(whole, q4.bytes, phone), view.header.fit)
-            assertEquals(CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"), view.foot)
+            assertEquals(CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"), view.foot)
             assertEquals("Not on this phone", view.state.text)
             // the heading that repeats the name is dropped; the page starts on its text
             val page = view.page as PageView.Markdown
             assertTrue(page.blocks.blocks.first() is MarkdownBlock.Paragraph)
         }
 
-    @Test fun offlineWithNothingCachedTheChoiceKeepsItsShapeThenFailsInPlace() =
+    @Test fun offlineWithNothingCachedTheChoiceIsEmptyThenFailsInPlace() =
         runTest {
             val vm = viewModel(ModelEntry.of(Catalog.picks.last()).copy(catalog = null, size = null))
-            val reserved = checkNotNull(vm.now.choice)
-            assertEquals(SizeTier.entries, reserved.tiers.map { it.tier })
-            assertTrue(reserved.tiers.all { it.reserved })
-            assertNull(reserved.notice)
+            val waiting = checkNotNull(vm.now.choice)
+            assertTrue(waiting.quants.isEmpty())
+            assertNull(waiting.notice)
             assertEquals(PageView.Unknown, vm.now.page)
             hub.files.value = Cached(null, false, offline)
             hub.page.value = Cached(null, false, offline)
@@ -195,21 +194,13 @@ class ModelSheetViewModelTest {
             assertEquals(listOf("facts", "files", "page"), hub.asked.sorted())
         }
 
-    @Test fun getNamesTheSelectedSizeAndInAdvancedItsQuant() =
+    /** The size chosen is just above the button: it says Download and how long, for the size selected (D252). */
+    @Test fun theButtonSaysDownloadAndTheSelectedSizesTime() =
         runTest {
             hub.files.value = cached(repoFiles)
             val vm = viewModel()
             vm.select("Q3_K_M")
-            // the whole size and the time in both modes; the quant is Advanced's word for a size
-            assertEquals(
-                CardFoot.Get("Get\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
-                vm.now.foot,
-            )
-            vm.setMode(SheetMode.Advanced)
-            assertEquals(
-                CardFoot.Get("Get Q3_K_M\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
-                vm.now.foot,
-            )
+            assertEquals(CardFoot.Get("Download", enabled = true, time = "about 6\u00A0min"), vm.now.foot)
             val key = vm.get()
             assertEquals(HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q3_K_M"), key)
             assertEquals(
@@ -229,41 +220,34 @@ class ModelSheetViewModelTest {
             )
         }
 
-    @Test fun aQuantPickedInAdvancedGivesWayToRecommendedInBasic() =
+    @Test fun anyQuantCanBePicked() =
         runTest {
             hub.files.value = cached(repoFiles)
             val vm = viewModel()
-            vm.setMode(SheetMode.Advanced)
             vm.select("BF16")
-            assertEquals(
-                "BF16",
-                vm.now.choice
-                    ?.selected,
-            )
-            vm.setMode(SheetMode.Basic)
-            assertEquals(
-                "Q4_K_M",
-                vm.now.choice
-                    ?.selected,
-            )
+            assertEquals("BF16", vm.now.choice?.selected)
         }
 
-    @Test fun advancedListsEveryQuantWithItsWordsAndTheImageReader() =
+    /** One list of every quant, the three sizes' titles under theirs (D252), and the image reader. */
+    @Test fun theChoiceListsEveryQuantWithItsWordsAndTheImageReader() =
         runTest {
             hub.files.value = cached(repoFiles)
             val choice = checkNotNull(viewModel().now.choice)
             assertEquals(listOf("Q3_K_M", "Q4_K_M", "Q8_0", "BF16"), choice.quants.map { it.quant })
-            assertEquals(listOf("Q4_K_M"), choice.quants.filter { it.recommended }.map { it.quant })
+            assertEquals(
+                listOf(SizeTier.Smaller, SizeTier.Recommended, SizeTier.Best, null),
+                choice.quants.map { it.tier },
+            )
             assertEquals(q8.bytes + reader, choice.quants[2].bytes)
             assertEquals(reader, choice.readerBytes)
         }
 
-    @Test fun aTierTheUploadLacksStaysAsADisabledRow() =
+    @Test fun anUploadOfOneSizeListsJustIt() =
         runTest {
             hub.files.value = cached(listOf(q4))
-            val tiers = checkNotNull(viewModel().now.choice).tiers
-            assertEquals(listOf(true, false, true), tiers.map { it.missing })
-            assertEquals("Q4_K_M", tiers[1].quant)
+            val quants = checkNotNull(viewModel().now.choice).quants
+            assertEquals(listOf("Q4_K_M"), quants.map { it.quant })
+            assertEquals(SizeTier.Recommended, quants.single().tier)
         }
 
     @Test fun aRepoWithNoRunnableFileSaysSo() =
@@ -298,10 +282,10 @@ class ModelSheetViewModelTest {
             vm.getAnotherSize()
             val choice = checkNotNull(vm.now.choice)
             // the size on the phone is marked and can't be got again: another is selected
-            assertTrue(choice.tiers.single { it.quant == "Q4_K_M" }.onPhone)
+            assertTrue(choice.quants.single { it.quant == "Q4_K_M" }.onPhone)
             assertEquals("Q3_K_M", choice.selected)
             assertEquals(
-                CardFoot.Get("Get\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
+                CardFoot.Get("Download", enabled = true, time = "about 6\u00A0min"),
                 vm.now.foot,
             )
         }
@@ -317,19 +301,18 @@ class ModelSheetViewModelTest {
             assertEquals("On this phone\u00A0· 2.8\u00A0GB", vm.now.state.text)
             vm.getAnotherSize()
             val choice = checkNotNull(vm.now.choice)
-            assertEquals(here.totalBytes, choice.tiers.single { it.quant == "Q4_K_M" }.bytes)
             assertEquals(here.totalBytes, choice.quants.single { it.quant == "Q4_K_M" }.bytes)
             // and its fit is the switcher's and the row's, from the same file
             assertEquals(Fits.quick(here, phone), vm.now.header.fit)
         }
 
-    /** A size not yet known is a placeholder, never the selected one. */
-    @Test fun placeholdersAreNeverSelected() =
+    /** Before the listing is known nothing is listed, and nothing selected. */
+    @Test fun nothingIsSelectedBeforeTheListing() =
         runTest {
             val vm =
                 viewModel(ModelEntry.of(SearchModel("x", "Some Model", "someone/x-GGUF", "someone", 1, false, null)))
             val choice = checkNotNull(vm.now.choice)
-            assertTrue(choice.tiers.all { it.reserved })
+            assertTrue(choice.quants.isEmpty())
             assertNull(choice.selected)
         }
 
@@ -340,11 +323,9 @@ class ModelSheetViewModelTest {
             val vm = viewModel()
             vm.getAnotherSize()
             // why another size is selected, and a quiet way back
-            assertEquals("The 3.4\u00A0GB size is on this phone.", vm.now.choice?.alreadyHere)
-            vm.setMode(SheetMode.Advanced)
             assertEquals("Q4_K_M is already on this phone.", vm.now.choice?.alreadyHere)
             assertTrue(
-                "the file here can't be picked in Advanced either",
+                "the file here can't be picked",
                 vm.now.choice!!
                     .quants
                     .single {
@@ -402,12 +383,12 @@ class ModelSheetViewModelTest {
                     runCurrent()
                 }
             val first = drawn.first()
-            assertTrue(first.choice!!.tiers.none { it.reserved })
+            assertTrue(first.choice!!.quants.isNotEmpty())
             assertEquals("Q4_K_M", first.choice!!.selected)
             assertTrue(first.page is PageView.Markdown)
             assertEquals("Alibaba Qwen", first.header.maker)
             assertEquals(
-                CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
+                CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"),
                 first.foot,
             )
             assertEquals(listOf(first), drawn)
@@ -454,10 +435,10 @@ class ModelSheetViewModelTest {
         runTest {
             val vm = viewModel(startTier = SizeTier.Smaller)
             // the catalog knows only Recommended's file: Get waits rather than name Q4_K_M and then change
-            assertEquals(CardFoot.Get("Get", enabled = false), vm.now.foot)
+            assertEquals(CardFoot.Get("Download", enabled = false), vm.now.foot)
             hub.files.value = cached(repoFiles)
             assertEquals(
-                CardFoot.Get("Get\u00A0· 2.6\u00A0GB", enabled = true, time = "about 6\u00A0min"),
+                CardFoot.Get("Download", enabled = true, time = "about 6\u00A0min"),
                 vm.now.foot,
             )
         }
@@ -465,7 +446,7 @@ class ModelSheetViewModelTest {
     @Test fun aCatalogCardOffersItsOwnFileBeforeTheListing() =
         runTest {
             assertEquals(
-                CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
+                CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"),
                 viewModel().now.foot,
             )
         }
@@ -482,21 +463,13 @@ class ModelSheetViewModelTest {
                 ChoiceNotice.OtherSizes(retryable = true),
                 vm.now.choice?.notice,
             )
-            val recommended =
-                vm.now.choice!!
-                    .tiers
-                    .single { it.tier == SizeTier.Recommended }
+            val recommended = vm.now.choice!!.quants.single()
+            assertEquals(SizeTier.Recommended, recommended.tier)
             assertEquals("Q4_K_M", recommended.quant)
             assertEquals(whole, recommended.bytes)
             assertEquals("Q4_K_M", vm.now.choice!!.selected)
-            assertTrue(
-                vm.now.choice!!
-                    .tiers
-                    .filter { it.tier != SizeTier.Recommended }
-                    .all { it.quant == null && it.note == "Needs the network" },
-            )
             assertEquals(
-                CardFoot.Get("Get\u00A0· 3.4\u00A0GB", enabled = true, time = "about 8\u00A0min"),
+                CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"),
                 vm.now.foot,
             )
             assertEquals(deepQ4, vm.get())
@@ -628,7 +601,7 @@ class ModelSheetViewModelTest {
             val tier =
                 viewModel(row)
                     .now.choice!!
-                    .tiers[1]
+                    .quants[1]
             assertEquals(Fits.quick(q4.bytes, q4.bytes / 10, phone), tier.fit)
         }
 

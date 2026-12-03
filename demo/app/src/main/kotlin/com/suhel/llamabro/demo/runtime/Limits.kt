@@ -226,9 +226,10 @@ object DocumentLimits {
     /** The document is too long to send whole, and nothing on the phone can search it yet: the draft stays. */
     fun needsEmbedder(embedder: String, size: String) =
         Limit(
-            "This document is too long to send whole. Get $embedder to search it.",
+            "This document is too long to send whole. Download $embedder to search it.",
             LimitAction.GetEmbedder,
-            Format.dotted("Get $embedder", size),
+            // the one word for starting a download, everywhere (D252)
+            Format.dotted("Download $embedder", size),
         )
 
     /** Over the embedder's download, which the [needsEmbedder] line started: the draft waits for it. */

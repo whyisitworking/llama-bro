@@ -56,9 +56,8 @@ internal data class CardInputs(
     val facts: Cached<SearchModel> = Cached(null, false, null),
 )
 
-/** The person's part: the mode, the quant picked, "Another size"; and the phone's facts once read. */
+/** The person's part: the quant picked, "Another size"; and the phone's facts once read. */
 internal data class CardChoices(
-    val mode: SheetMode = SheetMode.Basic,
     val pick: String? = null,
     val choosing: Boolean = false,
     val device: DeviceFacts? = null,
@@ -69,8 +68,8 @@ internal data class CardTarget(val quant: String, val bytes: Long, val modelByte
 
 /**
  * The card's view from its inputs, a pure function (docs/design/models-page.md §4): the header, the state line, the
- * size choice, the page and the pinned foot. Advanced names the quants and Basic doesn't, its tiers being only its own
- * titles (§1); every size is the whole
+ * size choice, the page and the pinned foot. The choice is every quant, the three sizes' titles under theirs (D252);
+ * every size is the whole
  * download, the file and its image reader (§7); a file's fit counts every parameter for memory and only the active
  * ones for speed, as the row's guess does (F175).
  */
@@ -90,9 +89,8 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     /** The card from its [inputs], its [page] (parsed apart, off the main thread) and the person's [choices]. */
     fun of(inputs: CardInputs, page: PageView, choices: CardChoices): CardView {
         val situation = situationOf(inputs)
-        val advanced = choices.mode == SheetMode.Advanced
         // with several sizes on the phone, the quant is what tells this one from the others
-        val namesQuant = advanced || inputs.here.installed.size > 1
+        val namesQuant = inputs.here.installed.size > 1
         val choice =
             when {
                 situation == Situation.Absent -> {
@@ -100,7 +98,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
                 }
 
                 situation is Situation.OnPhone && choices.choosing -> {
-                    choiceOf(inputs, choices).copy(alreadyHere = alreadyHere(situation, advanced))
+                    choiceOf(inputs, choices).copy(alreadyHere = alreadyHere(situation))
                 }
 
                 else -> {
@@ -247,9 +245,10 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         Format.dotted(ON_PHONE, situation.key.tag.takeIf { namesQuant }, sizeOf(situation))
 
     /** Why another size is the one selected; a quant's name is Advanced's word for a size. */
-    private fun alreadyHere(situation: Situation.OnPhone, advanced: Boolean): String {
+    // the choice names the quants, so the line names the one here
+    private fun alreadyHere(situation: Situation.OnPhone): String {
+        val named = situation.key.tag
         val size = sizeOf(situation)?.let { "The $it size" } ?: "One size"
-        val named = situation.key.tag?.takeIf { advanced }
         return if (named != null) "$named is already on this phone." else "$size is on this phone."
     }
 
@@ -267,13 +266,9 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     }
 
     private fun getFoot(inputs: CardInputs, choice: ChoiceView?): CardFoot.Get {
-        val target = target(inputs, choice) ?: return CardFoot.Get("Get", enabled = false)
-        val quant = target.quant.takeIf { choice?.mode == SheetMode.Advanced }
-        return CardFoot.Get(
-            Format.dotted(if (quant == null) "Get" else "Get $quant", Format.size(target.bytes)),
-            enabled = true,
-            time = Format.downloadTime(target.bytes),
-        )
+        // the size chosen is just above it: the button says only what it does, and how long (D252)
+        val target = target(inputs, choice) ?: return CardFoot.Get(DOWNLOAD, enabled = false)
+        return CardFoot.Get(DOWNLOAD, enabled = true, time = Format.downloadTime(target.bytes))
     }
 
     private fun catalogTarget(inputs: CardInputs): CardTarget? {
@@ -294,39 +289,22 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     private fun choiceOf(inputs: CardInputs, choices: CardChoices): ChoiceView {
         val files = inputs.files.value ?: return unlisted(inputs, choices)
         val tiers = Sizes.tiers(files)
-        if (tiers.isEmpty()) return ChoiceView(choices.mode, emptyList(), emptyList(), null, null, ChoiceNotice.NoFile)
+        if (tiers.isEmpty()) return ChoiceView(emptyList(), null, null, ChoiceNotice.NoFile)
         val installed = inputs.here.quants
         val recommended = tiers[SizeTier.Recommended]
+        val tierOf = tiers.entries.associate { (tier, file) -> file.quant to tier }
         val sorted = files.filter { it.isModel }.sortedBy { it.bytes }
         val fit = { file: RepoFile -> choices.device?.let { fit(file, it) } }
         return ChoiceView(
-            mode = choices.mode,
-            tiers =
-                SizeTier.entries.map { tier ->
-                    val file = tiers[tier]
-                    if (file == null) {
-                        TierView(tier, null, null, null, missing = true)
-                    } else {
-                        // a size on the phone shows the file on the phone's own size and fit, as the state line does
-                        // (one size everywhere)
-                        val here = inputs.here.file(file.quant)
-                        TierView(
-                            tier,
-                            file.quant,
-                            here?.totalBytes ?: total(file),
-                            here?.let { h -> choices.device?.let { Fits.quick(h, it) } } ?: fit(file),
-                            onPhone = file.quant.uppercase() in installed,
-                        )
-                    }
-                },
             quants =
                 sorted.map {
+                    // a size on the phone shows the file on the phone's own size and fit, as the state line does
                     val here = inputs.here.file(it.quant)
                     QuantView(
                         it.quant,
                         here?.totalBytes ?: total(it),
                         here?.let { h -> choices.device?.let { d -> Fits.quick(h, d) } } ?: fit(it),
-                        it == recommended,
+                        tierOf[it.quant],
                         it.quant.uppercase() in installed,
                     )
                 },
@@ -336,48 +314,32 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     }
 
     /**
-     * The listing isn't known: the three sizes hold their place, or a failure says so in their place. When the
-     * catalog names the file Get would fetch, it is the Recommended size, shown and selected, so the choice
-     * never sits blank above a Get that names a size; the other sizes need the listing, and offline say so with one
-     * Try again.
+     * The listing isn't known. When the catalog names the file Download would fetch, it is the Recommended size,
+     * shown and selected, so the choice never sits blank above it; the other sizes need the listing, and offline say
+     * so with one Try again.
      */
     private fun unlisted(inputs: CardInputs, choices: CardChoices): ChoiceView {
         val cached = inputs.files
-        val mode = choices.mode
         val failure = cached.failure?.takeIf { !cached.refreshing }
         val known = catalogTarget(inputs)
         val entry = row.catalog
         if (known != null && entry != null) {
             val fit = choices.device?.let { Fits.quick(entry, it) }
-            val waiting = if (failure != null) NEEDS_NETWORK else null
-            val tiers =
-                SizeTier.entries.map { tier ->
-                    if (tier == SizeTier.Recommended) {
-                        TierView(tier, known.quant, known.bytes, fit)
-                    } else {
-                        TierView(tier, null, null, null, note = waiting)
-                    }
-                }
             return ChoiceView(
-                mode,
-                tiers,
-                listOf(QuantView(known.quant, known.bytes, fit, recommended = true, onPhone = false)),
+                listOf(QuantView(known.quant, known.bytes, fit, SizeTier.Recommended, onPhone = false)),
                 known.quant,
                 entry.mmprojBytes.takeIf { it > 0 },
                 failure?.let { ChoiceNotice.OtherSizes(retryable(it)) },
             )
         }
         return if (failure != null) {
-            ChoiceView(mode, emptyList(), emptyList(), null, null, ChoiceNotice.Failed(retryable(failure)))
+            ChoiceView(emptyList(), null, null, ChoiceNotice.Failed(retryable(failure)))
         } else {
-            ChoiceView(mode, SizeTier.entries.map { TierView(it, null, null, null) }, emptyList(), null, null)
+            ChoiceView(emptyList(), null, null)
         }
     }
 
-    /**
-     * The quant selected: the one picked, else the size the card opened on, else Recommended; never one on the phone,
-     * and in Basic always one of its three sizes.
-     */
+    /** The quant selected: the one picked, else the size the card opened on, else Recommended; never one on the phone. */
     private fun selectedOf(
         tiers: Map<SizeTier, RepoFile>,
         sorted: List<RepoFile>,
@@ -386,12 +348,8 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     ): String? {
         val free = { quant: String? -> quant?.takeIf { it.uppercase() !in installed } }
         val recommended = tiers[SizeTier.Recommended]?.quant
-        val tierQuants = SizeTier.entries.mapNotNull { tiers[it]?.quant }
         val wanted = free(choices.pick) ?: free(startTier?.let { tiers[it]?.quant }) ?: free(recommended)
-        val basic = choices.mode == SheetMode.Basic
-        // Basic offers three sizes: a quant picked in Advanced that isn't one of them gives way to Recommended
-        val offered = if (basic && wanted !in tierQuants) free(recommended) else wanted
-        return offered ?: (if (basic) tierQuants else sorted.map { it.quant }).firstNotNullOfOrNull(free)
+        return wanted ?: sorted.map { it.quant }.firstNotNullOfOrNull(free)
     }
 
     private fun cantChatLine(): String =
@@ -412,6 +370,6 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
 
     private companion object {
         const val ON_PHONE = "On this phone"
-        const val NEEDS_NETWORK = "Needs the network"
+        const val DOWNLOAD = "Download"
     }
 }

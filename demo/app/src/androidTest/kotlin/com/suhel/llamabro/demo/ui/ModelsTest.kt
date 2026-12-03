@@ -49,7 +49,6 @@ import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Fits
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.RepoFile
-import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.testing.FakeDiscovery
 import com.suhel.llamabro.demo.testing.ScreenshotRule
@@ -398,46 +397,38 @@ class ModelsTest {
 
     // ---- the model's sheet ----
 
-    @Test fun basicTitlesEachSizeAndNamesNoQuant() {
+    /** One list of every quant, the three sizes' titles under theirs (D252). */
+    @Test fun theChoiceListsEveryQuantWithTheSizesTitles() {
         openPhi()
-        for (word in listOf("Smaller", "Recommended", "Best quality")) compose.onNodeWithText(word).assertIsDisplayed()
-        // each size is under its tier's title; quants are Advanced's (models-page design §1)
-        for (tier in SizeTier.entries) {
-            compose
-                .onNode(
-                    hasText("\u00A0GB", substring = true) and hasAnyAncestor(hasTestTag("tier_${tier.name}")),
-                    useUnmergedTree = true,
-                ).assertIsDisplayed()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("quant_row").fetchSemanticsNodes().size >= 4 }
+        for (word in listOf("Smaller", "Recommended", "Best quality")) {
+            compose.onNodeWithText(word, useUnmergedTree = true).assertExists()
         }
         for (quant in listOf(q3, q4, q8, bf16).map { it.quant }) {
-            compose.onAllNodesWithText(quant, substring = true, useUnmergedTree = true).assertCountEquals(0)
+            compose.onNode(hasTestTag("quant_row") and hasText(quant, substring = true)).assertExists()
         }
         // the header names the model; the repo is the page's source at its end, shown only with a page (D123)
         compose.onNode(hasText("Phi 4 mini") and hasAnyAncestor(hasTestTag("card_header"))).assertIsDisplayed()
-        shots.capture("basic")
+        shots.capture("sizes")
     }
 
-    @Test fun getNamesTheQuantOnlyInAdvanced() {
+    @Test fun theButtonSaysDownload() {
         openPhi()
-        waitFor("Get\u00A0· ", substring = true)
-        compose.onNodeWithText("Advanced").performClick()
-        waitFor("Get Q4_K_M\u00A0· ", substring = true)
+        waitFor("Download\u00A0· ", substring = true)
     }
 
-    @Test fun advancedRowsHaveEqualHeight() {
+    @Test fun quantRowsHaveEqualHeight() {
         openPhi()
-        compose.onNodeWithText("Advanced").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("quant_row").fetchSemanticsNodes().size >= 3 }
         // the rows themselves: every file of the model is as tall as the others, the recommended one too
         val heights = compose.onAllNodesWithTag("quant_row").fetchSemanticsNodes().map { it.size.height }
         assertTrue("there are rows to compare: $heights", heights.size >= 3)
         assertTrue("every row is as tall as the others: $heights", heights.distinct().size == 1)
-        shots.capture("advanced")
+        shots.capture("quants")
     }
 
-    @Test fun advancedColumnsAlign() {
+    @Test fun quantColumnsAlign() {
         openPhi()
-        compose.onNodeWithText("Advanced").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("quant_row").fetchSemanticsNodes().size >= 3 }
         // the size column starts at the same x in every row: read each row's "GB" text
         val sizes =
@@ -453,7 +444,6 @@ class ModelsTest {
 
     @Test fun aFileTooBigWithItsEncoderShowsTooBig() {
         openPhi()
-        compose.onNodeWithText("Advanced").performClick()
         // the fit is a symbol in the sizes; its words are what a screen reader hears
         compose.waitUntilAtLeastOneExists(hasContentDescription("Too big"), 15_000)
         compose.onAllNodesWithText("Too big").assertCountEquals(0)
@@ -683,13 +673,11 @@ class ModelsTest {
         compose.onNodeWithTag("library_model").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("another_size"), 15_000)
         compose.onNodeWithTag("another_size").performClick()
-        waitFor("Smaller")
+        compose.waitUntilAtLeastOneExists(hasTestTag("quant_row") and hasText("Smaller", substring = true), 15_000)
         // the file on the phone is marked and can't be picked; another size is offered instead
         compose
-            .onNode(
-                hasText("On this phone", substring = true) and hasAnyAncestor(hasTestTag("tier_Recommended")),
-                useUnmergedTree = true,
-            ).assertIsDisplayed()
+            .onNode(hasTestTag("quant_row") and hasText("Q4_K_M", substring = true) and hasText("On phone"))
+            .assertIsDisplayed()
         compose.onNodeWithTag("get_button").assertIsDisplayed()
         shots.capture("another-size")
     }

@@ -286,8 +286,8 @@ class ModelCardOnPhoneTest {
         assertEquals(CardFoot.CantChat, card(ModelEntry.of(librarys)).foot)
     }
 
-    /** Basic never names a quant, here or in the listing; Advanced does. */
-    @Test fun onlyAdvancedNamesAQuant() {
+    /** The button never names a quant: the list above it does (D252); one size here is named by its quant. */
+    @Test fun theButtonNamesNoQuantAndTheListDoes() {
         hub.files.value =
             Cached(
                 listOf(
@@ -302,16 +302,15 @@ class ModelCardOnPhoneTest {
         models.shelf.value = emptyList()
         for (quant in listOf("IQ3_XXS", "Q4_K_M", "Q8_0")) {
             absent.select(quant)
-            absent.setMode(SheetMode.Basic)
-            assertFalse(quant in (absent.foot as CardFoot.Get).label)
-            absent.setMode(SheetMode.Advanced)
-            assertTrue(quant in (absent.foot as CardFoot.Get).label)
+            assertEquals("Download", (absent.foot as CardFoot.Get).lead)
+            assertTrue(quant in absent.view.value!!.choice!!.quants.map { it.quant })
         }
         models.shelf.value = listOf(q4)
         val here = card()
         here.getAnotherSize()
         val view = checkNotNull(here.view.value)
-        val words = listOf(view.state.text, view.choice?.alreadyHere, (view.foot as CardFoot.Get).label)
-        assertTrue("$words", words.none { "Q" in it.orEmpty() })
+        assertEquals("Download", (view.foot as CardFoot.Get).lead)
+        assertFalse("one size here: the state line names none", "Q" in view.state.text.orEmpty())
+        assertEquals("Q4_K_M is already on this phone.", view.choice?.alreadyHere)
     }
 }

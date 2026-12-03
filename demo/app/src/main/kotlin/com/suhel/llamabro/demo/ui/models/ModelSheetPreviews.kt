@@ -12,7 +12,6 @@ import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Capability
-import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
@@ -25,23 +24,14 @@ internal object CardPreviews {
     private const val READER = 675_569_344L
     private val data = ModelsPreviewData
 
-    private fun tier(tier: SizeTier, quant: String, bytes: Long, fit: FitView) =
-        TierView(tier, quant, bytes + READER, fit)
-
-    private val tiers =
-        listOf(
-            tier(SizeTier.Smaller, "Q3_K_M", data.q3.bytes, data.great),
-            tier(SizeTier.Recommended, "Q4_K_M", data.q4.bytes, data.well),
-            tier(SizeTier.Best, "Q8_0", data.q8.bytes, data.slow),
-        )
     private val quants =
         listOf(
-            QuantView("Q3_K_M", data.q3.bytes + READER, data.great, recommended = false, onPhone = false),
-            QuantView("Q4_K_M", data.q4.bytes + READER, data.well, recommended = true, onPhone = false),
-            QuantView("Q8_0", data.q8.bytes + READER, data.slow, recommended = false, onPhone = false),
-            QuantView("BF16", data.bf16.bytes + READER, data.tooBig, recommended = false, onPhone = false),
+            QuantView("Q3_K_M", data.q3.bytes + READER, data.great, SizeTier.Smaller, onPhone = false),
+            QuantView("Q4_K_M", data.q4.bytes + READER, data.well, SizeTier.Recommended, onPhone = false),
+            QuantView("Q8_0", data.q8.bytes + READER, data.slow, SizeTier.Best, onPhone = false),
+            QuantView("BF16", data.bf16.bytes + READER, data.tooBig, null, onPhone = false),
         )
-    val basic = ChoiceView(SheetMode.Basic, tiers, quants, "Q4_K_M", READER)
+    val sizes = ChoiceView(quants, "Q4_K_M", READER)
     private val header =
         CardHeader(data.deep.name, data.deep.maker, data.deep.repo, data.deep.capabilities, data.well)
     val page =
@@ -53,9 +43,9 @@ internal object CardPreviews {
                 dropHeading = data.deep.name,
             ),
         )
-    private val get = CardFoot.Get("Get · 3.4 GB", enabled = true, time = "about 8 min")
+    private val get = CardFoot.Get("Download", enabled = true, time = "about 8 min")
 
-    val notHere = CardView(header, CardState("Not on this phone"), basic, page, get)
+    val notHere = CardView(header, CardState("Not on this phone"), sizes, page, get)
 
     private fun downloading(stage: DownloadStage, detail: String) =
         notHere.copy(
@@ -67,66 +57,38 @@ internal object CardPreviews {
 
     val states: List<Pair<String, CardView>> =
         listOf(
-            "Basic" to notHere,
-            "Advanced" to
-                notHere.copy(
-                    choice = basic.copy(mode = SheetMode.Advanced),
-                    page = PageView.Unknown,
-                    foot = CardFoot.Get("Get Q4_K_M · 3.4 GB", enabled = true, time = "about 8 min"),
-                ),
+            "Not on this phone" to notHere,
             "Smaller selected" to
                 notHere.copy(
-                    choice = basic.copy(selected = "Q3_K_M"),
-                    foot = CardFoot.Get("Get · 2.6 GB", enabled = true, time = "about 6 min"),
+                    choice = sizes.copy(selected = "Q3_K_M"),
+                    foot = CardFoot.Get("Download", enabled = true, time = "about 6 min"),
                 ),
             "Not yet listed" to
                 notHere.copy(
                     header = header.copy(fit = null),
-                    choice =
-                        basic.copy(
-                            tiers = SizeTier.entries.map { TierView(it, null, null, null) },
-                            selected = null,
-                        ),
+                    choice = sizes.copy(quants = emptyList(), selected = null),
                     page = PageView.Unknown,
-                    foot = CardFoot.Get("Get", enabled = false),
+                    foot = CardFoot.Get("Download", enabled = false),
                 ),
             // offline with the catalog's own size known: it is the Recommended size, selected, and the others wait
             // for the network
             "Offline, the catalog's size" to
                 notHere.copy(
                     choice =
-                        basic.copy(
-                            tiers =
-                                SizeTier.entries.map { tier ->
-                                    if (tier == SizeTier.Recommended) {
-                                        tiers[1]
-                                    } else {
-                                        TierView(tier, null, null, null, note = "Needs the network")
-                                    }
-                                },
-                            selected = tiers[1].quant,
+                        sizes.copy(
+                            quants = listOf(quants[1]),
+                            selected = quants[1].quant,
                             notice = ChoiceNotice.OtherSizes(retryable = true),
                         ),
                     page = PageView.Failed(retryable = true),
                 ),
             "Couldn't list" to
                 notHere.copy(
-                    choice = basic.copy(tiers = emptyList(), notice = ChoiceNotice.Failed(retryable = true)),
+                    choice = sizes.copy(quants = emptyList(), notice = ChoiceNotice.Failed(retryable = true)),
                     page = PageView.Failed(retryable = true),
-                    foot = CardFoot.Get("Get", enabled = false),
+                    foot = CardFoot.Get("Download", enabled = false),
                 ),
-            "One size in the upload" to
-                notHere.copy(
-                    choice =
-                        basic.copy(
-                            tiers =
-                                listOf(
-                                    TierView(SizeTier.Smaller, null, null, null, missing = true),
-                                    tiers[1],
-                                    TierView(SizeTier.Best, null, null, null, missing = true),
-                                ),
-                        ),
-                ),
+            "One size in the upload" to notHere.copy(choice = sizes.copy(quants = listOf(quants[1]))),
             "Downloading" to downloading(DownloadStage.Downloading, "0.9 of 3.4 GB · 4 min left"),
             "Paused" to downloading(DownloadStage.Paused, "0.9 of 3.4 GB"),
             "Waiting" to downloading(DownloadStage.Waiting, "after Gemma 3 4B"),
@@ -143,13 +105,12 @@ internal object CardPreviews {
                     state = CardState("On this phone · 3.4 GB"),
                     // Q4_K_M is on the phone in both lists, as the app derives it (the card's fixture note)
                     choice =
-                        basic.copy(
-                            tiers = tiers.mapIndexed { i, t -> if (i == 1) t.copy(onPhone = true) else t },
+                        sizes.copy(
                             quants = quants.map { if (it.quant == "Q4_K_M") it.copy(onPhone = true) else it },
                             selected = "Q3_K_M",
-                            alreadyHere = "The 3.4 GB size is on this phone.",
+                            alreadyHere = "Q4_K_M is already on this phone.",
                         ),
-                    foot = CardFoot.Get("Get · 2.6 GB", enabled = true, time = "about 6 min"),
+                    foot = CardFoot.Get("Download", enabled = true, time = "about 6 min"),
                 ),
             "Can't chat" to
                 CardView(

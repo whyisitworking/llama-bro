@@ -143,7 +143,7 @@ class FirstRunTest {
         val offered = hasTestTag("model_row") or hasTestTag("models_pick")
         compose.onNode(offered and hasText("Qwen3.5 0.8B", substring = true)).performClick()
         compose.waitUntilAtLeastOneExists(
-            hasTestTag("get_button") and hasText("Get\u00A0· 739\u00A0MB", substring = true),
+            hasTestTag("get_button") and hasText("Download\u00A0·", substring = true),
             15_000,
         )
         Thread.sleep(SHEET_SETTLE_MILLIS)

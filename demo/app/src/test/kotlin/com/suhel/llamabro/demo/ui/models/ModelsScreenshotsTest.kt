@@ -60,9 +60,8 @@ class ModelsScreenshotsTest {
     /** With several sizes on the phone the state line names the one the question does. */
     private val oneOfSeveral = card("On this phone").copy(state = CardState("On this phone · Q4_K_M · 3.4 GB"))
 
-    @Test fun cardBasic() = capture("Card-Basic") { Card(card("Basic")) }
-
-    @Test fun cardAdvanced() = capture("Card-Advanced") { Card(card("Advanced")) }
+    /** Every size in one list, the three sizes' titles under theirs, and Download (D252). */
+    @Test fun cardNotOnPhone() = capture("Card-NotOnPhone") { Card(card("Not on this phone")) }
 
     @Test fun cardOnPhone() = capture("Card-OnPhone") { Card(card("On this phone")) }
 

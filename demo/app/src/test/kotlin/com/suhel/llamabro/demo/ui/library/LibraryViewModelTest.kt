@@ -31,7 +31,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val vm = viewModel()
         val page = vm.page()
         assertEquals(EmbedderCard.Missing(EMBEDDER, dotted("Needed to index and search", "36\u00A0MB")), page.embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Get, "Get ${dotted("BGE Small", "36\u00A0MB")}"), page.bar)
+        assertEquals(LibraryBar(LibraryBar.Kind.Get, "Download ${dotted("BGE Small", "36\u00A0MB")}"), page.bar)
         assertTrue(page.empty)
         vm.getEmbedder()
         assertEquals(1, embedder.gets)
