@@ -132,6 +132,8 @@ android.sourceSets {
     getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
     // the exported Room schemas, for the migration test
     getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    // which StrictMode violations are foreign, the one rule every device test follows (D240, D242)
+    getByName("androidTest").kotlin.directories.add("../../sdk/device-testing/kotlin")
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

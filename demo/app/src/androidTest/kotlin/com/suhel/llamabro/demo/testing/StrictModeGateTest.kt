@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.testing
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.suhel.llamabro.devicetest.ForeignCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,34 +29,62 @@ class StrictModeGateTest {
 
     @Test fun onlyTheKnownForeignSourcesAreExempt() {
         assertTrue(
-            StrictViolations.isForeign(listOf("java.io.File", "com.oplus.uifirst.Utils", "android.view.ViewRootImpl")),
+            ForeignCode.isForeign(listOf("java.io.File", "com.oplus.uifirst.Utils", "android.view.ViewRootImpl")),
         )
         assertTrue(
-            StrictViolations.isForeign(
+            ForeignCode.isForeign(
                 listOf(
                     "java.util.zip.ZipFile",
                     "com.google.android.apps.common.testing.accessibility.framework.strings.X",
                 ),
             ),
         )
-        assertTrue(StrictViolations.isForeign(listOf("libcore.io.Os", "com.android.server.am.Foo")))
+        assertTrue(ForeignCode.isForeign(listOf("libcore.io.Os", "com.android.server.am.Foo")))
         assertTrue(
             "StrictMode's own collection before it counts activities",
-            StrictViolations.isForeign(
+            ForeignCode.isForeign(
                 listOf("java.lang.System.gc", "android.os.StrictMode.decrementExpectedActivityCount"),
             ),
         )
         assertFalse(
             "any other StrictMode frame is no excuse",
-            StrictViolations.isForeign(listOf("android.os.StrictMode.onReadFromDisk", "java.io.File.exists")),
+            ForeignCode.isForeign(listOf("android.os.StrictMode.onReadFromDisk", "java.io.File.exists")),
         )
         assertFalse(
             "unknown sources fail",
-            StrictViolations.isForeign(listOf("java.io.File", "androidx.room.RoomDatabase")),
+            ForeignCode.isForeign(listOf("java.io.File", "androidx.room.RoomDatabase")),
+        )
+        assertTrue(
+            "the phone maker's code doing the I/O inside a call of ours is its own (D242)",
+            ForeignCode.isForeign(listOf("com.oplus.uifirst.Utils", "com.suhel.llamabro.demo.MainActivity")),
+        )
+        assertTrue(
+            "the phone maker's classes in Android's own packages, and the loader that plugs them in",
+            ForeignCode.isForeign(
+                listOf(
+                    "java.io.File.exists",
+                    "android.widget.OplusScrollOptimizationHelper.parseConfigFile",
+                    "system.ext.loader.core.ExtLoader.create",
+                    "android.widget.ScrollView.<init>",
+                    "com.suhel.llamabro.download.MainActivity.layout",
+                ),
+            ),
         )
         assertFalse(
-            "our frame always fails, even under a foreign one",
-            StrictViolations.isForeign(listOf("com.oplus.uifirst.Utils", "com.suhel.llamabro.demo.MainActivity")),
+            "Android's own API called by our code on the main thread is ours",
+            ForeignCode.isForeign(
+                listOf(
+                    "java.io.File.exists",
+                    "android.app.ContextImpl.getSharedPreferences",
+                    "com.suhel.llamabro.demo.MainActivity.onCreate",
+                ),
+            ),
+        )
+        assertFalse(
+            "a foreign frame below ours is no excuse: our code did the I/O",
+            ForeignCode.isForeign(
+                listOf("java.io.File.exists", "com.suhel.llamabro.demo.X", "com.oplus.uifirst.Utils"),
+            ),
         )
         assertEquals(0, StrictViolations.count())
     }

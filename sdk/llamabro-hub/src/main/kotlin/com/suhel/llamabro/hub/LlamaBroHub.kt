@@ -517,7 +517,7 @@ public class LlamaBroHub internal constructor(
             // A repeat call with an equal config skips the disk work below (D70).
             registered(config)?.let { return it }
             val app = context.applicationContext
-            val cacheDir = cacheDirFor(config, app.noBackupFilesDir)
+            val cacheDir = cacheDirFor(config, noBackupDirOf(app))
             return create(cacheDir, config) {
                 // The hub has no level setting of its own, so the default sink filters at Warn (D66).
                 val defaultLogger = LogcatLogger("llamabro-hub", minLevel = LogLevel.Warn)
@@ -560,6 +560,13 @@ public class LlamaBroHub internal constructor(
         /** The folder a config names, or the app's default under [noBackupDir]. */
         internal fun cacheDirFor(config: HubConfig, noBackupDir: File): File =
             config.cacheDir ?: File(noBackupDir, "llamabro/hub")
+
+        /**
+         * The folder `Context.noBackupFilesDir` names, without its disk work: Android checks the data folder and
+         * creates this one on every call, which StrictMode counts as disk reads and writes on the main thread. The
+         * hub creates its folders when it first writes, off the main thread.
+         */
+        internal fun noBackupDirOf(context: Context): File = File(context.applicationInfo.dataDir, "no_backup")
 
         /**
          * The registry behind [create], free of `Context`, keyed by the canonical folder so two spellings of one folder

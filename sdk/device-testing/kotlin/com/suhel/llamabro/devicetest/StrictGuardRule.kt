@@ -59,20 +59,11 @@ class StrictGuardRule : TestRule {
         }
 
     private fun record(violation: Violation) {
-        val frames = violation.stackTrace.map { "${it.className}.${it.methodName}" }
-        if (frames.any { frame -> FOREIGN.any { frame.startsWith(it) } } && frames.none { it.startsWith(OURS) }) return
+        if (ForeignCode.isForeign(violation)) return
         seen += violation.stackTraceToString().lineSequence().take(STACK_LINES).joinToString("\n")
     }
 
     private companion object {
-        const val OURS = "com.suhel.llamabro"
         const val STACK_LINES = 70
-        val FOREIGN =
-            listOf(
-                "com.android.server.",
-                "com.oplus.",
-                "com.google.android.apps.common.testing.accessibility.",
-                "android.os.StrictMode.decrementExpectedActivityCount",
-            )
     }
 }

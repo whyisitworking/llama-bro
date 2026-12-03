@@ -33,13 +33,22 @@ import com.suhel.llamabro.conversation
 import com.suhel.llamabro.hub.DownloadState
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.LlamaBroHub
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /** The app owns scheduling; the Hub owns the resumable transfer and local model source. */
 class MainActivity : ComponentActivity() {
-    private lateinit var hub: LlamaBroHub
+    /** The hub, once the endpoint a test passed is saved (so this process uses it) and the config is read. */
+    private val hub: Deferred<LlamaBroHub> =
+        lifecycleScope.async(start = CoroutineStart.LAZY) {
+            val app = application as DownloadApplication
+            app.rememberDebugEndpoint(intent.getStringExtra("endpoint"))
+            app.hub()
+        }
     private lateinit var reference: EditText
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
@@ -48,8 +57,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        (application as DownloadApplication).rememberDebugEndpoint(intent.getStringExtra("endpoint"))
-        hub = (application as DownloadApplication).hub()
         reference =
             EditText(this).apply {
                 setSingleLine(true)
@@ -110,7 +117,7 @@ class MainActivity : ComponentActivity() {
             }
         watching =
             lifecycleScope.launch {
-                hub.progress(model).collect { state ->
+                hub.await().progress(model).collect { state ->
                     when (state) {
                         DownloadState.Absent -> {
                             progress.progress = 0
@@ -150,8 +157,8 @@ class MainActivity : ComponentActivity() {
             }
         lifecycleScope.launch {
             try {
-                val choice = hub.plan(model)
-                val fit = LlamaBro.create(this@MainActivity).estimateFit(hub.model(model))
+                val choice = hub.await().plan(model)
+                val fit = LlamaBro.create(this@MainActivity).estimateFit(hub.await().model(model))
                 status.text =
                     buildString {
                         append("${choice.files.size} files, ${choice.bytesTotal / BYTES_PER_MIB} MB total\n")
@@ -179,7 +186,7 @@ class MainActivity : ComponentActivity() {
         if (userJob.isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             lifecycleScope.launch {
                 try {
-                    val choice = hub.plan(model)
+                    val choice = hub.await().plan(model)
                     val info =
                         JobInfo
                             .Builder(
@@ -220,7 +227,7 @@ class MainActivity : ComponentActivity() {
             }
         lifecycleScope.launch {
             try {
-                val source = hub.source(model)
+                val source = hub.await().source(model)
                 val loaded = LlamaBro.create(this@MainActivity).loadModel(source)
                 try {
                     // A one-line greeting needs no thinking; Qwen3.5 thinks by default and could spend the turn on it.

@@ -16,6 +16,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   opens Downloads again, and a tap on the download notification survives turning the phone before the app is ready.
 - **The hub's and the server's sockets are tagged for Android's network accounting** (D240), so an app that runs under
   StrictMode's untagged-socket guard no longer sees them flagged.
+- **Fixed: `LlamaBroHub.create` touches no disk**, as its documentation says, so it is safe on the main thread under
+  StrictMode. It read and created the app's `no_backup` folder through `noBackupFilesDir`; the hub now creates its
+  folders when it first writes, off the main thread. The folder is the same.
 - **Demo: debug builds run under every StrictMode guard** (D240), with a log line and a flash, and so does every device
   test. Sharing a reply as a picture no longer reads the picture back on the main thread.
 - **Demo: a reply streams smoothly on a 120 Hz screen** (D241). The bars draw the glass of the buttons and fields on

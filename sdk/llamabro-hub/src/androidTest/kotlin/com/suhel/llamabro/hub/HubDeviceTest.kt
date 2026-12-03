@@ -138,15 +138,18 @@ class HubDeviceTest {
                         "headerBudget=${hubEstimate.budgetBytes} realCtx=${realEstimate.contextTokens} " +
                         "realBudget=${realEstimate.budgetBytes} bytesAtMinimum=${hubEstimate.bytesAtMinimum}",
                 )
-                assertEquals(
-                    "header and full GGUF projections; budgets ${hubEstimate.budgetBytes} / " +
-                        "${realEstimate.budgetBytes}",
-                    realEstimate.contextTokens,
-                    hubEstimate.contextTokens,
-                )
+                // the projections come from the header alone; the context chosen also depends on the free memory each
+                // estimate reads, which moves between the two, so it is compared only when both read the same budget
                 assertEquals("projected memory at minimum", realEstimate.bytesAtMinimum, hubEstimate.bytesAtMinimum)
+                assertEquals("projected memory at the ceiling", realEstimate.bytesAtCeiling, hubEstimate.bytesAtCeiling)
+                if (realEstimate.budgetBytes == hubEstimate.budgetBytes) {
+                    assertEquals("context at one budget", realEstimate.contextTokens, hubEstimate.contextTokens)
+                }
                 assertTrue("Qwen does not fit the available memory", hubEstimate.fits == true)
 
+                // the load reads the free memory again, and it moves: the context it chooses lies between what an
+                // estimate just before it and one just after it (once the memory is back, F124) choose, a step either way
+                val before = requireNotNull(llama.estimateFit(realSource, fitConfig).contextTokens)
                 val loaded = llama.loadModel(realSource, configure = fitConfig)
                 val loadedContext =
                     try {
@@ -154,9 +157,10 @@ class HubDeviceTest {
                     } finally {
                         loaded.closeAndJoin()
                     }
+                val after = requireNotNull(llama.estimateFit(realSource, fitConfig).contextTokens)
                 assertTrue(
-                    "load context $loadedContext vs estimated ${hubEstimate.contextTokens}",
-                    kotlin.math.abs(loadedContext - requireNotNull(hubEstimate.contextTokens)) <= 512,
+                    "load context $loadedContext vs estimates $before before and $after after it",
+                    loadedContext in minOf(before, after) - CONTEXT_STEP..maxOf(before, after) + CONTEXT_STEP,
                 )
                 Log.i(
                     "LlamaBroHubTest",
@@ -169,4 +173,9 @@ class HubDeviceTest {
             }
             Unit
         }
+
+    private companion object {
+        /** The allowance either side of the estimates: two of the fit's 256-token context steps. */
+        const val CONTEXT_STEP = 512
+    }
 }

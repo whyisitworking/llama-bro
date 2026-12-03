@@ -286,7 +286,8 @@ its amendments to know what holds now.
 | [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
 | [D210](#d210) Every public SDK declaration is documented, and detekt checks it | 2026-11-28 | |
 | [D239](#d239) The SDK stays in this repository, which releases it | 2026-12-02 | |
-| [D240](#d240) Every StrictMode guard, in debug builds and every device test; a library's violation counts as ours | 2026-12-03 | |
+| [D240](#d240) Every StrictMode guard, in debug builds and every device test; a library's violation counts as ours | 2026-12-03 | [D242](#d242) |
+| [D242](#d242) A violation raised inside the phone maker's code is the phone's, even under a call of ours | 2026-12-03 | |
 
 ---
 
@@ -4473,3 +4474,21 @@ Consequences: Streaming at 120 Hz meets its budget (overrun P90 −1.3 ms, the m
 6.6 ms, F212). The chips and the message bar are a touch softer on a Full phone too, as D154 described for a Light
 one: text under them reads less sharply and their coloured edge is weaker (the owner chose this over a slower glass,
 with pictures of both, 2026-12-03).
+
+<a id="d242"></a>
+### D242. A violation raised inside the phone maker's code is the phone's, even under a call of ours
+
+Status: Decided (2026-12-03). Amends D240.
+
+Context: Under D240 a violation was let off only when its stack had no frame of ours. On the owner's OnePlus, creating
+any `ScrollView` makes OnePlus's addition to it (`OplusScrollViewExtImpl`, loaded through `system.ext`) read a config
+file on the main thread; the stack ends in our call, so it failed the download test app, and no app can avoid it. The
+SDK's device tests and the demo's had their own copies of the rule.
+Decision: A violation is foreign when one of the frames between our innermost frame and the I/O (all of them when
+there is none of ours) is code outside the APK: the system server, the phone maker's additions to Android (`com.oplus.`,
+`oplus.`, `system.ext.`, and its `Oplus…` classes in Android's own packages), the accessibility test framework, or
+StrictMode's own count. Android's standard APIs our code calls on the main thread (shared preferences, files) are not
+on the list: those are ours. One rule, `ForeignCode` in `sdk/device-testing`, serves every device test, the SDK's
+rule and the demo's recorder alike.
+Consequences: A frame of the phone maker's below ours (our code doing the I/O, then calling into the phone's) still
+fails. Another phone maker's code would be added to the list once a device run shows it.
