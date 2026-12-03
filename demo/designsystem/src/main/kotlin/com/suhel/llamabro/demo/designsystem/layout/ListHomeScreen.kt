@@ -45,7 +45,8 @@ fun ListHomeScreen(
                         .fillMaxWidth()
                         .gutterContainer()
                         .padding(horizontal = DemoSpacing.gutter)
-                        .padding(bottom = DemoSpacing.item),
+                        // as far under the bar as what follows is under it (D250)
+                        .padding(top = HeaderTop, bottom = DemoSpacing.item),
                 ) {
                     Column(
                         Modifier.fillMaxWidth().gutterEdge(),
@@ -80,3 +81,6 @@ fun ListHomeScreen(
         }
     }
 }
+
+/** The header's room under the top bar: what its first list item has under it, the 48 dp targets' insets aside. */
+private val HeaderTop = DemoSpacing.item

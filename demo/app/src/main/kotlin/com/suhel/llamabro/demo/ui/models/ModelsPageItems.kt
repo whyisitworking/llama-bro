@@ -13,8 +13,9 @@ internal sealed interface ModelsItem {
     /** An item drawn as one lazy item of its own: every kind but [HubRows], which stands for many. */
     sealed interface Single : ModelsItem
 
-    data class Recent(val queries: List<String>) : Single {
-        override val key get() = "recent"
+    /** The searches to tap while nothing is typed: the recent ones, then the suggested ones (D250). */
+    data class Searches(val queries: List<String>) : Single {
+        override val key get() = "searches"
     }
 
     data class Label(val text: String, val note: String? = null) : Single {
@@ -85,7 +86,7 @@ internal fun modelsItems(page: ModelsPage, tooBigOpen: Boolean = false): List<Mo
     val browse = page.browse
     if (page.searching) {
         val search = page.search
-        if (search.query.isBlank() && search.recent.isNotEmpty()) items += ModelsItem.Recent(search.recent)
+        if (search.query.isBlank()) items += ModelsItem.Searches(searchChips(search.recent))
         items.group(DOWNLOADING, null, search.downloading)
         items.group(ON_THIS_PHONE, browse?.storage?.let(::storageNote), search.onPhone)
         // every catalog model whose name matches, also one too big for this phone
@@ -173,4 +174,17 @@ private fun MutableList<ModelsItem>.hubPart(answer: HubAnswer, filters: SearchFi
     named?.let { add(ModelsItem.Filters(it)) }
     if (rows > 0) add(ModelsItem.HubRows)
     line?.let(::add)
+}
+
+/**
+ * Searches that find good models on Hugging Face by name: the families the catalog draws on and two kinds a name says
+ * ("Coder", "VL" for vision). Plain searches, tapped as a recent one is: the filters can only ask for vision (D250).
+ */
+internal val SuggestedSearches =
+    listOf("Qwen", "Gemma", "Llama", "Phi", "SmolLM", "LFM", "Mistral", "Granite", "Coder", "VL")
+
+/** The [recent] searches, newest first, then each suggestion they don't already hold (D250). */
+internal fun searchChips(recent: List<String>): List<String> {
+    val had = recent.map { it.lowercase() }.toSet()
+    return recent + SuggestedSearches.filter { it.lowercase() !in had }
 }

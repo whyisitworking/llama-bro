@@ -53,7 +53,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.layout.GapAbove
 import com.suhel.llamabro.demo.designsystem.layout.LazyStack
 import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
-import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChipRows
 import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
@@ -361,8 +361,8 @@ private fun LazyItemScope.ListItem(
     Column(Modifier.listItemMotion(this, label = item is ModelsItem.Label)) {
         GapAbove(gap)
         when (item) {
-            is ModelsItem.Recent -> {
-                StarterChips(item.queries, actions.onRecent, centered = false)
+            is ModelsItem.Searches -> {
+                ChipRows(item.queries, actions.onRecent, Modifier.testTag("model_searches"))
             }
 
             is ModelsItem.Label -> {

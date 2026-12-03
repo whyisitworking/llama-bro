@@ -121,6 +121,9 @@ class ModelsScreenshotsTest {
 
     @Test fun freshInstallSearching() = freshInstall("Models-FreshInstall-Searching", "Fresh install, searching")
 
+    /** Search with nothing typed: the field as far under the bar as the searches are under it (D250). */
+    @Test fun searchingNothingTyped() = freshInstall("Models-Searches", "Search, before typing")
+
     private fun freshInstall(name: String, state: String) =
         capture(name) {
             val page = ModelsStates().values.single { it.name == state }.page

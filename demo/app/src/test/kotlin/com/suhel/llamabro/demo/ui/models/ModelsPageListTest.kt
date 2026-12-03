@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -95,6 +96,18 @@ class ModelsPageListTest {
     }
 
     // overlapping data never crashes the page
+
+    /** With nothing typed, search offers the recent searches, then suggestions, even before any search (D250). */
+    @Test
+    fun anEmptySearchOffersTheRecentSearchesThenSuggestions() {
+        val none = modelsItems(ModelsPage(null, noSearch, searching = true, fetching = false))
+        assertEquals(ModelsItem.Searches(SuggestedSearches), none.first())
+        val recent = noSearch.copy(recent = listOf("qwen coder", "gemma"))
+        val some = modelsItems(ModelsPage(null, recent, searching = true, fetching = false)).first()
+        assertEquals(listOf("qwen coder", "gemma", "Qwen", "Llama"), (some as ModelsItem.Searches).queries.take(4))
+        val typed = modelsItems(ModelsPage(null, noSearch.copy(query = "q"), searching = true, fetching = false))
+        assertTrue("none once something is typed", typed.none { it is ModelsItem.Searches })
+    }
 
     @Test
     fun aModelListedTwiceKeepsItsFirstPlaceAndTheListHasNoKeyTwice() {
@@ -185,7 +198,10 @@ class ModelsPageListTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         val after = rule.onNode(hasTestTag(MODEL_ROW) and hasText("Qwen3.5 0.8B", substring = true)).getBoundsInRoot()
-        assertEquals("the row stayed in place", top.top, after.top)
+        // the searches come first with nothing typed (D250): the row moves down under them, as one row
+        val searches = rule.onNodeWithTag("model_searches").getBoundsInRoot()
+        assertTrue("the row is under the searches", after.top >= searches.bottom)
+        assertTrue("and moved down, not up", after.top > top.top)
     }
 
     // the intro is browse's

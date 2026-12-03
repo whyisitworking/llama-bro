@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
@@ -16,6 +17,7 @@ import com.suhel.llamabro.demo.designsystem.components.SectionLabel
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChipRows
 import com.suhel.llamabro.demo.designsystem.patterns.chat.StarterChips
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -85,5 +87,21 @@ class ModelsPagePartsTest {
         assertEquals("starts at the edge, not centred", true, chip.getBoundsInRoot().left.value < 40f)
         chip.performClick()
         assertEquals("qwen coder", picked)
+    }
+
+    /** Models' searches are two lines that stagger and scroll sideways together (D250). */
+    @Test
+    fun chipRowsStaggerIntoTwoLinesThatScrollTogether() {
+        var picked = ""
+        val items = (1..12).map { "search $it" }
+        show { ChipRows(items, onPick = { picked = it }) }
+        val first = rule.onNodeWithText("search 1").getBoundsInRoot()
+        val second = rule.onNodeWithText("search 2").getBoundsInRoot()
+        val third = rule.onNodeWithText("search 3").getBoundsInRoot()
+        assertTrue("the second starts the bottom line", second.top >= first.bottom)
+        assertEquals("the third follows the first", first.top, third.top)
+        assertTrue(third.left > first.right)
+        rule.onNodeWithText("search 12").performScrollTo().performClick()
+        assertEquals("search 12", picked)
     }
 }

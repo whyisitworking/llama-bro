@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.effects.TypingDots
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
+import com.suhel.llamabro.demo.designsystem.patterns.chat.ChipRows
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeBlock
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DayLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.HeldNote
@@ -133,6 +134,7 @@ internal fun ChatOpenSamples() {
         )
         SwitchDivider("Switched to Deep")
         StarterChips(listOf("Plan my week", "Explain like I'm 12", "Draft a reply"), onPick = {})
+        ChipRows(listOf("qwen", "gemma 3", "phi", "Qwen", "Gemma", "Llama", "SmolLM", "Coder"), onPick = {})
         LimitLine("Gemma 3 4B can't see images.", action = TextAction("Switch model") {})
         LimitLine("This chat outgrew Qwen3.5 0.8B's memory.", action = TextAction("New chat") {})
         LimitLine(
