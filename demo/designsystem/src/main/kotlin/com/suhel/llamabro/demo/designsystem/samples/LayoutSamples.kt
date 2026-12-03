@@ -36,6 +36,7 @@ internal val SampleTabs =
     listOf(
         BottomTab("Chats", DemoIcons.Chats),
         BottomTab("Models", DemoIcons.Models),
+        BottomTab("Server", DemoIcons.Serve, mark = "Server running"),
         BottomTab("Settings", DemoIcons.Settings),
     )
 

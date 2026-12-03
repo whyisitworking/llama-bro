@@ -85,7 +85,12 @@ class ChatChrome(
     val onRename: (Long, String) -> Unit = { _, _ -> },
     /** Deletes the chat on screen, and shows a new one in its place. */
     val onDelete: (Long) -> Unit = {},
+    /** The server runs: the menu that leads to it has a dot (D247). */
+    val serving: Boolean = false,
 )
+
+/** What a screen reader says of the dot on the way to the server while it runs (D247). */
+internal const val SERVER_RUNNING = "Server running"
 
 internal val settingsRoutes =
     SettingsRoutes(
@@ -212,7 +217,8 @@ private fun Shell(
             AppLayout.ChatList -> {
                 // Chat list has no drawer
                 val noDrawer = remember(moves) { moves.copy(openDrawer = {}) }
-                ChatListShell(nav, route) { Graph(screens, noDrawer, start, shell, settings, chatScreen) }
+                val serving by shell.serving.collectAsStateWithLifecycle()
+                ChatListShell(nav, route, serving) { Graph(screens, noDrawer, start, shell, settings, chatScreen) }
             }
         }
     }
@@ -227,7 +233,12 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
                 title = {},
                 start = {
                     if (chrome.layout == AppLayout.Sidebar) {
-                        IconAction(DemoIcons.Menu, "Chats", onClick = chrome.onMenu)
+                        IconAction(
+                            DemoIcons.Menu,
+                            "Chats",
+                            onClick = chrome.onMenu,
+                            mark = SERVER_RUNNING.takeIf { chrome.serving },
+                        )
                     } else {
                         BackAction(chrome.onBack)
                     }
@@ -315,7 +326,12 @@ internal fun SidebarShell(
 
 /** Chat list: the pages under the tabs, which float over their bottom (D148) on the tabs' routes. */
 @Composable
-internal fun ChatListShell(nav: NavHostController, route: String?, pages: @Composable () -> Unit) {
+internal fun ChatListShell(
+    nav: NavHostController,
+    route: String?,
+    serving: Boolean,
+    pages: @Composable () -> Unit,
+) {
     val tab =
         when (route) {
             Routes.CHATS -> 0
@@ -336,7 +352,8 @@ internal fun ChatListShell(nav: NavHostController, route: String?, pages: @Compo
         }
         if (tab != null) {
             BottomTabs(
-                ChatListTabs,
+                // the Server tab has a dot while the server runs (D247)
+                ChatListTabs.map { if (serving && it == ServerTab) it.copy(mark = SERVER_RUNNING) else it },
                 tab,
                 { if (it != tab) nav.openTab(chatListRoutes[it]) },
                 Modifier

@@ -53,6 +53,7 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.ui.library.EmbedderArrivingRow
+import com.suhel.llamabro.demo.ui.shell.SERVER_RUNNING
 
 /**
  * The conversation, stateless: the top bar with the model's name, the messages, the limit line and the message bar
@@ -67,13 +68,15 @@ fun ChatContent(
     layout: AppLayout,
     style: MessageStyle,
     modifier: Modifier = Modifier,
+    /** The server runs: the menu has a dot (D247). */
+    serving: Boolean = false,
 ) {
     val jump = remember { JumpToEnd() }
     FloatingFrame(
         top = {
             Column {
                 val strip = if (isLargeText()) StripDownload.of(state.bar.header) else null
-                ChatTopBar(state.bar, layout, actions, nameAlone = strip != null)
+                ChatTopBar(state.bar, layout, actions, nameAlone = strip != null, serving = serving)
                 Reveal(strip) {
                     // the switcher opens, as the title opens it
                     val tag = Modifier.testTag("download_strip")
@@ -141,7 +144,13 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
  * model's name alone.
  */
 @Composable
-private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActions, nameAlone: Boolean) {
+private fun ChatTopBar(
+    bar: ChatBar,
+    layout: AppLayout,
+    actions: ChatScreenActions,
+    nameAlone: Boolean,
+    serving: Boolean,
+) {
     val sidebar = layout == AppLayout.Sidebar
     // the name is as big as it is under a chat's title, so every name has the room it has there
     val titled = if (nameAlone) bar.copy(header = ChatHeader(bar.header.name, null, null), title = "") else bar
@@ -167,6 +176,7 @@ private fun ChatTopBar(bar: ChatBar, layout: AppLayout, actions: ChatScreenActio
                     DemoIcons.Menu,
                     "Chats",
                     actions.onMenu,
+                    mark = SERVER_RUNNING.takeIf { serving },
                 )
             } else {
                 BackAction(actions.onBack)

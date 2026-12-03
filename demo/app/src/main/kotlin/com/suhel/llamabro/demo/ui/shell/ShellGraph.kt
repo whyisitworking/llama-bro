@@ -127,6 +127,7 @@ private fun NavGraphBuilder.chatPages(
             ),
     ) { entry: NavBackStackEntry ->
         val id = entry.arguments?.getLong(Routes.CHAT_ARG) ?: 0L
+        val serving by shell.serving.collectAsStateWithLifecycle()
         val startModel =
             entry.arguments
                 ?.getString(Routes.CHAT_MODEL_ARG)
@@ -145,6 +146,7 @@ private fun NavGraphBuilder.chatPages(
                 startModel = startModel,
                 onRename = shell::rename,
                 onDelete = moves.deleteChat,
+                serving = serving,
             ),
         )
     }

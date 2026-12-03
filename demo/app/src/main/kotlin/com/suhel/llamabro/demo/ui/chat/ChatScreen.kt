@@ -126,7 +126,7 @@ fun ChatScreen(
             )
         }
 
-    ChatContent(state, live, actions, chrome.layout, style, modifier)
+    ChatContent(state, live, actions, chrome.layout, style, modifier, serving = chrome.serving)
     ChatOverlays(screens, vm, chrome, state.rows, state.bar.header.name, open, library.value, messageActions)
 }
 

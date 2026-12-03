@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.suhel.llamabro.demo.designsystem.effects.glass.Backdrop
 import com.suhel.llamabro.demo.designsystem.effects.glass.Edge
 import com.suhel.llamabro.demo.designsystem.effects.glass.FloatingLayer
@@ -40,7 +42,12 @@ import com.suhel.llamabro.demo.designsystem.layout.vertical
 
 /** One of the chat list layout's bottom tabs. */
 @Immutable
-data class BottomTab(val label: String, val icon: ImageVector)
+data class BottomTab(
+    val label: String,
+    val icon: ImageVector,
+    /** A dot on the icon, and these words to a screen reader: something under the tab is running (D247). */
+    val mark: String? = null,
+)
 
 /**
  * The chat list layout's bottom tabs (Chats, Models, Library, Server, Settings), floating over the page's bottom
@@ -82,7 +89,8 @@ private fun RowScope.Tab(tab: BottomTab, on: Boolean, onSelect: () -> Unit) {
         Modifier
             .weight(1f)
             .fillMaxHeight()
-            .selectable(selected = on, role = Role.Tab, onClick = onSelect),
+            .selectable(selected = on, role = Role.Tab, onClick = onSelect)
+            .then(if (tab.mark != null) Modifier.semantics { stateDescription = tab.mark } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -98,6 +106,12 @@ private fun RowScope.Tab(tab: BottomTab, on: Boolean, onSelect: () -> Unit) {
                 tint = if (on) colors.accent else colors.muted,
                 modifier = Modifier.size(DemoSize.icon),
             )
+            if (tab.mark != null) {
+                // on the glyph's top-end corner, as an icon button's (IconAction)
+                Box(Modifier.size(DemoSize.icon), contentAlignment = Alignment.TopEnd) {
+                    Box(Modifier.size(DemoSize.dot).background(colors.accent, CircleShape))
+                }
+            }
         }
         Text(
             tab.label,

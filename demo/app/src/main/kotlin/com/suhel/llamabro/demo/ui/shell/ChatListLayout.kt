@@ -28,13 +28,16 @@ import java.time.ZoneId
 /** Where each of [ChatListTabs] goes, in their order. */
 val chatListRoutes = listOf(Routes.CHATS, Routes.models(), Routes.LIBRARY, Routes.SERVER, Routes.SETTINGS)
 
+/** The Chat list layout's Server tab, which has a dot while the server runs (D247). */
+val ServerTab = BottomTab("Server", DemoIcons.Serve)
+
 /** The Chat list layout's bottom tabs. */
 val ChatListTabs =
     listOf(
         BottomTab("Chats", DemoIcons.Chats),
         BottomTab("Models", DemoIcons.Models),
         BottomTab("Library", DemoIcons.Library),
-        BottomTab("Server", DemoIcons.Serve),
+        ServerTab,
         BottomTab("Settings", DemoIcons.Settings),
     )
 

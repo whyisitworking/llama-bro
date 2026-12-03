@@ -130,7 +130,7 @@ class DrawerActionsTest {
         var opened = 0
         drawer(emptyList(), ModelCount.OnPhone(3), onServer = { opened++ }, serving = true)
         // docs/design/server.md §3: a mode the phone is in, so the drawer says it is on
-        rule.onNode(inDrawer("Server, Serving")).assertIsDisplayed().performClick()
+        rule.onNode(inDrawer("Server, Running")).assertIsDisplayed().performClick()
         assertEquals(1, opened)
     }
 }
