@@ -238,8 +238,6 @@ internal class AppScreens(private val c: AppContainer) : Screens {
                     .first()
                     .voice.dictationLanguage
             },
-            micHint = c.settings.settings.map { !it.voice.seenMicHint },
-            onMicHintSeen = { c.settings.voice.setSeenMicHint() },
             speech = c.speech,
             chosenVoice = {
                 c.settings.settings

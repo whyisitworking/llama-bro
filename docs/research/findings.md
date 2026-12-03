@@ -4883,10 +4883,24 @@ pass before anything was built on it (D25, the PA plan).
   name that isn't (`sdk/scripts/tests/resource-paths-test.py`).
 - **Feeds:** `llamabro-server`'s pairing (D174).
 
+<a id="f214"></a>
+### F214. A chat's "Get BGE Small" started a download the chat never showed
+
+- **Finding:** A long document's line ("This document is too long to send whole. Get BGE Small to search it.") started
+  the embedder's download with its link and then stayed as it was until the file was on the phone, when it went; a
+  failed download showed nothing at all. Of the places in the demo that start a download, it was the only one with no
+  view of it: a chat's own model shows in its top bar, the Library shows the embedder's row, Models and Downloads
+  their rows.
+- **Evidence:** the code path, `ChatEngine.getEmbedder` to `models.get(Catalog.embedder.key)`, with the line cleared
+  only when the library lists the embedder; the owner's report from the release build of `9459450a` (2026-12-04).
+- **Means:** the line shows the download's row, the Library's own (rule 23), while it arrives, stops or fails.
+- **Feeds:** D244; `ChatViewModelDocumentTest.theLineThatGetsTheEmbedderShowsItsDownloadAndAStoppedOneAsksBeforeItGoes`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F214 | A chat's "Get BGE Small" started a download the chat never showed | D244 |
 | F213 | In a minified app the pairing page was missing: it was named relative to a class R8 moves | D174, `resource-paths-test.py` |
 | F212 | At 120 Hz a reply streaming under the full glass misses its frame budget; the chips' own passes are the cost | D241 |
 | F211 | The real-model run had drifted from the app it drives, and its last step had never run | testing.md, `demo/scripts/e2e/` |

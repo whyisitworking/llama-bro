@@ -77,7 +77,6 @@ internal data class BarInputs(
     val talks: Boolean = false,
     val recording: TakeShown? = null,
     val dictation: DictationShown? = null,
-    val micHint: Boolean = false,
     /** The draft's document waits for the embedder. */
     val needsEmbedder: Boolean = false,
 )
@@ -242,14 +241,8 @@ class ChatViewModel(
     val document: DocumentDraft? =
         draftFiles?.let { DocumentDraft(it, savedState, viewModelScope, background, problem, handle::forgetFailure) }
 
-    /** The line by the mic (D192). */
-    val micHint = MicHint(audio?.micHint ?: flowOf(false), { audio?.onMicHintSeen?.invoke() }, background)
-
     // what came of the mic's last use is no longer news once it is used again
-    private val micUsed = {
-        micHint.micUsed()
-        problem.clear()
-    }
+    private val micUsed = { problem.clear() }
 
     /** The bar's dictation (D140); null without a microphone. */
     val dictation: DictationComposer? =
@@ -298,7 +291,6 @@ class ChatViewModel(
                         onSent = { sent ->
                             draft.update { it.copy(attachments = it.attachments - sent) }
                             problem.clear()
-                            micHint.learnt()
                         },
                     ),
                 onStart = micUsed,
@@ -393,10 +385,9 @@ class ChatViewModel(
                 ::BarInputs,
             ),
             dictation?.shown ?: flowOf(null),
-            micHint.shown,
             handle.draftNeedsEmbedder,
-        ) { inputs, dictating, hint, waits ->
-            inputs.copy(dictation = dictating, micHint = hint, needsEmbedder = waits)
+        ) { inputs, dictating, waits ->
+            inputs.copy(dictation = dictating, needsEmbedder = waits)
         }.stateIn(viewModelScope, eager, BarInputs())
 
     /**
@@ -415,7 +406,6 @@ class ChatViewModel(
             recording = bar.recording?.let(::recordingState),
             canTalk = voiceMode.available && bar.talks && d.editing == null,
             dictation = bar.dictation?.let(::dictationBar),
-            micHint = bar.micHint,
             attachMenu = true,
             reading = waits,
         )

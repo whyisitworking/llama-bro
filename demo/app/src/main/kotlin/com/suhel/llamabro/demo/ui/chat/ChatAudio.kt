@@ -7,8 +7,6 @@ import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.VoiceConversation
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 /**
  * What a chat's audio features take from the app, in one place: a chat built without it (most tests) has no
@@ -26,9 +24,6 @@ class ChatAudio(
     val dictationStart: ((Model, String?) -> Dictation)? = null,
     /** The language dictation listens for, as Settings › Voice says (null: the model tells). */
     val dictationLanguage: suspend () -> String? = { null },
-    /** Whether the mic's one-time line still shows, and its "seen", once a voice message was sent (D192). */
-    val micHint: Flow<Boolean> = flowOf(false),
-    val onMicHintSeen: suspend () -> Unit = {},
     /** Where read-aloud speech plays, at a rate (D141). */
     val speech: ((rate: Int) -> SpeechOutput)? = null,
     /** The voice chosen in Settings › Voice, for read-aloud. */

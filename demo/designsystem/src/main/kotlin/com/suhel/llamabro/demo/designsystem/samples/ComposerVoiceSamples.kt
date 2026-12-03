@@ -48,13 +48,11 @@ internal fun ComposerHeldSamples() {
     SampleFrame { HeldSamples() }
 }
 
-/** The mic at rest, and with the line that shows until a voice message has been recorded. */
+/** The mic at rest, for a model that hears and for one that talks. */
 @Composable
 internal fun MicSamples() {
     SampleVoiceBar(Hears)
-    SampleVoiceBar(Hears.copy(micHint = true))
     SampleVoiceBar(Talks)
-    SampleVoiceBar(Talks.copy(micHint = true))
 }
 
 /**

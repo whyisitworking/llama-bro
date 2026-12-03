@@ -14,8 +14,6 @@ data class VoicePrefs(
     val captionYou: Boolean = true,
     /** The language dictation listens for (D140), an ISO 639-1 code; null lets the model tell. */
     val dictationLanguage: String? = null,
-    /** The person has sent a voice message, so the line that teaches the mic's hold is gone (D192). */
-    val seenMicHint: Boolean = false,
 )
 
 /** Settings › Voice's choices, each a single edit of the app's settings [store] ([SettingsRepository.voice]). */
@@ -32,18 +30,14 @@ class VoiceSettings(private val store: DataStore<Preferences>) {
         store.edit { if (language == null) it.remove(DICTATION_LANGUAGE) else it[DICTATION_LANGUAGE] = language }
     }
 
-    suspend fun setSeenMicHint() {
-        store.edit { it[SEEN_MIC_HINT] = true }
-    }
-
     internal companion object {
-        // retired (D191), never reuse with another type: "voice_turns" (string), "interrupt_by_talking" (boolean).
+        // retired, never reuse with another type: "voice_turns" (string), "interrupt_by_talking" (boolean) (D191),
+        // "seen_mic_hint" (boolean) (D243).
         // Phones that stored them keep a few bytes nothing reads; a later booleanPreferencesKey("voice_turns") would
         // throw ClassCastException on them.
         private val VOICE = stringPreferencesKey("voice")
         private val CAPTION_YOU = booleanPreferencesKey("caption_you")
         private val DICTATION_LANGUAGE = stringPreferencesKey("dictation_language")
-        private val SEEN_MIC_HINT = booleanPreferencesKey("seen_mic_hint")
 
         /** Settings › Voice as [p] stores it. */
         fun prefsOf(p: Preferences): VoicePrefs =
@@ -51,7 +45,6 @@ class VoiceSettings(private val store: DataStore<Preferences>) {
                 name = p[VOICE],
                 captionYou = p[CAPTION_YOU] ?: true,
                 dictationLanguage = p[DICTATION_LANGUAGE],
-                seenMicHint = p[SEEN_MIC_HINT] ?: false,
             )
     }
 }

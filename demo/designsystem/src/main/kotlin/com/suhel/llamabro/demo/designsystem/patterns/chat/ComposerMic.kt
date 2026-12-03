@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.R
@@ -147,7 +146,7 @@ private fun Modifier.micTouch(
                     }
                 if (slid) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 when (effect) {
-                    MicEffect.Tap -> (actions.onDictate ?: actions.onMicHint)()
+                    MicEffect.Tap -> actions.onDictate?.invoke()
 
                     MicEffect.Release -> actions.onRecordRelease()
 
@@ -383,21 +382,6 @@ internal fun Discarded(mic: MicGesture, state: ComposerState, modifier: Modifier
     } else {
         Spacer(modifier)
     }
-}
-
-/**
- * The one-time line that a hold on the mic records a voice message (D192). It names the mic and has a line of its own,
- * since in the row it would be beside Think, or be cut, as often as beside the mic.
- */
-@Composable
-internal fun MicHint(modifier: Modifier = Modifier) {
-    Text(
-        stringResource(R.string.ds_mic_hint),
-        color = LocalDemoColors.current.muted,
-        style = DemoType.label,
-        textAlign = TextAlign.End,
-        modifier = modifier,
-    )
 }
 
 /** How long a screen reader can find that a recording was thrown away: it looks for changes a few times a second. */

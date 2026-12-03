@@ -184,15 +184,14 @@ class SettingsRepositoryTest {
             assertNull(again.voicePrefs().name)
         }
 
-    @Test fun dictationsLanguageAndTheMicHintAreKeptWithTheVoiceSettings() =
+    @Test fun dictationsLanguageIsKeptWithTheVoiceSettings() =
         runBlocking {
             val first = repository()
             assertEquals(VoicePrefs(), first.voicePrefs())
             first.voice.setDictationLanguage("fr")
-            first.voice.setSeenMicHint()
             restart()
             val again = repository()
-            assertEquals(VoicePrefs(dictationLanguage = "fr", seenMicHint = true), again.voicePrefs())
+            assertEquals(VoicePrefs(dictationLanguage = "fr"), again.voicePrefs())
             again.voice.setDictationLanguage(null)
             assertNull(again.voicePrefs().dictationLanguage)
         }

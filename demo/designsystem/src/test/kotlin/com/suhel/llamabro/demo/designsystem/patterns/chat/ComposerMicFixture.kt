@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -79,7 +80,6 @@ abstract class ComposerMicFixture {
                 mayDiscard
             },
             onSend = { calls += "send" },
-            onMicHint = { calls += "hint" },
             onTalk = { calls += "talk" },
         )
 
@@ -107,7 +107,7 @@ abstract class ComposerMicFixture {
                 DemoTheme(ThemeMode.Light) {
                     // as a message bar is, at the bottom of its page
                     Box(modifier().fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        Composer(state, "Message", {}, {}, {}, {}, {}, voice = actions)
+                        Composer(state, "Message", {}, {}, {}, {}, {}, Modifier.testTag(BAR), voice = actions)
                     }
                 }
             }
@@ -141,6 +141,7 @@ abstract class ComposerMicFixture {
     protected companion object {
         /** Past the 250 ms a discarded recording takes to slide out. */
         const val FRAMES = 20
+        const val BAR = "bar"
         const val LOCK = "Slide up to record hands-free"
 
         /** Past the long-press timeout (Robolectric's default is 400 ms). */

@@ -60,14 +60,14 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             assertFalse(quiet.composerNow().canTalk)
         }
 
-    @Test fun dictationWritesTheWordsAfterWhatWasTypedAndTheHintStays() =
+    @Test fun dictationWritesTheWordsAfterWhatWasTyped() =
         runBlocking {
             fake.supportsAudio = true
             fake.streamsAudio = true
             fake.transcription("call the bank tomorrow.")
             rememberHearing(swift)
             val vm = viewModel(recorder = microphone(1), dictating = 10)
-            eventually("the mic and its hint") { vm.composerNow().showsMic && vm.composerNow().micHint }
+            eventually("the mic") { vm.composerNow().showsMic }
             vm.onText("Remind me to")
             vm.dictation!!.start()
             eventually("listening") { vm.composerNow().dictation != null }
@@ -90,8 +90,6 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             vm.dictation!!.finish()
             eventually("the words in the draft") { vm.composer.value.text == "Remind me to call the bank tomorrow." }
             eventually("the bar is back") { vm.composerNow().dictation == null }
-            // it teaches the hold, which dictating doesn't
-            assertTrue(vm.composerNow().micHint)
         }
 
     @Test fun discardingADictationLeavesTheDraftAsItWas() =
@@ -135,20 +133,19 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             eventually("the reply") { vm.rows.value.any { it is ReplyItem && it.text == "I hear you" } }
         }
 
-    @Test fun aReleasedHoldWithSpeechIsSentAndTheHintGoes() =
+    @Test fun aReleasedHoldWithSpeechIsSent() =
         runBlocking {
             fake.supportsAudio = true
             rememberHearing(swift)
             reply("I hear you")
             val vm = viewModel(recorder = microphone(10, quiet = 4))
-            eventually("the mic and its hint") { vm.composerNow().showsMic && vm.composerNow().micHint }
+            eventually("the mic") { vm.composerNow().showsMic }
             val voice = vm.voice!!
             assertTrue(voice.start())
             eventually("all of it heard") { voice.take.value?.millis == 700L }
             voice.release()
             eventually("the voice message") { vm.rows.value.any { it is UserItem && it.voice != null } }
             eventually("the take is let go") { voice.take.value == null }
-            eventually("the hint is gone") { !vm.composerNow().micHint }
             assertNull(vm.problem.shown.value)
         }
 
@@ -177,13 +174,6 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             eventually("the mic is back") { vm.composerNow().showsMic }
             assertTrue(voice.start())
             assertNull("the line is about the last hold", vm.problem.shown.value)
-            assertTrue(
-                "a hold by accident teaches nothing",
-                settings.settings
-                    .first()
-                    .voice
-                    .let { !it.seenMicHint },
-            )
         }
 
     @Test fun sendingALockedRecordingDoesNotAskForSpeech() =
@@ -283,20 +273,6 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             }
             assertFalse(vm.voice!!.start())
             assertNull(vm.voice!!.take.value)
-        }
-
-    @Test fun aSeenHintCanBeShownAgainUntilTheMicIsUsed() =
-        runBlocking {
-            settings.voice.setSeenMicHint()
-            rememberHearing(swift)
-            val vm = viewModel(recorder = microphone(1))
-            eventually("the mic without its hint") {
-                vm.composerNow().showsMic && !vm.composerNow().micHint
-            }
-            vm.micHint.showAgain()
-            eventually("the hint") { vm.composerNow().micHint }
-            vm.voice!!.start()
-            eventually("the hint is gone") { !vm.composerNow().micHint }
         }
 
     @Test fun discardingARecordingDeletesItAndARefusedMicSaysWhereToAllowIt() =

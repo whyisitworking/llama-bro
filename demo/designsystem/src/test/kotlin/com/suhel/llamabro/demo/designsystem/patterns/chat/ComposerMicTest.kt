@@ -327,14 +327,14 @@ class ComposerMicTest : ComposerMicFixture() {
         assertEquals(listOf("dictate"), calls)
     }
 
-    @Test fun withoutDictationATapOnlyAsksForTheLineAndAnActivationRecords() {
+    @Test fun withoutDictationATapDoesNothingAndAnActivationRecords() {
         show(voice.copy(onDictate = null))
         val record = rule.onNodeWithContentDescription("Record a voice message")
         assertNull(record.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnLongClick))
         record.performClick()
-        assertEquals(listOf("hint"), calls)
+        assertEquals(emptyList<String>(), calls)
         record.performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf("hint", "action"), calls)
+        assertEquals(listOf("action"), calls)
     }
 
     @Test fun theSecondTapOfADoubleTapOnDoneStartsNoDictation() {

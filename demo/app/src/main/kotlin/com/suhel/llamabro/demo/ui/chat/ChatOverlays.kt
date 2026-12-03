@@ -243,7 +243,8 @@ internal fun rememberComposerVoiceActions(vm: ChatViewModel): ComposerVoiceActio
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) voice?.allowed() else voice?.refused()
             when (asked.takeIf { granted }) {
-                MicUse.Hold -> vm.micHint.showAgain()
+                // the finger lifted while the system asked: the next hold records
+                MicUse.Hold -> Unit
                 MicUse.Record -> voice?.start()
                 MicUse.Talk -> vm.voiceMode.open()
                 MicUse.Dictate -> dictation?.start()
@@ -280,7 +281,6 @@ internal fun rememberComposerVoiceActions(vm: ChatViewModel): ComposerVoiceActio
                 onRecordInterrupted = voice::pause,
                 onDiscard = voice::discard,
                 onSend = voice::send,
-                onMicHint = vm.micHint::showAgain,
                 onTalk = talk,
             )
         }

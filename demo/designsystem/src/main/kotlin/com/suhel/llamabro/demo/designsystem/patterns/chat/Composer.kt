@@ -85,8 +85,6 @@ data class ComposerState(
     val canTalk: Boolean = false,
     /** Dictation under way (D140): its words and levels replace the field until it is done. */
     val dictation: DictationBar? = null,
-    /** The one-time line by the mic that a hold records a voice message (D192). */
-    val micHint: Boolean = false,
     /** The **+** opens a menu (a photo, and more) rather than the photo picker: it is named for that. */
     val attachMenu: Boolean = false,
     /** An attached document is still being read: send waits for it. */
@@ -108,9 +106,6 @@ data class ComposerState(
     /** A voice message is recorded or waits, or dictation is under way. */
     private val inMicSession: Boolean get() = recording != null || dictation != null
 
-    /** The one-time line shows, beside the mic it is about. */
-    internal val showsMicHint: Boolean get() = micHint && showsMic
-
     /** The mic's slot is in the row: for the mic, or for what finishes what it started (D192). */
     internal val hasMicSlot: Boolean get() = showsMic || inMicSession
 
@@ -127,7 +122,7 @@ data class ComposerState(
  */
 @Immutable
 data class ComposerVoiceActions(
-    /** A tap on the mic; null without dictation, where a tap only asks for the line by the mic ([onMicHint]). */
+    /** A tap on the mic; null without dictation, where a tap does nothing: a hold records (D243). */
     val onDictate: (() -> Unit)?,
     val onFinishDictation: () -> Unit,
     val onDiscardDictation: () -> Unit,
@@ -143,8 +138,6 @@ data class ComposerVoiceActions(
     val onDiscard: () -> Boolean,
     /** Sends a recording no finger holds, as it is. */
     val onSend: () -> Unit,
-    /** Shows the line by the mic ([ComposerState.micHint]). */
-    val onMicHint: () -> Unit = {},
     /** Opens voice mode (D100). */
     val onTalk: () -> Unit = {},
 ) {
@@ -264,13 +257,6 @@ internal fun ComposerBar(
                             bottom = DemoSpacing.block,
                         ),
                 )
-                if (state.showsMicHint) {
-                    MicHint(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(start = DemoSpacing.item, end = DemoSpacing.item, bottom = DemoSpacing.block),
-                    )
-                }
             }
             // 4 dp round the 48 dp targets: a 36 dp circle is 10 dp from the bar's bottom, start and end
             Row(

@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -27,6 +26,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -299,12 +299,13 @@ class ComposerMicLayoutTest : ComposerMicFixture() {
         lift()
     }
 
-    @Test fun theLineTeachesTheHoldOnlyWhileTheMicShows() {
-        state = state.copy(micHint = true)
+    /** The empty bar was a row taller with the mic than with Send while a line taught the hold (D243). */
+    @Test fun theMicAddsNoRowToTheEmptyBar() {
         show()
-        rule.onNodeWithText("Hold the mic for a voice message").assertIsDisplayed()
-        rule.runOnIdle { state = state.copy(recording = live) }
-        rule.onAllNodesWithText("Hold the mic for a voice message").assertCountEquals(0)
+        val withMic = rule.onNodeWithTag(BAR).getUnclippedBoundsInRoot().run { bottom - top }
+        rule.runOnIdle { state = state.copy(canRecord = false) }
+        rule.waitForIdle()
+        assertEquals(withMic, rule.onNodeWithTag(BAR).getUnclippedBoundsInRoot().run { bottom - top })
     }
 
     /** Where it starts and ends along the row: the words make the bar taller, which on the page grows upward. */

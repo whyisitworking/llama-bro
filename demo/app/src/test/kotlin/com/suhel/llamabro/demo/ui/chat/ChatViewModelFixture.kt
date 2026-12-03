@@ -216,8 +216,6 @@ abstract class ChatViewModelFixture {
                                 )
                             }
                         },
-                    micHint = settings.settings.map { !it.voice.seenMicHint },
-                    onMicHintSeen = { settings.voice.setSeenMicHint() },
                 ),
             servingMode =
                 ChatServing(
