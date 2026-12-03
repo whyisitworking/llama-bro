@@ -36,7 +36,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
@@ -63,10 +65,10 @@ import kotlin.math.min
  *
  * 1. The [name] (Regular, in the ink whatever the model can do: its fit symbol says it can't chat; never the first
  *    thing cut), with the fit symbol centred on its first line.
- * 2. One muted line, its facts as small icons with their numbers, in one fixed order: the [size] (the whole
- *    download's), a Hugging Face result's [downloads], a phone when a size of it is [onPhone], the [capabilities] as
- *    soft light icons, the [state] word ("Default"), and last the [maker], which is what shortens when the line is
- *    long. A screen reader hears the line as words.
+ * 2. One muted line, its facts as small icons with their numbers, in one fixed order and an even gap apart, with no
+ *    dots between them (D254): the [size] (the whole download's), a Hugging Face result's [downloads], a phone when a
+ *    size of it is [onPhone], the [capabilities] as soft light icons, the [state] word ("Default"), and last the
+ *    [maker], which is what shortens when the line is long. A screen reader hears the line as words.
  * 3. The [download] footer, a compact [DownloadPanel], in every download stage, so a row keeps one height while its
  *    download changes. When the download lands or goes, the footer fades and folds away together, and when one
  *    starts it unfolds, then fades in, on [rowSizeSpec], the spec the list moves the row's neighbours with.
@@ -241,7 +243,7 @@ private fun RowLines(
                 // the facts and marks take a line of their own; a mark arriving or leaving eases its height
                 Row(
                     Modifier.animateContentSize(if (still) snap() else rowSizeSpec()),
-                    horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+                    horizontalArrangement = FactArrangement,
                     verticalAlignment = Alignment.CenterVertically,
                 ) { Facts(content) }
                 content.maker?.let {
@@ -268,12 +270,11 @@ private fun RowLines(
                 }
                 Row(
                     Modifier.heightIn(min = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)),
-                    horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+                    horizontalArrangement = FactArrangement,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Facts(content)
                     content.maker?.let { maker ->
-                        if (content.hasFacts) SoftItem(SEPARATOR)
                         Text(
                             maker,
                             Modifier.weight(1f, fill = false),
@@ -294,9 +295,31 @@ private fun RowLines(
 @Composable
 private fun titleLine(): Dp = with(LocalDensity.current) { DemoType.title.lineHeight.toDp() }
 
-/** Whether line 2 has anything before the maker. */
-private val RowContent.hasFacts: Boolean
-    get() = size != null || downloads != null || onPhone || capabilities.isNotEmpty() || state != null
+/** Between line 2's items, every one alike: a fact, a capability icon, the state word, the maker (D254). */
+private val FactSpacing = DemoSpacing.block
+
+/**
+ * Line 2's arrangement: [FactSpacing] between the items that are there, and none for one that draws nothing (a fact
+ * fading in or out, held empty), so every gap on the line is the same whatever the row has (D254).
+ */
+private val FactArrangement =
+    object : Arrangement.Horizontal {
+        override val spacing = FactSpacing
+
+        override fun Density.arrange(
+            totalSize: Int,
+            sizes: IntArray,
+            layoutDirection: LayoutDirection,
+            outPositions: IntArray,
+        ) {
+            val gap = FactSpacing.roundToPx()
+            var x = 0
+            sizes.forEachIndexed { i, size ->
+                outPositions[i] = if (layoutDirection == LayoutDirection.Ltr) x else totalSize - x - size
+                if (size > 0) x += size + gap
+            }
+        }
+    }
 
 /**
  * Line 2's facts before the maker, in their fixed order, each heard as words ("1.2M downloads", "On phone"); a fact
@@ -305,27 +328,17 @@ private val RowContent.hasFacts: Boolean
 @Composable
 private fun Facts(content: RowContent) {
     content.size?.let { IconFact(DemoIcons.Storage, it, it) }
-    FadeThrough(content.downloads) { shown ->
-        if (shown !=
-            null
-        ) {
-            IconFact(DemoIcons.Download, shown, "$shown downloads")
-        }
-    }
+    FadeThrough(content.downloads) { shown -> shown?.let { IconFact(DemoIcons.Download, it, "$it downloads") } }
     if (content.onPhone) FactIcon(DemoIcons.OnPhone, ON_PHONE)
     if (content.capabilities.isNotEmpty()) {
+        val spoken = content.capabilities.joinToString(", ") { it.second }
         Row(
-            Modifier.clearAndSetSemantics {
-                contentDescription =
-                    content.capabilities.joinToString(
-                        ", ",
-                    ) { it.second }
-            },
-            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+            Modifier.clearAndSetSemantics { contentDescription = spoken },
+            horizontalArrangement = FactArrangement,
             verticalAlignment = Alignment.CenterVertically,
         ) { HintIcons(content.capabilities) }
     }
-    FadeThrough(content.state) { shown -> if (shown != null) QuietItem(shown) }
+    FadeThrough(content.state) { shown -> shown?.let { SoftItem(it) } }
 }
 
 /** A fact as a small soft icon and its number ("6.6 GB"), heard as [spoken]. */

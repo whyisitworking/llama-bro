@@ -92,7 +92,7 @@ internal fun ModelRowSamples() {
                     null,
                     "",
                     maker = "Qwen",
-                    size = "about 2.7 GB",
+                    size = "2.7 GB",
                     state = null,
                     capabilities = capabilities,
                     downloads = null,

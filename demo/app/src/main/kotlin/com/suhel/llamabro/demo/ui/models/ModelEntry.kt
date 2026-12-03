@@ -15,7 +15,7 @@ import com.suhel.llamabro.hub.HfModel
 /**
  * A row's size: the whole download, the model file and its image reader (docs/design/models-page.md §7). [Exact] when
  * the sizes are known (the catalog's, the file on the phone, a download's record); [About] when it is guessed from the
- * Hub's parameter count (F175), written "about 3.4 GB"; a row whose count its name contradicts has none.
+ * Hub's parameter count (F175), written as a plain size (D254); a row whose count its name contradicts has none.
  */
 sealed interface SizeText {
     val bytes: Long

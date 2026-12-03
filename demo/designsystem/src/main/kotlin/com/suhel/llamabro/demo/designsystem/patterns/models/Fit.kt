@@ -115,7 +115,7 @@ internal fun QuietItem(text: String) {
     }
 }
 
-internal const val SEPARATOR = "·"
+private const val SEPARATOR = "·"
 
 /** One quiet item of a line: bodySmall in the soft ink, never wrapping. */
 @Composable

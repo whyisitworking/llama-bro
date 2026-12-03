@@ -39,9 +39,12 @@ object DemoSize {
     val fitSymbol = 20.dp
     val fitSymbolMax = 32.dp
 
-    /** A capability icon on a model row's quiet line; it grows with the font up to [capabilityIconMax]. */
-    val capabilityIcon = 16.dp
-    val capabilityIconMax = 24.dp
+    /**
+     * A capability or fact icon on a model row's quiet line, as tall as its small text (D254); it grows with the font
+     * up to [capabilityIconMax].
+     */
+    val capabilityIcon = 14.dp
+    val capabilityIconMax = 21.dp
 
     /**
      * Every button, primary or quiet, bordered or not: one touch target tall, so a pinned foot of

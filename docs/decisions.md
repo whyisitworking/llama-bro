@@ -275,9 +275,10 @@ its amendments to know what holds now.
 | [D248](#d248) The docked view shows the address as a figure | 2026-12-04 | |
 | [D249](#d249) The server answers to the person's own key | 2026-12-04 | |
 | [D250](#d250) Search sits as far under the bar as its first item; searches are two lines of chips | 2026-12-04 | |
-| [D251](#d251) A model row's fit is on its first line, and line 2 leads with its facts as icons | 2026-12-04 | |
+| [D251](#d251) A model row's fit is on its first line, and line 2 leads with its facts as icons | 2026-12-04 | [D254](#d254) |
 | [D252](#d252) A model's card lists every size in one list; a download starts with Download | 2026-12-04 | |
 | [D253](#d253) A sent message rises from the bar; a reply's newest words fade in | 2026-12-04 | |
+| [D254](#d254) A model row's second line: plain sizes, one even gap, icons as tall as the text | 2026-12-04 | |
 
 **Repository and process**
 
@@ -4602,3 +4603,17 @@ Status: Decided (2026-12-04). Amends D58.
 Context: The owner asked for more life in the chat's messages; of the ideas offered, two.
 Decision: A message the person has just sent rises about 12 dp into place from the bar, from a little smaller, growing from its corner by the bar, over an arrival's 300 ms, once. While a reply is written, the end of its last line is drawn through a 32 dp fade, so each word lands faint and firms up as the next ones arrive: one fixed mask on the last paragraph's layer, no recomposition per frame. Both are still with animations off.
 Consequences: The fade's cost under the glass at 120 Hz (F212) is the phone benchmark's to say. Tests: `RiseFromBarTest`, `FadeEndTest`.
+
+<a id="d254"></a>
+### D254. A model row's second line: plain sizes, one even gap, icons as tall as the text
+
+Status: Decided (2026-12-04). Amends D251 and models-page design §7's "about".
+
+Context: On the phone, line 2 of a model row read "about 2.7 GB" for every guessed size, its items stood at uneven gaps
+(dots before Default and the maker, closer gaps between the icons), its icons were taller than its small text, and the
+storage icon (an SD card) didn't say "download size".
+Decision: A size reads as its number, guessed or known. Line 2's items (each fact, each capability icon, Default, the
+maker) stand one 8 dp gap apart, with no dots. Its icons, the capability icons and the facts', are 14 dp, as tall as
+its small text, and grow with the font to 21 dp. The size's icon is Material's outlined `inventory_2`, a box.
+Consequences: A guessed size no longer says it is a guess; the card, from the upload's listing, shows the true one. The
+card header's capability icons share the 14 dp. Tests: the ModelRows and Models goldens.

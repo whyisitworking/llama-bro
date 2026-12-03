@@ -70,11 +70,11 @@ internal fun offeredName(entry: ModelEntry, state: RowState?): String {
     return Format.dotted(entry.catalog?.purpose.takeIf { offered }, entry.name)
 }
 
-/** "3.4 GB", or "about 3.4 GB" for a size guessed from the parameter count (models-page design §7). */
+/** "3.4 GB", for a size known or guessed from the parameter count alike: the number alone (D254). */
 internal fun SizeText.text(): String =
     when (this) {
         is SizeText.Exact -> Format.size(bytes)
-        is SizeText.About -> "about ${Format.size(bytes)}"
+        is SizeText.About -> Format.size(bytes)
     }
 
 /**
