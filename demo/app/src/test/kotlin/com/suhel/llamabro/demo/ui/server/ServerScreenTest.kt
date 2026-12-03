@@ -184,7 +184,6 @@ class ServerScreenTest {
         aLine("No requests yet.")
     }
 
-
     private companion object {
         // the design system's tags
         const val CARD_SURFACE = "ds_card_surface"

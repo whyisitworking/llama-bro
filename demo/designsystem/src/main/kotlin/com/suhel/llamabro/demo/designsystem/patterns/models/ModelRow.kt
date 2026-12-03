@@ -258,7 +258,10 @@ private fun RowLines(
             }
         } else {
             // the lines are at least a target tall, so the info action's 48 dp sits whole over the row (F130)
-            Column(inset.heightIn(min = DemoSize.target), verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
+            Column(
+                inset.heightIn(min = DemoSize.target),
+                verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+            ) {
                 // the fit symbol on the name's first line, wherever the name wraps (D251)
                 Row(horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block)) {
                     Box(Modifier.weight(1f)) { Name(content.name) }
@@ -303,11 +306,22 @@ private val RowContent.hasFacts: Boolean
 @Composable
 private fun Facts(content: RowContent) {
     content.size?.let { IconFact(DemoIcons.Storage, it, it) }
-    FadeThrough(content.downloads) { shown -> if (shown != null) IconFact(DemoIcons.Download, shown, "$shown downloads") }
+    FadeThrough(content.downloads) { shown ->
+        if (shown !=
+            null
+        ) {
+            IconFact(DemoIcons.Download, shown, "$shown downloads")
+        }
+    }
     if (content.onPhone) FactIcon(DemoIcons.OnPhone, ON_PHONE)
     if (content.capabilities.isNotEmpty()) {
         Row(
-            Modifier.clearAndSetSemantics { contentDescription = content.capabilities.joinToString(", ") { it.second } },
+            Modifier.clearAndSetSemantics {
+                contentDescription =
+                    content.capabilities.joinToString(
+                        ", ",
+                    ) { it.second }
+            },
             horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
             verticalAlignment = Alignment.CenterVertically,
         ) { HintIcons(content.capabilities) }

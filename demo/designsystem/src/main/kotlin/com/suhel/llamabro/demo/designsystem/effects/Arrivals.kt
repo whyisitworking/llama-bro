@@ -97,7 +97,7 @@ fun Modifier.riseFromBar(rising: Boolean, onRisen: () -> Unit): Modifier {
     return graphicsLayer {
         val left = 1f - progress.value
         translationY = left * distance
-        val scale = 1f - left * (1f - RiseScale)
+        val scale = 1f - left * (1f - RISE_SCALE)
         scaleX = scale
         scaleY = scale
         transformOrigin = TransformOrigin(corner, 1f)
@@ -108,7 +108,7 @@ fun Modifier.riseFromBar(rising: Boolean, onRisen: () -> Unit): Modifier {
 private val RiseDistance = 12.dp
 
 /** How much smaller a sent message starts. */
-private const val RiseScale = 0.96f
+private const val RISE_SCALE = 0.96f
 
 /**
  * Text that changes in place fades through (models-page design §5, D119): the shown words fade out in

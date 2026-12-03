@@ -31,8 +31,8 @@ import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.RowCopyAction
 import com.suhel.llamabro.demo.designsystem.components.RowValue
-import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SecretField
+import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
@@ -249,12 +249,7 @@ private val ServingFailure.text: String
         }
 
 @Composable
-private fun ServingPage(
-    page: ServerPage.Serving,
-    actions: ServerActions,
-    tab: Int,
-    onTab: (Int) -> Unit,
-) {
+private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: Int, onTab: (Int) -> Unit) {
     if (page.urls.isEmpty()) {
         Notice(
             "No Wi-Fi address found. Guest networks often block devices from reaching each other.",

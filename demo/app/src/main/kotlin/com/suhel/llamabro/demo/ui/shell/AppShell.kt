@@ -326,12 +326,7 @@ internal fun SidebarShell(
 
 /** Chat list: the pages under the tabs, which float over their bottom (D148) on the tabs' routes. */
 @Composable
-internal fun ChatListShell(
-    nav: NavHostController,
-    route: String?,
-    serving: Boolean,
-    pages: @Composable () -> Unit,
-) {
+internal fun ChatListShell(nav: NavHostController, route: String?, serving: Boolean, pages: @Composable () -> Unit) {
     val tab =
         when (route) {
             Routes.CHATS -> 0

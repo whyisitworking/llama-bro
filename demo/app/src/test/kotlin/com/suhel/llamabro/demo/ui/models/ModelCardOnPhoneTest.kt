@@ -303,7 +303,13 @@ class ModelCardOnPhoneTest {
         for (quant in listOf("IQ3_XXS", "Q4_K_M", "Q8_0")) {
             absent.select(quant)
             assertEquals("Download", (absent.foot as CardFoot.Get).lead)
-            assertTrue(quant in absent.view.value!!.choice!!.quants.map { it.quant })
+            assertTrue(
+                quant in
+                    absent.view.value!!
+                        .choice!!
+                        .quants
+                        .map { it.quant },
+            )
         }
         models.shelf.value = listOf(q4)
         val here = card()

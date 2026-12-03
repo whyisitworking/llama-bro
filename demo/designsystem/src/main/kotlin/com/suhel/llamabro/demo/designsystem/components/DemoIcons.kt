@@ -234,6 +234,7 @@ object DemoIcons {
                 "l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94z" +
                 "M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z",
         )
+
     /** A model's whole download, as a fact on its row (D251): Material's `sd_storage`. */
     val Storage =
         icon(

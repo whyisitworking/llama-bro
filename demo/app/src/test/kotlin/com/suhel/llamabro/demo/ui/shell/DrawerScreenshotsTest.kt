@@ -36,7 +36,14 @@ class DrawerScreenshotsTest {
 
     private val chats =
         (1L..24L).map { id ->
-            ChatSummary(id, "Chat number $id", NOW - id * HOUR, MODEL, "The last words of chat $id", lastFromUser = false)
+            ChatSummary(
+                id,
+                "Chat number $id",
+                NOW - id * HOUR,
+                MODEL,
+                "The last words of chat $id",
+                lastFromUser = false,
+            )
         }
 
     @Test fun running() {

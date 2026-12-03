@@ -463,7 +463,10 @@ class ModelSheetViewModelTest {
                 ChoiceNotice.OtherSizes(retryable = true),
                 vm.now.choice?.notice,
             )
-            val recommended = vm.now.choice!!.quants.single()
+            val recommended =
+                vm.now.choice!!
+                    .quants
+                    .single()
             assertEquals(SizeTier.Recommended, recommended.tier)
             assertEquals("Q4_K_M", recommended.quant)
             assertEquals(whole, recommended.bytes)

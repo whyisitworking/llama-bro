@@ -44,7 +44,11 @@ class RiseFromBarTest {
         }
     }
 
-    private fun top() = rule.onNodeWithTag("sent").getBoundsInRoot().top.value
+    private fun top() =
+        rule
+            .onNodeWithTag("sent")
+            .getBoundsInRoot()
+            .top.value
 
     @Test fun aSentMessageStartsLowerAndLandsInItsPlaceOnce() {
         show(rising = true, scale = 1f)

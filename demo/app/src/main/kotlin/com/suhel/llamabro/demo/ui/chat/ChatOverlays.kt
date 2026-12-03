@@ -246,9 +246,13 @@ internal fun rememberComposerVoiceActions(vm: ChatViewModel): ComposerVoiceActio
             when (asked.takeIf { granted }) {
                 // the finger lifted while the system asked: the next hold records
                 MicUse.Hold -> Unit
+
                 MicUse.Record -> voice?.start()
+
                 MicUse.Talk -> vm.voiceMode.open()
+
                 MicUse.Dictate -> dictation?.start()
+
                 null -> Unit
             }
         }

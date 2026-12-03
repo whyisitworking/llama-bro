@@ -287,7 +287,10 @@ class ModelsPageListTest {
     fun aRowOnThePhoneSaysOnlyDefaultAndADownloadsRowHasNoPhone() {
         assertNull(stateWord(onPhone))
         assertEquals("Default", stateWord(onPhone.copy(isDefault = true)))
-        assertFalse("under On this phone the phone would repeat it", hasFileHere(onPhone, RowState(RowBadge.OnPhone, null)))
+        assertFalse(
+            "under On this phone the phone would repeat it",
+            hasFileHere(onPhone, RowState(RowBadge.OnPhone, null)),
+        )
         for (stage in DownloadStage.entries) {
             val state = RowState(RowBadge.Paused, DownloadView(stage, "Q4_K_M", 0.3f, "1.0 of 3.4\u00A0GB"))
             assertFalse("the footer says $stage; no phone repeats it", hasFileHere(deep, state))

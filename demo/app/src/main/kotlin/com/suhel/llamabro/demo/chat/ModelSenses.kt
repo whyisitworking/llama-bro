@@ -14,9 +14,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * What a chat shows its model can do: the Think chip ([thinks]), photos ([sees]), the mic ([hears], D76) and voice
- * mode ([talks], D100).
+ * mode ([talks], D100); [known] when something says so (its load, its header, its last load or the catalog), not a
+ * guess (D246).
  */
-/** [known]: something says what the model can do (its load, its header, its last load or the catalog), not a guess. */
 internal data class Senses(
     val thinks: Boolean,
     val sees: Boolean,

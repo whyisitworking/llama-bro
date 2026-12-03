@@ -86,7 +86,10 @@ internal class ServerStates : PreviewParameterProvider<ServerPreview> {
         sequenceOf(
             ServerPreview("Off", ServerPage.Off(models, gemma, 1, key = "my-own-key")),
             ServerPreview("Off, no key yet", ServerPage.Off(models, gemma, 1)),
-            ServerPreview("Off, key not saved", ServerPage.Off(models, gemma, 1, key = "my-own-key", keyNotSaved = true)),
+            ServerPreview(
+                "Off, key not saved",
+                ServerPage.Off(models, gemma, 1, key = "my-own-key", keyNotSaved = true),
+            ),
             ServerPreview("Off, no models", ServerPage.Off(emptyList(), null, 1)),
             ServerPreview("Starting", ServerPage.Starting("Qwen3.5 4B", 0.4f)),
             ServerPreview("Serving, key masked", serving()),

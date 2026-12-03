@@ -34,7 +34,13 @@ class SizeTruthTest {
                 "guessed row" to SizeText.About(36_000_000).text(),
                 "card" to card(small).state.text.orEmpty(),
                 // the foot says Download and its time; the size is the choice's, just above it (D252)
-                "choice" to Format.size(absent.choice!!.quants.single { it.quant == absent.choice!!.selected }.bytes),
+                "choice" to
+                    Format.size(
+                        absent.choice!!
+                            .quants
+                            .single { it.quant == absent.choice!!.selected }
+                            .bytes,
+                    ),
                 "storage" to storageNote(StorageInfo(small.totalBytes, 120_000_000_000)),
             )
         for ((where, text) in shown) {

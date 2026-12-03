@@ -597,30 +597,31 @@ private fun RunText(
     val fade = LocalFadeEnd.current && !animationsDisabled()
     Text(
         runs.text,
-        modifier.then(
-            if (fade) {
-                // its own layer, so the fade takes the glyphs' alpha and nothing under them
-                Modifier
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        layout?.let { drawFadeEnd(it) }
-                    }
-            } else {
-                Modifier
-            },
-        ).then(
-            if (runs.code.isEmpty()) {
-                Modifier
-            } else {
-                // the hair spaces are for the eye: a screen reader reads the text without them, its links as they are.
-                // The text layout it is given is still the drawn one, so stepping by character lands two characters off
-                // after each code span; links and whole-paragraph reading are unaffected
-                Modifier
-                    .semantics { text = runs.plain }
-                    .drawBehind { layout?.let { drawInlineCode(runs.code, it, tint) } }
-            },
-        ),
+        modifier
+            .then(
+                if (fade) {
+                    // its own layer, so the fade takes the glyphs' alpha and nothing under them
+                    Modifier
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            layout?.let { drawFadeEnd(it) }
+                        }
+                } else {
+                    Modifier
+                },
+            ).then(
+                if (runs.code.isEmpty()) {
+                    Modifier
+                } else {
+                    // the hair spaces are for the eye: a screen reader reads the text without them, its links as they are.
+                    // The text layout it is given is still the drawn one, so stepping by character lands two characters off
+                    // after each code span; links and whole-paragraph reading are unaffected
+                    Modifier
+                        .semantics { text = runs.plain }
+                        .drawBehind { layout?.let { drawInlineCode(runs.code, it, tint) } }
+                },
+            ),
         color = color,
         style = style,
         textAlign = textAlign,

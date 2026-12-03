@@ -18,10 +18,10 @@ import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.library.EmbedderControl
 import com.suhel.llamabro.demo.ui.library.EmbedderDownload
 import com.suhel.llamabro.demo.ui.library.LibraryViewModelFixture
-import com.suhel.llamabro.demo.ui.clear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -301,23 +301,42 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             fake.raw(200, """{"tokens":${List(5_000) { 1 }}}""")
             vm.onText("Can I have a cat?")
             vm.send()
-            eventually("the line offers it") { vm.uiState.value.bottom.limit?.action == LimitAction.GetEmbedder }
+            eventually("the line offers it") {
+                vm.uiState.value.bottom.limit
+                    ?.action == LimitAction.GetEmbedder
+            }
             assertNull("nothing arriving yet", vm.uiState.value.bottom.embedder)
             val arriving = DownloadView(DownloadStage.Downloading, "Q8_0", 0.3f, "12 of 36 MB")
             embedder.download.value = EmbedderDownload.Arriving(arriving)
-            eventually("the line shows the download") { vm.uiState.value.bottom.embedder?.view == arriving }
+            eventually("the line shows the download") {
+                vm.uiState.value.bottom.embedder
+                    ?.view == arriving
+            }
             vm.embedderActions.onPause()
             assertEquals(1, embedder.pauses)
             val stopped = arriving.copy(stage = DownloadStage.Stopped)
             embedder.download.value = EmbedderDownload.Arriving(stopped)
-            eventually("a failure shows too") { vm.uiState.value.bottom.embedder?.view == stopped }
+            eventually("a failure shows too") {
+                vm.uiState.value.bottom.embedder
+                    ?.view == stopped
+            }
             vm.embedderActions.onAsk(true)
-            eventually("its ✕ asks") { vm.uiState.value.bottom.embedder?.asking == true }
+            eventually("its ✕ asks") {
+                vm.uiState.value.bottom.embedder
+                    ?.asking == true
+            }
             vm.embedderActions.onStop()
-            eventually("and the answer closes the question") { vm.uiState.value.bottom.embedder?.asking == false }
+            eventually("and the answer closes the question") {
+                vm.uiState.value.bottom.embedder
+                    ?.asking == false
+            }
             embedder.download.value = EmbedderDownload.Absent
             eventually("the line offers it again") { vm.uiState.value.bottom.embedder == null }
-            assertEquals(LimitAction.GetEmbedder, vm.uiState.value.bottom.limit?.action)
+            assertEquals(
+                LimitAction.GetEmbedder,
+                vm.uiState.value.bottom.limit
+                    ?.action,
+            )
         }
 
     @Test fun aNoteThatWasClosedIsShownAgainByTheNextSend() =

@@ -244,8 +244,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
     private fun onPhoneLine(situation: Situation.OnPhone, namesQuant: Boolean): String =
         Format.dotted(ON_PHONE, situation.key.tag.takeIf { namesQuant }, sizeOf(situation))
 
-    /** Why another size is the one selected; a quant's name is Advanced's word for a size. */
-    // the choice names the quants, so the line names the one here
+    /** Why another size is the one selected: the choice names the quants, so the line names the one here. */
     private fun alreadyHere(situation: Situation.OnPhone): String {
         val named = situation.key.tag
         val size = sizeOf(situation)?.let { "The $it size" } ?: "One size"
