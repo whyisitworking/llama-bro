@@ -74,7 +74,7 @@ its amendments to know what holds now.
 | [D170](#d170) Search is BM25 and dense search fused by rank, with an optional rerank; reranking is not on by default | 2026-11-26 | |
 | [D171](#d171) The library's search tool returns numbered passages, answers failures safely and lets cancellation through | 2026-11-26 | [D172](#d172) |
 | [D172](#d172) The search tool numbers passages on across its calls and tells the app what the model saw (`onHits`) | 2026-11-26 | |
-| [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | [D214](#d214) |
+| [D173](#d173) The server can match a typable key and throttles wrong keys per address; the demo's key is 16 Crockford characters and its QR code goes | 2026-11-26 | [D214](#d214), [D249](#d249) |
 | [D174](#d174) A computer pairs from its browser and the phone approves it; the key goes to that page once | 2026-11-26 | |
 | [D206](#d206) One constructor rule for every module's value types | 2026-11-27 | |
 | [D202](#d202) A conversation's settings are fixed when it is created | 2026-11-27 | |
@@ -172,7 +172,7 @@ its amendments to know what holds now.
 | [D50](#d50-model-names-message-bar-and-download-indicator-in-the-demo-app) Model names, message bar and download indicator in the demo app | 2026-11-12 | |
 | [D56](#d56-leaving-a-chat-stops-its-reply) Leaving a chat stops its reply | 2026-11-13 | [D220](#d220), [D221](#d221), [D234](#d234) |
 | [D224](#d224) Deleting a chat asks in place, an open chat has a menu, and its title holds the download's ring | 2026-11-30 | |
-| [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | |
+| [D58](#d58-the-chat-moves-with-material-3s-motion) The chat moves with Material 3's motion | 2026-11-14 | [D253](#d253) |
 | [D59](#d59-the-person-controls-the-models-memory-a-notification-only-while-a-reply-runs-in-the-background) The person controls the model's memory; a notification only while a reply runs in the background | 2026-11-14 | |
 | [D60](#d60-each-model-starts-from-its-cards-sampling-a-chat-can-change-it-again-and-a-reply-has-a-length-limit-with-continue) Each model starts from its card's sampling, a chat can change it again, and a reply has a length… | 2026-11-14 | [D78](#d78-the-demo-lets-the-person-choose-the-context-length-and-the-reply-length), [D223](#d223) |
 | [D69](#d69-the-demo-goes-neutral-near-black-on-amoled-with-the-new-icons-warmth-only-in-the-orb) The demo goes neutral, near-black on AMOLED, with the new icon's warmth only in the orb | 2026-11-15 | [D73](#d73-indigo-smaller-send-and-think-circles), [D117](#d117-the-demos-shared-components-take-the-models-pages-visual-system-colour-roles-notices-large-text-one-button-height), [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline), [D161](#d161-the-logo-replaces-the-orb) |
@@ -195,14 +195,14 @@ its amendments to know what holds now.
 | [D120](#d120-lists-move-in-one-order-exit-then-place-then-enter-one-function-per-fact-on-the-models-page) Lists move in one order, exit then place then enter; one function per fact on the Models page | 2026-11-20 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion), [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) |
 | [D121](#d121-one-file-has-one-fit-a-download-records-its-model-bytes-a-sheets-growth-is-one-motion) One file has one fit; a download records its model bytes; a sheet's growth is one motion | 2026-11-20 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection), [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle), [D222](#d222) |
 | [D122](#d122-the-cards-original-look-is-back-no-edges-the-original-surfaces-and-selection) The cards' original look is back: no edges, the original surfaces and selection | 2026-11-21 | |
-| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217), [D222](#d222), [D228](#d228) |
+| [D123](#d123-the-models-pages-rows-and-card-are-ultra-subtle) The Models page's rows and card are ultra subtle | 2026-11-21 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies), [D180](#d180), [D217](#d217), [D222](#d222), [D228](#d228), [D251](#d251) |
 | [D124](#d124-the-models-page-follows-the-size-choice-with-no-push-off-the-fold) The model's page follows the size choice with no push off the fold | 2026-11-21 | |
 | [D125](#d125-geist-type-one-monochrome-accent-and-one-selection-outline) Geist type, one monochrome accent and one selection outline | 2026-11-21 | [D150](#d150-replies-in-the-serif-the-rest-in-figtree), [D180](#d180), [D183](#d183) |
 | [D126](#d126-the-sidebar-is-a-quiet-list-a-name-a-search-timed-rows-and-labelled-places) The sidebar is a quiet list: a name, a search, timed rows and labelled places | 2026-11-21 | [D180](#d180) |
 | [D127](#d127-hugging-face-search-is-paged-with-paging-3-over-room-in-the-hubs-order-shaped-by-the-hubs-own-criteria) Hugging Face search is paged with Paging 3 over Room, in the Hub's order, shaped by the Hub's own criteria | 2026-11-21 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) |
 | [D128](#d128-the-searchs-filters-are-a-plain-sheet-whose-choices-apply-at-once-a-dot-and-one-named-line-say-when-they-arent-the-defaults) The search's filters are a plain sheet whose choices apply at once; a dot and one named line say when they aren't the defaults | 2026-11-21 | [D222](#d222) |
 | [D129](#d129-the-demos-state-is-derived-a-mutable-holder-is-only-a-source) The demo's state is derived; a mutable holder is only a source | 2026-11-21 | |
-| [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | [D226](#d226) |
+| [D130](#d130-the-models-page-is-one-page-offline-first-first-run-is-its-empty-state-labels-name-the-quant-a-download-is-the-pinned-ring-panel) The Models page is one page, offline first: first run is its empty state, labels name the quant, a download is the pinned ring panel | 2026-11-20 | [D226](#d226), [D252](#d252) |
 | [D131](#d131-a-softer-neutral-palette-cool-grey-light-dimmed-dark-replies) A softer neutral palette: cool-grey light, dimmed dark replies | 2026-11-21 | |
 | [D144](#d144-the-demos-packages-are-layered-the-container-builds-the-screens-view-models-and-a-drafts-pictures-are-staged-apart-from-sent-ones) The demo's packages are layered, the container builds the screens' view models, and a draft's pictures are staged apart from sent ones | 2026-11-24 | [D237](#d237), [D238](#d238) |
 | [D145](#d145-the-sidebar-pushes-the-chat-aside-and-dims-it-and-its-head-is-as-tall-as-the-top-bar) The sidebar pushes the chat aside and dims it, and its head is as tall as the top bar | 2026-11-24 |[D148](#d148-pages-scroll-edge-to-edge-under-floating-bars-the-drawer-holds-still-under-the-page) |
@@ -223,7 +223,7 @@ its amendments to know what holds now.
 | [D160](#d160-screens-move-along-one-axis-as-they-fade-through) Screens move along one axis as they fade through | 2026-11-25 | |
 | [D161](#d161-the-logo-replaces-the-orb) The logo replaces the orb | 2026-11-26 | [D191](#d191) |
 | [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) A bar's copy of the page is as much smaller as its blur can hide | 2026-11-26 | |
-| [D175](#d175-a-bars-blur-lingers-as-a-light-blur-before-the-page-turns-sharp) A bar's blur lingers as a light blur before the page turns sharp | 2026-11-26 | [D222](#d222) |
+| [D175](#d175-a-bars-blur-lingers-as-a-light-blur-before-the-page-turns-sharp) A bar's blur lingers as a light blur before the page turns sharp | 2026-11-26 | [D222](#d222), [D245](#d245) |
 | [D176](#d176-the-bottom-sheets-are-glass-over-the-whole-window) The bottom sheets are glass over the whole window | 2026-11-26 | |
 | [D177](#d177) The inside of chips and panels is a domed, vivid lens | 2026-11-27 | |
 | [D178](#d178) The design system's samples are compared with committed screenshots | 2026-11-27 | |
@@ -240,7 +240,7 @@ its amendments to know what holds now.
 | [D189](#d189) Voice mode leads with the model's trained prompt and speaks English | 2026-11-27 | |
 | [D190](#d190) Voice mode's hints tell the truth, and Hands-free is a switch in the view | 2026-11-27 | [D191](#d191) |
 | [D191](#d191) Voice mode has one microphone: on, it listens hands-free and talking interrupts; the logo stops a reply | 2026-11-28 | |
-| [D192](#d192) A tap on the message bar's mic dictates; a hold records a voice message that is sent on release | 2026-11-30 | |
+| [D192](#d192) A tap on the message bar's mic dictates; a hold records a voice message that is sent on release | 2026-11-30 | [D243](#d243) |
 | [D193](#d193) Dictation ends at a pause | 2026-11-30 | [D235](#d235) |
 | [D216](#d216) A question has one filled answer: the confirm is a primary button, the danger fill when it deletes | 2026-11-30 | [D223](#d223), [D228](#d228) |
 | [D217](#d217) One section label, and a notice's action is a text action | 2026-11-30 | |
@@ -250,8 +250,8 @@ its amendments to know what holds now.
 | [D166](#d166) Swiping the app away from Recents keeps the phone serving; Stop ends it | 2026-11-26 | |
 | [D219](#d219) The Library page: one grammar, the truth of each state, and imports that outlive the page | 2026-11-30 | [D230](#d230) |
 | [D221](#d221) A message being sent when its chat is left is still sent | 2026-11-30 | [D234](#d234) |
-| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226), [D228](#d228) |
-| [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | [D229](#d229) |
+| [D222](#d222) Models and sheets: true sizes, one sheet header, a foot with one filled button, and the embedder left to the Library | 2026-11-30 | [D226](#d226), [D228](#d228), [D252](#d252) |
+| [D223](#d223) Settings and the Server say what is chosen and true, and a value can be typed | 2026-11-30 | [D229](#d229), [D248](#d248) |
 | [D225](#d225) A message can hold a document, sent whole or searched, whose private copies go with it | 2026-12-01 | [D230](#d230), [D233](#d233) |
 | [D226](#d226) Models offers one pick and each model by what it is best for, and Downloads is a page of its own | 2026-12-01 | [D228](#d228) |
 | [D227](#d227) Replies have task lists, footnotes and coloured code; maths stays text | 2026-12-01 | |
@@ -267,6 +267,17 @@ its amendments to know what holds now.
 | [D237](#d237) A `runtime` package holds what chat, voice and server mode share of a loaded model | 2026-12-02 | |
 | [D238](#d238) The container only builds the app's parts; `AppScreens` makes the screens' view models | 2026-12-02 | |
 | [D241](#d241) Every phone's bars draw the glass on them | 2026-12-03 | |
+| [D243](#d243) The message bar teaches no hold | 2026-12-04 | |
+| [D244](#d244) A chat's line shows the download its link started | 2026-12-04 | |
+| [D245](#d245) The drawer's foot is whole glass from its divider down | 2026-12-04 | |
+| [D246](#d246) The + offers a photo only to a model that can see one | 2026-12-04 | |
+| [D247](#d247) A dot on the way to the server while it runs | 2026-12-04 | |
+| [D248](#d248) The docked view shows the address as a figure | 2026-12-04 | |
+| [D249](#d249) The server answers to the person's own key | 2026-12-04 | |
+| [D250](#d250) Search sits as far under the bar as its first item; searches are two lines of chips | 2026-12-04 | |
+| [D251](#d251) A model row's fit is on its first line, and line 2 leads with its facts as icons | 2026-12-04 | |
+| [D252](#d252) A model's card lists every size in one list; a download starts with Download | 2026-12-04 | |
+| [D253](#d253) A sent message rises from the bar; a reply's newest words fade in | 2026-12-04 | |
 
 **Repository and process**
 
@@ -4492,3 +4503,102 @@ on the list: those are ours. One rule, `ForeignCode` in `sdk/device-testing`, se
 rule and the demo's recorder alike.
 Consequences: A frame of the phone maker's below ours (our code doing the I/O, then calling into the phone's) still
 fails. Another phone maker's code would be added to the list once a device run shows it.
+
+<a id="d243"></a>
+### D243. The message bar teaches no hold
+
+Status: Decided (2026-12-04). Amends D192.
+
+Context: The empty message bar had a row of its own for "Hold the mic for a voice message" until a voice message was sent. On the phone it looked off, and the owner asked for it to go: people know the gesture from other chat apps.
+Decision: The line, its stored "seen" setting and its string are gone. A tap where the bar has no dictation does nothing; a hold still records, and a screen reader keeps the record action. The retired setting's key (`seen_mic_hint`) is listed so it is never reused with another type.
+Consequences: A person who never holds the mic may not find voice messages; the owner accepted that. Test: `ComposerMicLayoutTest.theMicAddsNoRowToTheEmptyBar`.
+
+<a id="d244"></a>
+### D244. A chat's line shows the download its link started
+
+Status: Decided (2026-12-04). Amends design-system rule 24. F214.
+
+Context: A long document's line offered "Get BGE Small"; its link started the download and the line stayed unchanged until the file was on the phone, and a failed download showed nothing (F214).
+Decision: While the embedder the line started arrives, the line's card holds its download row, the Library's own (rule 23): its ring pauses, resumes or tries again, its ✕ cancels, and a stopped one asks before it is removed. The line goes, as before, once the embedder is on the phone. `LimitLine` takes a row under its words for this.
+Consequences: One shared row, `EmbedderArrivingRow`, serves the Library and the chat. Test: `ChatViewModelDocumentTest.theLineThatGetsTheEmbedderShowsItsDownloadAndAStoppedOneAsksBeforeItGoes`.
+
+<a id="d245"></a>
+### D245. The drawer's foot is whole glass from its divider down
+
+Status: Decided (2026-12-04). Amends D175's ease for the drawer.
+
+Context: A floating bar's blur eases in over a share of its height. The drawer's foot is five rows tall, so its blur reached full strength near Models, well below the divider that starts the foot; the search header had the same cause and got a fixed ease (`d18d8dd2`).
+Decision: `FloatingFrame` takes a bottom ease as it takes a top one, and the drawer's ends at its hairline (`DrawerFootEase` plus the glass's fade band). The Server row's note says "Running" while the server runs.
+Consequences: The chat's message bar keeps the glass's share: with a limit line it is taller too, and could take the same ease if the owner finds it. Test: the Drawer-Running goldens.
+
+<a id="d246"></a>
+### D246. The + offers a photo only to a model that can see one
+
+Status: Decided (2026-12-04). Amends demo-app.md's no-vision line.
+
+Context: The **+** offered Photo to every model, and the line for a picture a model couldn't see named another model to switch to.
+Decision: What a chat knows of its model now says whether anything is known (`Senses.known`: its load, its header, its last load or the catalog). The **+** offers Photo unless the model is known not to see; a Hub model whose header isn't read yet keeps it. Documents and the library stay, as every chat model reads text. The line is "<name> can't see images." with Switch model, which opens the model sheet, as the line for a voice message does.
+Consequences: A picture already in the bar when the chat switches to a model that can't see still gets the line. Tests: `ChatEnginePicturesTest.aPhotoIsOfferedUnlessTheModelIsKnownNotToSee` and `imageToANonVisionModelIsALimitNotASend`.
+
+<a id="d247"></a>
+### D247. A dot on the way to the server while it runs
+
+Status: Decided (2026-12-04). Amends design-system rule 31's badge row.
+
+Context: With the server running, nothing on a chat or the home screen said so; the owner asked for a reminder on the menu.
+Decision: While the server runs, the chat's menu button (Sidebar layout) and the Server tab (Chat list layout) have the filter button's dot on their icon, and a screen reader hears "Server running" with them. A dot is now for what needs the person, or for the server while it runs.
+Consequences: No other running work gets a dot. Test: `MenuMarkTest.theMenuSaysTheServerRunsWhileItDoes`.
+
+<a id="d248"></a>
+### D248. The docked view shows the address as a figure
+
+Status: Decided (2026-12-04). Amends D223's foot.
+
+Context: The docked view's address was a small code line at its foot, hard to read across a room.
+Decision: The address is a figure above Active requests and Throttling, labelled Address, in their style; the foot keeps the last request alone. It is the Server page's address, scheme and all.
+Consequences: In the wide layout the address can wrap in its half. Test: `DockedScreenTest.uprightItsFiguresAreCentredAndItsFootIsAtTheBottom`.
+
+<a id="d249"></a>
+### D249. The server answers to the person's own key
+
+Status: Decided (2026-12-04). Amends D173's demo key.
+
+Context: The demo made a 16-character key and offered New key. The owner uses the server personally and wants to give their own key.
+Decision: No key is made. The Server page has a Key section before serving starts, a hidden field (`SecretField`), and Start serving waits for a key; the key is kept as typed, less the spaces at its ends, and matched byte for byte (`KeyMatching.Exact`). A key an earlier version made (16 Crockford characters) is kept and matched as before (`Typable`), so computers using it keep working. While serving, the key row keeps Show and Copy; New key, its question and its failure are gone. A key the settings refuse starts nothing and says "Couldn't save the key." under the field. Pairing (D174) stays.
+Consequences: The SDK is unchanged: its `KeyMatching` has both. Tests: `ServerKeyTest`, `ServerModeTest.theOwnKeyIsMatchedExactly` and `withNoKeyNothingIsServed`, `ServerViewModelTest.theKeyTypedIsKeptWhenServingStarts`, `ServerScreenTest.startWaitsForAKey`.
+
+<a id="d250"></a>
+### D250. Search sits as far under the bar as its first item; searches are two lines of chips
+
+Status: Decided (2026-12-04).
+
+Context: On Models the search field sat 8 dp under the top bar and about 24 dp over what followed. The recent-search chips wrapped, and showed nothing before a first search.
+Decision: A list home's header (Models, Chats) has the 24 dp under the top bar that its first item has under it. With nothing typed, Models' search shows the recent searches, then suggested ones, in `ChipRows`, a new design-system part: two staggered lines that scroll sideways together. The suggestions are name searches (Qwen, Gemma, Llama, Phi, SmolLM, LFM, Mistral, Granite, Coder, VL), tapped as a recent one is: the filters can only ask for vision, so capability chips would have been searches that don't do what they say.
+Consequences: Tests: `ModelsPagePartsTest.chipRowsStaggerIntoTwoLinesThatScrollTogether`, `ModelsPageListTest.anEmptySearchOffersTheRecentSearchesThenSuggestions`, the Models-Searches goldens.
+
+<a id="d251"></a>
+### D251. A model row's fit is on its first line, and line 2 leads with its facts as icons
+
+Status: Decided (2026-12-04). Amends D123's line 2 and design-system rule 5 for model rows.
+
+Context: A model row's fit symbol was centred on its two lines, and line 2 began with the maker, then the size, the capabilities and words ("1.2M downloads", "On phone").
+Decision: The fit symbol is centred on the name's first line. Line 2 reads, in one order: the size with a storage icon, a Hugging Face result's downloads with a download icon, a phone when its repo has a file here, the capabilities, "Default", and last the maker, which is what shortens. Each fact is heard as words. The row's room above and below is its lines' own, so the info action's 48 dp stays whole, centred on line 1 (F130).
+Consequences: The storage and phone icons are Material's regular ones, a step heavier than the light capability symbols. Tests: `ModelRowAndDownloadPanelTest.theFitIsOnTheNamesFirstLine` and `lineTwoHasTheFactsFirstAndTheMakerLast`.
+
+<a id="d252"></a>
+### D252. A model's card lists every size in one list; a download starts with Download
+
+Status: Decided (2026-12-04). Amends D130 and D222 (Basic and Advanced).
+
+Context: The card's size choice had two views, Basic (three titled sizes, no quants) and Advanced (every quant), and its button named the size ("Get · 3.4 GB · about 8 min").
+Decision: The card lists every quant, with "Smaller", "Recommended" or "Best quality" under the three sizes and "On phone" under one that is here. The button says "Download" and how long, the size being chosen just above it. "Download" is the one word wherever a download starts: the card, the chat's line, the Library and the first-run pick.
+Consequences: "Get another size" and "Get more models" open things and keep their words. Tests: `ModelSheetViewModelTest.theButtonSaysDownloadAndTheSelectedSizesTime`, `ModelCardOnPhoneTest.theButtonNamesNoQuantAndTheListDoes`, the Card-NotOnPhone goldens.
+
+<a id="d253"></a>
+### D253. A sent message rises from the bar; a reply's newest words fade in
+
+Status: Decided (2026-12-04). Amends D58.
+
+Context: The owner asked for more life in the chat's messages; of the ideas offered, two.
+Decision: A message the person has just sent rises about 12 dp into place from the bar, from a little smaller, growing from its corner by the bar, over an arrival's 300 ms, once. While a reply is written, the end of its last line is drawn through a 32 dp fade, so each word lands faint and firms up as the next ones arrive: one fixed mask on the last paragraph's layer, no recomposition per frame. Both are still with animations off.
+Consequences: The fade's cost under the glass at 120 Hz (F212) is the phone benchmark's to say. Tests: `RiseFromBarTest`, `FadeEndTest`.

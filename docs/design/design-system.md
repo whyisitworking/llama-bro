@@ -20,8 +20,9 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
    starts where its rows' text does (`DividerInset`). In one list every row has something before its text, or none has.
    Chats, messages, the drawer's links and the two layout pictures are not card lists.
 5. **Height.** What is at either end of a row is centred on up to two lines of text, and is on the first line of more.
-   The one exception is Advanced's table of sizes: its three columns stay on one line, with "Recommended" or "On phone"
-   under the name, and in large text its radio mark is centred beside all its lines. A row whose text changes as the
+   Two exceptions: a model's row has its fit symbol on its name's first line (D251), and the card's table of sizes keeps
+   its three columns on one line, with "On phone" or the size's title ("Smaller", "Recommended", "Best quality") under
+   the quant (D252), and in large text its radio mark is centred beside all its lines. A row whose text changes as the
    person watches (a download, a document being added) has room for two lines under its name from the start, and what
    is beside them never moves (D229).
 6. **Fixed places.** A new part has one layout, which never depends on whether its text fits. A message's time is on its
@@ -86,7 +87,8 @@ lint rule), and only then into a screen. A screen never has a look of its own, a
     arrived. Cancelling deletes it." A stopped one always asks "Remove this download?", over "Gemma 3 4B: the part that
     has arrived will be deleted." or "Gemma 3 4B: nothing has arrived yet." The strip on Models has no controls.
 24. **In a chat and in voice mode.** One line in a card over the message bar or the microphone (`LimitLine`), with at
-    most two links. It has ✕ too when the person can act on it or just close it. "Editing your message" with "Cancel"
+    most two links. A download the line's link started is shown in the same card, under the line, as rule 23's row
+    until it is done (D244). It has ✕ too when the person can act on it or just close it. "Editing your message" with "Cancel"
     uses the same card. A failed reply's line is under the reply.
 25. **Closing and retrying.** ✕ closes every message (`Notice.onClose`, `CloseAction`, `Limit.note`). One that something
     waits on has no ✕. Nor does one about how things are now ("No Wi-Fi address found…"): it goes when they change. "Got
@@ -110,7 +112,7 @@ There are five kinds, all with the same title. The general `DemoSheet` is the de
 ## Parts with one use
 
 30. These stay where they are: messages, thinking, Markdown and code, the message bar and recording, a message's
-    documents and photos, the jump button, the starters (with Models' recent searches), day and switch lines, the photo
+    documents and photos, the jump button, the starters, Models' searches in two lines (`ChipRows`, D250), day and switch lines, the photo
     viewer, voice mode, the docked view, the share picture, the drawer, the tabs, chat rows, the layout pictures, the
     glass preview and what scrolls under it, the fit symbols and their key, the two download strips and the server's
     code. The rules above still hold for the ordinary rows, buttons and messages beside them.
@@ -139,7 +141,7 @@ There are five kinds, all with the same title. The general `DemoSheet` is the de
 | Steps, or a tour | Ask; a first run is the Models page |
 | Reordering, dragging and dropping, pulling to refresh | Ask |
 | Charts, maps, video, advertising | Ask |
-| A badge or count | Words at the row's end; a dot only for what needs the person, on an icon |
+| A badge or count | Words at the row's end; a dot on an icon only for what needs the person, or for the server while it runs (D247) |
 | A home-screen widget, or a new kind of notification | Ask; today's notifications are Android's layout with the app's words |
 | A layout for tablets, unfolded phones or landscape | Ask |
 | Anything else | Ask |
