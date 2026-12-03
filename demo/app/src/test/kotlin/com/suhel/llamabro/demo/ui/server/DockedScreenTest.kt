@@ -101,6 +101,10 @@ class DockedScreenTest {
         assertCentredOverTheFoot("docked_tall")
         val speed = rule.onNodeWithTag("docked_speed").getBoundsInRoot()
         assertTrue("the speed is over the others", speed.bottom <= top("Active requests").dp)
+        // the address is a figure over the status, not a line in the foot (D248)
+        val address = rule.onNodeWithTag("docked_address").getBoundsInRoot()
+        assertTrue("the address is under the speed", address.top >= speed.bottom)
+        assertTrue("and over the status", address.bottom <= top("Active requests").dp)
     }
 
     @Test
@@ -115,13 +119,13 @@ class DockedScreenTest {
     fun theFootStaysAtTheBottomWhileTheFiguresScroll() {
         show(showing, fontScale = 2f)
         val last = rule.onNodeWithTag("docked_throttling")
-        val before = rule.onNodeWithText(showing.url!!).getBoundsInRoot()
+        val before = rule.onNodeWithTag("docked_last").getBoundsInRoot()
         assertTrue("the foot is at the bottom", root().bottom - before.bottom <= DemoSpacing.item)
         val foot = rule.onNodeWithTag("docked_last").getBoundsInRoot().top
         assertTrue("the figures don't fit", last.getUnclippedBoundsInRoot().bottom > foot)
         rule.onNodeWithTag("docked_page").performTouchInput { swipeUp() }
         assertTrue("the last of them scrolls clear", last.getUnclippedBoundsInRoot().bottom <= foot)
-        assertEquals(before, rule.onNodeWithText(showing.url).getBoundsInRoot())
+        assertEquals(before, rule.onNodeWithTag("docked_last").getBoundsInRoot())
     }
 
     private fun root() = rule.onRoot().getBoundsInRoot()
@@ -131,7 +135,7 @@ class DockedScreenTest {
         val group = rule.onNodeWithTag(tag).getBoundsInRoot()
         val foot = rule.onNodeWithTag("docked_last").getBoundsInRoot().top - DemoSpacing.block
         assertEquals(((DemoSize.topBar + foot) / 2).value, ((group.top + group.bottom) / 2).value, 1f)
-        val end = rule.onNodeWithText(showing.url!!).getBoundsInRoot().bottom
+        val end = rule.onNodeWithTag("docked_last").getBoundsInRoot().bottom
         assertTrue("the foot is at the bottom", root().bottom - end <= DemoSpacing.item)
     }
 

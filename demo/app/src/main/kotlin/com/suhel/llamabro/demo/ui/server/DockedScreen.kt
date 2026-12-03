@@ -77,8 +77,8 @@ private fun DockedWindow() {
 }
 
 /**
- * The docked view, stateless: the speed to read from across a room, then the requests and how much the phone
- * throttles, in the middle of the screen, over the last request and the address at its bottom. The speed leads because
+ * The docked view, stateless: the speed to read from across a room, then the address, the requests and how much the
+ * phone throttles, in the middle of the screen, over the last request at its bottom. The speed leads because
  * it is the figure a person checks; the others are states. The figures scroll where they don't fit over the foot.
  */
 @Composable
@@ -115,7 +115,7 @@ fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifie
     }
 }
 
-/** The newest request, once there is one, and where the server answers. */
+/** The newest request, once there is one. */
 @Composable
 private fun Foot(docked: Docked.Showing) {
     val colors = LocalDemoColors.current
@@ -129,7 +129,6 @@ private fun Foot(docked: Docked.Showing) {
                 modifier = Modifier.testTag("docked_last"),
             )
         }
-        docked.url?.let { Text(it, color = colors.muted, style = DemoType.code, textAlign = TextAlign.Center) }
     }
 }
 
@@ -167,7 +166,10 @@ private fun Speed(docked: Docked.Showing, modifier: Modifier) {
     }
 }
 
-/** The requests being answered and, when the phone says, how much it throttles; stacked at large text. */
+/**
+ * Where the server answers, read across a room as the status under it is (D248), then the requests being answered
+ * and, when the phone says, how much it throttles; those two are stacked at large text.
+ */
 @Composable
 private fun States(docked: Docked.Showing, modifier: Modifier) {
     val figures: @Composable (Modifier) -> Unit = { each ->
@@ -176,10 +178,15 @@ private fun States(docked: Docked.Showing, modifier: Modifier) {
             Figure("Throttling", each.testTag("docked_throttling")) { color -> Value(heat, color) }
         }
     }
-    if (isLargeText()) {
-        Stack(DemoSpacing.item, modifier) { figures(Modifier.fillMaxWidth()) }
-    } else {
-        Inline(DemoSpacing.item, modifier) { figures(Modifier.weight(1f)) }
+    Stack(DemoSpacing.item, modifier) {
+        docked.url?.let { url ->
+            Figure("Address", Modifier.fillMaxWidth().testTag("docked_address")) { color -> Value(url, color) }
+        }
+        if (isLargeText()) {
+            Stack(DemoSpacing.item, Modifier.fillMaxWidth()) { figures(Modifier.fillMaxWidth()) }
+        } else {
+            Inline(DemoSpacing.item, Modifier.fillMaxWidth()) { figures(Modifier.weight(1f)) }
+        }
     }
 }
 
