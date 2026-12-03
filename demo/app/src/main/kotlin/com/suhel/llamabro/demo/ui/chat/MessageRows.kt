@@ -173,6 +173,8 @@ private class ReplyView(
     val time: String?,
     /** Read, not yet written: the dots stay until the first word (a thinking model shows its fold instead). */
     val typing: Boolean,
+    /** Still being written: its newest words fade in as they land (D253). */
+    val writing: Boolean = false,
 )
 
 /**
@@ -202,7 +204,7 @@ private fun ReplyLayout(
             // nothing to say (accessibility), and the limit line under it already says what happened
             if (view.blocks.blocks.isNotEmpty() || view.note != null) {
                 // the speed lives in the details sheet now, with the rest of what was measured
-                ReplyBody(view.blocks, view.note, view.time, style, onCopyCode, onLongClick)
+                ReplyBody(view.blocks, view.note, view.time, style, onCopyCode, onLongClick, view.writing)
             } else if (view.typing) {
                 TypingDots(Modifier.testTag("typing"))
             }
@@ -268,6 +270,7 @@ fun StreamingRow(item: StreamingItem, style: MessageStyle, actions: MessageActio
             note = null,
             time = null,
             typing = item.text.isEmpty() && item.reasoning == null,
+            writing = true,
         )
     ReplyLayout(view, style, "streaming_reply", actions.copyCode, onLongClick = null) {}
 }
@@ -280,11 +283,12 @@ private fun ReplyBody(
     style: MessageStyle,
     onCopyCode: (String) -> Unit,
     onLongClick: (() -> Unit)?,
+    writing: Boolean,
 ) {
     val colors = LocalDemoColors.current
     val content: @Composable () -> Unit = {
         Stack(DemoSpacing.block) {
-            if (blocks.blocks.isNotEmpty()) MarkdownText(blocks, onCopyCode)
+            if (blocks.blocks.isNotEmpty()) MarkdownText(blocks, onCopyCode, fadeEnd = writing)
             if (note != null) Text(note, color = colors.muted, style = DemoType.bodySmall)
         }
     }

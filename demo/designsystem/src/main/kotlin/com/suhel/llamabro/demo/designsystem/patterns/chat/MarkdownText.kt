@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,14 +32,19 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -57,12 +63,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.edgeFade
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
@@ -71,6 +79,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.foundation.codeTint
 import com.suhel.llamabro.demo.designsystem.foundation.zebraFill
 import com.suhel.llamabro.demo.designsystem.layout.vertical
@@ -95,8 +104,15 @@ fun MarkdownText(
     onLink: ((String) -> Unit)? = null,
     /** The running text's ink where the style's own isn't wanted: a [page]'s highlighted passage reads in the ink. */
     ink: Color? = null,
+    /** Text still being written: its newest words, at the end of its last line, fade in as they land (D253). */
+    fadeEnd: Boolean = false,
 ) {
-    CompositionLocalProvider(LocalPage provides page, LocalOnLink provides onLink, LocalInk provides ink) {
+    CompositionLocalProvider(
+        LocalPage provides page,
+        LocalOnLink provides onLink,
+        LocalInk provides ink,
+        LocalFadeEnd provides fadeEnd,
+    ) {
         Column(modifier) { MarkdownBlockList(blocks.blocks, onCopyCode, muted = false, depth = 0) }
     }
 }
@@ -113,6 +129,9 @@ private val LocalPage = staticCompositionLocalOf { false }
 
 /** [MarkdownText]'s `ink`: the running text's colour when the caller sets one. */
 private val LocalInk = staticCompositionLocalOf<Color?> { null }
+
+/** [MarkdownText]'s `fadeEnd`, kept only down the last block's path, so only the text's end fades. */
+private val LocalFadeEnd = compositionLocalOf { false }
 
 /** [MarkdownText]'s `onLink`: who a tapped link goes to; null leaves it to the platform, which opens it. */
 private val LocalOnLink = staticCompositionLocalOf<((String) -> Unit)?> { null }
@@ -145,9 +164,12 @@ private fun bodyStyle(): TextStyle = if (LocalPage.current) DemoType.pageBody el
 @Composable
 private fun MarkdownBlockList(blocks: List<MarkdownBlock>, onCopyCode: (String) -> Unit, muted: Boolean, depth: Int) {
     val page = LocalPage.current
+    val fading = LocalFadeEnd.current
     blocks.forEachIndexed { index, block ->
         if (index > 0) Spacer(Modifier.height(gapBefore(blocks[index - 1], block, page)))
-        MarkdownBlockView(block, onCopyCode, muted, depth)
+        CompositionLocalProvider(LocalFadeEnd provides (fading && index == blocks.lastIndex)) {
+            MarkdownBlockView(block, onCopyCode, muted, depth)
+        }
     }
 }
 
@@ -572,9 +594,22 @@ private fun RunText(
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val tint = LocalDemoColors.current.codeTint
+    val fade = LocalFadeEnd.current && !animationsDisabled()
     Text(
         runs.text,
         modifier.then(
+            if (fade) {
+                // its own layer, so the fade takes the glyphs' alpha and nothing under them
+                Modifier
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        layout?.let { drawFadeEnd(it) }
+                    }
+            } else {
+                Modifier
+            },
+        ).then(
             if (runs.code.isEmpty()) {
                 Modifier
             } else {
@@ -594,6 +629,34 @@ private fun RunText(
         onTextLayout = { layout = it },
     )
 }
+
+/**
+ * The end of the text's last line drawn through a short fade, from whole to clear at its last glyph (D253): a word
+ * lands faint and firms up as the next ones push the line on. The last line's end is its right in left-to-right text,
+ * its left in right-to-left.
+ */
+private fun DrawScope.drawFadeEnd(layout: TextLayoutResult) {
+    val text = layout.layoutInput.text
+    if (text.isEmpty()) return
+    val line = layout.lineCount - 1
+    val ltr = layout.getParagraphDirection(text.length - 1) == ResolvedTextDirection.Ltr
+    val start = layout.getLineLeft(line)
+    val end = layout.getLineRight(line)
+    val width = minOf(FadeEndWidth.toPx(), end - start)
+    if (width <= 0f) return
+    val from = if (ltr) end - width else start
+    val top = layout.getLineTop(line)
+    val shade =
+        Brush.horizontalGradient(
+            if (ltr) listOf(Color.Black, Color.Transparent) else listOf(Color.Transparent, Color.Black),
+            startX = from,
+            endX = from + width,
+        )
+    drawRect(shade, Offset(from, top), Size(width, layout.getLineBottom(line) - top), blendMode = BlendMode.DstIn)
+}
+
+/** How much of the last line's end fades: about a word. */
+private val FadeEndWidth = 32.dp
 
 /**
  * Fills each line's part of every [code] range with a rounded [tint]: the glyphs' width, and the line's height less
