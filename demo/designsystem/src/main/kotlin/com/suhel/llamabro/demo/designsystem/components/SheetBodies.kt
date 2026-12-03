@@ -29,6 +29,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -60,6 +61,11 @@ internal fun SheetBody(
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     foot: Boolean = false,
     scrolls: Boolean = false,
+    /**
+     * The content's own height, whenever it changes: what it needs, not the room it is given, so a window inset that
+     * changes as the sheet moves is never taken for new content (F215). Only with [scrolls].
+     */
+    onContentHeight: ((Int) -> Unit)? = null,
 ) {
     val inFoot = foot && pinned != null
     CompositionLocalProvider(LocalOnSheet provides true) {
@@ -78,7 +84,14 @@ internal fun SheetBody(
             } else {
                 Column(onGutter, Arrangement.spacedBy(DemoSpacing.item)) {
                     if (scrolls) {
-                        ScrollStack(DemoSpacing.item, Modifier.weight(1f, fill = false), content)
+                        ScrollStack(DemoSpacing.item, Modifier.weight(1f, fill = false)) {
+                            // measured inside the scroll, with no height limit: the content's own height
+                            Column(
+                                Modifier.onSizeChanged { onContentHeight?.invoke(it.height) },
+                                Arrangement.spacedBy(DemoSpacing.item),
+                                content = content,
+                            )
+                        }
                     } else {
                         content()
                     }

@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -40,7 +41,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -62,6 +62,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 import com.suhel.llamabro.demo.designsystem.foundation.scrim
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -101,11 +102,17 @@ internal fun DemoSheet(
     // first, short height with the new content cut off below the screen (F118): whenever its content's height changes,
     // expand again to the new height. An expandable sheet never does: its height has one owner, ExpandableBody
     var contentHeight by remember { mutableIntStateOf(0) }
+    // once it has been seen, a sheet going or gone is the person's to close: it is never brought back (F215)
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(sheetState) {
+        snapshotFlow { sheetState.isVisible }.first { it }
+        shown = true
+    }
     LaunchedEffect(contentHeight) {
         if (contentHeight > 0) {
             withFrameNanos { } // let the sheet register the new height first, also while it is still opening
-            // not while it is being dismissed: expanding then would cancel the hide and swallow the dismissal
-            if (sheetState.targetValue != SheetValue.Hidden || !sheetState.isVisible) sheetState.expand()
+            val goingHidden = sheetState.targetValue == SheetValue.Hidden
+            if (reexpands(goingHidden, sheetState.isVisible, shown)) sheetState.expand()
         }
     }
     val scope = rememberCoroutineScope()
@@ -169,12 +176,20 @@ internal fun DemoSheet(
                 if (stops != null) {
                     ExpandableBody(content, pinned, stops)
                 } else {
-                    SheetBody(content, Modifier.onSizeChanged { contentHeight = it.height }, pinned, scrolls = true)
+                    SheetBody(content, pinned = pinned, scrolls = true, onContentHeight = { contentHeight = it })
                 }
             }
         }
     }
 }
+
+/**
+ * Whether a plain sheet whose content changed height expands to it (F118): while it opens or stays open, and before it
+ * has first been seen; never once a sheet that has been seen is going or gone ([goingHidden] and not [visible]), or
+ * the expand would win the race with the dismissal and the sheet would come back up by itself (F215).
+ */
+internal fun reexpands(goingHidden: Boolean, visible: Boolean, shown: Boolean): Boolean =
+    !goingHidden || (!visible && !shown)
 
 /** The page a sheet's glass is drawn over and its style (D176), or null where the sheet is the plain surface. */
 @Composable

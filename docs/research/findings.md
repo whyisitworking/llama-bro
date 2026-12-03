@@ -4896,10 +4896,27 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** the line shows the download's row, the Library's own (rule 23), while it arrives, stops or fails.
 - **Feeds:** D244; `ChatViewModelDocumentTest.theLineThatGetsTheEmbedderShowsItsDownloadAndAStoppedOneAsksBeforeItGoes`.
 
+<a id="f215"></a>
+### F215. The chat's model switcher, dragged down, slid away and came back up by itself
+
+- **Finding:** On the owner's phone, dragging the chat's model switcher down made it slide fully away in about 0.2 s,
+  stay gone about 0.5 s, then rise fully again, each time. Nothing in the chat reopens it, so it came back from inside
+  the sheet before Material called its dismissal: F118's re-expand, which runs when a plain sheet's content changes
+  height, allowed an expand whenever the sheet wasn't visible, which covered a sheet that had just finished closing as
+  well as one still opening. Its height was measured as the room the sheet gave the content, and a sheet as tall as the
+  switcher (several models) reaches under the status bar, whose padding Material changes as the sheet moves.
+- **Evidence:** a 30 s screen recording on the owner's phone (CPH2649, 120 Hz) with their yes, read at 30 frames a
+  second (2026-12-04). Not reproduced on the host or on the emulator (API 35): the race needs the phone's timing. The
+  same drag passes there before and after the fix.
+- **Means:** a sheet that has been seen and is going or gone is never re-expanded (`reexpands`), and the content's
+  height is measured inside the scroll, its own and not the room it is given.
+- **Feeds:** `SheetReexpandTest`, `TallSheetDragTest` (emulator); F118.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F215 | The chat's model switcher, dragged down, slid away and came back up by itself | F118, `SheetReexpandTest` |
 | F214 | A chat's "Get BGE Small" started a download the chat never showed | D244 |
 | F213 | In a minified app the pairing page was missing: it was named relative to a class R8 moves | D174, `resource-paths-test.py` |
 | F212 | At 120 Hz a reply streaming under the full glass misses its frame budget; the chips' own passes are the cost | D241 |
