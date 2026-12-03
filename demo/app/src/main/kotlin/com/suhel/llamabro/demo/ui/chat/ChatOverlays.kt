@@ -73,14 +73,16 @@ internal fun ChatOverlays(
         open.stopServingFor.value = it.toString()
     }
     if (sheet == Sheet.Attach) {
+        val photos by vm.handle.offersPhotos.collectAsStateWithLifecycle()
         AttachMenu(
             usesLibrary,
-            onPhoto = {
-                picker.launchOr(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    vm.problem::photoPickerMissing,
-                )
-            },
+            onPhoto =
+                {
+                    picker.launchOr(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        vm.problem::photoPickerMissing,
+                    )
+                }.takeIf { photos },
             onDocument = { filePicker.launchOr(TextImport.PICKER_TYPES, vm.problem::filePickerMissing) },
             vm.library::setUseLibrary,
             onDismiss = { sheet = null },
@@ -191,8 +193,7 @@ internal fun limitAction(
 ) {
     when (action) {
         LimitAction.TrySmallerSize -> openSmaller()
-        LimitAction.SwitchModel, LimitAction.UseVisionModel -> openSwitcher()
-        LimitAction.GetVisionModel -> chrome.onGetModels()
+        LimitAction.SwitchModel -> openSwitcher()
         LimitAction.AddToken -> chrome.onToken()
         LimitAction.StartNewChat -> chrome.onNewChat()
         LimitAction.OpenProcessorSettings -> chrome.onProcessor()

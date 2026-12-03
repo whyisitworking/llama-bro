@@ -16,7 +16,14 @@ import java.util.concurrent.ConcurrentHashMap
  * What a chat shows its model can do: the Think chip ([thinks]), photos ([sees]), the mic ([hears], D76) and voice
  * mode ([talks], D100).
  */
-internal data class Senses(val thinks: Boolean, val sees: Boolean, val hears: Boolean, val talks: Boolean)
+/** [known]: something says what the model can do (its load, its header, its last load or the catalog), not a guess. */
+internal data class Senses(
+    val thinks: Boolean,
+    val sees: Boolean,
+    val hears: Boolean,
+    val talks: Boolean,
+    val known: Boolean = true,
+)
 
 /**
  * What [key]'s model can do, from the best word there is: the loaded model's, when [host] has it loaded; else the
@@ -28,15 +35,18 @@ internal fun sensesOf(key: HfModel, host: HostState, remembered: ModelSenses?, t
     val catalog = Catalog.byRepo(key.repo)
     val info = (host as? HostState.Ready)?.takeIf { it.key == key }?.model?.info
     val known: ModelSenses
+    val said: Boolean
     val talks: Boolean
     if (info != null) {
         known = info.senses(catalog)
+        said = true
         talks = info.supportsAudio && info.supportsSpeech
     } else {
         known = remembered ?: catalog?.let { ModelSenses(it.thinks, it.sees, hears = it.talks) } ?: NO_SENSES
+        said = remembered != null || catalog != null
         talks = key.toString() in talking || catalog?.talks == true
     }
-    return Senses(known.thinks, known.sees, hears = known.hears || talks, talks = talks)
+    return Senses(known.thinks, known.sees, hears = known.hears || talks, talks = talks, known = said)
 }
 
 private val NO_SENSES = ModelSenses(thinks = false, sees = false, hears = false)

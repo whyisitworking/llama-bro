@@ -119,14 +119,9 @@ internal class ChosenModel(
         val known = settings.modelSenses.first()
         val talking = settings.talkingModels.first().keys
         val senses = sensesOf(key, host.state.value, known[key.toString()], talking)
-        // a model on the phone that sees, by what is known of each (D155), else the catalog
-        val seer =
-            library.value?.firstOrNull {
-                sensesOf(it.key, host.state.value, known[it.key.toString()], emptySet()).sees
-            }
-        return refusal(senses.sees, senses.hears, pictures, voice, Names.of(key), seer?.name)
+        return refusal(senses.sees, senses.hears, pictures, voice, Names.of(key))
     }
 }
 
 /** A chat with no model chosen can do nothing yet. */
-private val NO_MODEL_SENSES = Senses(thinks = false, sees = false, hears = false, talks = false)
+private val NO_MODEL_SENSES = Senses(thinks = false, sees = false, hears = false, talks = false, known = false)

@@ -847,16 +847,13 @@ class ChatScreenTest {
         compose.onNodeWithContentDescription("Remove photo").assertIsDisplayed()
     }
 
-    @Test fun aPictureSentToAModelThatCantSeeSaysSo() {
+    /** A model that can't see is offered no photo; a document still can be added (D246). */
+    @Test fun aModelThatCantSeeIsOfferedNoPhoto() {
         onPhone(plain)
         show(registry = pickerReturning(testPicture()))
-        add("Photo")
-        compose.waitUntilAtLeastOneExists(hasTestTag("attachments"), 10_000)
-        type("what is this?")
-        send()
-        waitFor("can't see images", substring = true)
-        compose.onAllNodes(hasTestTag("user_message")).assertCountEquals(0) // nothing was sent, nothing was lost
-        compose.onNodeWithContentDescription("Remove photo").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Add to your message").performClick()
+        waitFor("Document")
+        compose.onAllNodesWithText("Photo").assertCountEquals(0)
     }
 
     @Test fun aPhotoThatCantBeOpenedSaysSoWithoutCrashing() {

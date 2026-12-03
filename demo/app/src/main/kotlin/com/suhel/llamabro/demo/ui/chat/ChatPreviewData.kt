@@ -169,7 +169,7 @@ internal object ChatPreviewData {
     val memoryLimit = Limits.memoryWarning("Qwen3.5 4B")
     val goneLimit = Limits.modelGone("Qwen3.5 0.8B")
     val contextLimit = Limits.contextExceeded("Gemma 3 4B")
-    val visionLimit = Limits.noVision("Qwen3.5 0.8B", "Qwen3.5 4B")
+    val visionLimit = Limits.noVision("Qwen3.5 0.8B")
 
     fun header(name: String, fraction: Float? = null, share: String? = null, timeLeft: String? = null) =
         ChatHeader(name, fraction, share, timeLeft)

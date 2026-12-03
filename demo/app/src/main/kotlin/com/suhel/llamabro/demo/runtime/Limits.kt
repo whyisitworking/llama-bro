@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class LimitAction {
     TrySmallerSize,
     StartNewChat,
-    GetVisionModel,
-    UseVisionModel,
     Retry,
     AddToken,
     SwitchModel,
@@ -111,12 +109,8 @@ object Limits {
             "Start a new chat",
         )
 
-    fun noVision(name: String, visionModelName: String?) =
-        Limit(
-            "$name can't see images. ${visionModelName ?: "Qwen3.5 4B"} can.",
-            if (visionModelName != null) LimitAction.UseVisionModel else LimitAction.GetVisionModel,
-            if (visionModelName != null) "Switch to $visionModelName" else "Get one that can",
-        )
+    /** The model can't see the message's pictures: the model sheet is the way out, as for a voice message (D246). */
+    fun noVision(name: String) = Limit("$name can't see images.", LimitAction.SwitchModel, "Switch model")
 
     /**
      * The chat holds voice messages its model can't hear (D76): each went as a note saying one was there. A note, so it

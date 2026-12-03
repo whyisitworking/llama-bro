@@ -36,7 +36,7 @@ internal fun readyOrWaking(
 
 /**
  * Why model [name] can't take a message's pictures or voice message, when it can't see or hear them, or null when it
- * can; [visionModel] is a model on the phone that sees.
+ * can. The way out is the model sheet, which names no model for it (D246).
  */
 internal fun refusal(
     sees: Boolean,
@@ -44,10 +44,9 @@ internal fun refusal(
     pictures: Boolean,
     voice: Boolean,
     name: String,
-    visionModel: String?,
 ): Limit? =
     when {
-        pictures && !sees -> Limits.noVision(name, visionModel)
+        pictures && !sees -> Limits.noVision(name)
         voice && !hears -> Limits.cantHear(name)
         else -> null
     }

@@ -371,6 +371,13 @@ class ChatEngine(
             combine(chosen.senses.map { it.thinks }, thinkLevel) { can, level -> if (can) level else null }
                 .stateIn(hs, SharingStarted.Eagerly, null)
 
+        /**
+         * The **+** offers a photo: the model sees, or nothing says yet whether it does (D246). Read from the header
+         * before a load and corrected by it (D155), so it doesn't flicker while the model loads.
+         */
+        val offersPhotos: StateFlow<Boolean> =
+            chosen.senses.map { !it.known || it.sees }.stateIn(hs, SharingStarted.Eagerly, true)
+
         /** The chat's use of the library: its "Use my library", and what a turn gets from it. */
         private val libraryUse = ChatLibraryUse(chats, chatLibrary, callsTools, choices.useLibrary)
 

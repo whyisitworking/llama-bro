@@ -189,14 +189,15 @@ class ChatJourneys : Journey() {
         see("A blue picture.")
         shot("2-answered")
 
-        // a model that cannot see: the picture is kept, and one plain line says why
+        // a picture taken while the model could see, sent after a switch to one that can't: the picture is kept, and
+        // one plain line says why (the + offers no photo to a model that can't see, D246)
+        addAPhoto()
+        robot.pickFirstPhoto()
+        seeDescription("Attached photo")
         world.engine.supportsVision = false
         openSwitcher()
         tap(Names.of(llama))
         see("Switched to ${Names.of(llama)}")
-        addAPhoto()
-        robot.pickFirstPhoto()
-        seeDescription("Attached photo")
         send("and this one?")
         see("can't see images", substring = true)
         shot("3-cannot-see")

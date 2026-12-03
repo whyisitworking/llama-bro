@@ -10,13 +10,14 @@ import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuSheet
 
 /**
- * What the message bar's **+** opens: a photo, a document, and, once the library has a document ([useLibrary] isn't
- * null, docs/design/rag.md), "Use my library", saved with the chat.
+ * What the message bar's **+** opens: a photo when the model can see one ([onPhoto] isn't null, D246), a document,
+ * and, once the library has a document ([useLibrary] isn't null, docs/design/rag.md), "Use my library", saved with the
+ * chat.
  */
 @Composable
 fun AttachMenu(
     useLibrary: Boolean?,
-    onPhoto: () -> Unit,
+    onPhoto: (() -> Unit)?,
     onDocument: () -> Unit,
     onUseLibrary: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -29,7 +30,7 @@ fun AttachMenu(
 @Composable
 fun ColumnScope.AttachMenuContent(
     useLibrary: Boolean?,
-    onPhoto: () -> Unit,
+    onPhoto: (() -> Unit)?,
     onDocument: () -> Unit,
     onUseLibrary: (Boolean) -> Unit,
     onDone: () -> Unit,
@@ -41,16 +42,18 @@ fun ColumnScope.AttachMenuContent(
 
 private fun attachItems(
     useLibrary: Boolean?,
-    onPhoto: () -> Unit,
+    onPhoto: (() -> Unit)?,
     onDocument: () -> Unit,
     onUseLibrary: (Boolean) -> Unit,
     onDone: () -> Unit,
 ): List<MenuItem> =
     listOfNotNull(
-        MenuItem.Action("Photo", DemoIcons.Image, {
-            onDone()
-            onPhoto()
-        }),
+        onPhoto?.let { photo ->
+            MenuItem.Action("Photo", DemoIcons.Image, {
+                onDone()
+                photo()
+            })
+        },
         MenuItem.Action("Document", DemoIcons.Document, {
             onDone()
             onDocument()

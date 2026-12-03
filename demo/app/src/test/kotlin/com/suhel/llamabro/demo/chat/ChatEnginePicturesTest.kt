@@ -181,9 +181,25 @@ class ChatEnginePicturesTest {
             eventually("model ready") { chat.model.value is ChatModelState.Ready }
             chat.send("look", listOf("a.jpg"))
             eventually("limit shown") { chat.limit.value != null }
-            assertEquals("Llama 3.2 3B can't see images. Qwen3.5 0.8B can.", chat.limit.value!!.line)
-            assertEquals(LimitAction.UseVisionModel, chat.limit.value!!.action)
+            // the model sheet is the way out; the line names no other model (D246)
+            assertEquals("Llama 3.2 3B can't see images.", chat.limit.value!!.line)
+            assertEquals(LimitAction.SwitchModel, chat.limit.value!!.action)
+            assertEquals("Switch model", chat.limit.value!!.actionLabel)
             assertEquals(0, fake.chatRequests.size)
             assertEquals(0, rows(chat).size)
+        }
+
+    /** The **+** offered Photo to a model that can't see one (D246). */
+    @Test fun aPhotoIsOfferedUnlessTheModelIsKnownNotToSee() =
+        runBlocking {
+            val llama = HfModel.parse("unsloth/Llama-3.2-3B-Instruct-GGUF:Q4_K_M")
+            val unknown = HfModel.parse("someone/Unknown-Model-GGUF:Q4_K_M")
+            onPhone(llama, swift, unknown)
+            for ((key, offered) in listOf(llama to false, swift to true, unknown to true)) {
+                settings.setLastModel(key.toString())
+                val chat = engine.open(0)
+                eventually("$key") { chat.model.value is ChatModelState.Ready && chat.offersPhotos.value == offered }
+                chat.close()
+            }
         }
 }
