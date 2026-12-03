@@ -338,7 +338,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         }
     }
 
-    /** The quant selected: the one picked, else the size the card opened on, else Recommended; never one on the phone. */
+    /** The quant selected: the one picked, else the size the card opened on, else Recommended; never one here. */
     private fun selectedOf(
         tiers: Map<SizeTier, RepoFile>,
         sorted: List<RepoFile>,

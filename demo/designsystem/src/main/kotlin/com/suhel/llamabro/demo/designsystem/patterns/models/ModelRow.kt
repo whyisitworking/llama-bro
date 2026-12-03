@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
@@ -335,7 +334,7 @@ private fun IconFact(icon: ImageVector, text: String, spoken: String) {
     Row(
         Modifier.clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FactGap),
+        horizontalArrangement = Arrangement.spacedBy(DemoSize.factGap),
     ) {
         FactIcon(icon, null)
         Text(text, color = LocalDemoColors.current.muted, style = DemoType.bodySmall, maxLines = 1, softWrap = false)
@@ -347,9 +346,6 @@ private fun FactIcon(icon: ImageVector, description: String?) {
     val size = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)
     Icon(icon, contentDescription = description, tint = LocalDemoColors.current.soft, modifier = Modifier.size(size))
 }
-
-/** Between a fact's icon and its number: closer than between two facts, so each reads as one. */
-private val FactGap = 2.dp
 
 /** The name: Regular, in the ink; two lines before it is ever cut. */
 @Composable

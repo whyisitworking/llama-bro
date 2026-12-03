@@ -64,16 +64,14 @@ internal fun MessageList(
     val count = rows.size + if (busy) 1 else 0 // not the laid-out count, which can still be the old one
     // the message the reader last sent, so that coming back to the chat (or turning the phone) does not count again
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
-    // the one that has just been sent rises from the bar, once (D253); one there when the list was first shown doesn't
-    val opened = remember { bottom?.key }
-    var rising by remember { mutableStateOf<String?>(null) }
+    val rising = remember { RisingMessage(opened = bottom?.key) }
 
     LaunchedEffect(bottom?.key, busy) {
         // the reader sent a message (or asked again): they want to see the answer, wherever they had scrolled to; a
         // reply finishing or stopping leaves a reader who scrolled away where they are
         if (bottom is UserItem && bottom.key != sent) {
             sent = bottom.key
-            if (bottom.key != opened) rising = bottom.key
+            rising.sent(bottom.key)
             follow.follow()
         }
         if (follow.following && count > 0) listState.animateScrollToItem(count - 1, Int.MAX_VALUE)
@@ -109,11 +107,10 @@ internal fun MessageList(
     ) {
         items(rows, key = { it.key }, contentType = { it.type }) { item ->
             // a finished reply takes the streaming row's place: it is already on screen, so it does not fade in again
-            val rises = item.key == rising
             Box(
                 Modifier
                     .messageMotion(this, still, appear = item !is ReplyItem)
-                    .riseFromBar(rises) { if (rising == item.key) rising = null },
+                    .riseFromBar(item.key == rising.key) { rising.landed(item.key) },
             ) {
                 val showActions = !busy && item.key == lastReplyKey
                 val easeIn = item.key == finished.key
@@ -140,6 +137,23 @@ internal fun MessageList(
 internal class JumpToEnd {
     var visible: () -> Boolean by mutableStateOf({ false })
     var onClick: () -> Unit = {}
+}
+
+/**
+ * The message the reader has just sent, which rises from the bar once (D253): never one that was there when the list
+ * was [opened], nor one sent before the phone turned.
+ */
+private class RisingMessage(private val opened: String?) {
+    var key by mutableStateOf<String?>(null)
+        private set
+
+    fun sent(sent: String) {
+        if (sent != opened) key = sent
+    }
+
+    fun landed(landed: String) {
+        if (key == landed) key = null
+    }
 }
 
 /**

@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
@@ -91,7 +90,7 @@ fun Modifier.riseFromBar(rising: Boolean, onRisen: () -> Unit): Modifier {
         progress.animateTo(1f, tween(DemoMotion.ENTER_MILLIS, easing = DemoMotion.enter))
         landed()
     }
-    val distance = with(LocalDensity.current) { RiseDistance.toPx() }
+    val distance = with(LocalDensity.current) { DemoSize.rise.toPx() }
     // a sent message sits at the end: its corner by the bar is the bottom end, whichever way the text runs
     val corner = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f
     return graphicsLayer {
@@ -103,9 +102,6 @@ fun Modifier.riseFromBar(rising: Boolean, onRisen: () -> Unit): Modifier {
         transformOrigin = TransformOrigin(corner, 1f)
     }
 }
-
-/** How far below its place a sent message starts. */
-private val RiseDistance = 12.dp
 
 /** How much smaller a sent message starts. */
 private const val RISE_SCALE = 0.96f

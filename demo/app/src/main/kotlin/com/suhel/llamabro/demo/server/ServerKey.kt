@@ -38,7 +38,7 @@ class ServerKey(private val settings: ServerSettings) {
          */
         fun matchingFor(key: String): KeyMatching = if (isMade(key)) KeyMatching.Typable else KeyMatching.Exact
 
-        /** [key] as a person reads it: a made one in four groups (`K7QM-4RTX-9HCD-2WNB`), their own as they typed it. */
+        /** [key] as a person reads it: a made one in four groups (`K7QM-4RTX-9HCD-2WNB`), their own as typed. */
         fun shown(key: String): String = if (isMade(key)) key.chunked(GROUP).joinToString("-") else key
     }
 }

@@ -32,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.BackAction
-import com.suhel.llamabro.demo.designsystem.components.ChoiceRow
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DemoSheetState
 import com.suhel.llamabro.demo.designsystem.components.DividerInset
@@ -45,7 +44,6 @@ import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonStyle
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
-import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.SheetHeader
 import com.suhel.llamabro.demo.designsystem.components.SheetReveal
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -668,7 +666,6 @@ private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
 internal const val PAGE_OVERLINE = "About"
 internal const val ANOTHER_SIZE = "Another size"
 private const val HUB_ORIGIN = "https://huggingface.co"
-private const val ON_PHONE = "On this phone"
 
 /** The three sizes' titles, under their quants in the choice (D252). */
 private fun SizeTier.title() =

@@ -70,7 +70,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.edgeFade
 import com.suhel.llamabro.demo.designsystem.foundation.DemoColors
@@ -78,6 +77,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoShapes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
+import com.suhel.llamabro.demo.designsystem.foundation.FadeMask
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.foundation.codeTint
@@ -614,9 +614,9 @@ private fun RunText(
                 if (runs.code.isEmpty()) {
                     Modifier
                 } else {
-                    // the hair spaces are for the eye: a screen reader reads the text without them, its links as they are.
-                    // The text layout it is given is still the drawn one, so stepping by character lands two characters off
-                    // after each code span; links and whole-paragraph reading are unaffected
+                    // the hair spaces are for the eye: a screen reader reads the text without them, its links as
+                    // they are. The text layout it is given is still the drawn one, so stepping by character lands
+                    // two characters off after each code span; links and whole-paragraph reading are unaffected
                     Modifier
                         .semantics { text = runs.plain }
                         .drawBehind { layout?.let { drawInlineCode(runs.code, it, tint) } }
@@ -643,21 +643,18 @@ private fun DrawScope.drawFadeEnd(layout: TextLayoutResult) {
     val ltr = layout.getParagraphDirection(text.length - 1) == ResolvedTextDirection.Ltr
     val start = layout.getLineLeft(line)
     val end = layout.getLineRight(line)
-    val width = minOf(FadeEndWidth.toPx(), end - start)
+    val width = minOf(DemoSize.fadeEnd.toPx(), end - start)
     if (width <= 0f) return
     val from = if (ltr) end - width else start
     val top = layout.getLineTop(line)
     val shade =
         Brush.horizontalGradient(
-            if (ltr) listOf(Color.Black, Color.Transparent) else listOf(Color.Transparent, Color.Black),
+            if (ltr) listOf(FadeMask, FadeMask.copy(alpha = 0f)) else listOf(FadeMask.copy(alpha = 0f), FadeMask),
             startX = from,
             endX = from + width,
         )
     drawRect(shade, Offset(from, top), Size(width, layout.getLineBottom(line) - top), blendMode = BlendMode.DstIn)
 }
-
-/** How much of the last line's end fades: about a word. */
-private val FadeEndWidth = 32.dp
 
 /**
  * Fills each line's part of every [code] range with a rounded [tint]: the glyphs' width, and the line's height less
