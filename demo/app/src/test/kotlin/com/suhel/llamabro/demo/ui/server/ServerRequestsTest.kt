@@ -52,7 +52,7 @@ class ServerRequestsTest {
 
             override suspend fun stop() = Unit
 
-            override suspend fun renewKey() = Unit
+            override suspend fun setKey(key: String) = Unit
 
             override fun answerPairing(request: PairingRequest, approved: Boolean) = Unit
         }

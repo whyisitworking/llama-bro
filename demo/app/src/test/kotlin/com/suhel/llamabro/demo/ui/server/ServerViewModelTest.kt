@@ -71,8 +71,7 @@ class ServerViewModelTest {
         val answers = mutableListOf<Pair<PairingRequest, Boolean>>()
         val started = mutableListOf<Pair<HfModel, Int>>()
         var stops = 0
-        var renewals = 0
-        var renewFails = false
+        var keyFails = false
 
         override suspend fun start(model: HfModel, slots: Int) {
             started += model to slots
@@ -86,10 +85,9 @@ class ServerViewModelTest {
             answers += request to approved
         }
 
-        override suspend fun renewKey() {
-            renewals++
-            if (renewFails) throw IOException("settings")
-            key.value = "N3WK3YN3WK3YN3WK"
+        override suspend fun setKey(key: String) {
+            if (keyFails) throw IOException("settings")
+            this.key.value = key
         }
     }
 
@@ -294,41 +292,39 @@ class ServerViewModelTest {
         assertEquals(hidden, (vm.page() as ServerPage.Serving).key.shown)
     }
 
-    @Test fun aNewKeyThatCantBeMadeSaysSoUntilClosedOrTheNextIs() {
+    /** The key is the person's own: typed before serving, kept when serving starts (D249). */
+    @Test fun theKeyTypedIsKeptWhenServingStarts() {
+        server.key.value = null
         val vm = viewModel()
-        serving()
-        server.renewFails = true
-        vm.renewKey()
-        val failed = (vm.page() as ServerPage.Serving).key
-        assertTrue(failed.newKeyFailed)
-        assertEquals("the old key is still the one", grouped, failed.copy)
-        vm.dismissNewKeyFailure()
-        assertFalse((vm.page() as ServerPage.Serving).key.newKeyFailed)
-
-        vm.renewKey()
-        assertTrue((vm.page() as ServerPage.Serving).key.newKeyFailed)
-        server.renewFails = false
-        vm.renewKey()
-        assertFalse((vm.page() as ServerPage.Serving).key.newKeyFailed)
+        vm.choose(qwen)
+        val empty = vm.page() as ServerPage.Off
+        assertEquals("", empty.key)
+        assertFalse("no key, no start", empty.canStart)
+        vm.typeKey("  my own key ")
+        assertTrue((vm.page() as ServerPage.Off).canStart)
+        vm.start()
+        assertEquals("my own key", server.key.value)
+        assertEquals(listOf(qwen to 1), server.started)
     }
 
-    @Test fun aNewKeyFailureBelongsToItsSession() {
+    @Test fun aKeyThatCantBeSavedStartsNothingAndSaysSoUnderItsField() {
         val vm = viewModel()
-        serving()
-        server.renewFails = true
-        vm.renewKey()
-        assertTrue((vm.page() as ServerPage.Serving).key.newKeyFailed)
-        server.state.value = ServingState.Off
-        serving()
-        assertFalse("the next session starts without it", (vm.page() as ServerPage.Serving).key.newKeyFailed)
+        vm.choose(qwen)
+        assertEquals("the key kept shows in the field", "K7QM4RTX9HCD2WNB", (vm.page() as ServerPage.Off).key)
+        server.keyFails = true
+        vm.typeKey("another")
+        vm.start()
+        val off = vm.page() as ServerPage.Off
+        assertTrue(off.keyNotSaved)
+        assertEquals("the field keeps it", "another", off.key)
+        assertTrue(server.started.isEmpty())
+        vm.typeKey("another!")
+        assertFalse("typing again clears it", (vm.page() as ServerPage.Off).keyNotSaved)
     }
 
-    @Test fun renewAndStopGoToServerMode() {
+    @Test fun stopGoesToServerMode() {
         val vm = viewModel()
         serving()
-        vm.renewKey()
-        assertEquals(1, server.renewals)
-        assertEquals("N3WK-3YN3-WK3Y-N3WK", (vm.page() as ServerPage.Serving).key.copy)
         vm.stop()
         assertEquals(1, server.stops)
     }

@@ -3,12 +3,12 @@ package com.suhel.llamabro.demo.ui.server
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
@@ -75,12 +76,27 @@ class ServerScreenTest {
     private val serving: ServerPage.Serving
         get() = ServerStates().values.first { it.page is ServerPage.Serving }.page as ServerPage.Serving
 
-    @Test fun theNewKeyIsATextActionUnderTheKey() {
-        var asked = 0
-        showServing(serving, ServerActions(onNewKey = { asked++ }))
-        rule.onNodeWithText("A new key disconnects the computers using this one.").assertExists()
-        rule.onNode(hasText("New key") and hasRole(Role.Button)).performScrollTo().performClick()
-        assertEquals(1, asked)
+    /** The key is the person's own (D249): no new one is made while serving, and it is typed before. */
+    @Test fun servingHasNoNewKeyAndOffHasTheKeysField() {
+        showServing(serving)
+        rule.onAllNodesWithText("New key").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Copy key").performScrollTo().assertExists()
+    }
+
+    @Test fun startWaitsForAKey() {
+        var shown: ServerPage by mutableStateOf(ServerStates().values.first { it.name == "Off, no key yet" }.page)
+        val typed = mutableListOf<String>()
+        rule.setContent {
+            DemoTheme(ThemeMode.Light) { ServerContent(shown, ServerActions(onKey = { typed += it }), 0, {}) }
+        }
+        rule.onNodeWithTag("server_start").assertIsNotEnabled()
+        rule
+            .onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("server_key_field")))
+            .performScrollTo()
+            .performTextInput("k")
+        assertEquals(listOf("k"), typed)
+        shown = ServerStates().values.first { it.name == "Off" }.page
+        rule.onNodeWithTag("server_start").assertIsEnabled()
     }
 
     @Test fun theHeatIsItsWord() {
@@ -140,19 +156,6 @@ class ServerScreenTest {
         }
     }
 
-    @Test fun aNewKeyIsAskedForInTheKeysRowWhichIsNoDeletion() {
-        val answers = mutableListOf<String>()
-        val actions = ServerActions(onKeepKey = { answers += "keep" }, onConfirmNewKey = { answers += "new" })
-        rule.setContent {
-            DemoTheme(ThemeMode.Light) { ServerContent(serving, actions, 0, {}, askingNewKey = true) }
-        }
-        val inTheKeysCard = hasAnyAncestor(hasTestTag("server_key"))
-        rule.onNode(hasText(NEW_KEY_TITLE) and inTheKeysCard).assertExists()
-        rule.onNodeWithContentDescription("Copy key").assertDoesNotExist()
-        rule.onNode(hasText("Cancel") and inTheKeysCard).performClick()
-        assertEquals(listOf("keep"), answers)
-    }
-
     @Test fun whatThePageHasIsInACardAndWhatItLacksIsALine() {
         var shown: ServerPage by mutableStateOf(ServerPage.Starting("Qwen3.5 4B", 0.4f))
         rule.setContent { DemoTheme(ThemeMode.Light) { ServerContent(shown, ServerActions(), 0, {}) } }
@@ -181,7 +184,6 @@ class ServerScreenTest {
         aLine("No requests yet.")
     }
 
-    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
     private companion object {
         // the design system's tags

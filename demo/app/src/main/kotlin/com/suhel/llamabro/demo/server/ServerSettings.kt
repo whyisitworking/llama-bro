@@ -9,15 +9,8 @@ import kotlinx.coroutines.flow.map
 
 /** Server mode's stored values, in the app's settings [store] beside the rest (docs/design/server.md §3). */
 class ServerSettings(private val store: DataStore<Preferences>) {
-    /** The server's key; null until the first start makes one. */
+    /** The server's key, the person's own (D249); null until they type one. */
     val key: Flow<String?> = store.data.map { it[KEY] }
-
-    /**
-     * The stored key while it is [valid], else [make]'s, stored in the same edit: two first reads at once agree on one
-     * key, and a key in an old format is replaced once.
-     */
-    suspend fun keyOr(valid: (String) -> Boolean, make: () -> String): String =
-        checkNotNull(store.edit { prefs -> if (prefs[KEY]?.let(valid) != true) prefs[KEY] = make() }[KEY])
 
     suspend fun setKey(key: String) {
         store.edit { it[KEY] = key }

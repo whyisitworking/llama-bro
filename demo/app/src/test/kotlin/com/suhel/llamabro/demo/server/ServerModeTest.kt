@@ -34,6 +34,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -76,20 +78,22 @@ class ServerModeTest {
     }
     private val settings by lazy { SettingsRepository(store) }
 
-    /** Set, the key's first write waits for it: the start is then just past the model's hold. */
+    /** Set, the key's read waits for it: the start is then just past the model's hold. */
     private var keyGate: CompletableDeferred<Unit>? = null
-    private val keyWriting = CompletableDeferred<Unit>()
+    private val keyReading = CompletableDeferred<Unit>()
     private val keys by lazy { ServerKey(ServerSettings(GatedStore(store))) }
 
-    private inner class GatedStore(private val inner: DataStore<Preferences>) : DataStore<Preferences> {
-        override val data: Flow<Preferences> = inner.data
-
-        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-            keyWriting.complete(Unit)
-            keyGate?.await()
-            return inner.updateData(transform)
-        }
+    private inner class GatedStore(private val inner: DataStore<Preferences>) : DataStore<Preferences> by inner {
+        override val data: Flow<Preferences> =
+            flow {
+                keyReading.complete(Unit)
+                keyGate?.await()
+                emitAll(inner.data)
+            }
     }
+
+    /** The person's own key (D249), typed before the first start. */
+    @Before fun typeAKey() = runBlocking { ServerKey(ServerSettings(store)).set(KEY) }
 
     private var port = 0
     private var onStopped: suspend () -> Unit = {}
@@ -270,7 +274,7 @@ class ServerModeTest {
             keyGate = CompletableDeferred()
             val starting = scope.launch { server.start(a, 1) }
             // the hold has returned its lease: the start now reads the key, which waits
-            withTimeout(10_000) { keyWriting.await() }
+            withTimeout(10_000) { keyReading.await() }
             assertTrue(host.state.value is HostState.Ready)
             withTimeout(10_000) { server.stop() }
             starting.join()
@@ -333,6 +337,24 @@ class ServerModeTest {
             }
         }
 
+    /** The person's own key is matched byte for byte (D249); a made one as before (D173, ServerKeyTest). */
+    @Test fun theOwnKeyIsMatchedExactly() =
+        runBlocking {
+            server.start(a, 1)
+            val port = serving().port
+            assertEquals(401, call(port, chat, key = KEY.uppercase(), body = "{}").status)
+            fake.raw(200, "{}")
+            assertEquals(200, call(port, chat, key = KEY, body = "{}").status)
+        }
+
+    @Test fun withNoKeyNothingIsServed() =
+        runBlocking {
+            ServerSettings(store).setKey("")
+            server.start(a, 1)
+            assertEquals(ServingState.Failed(ServingFailure.Other), server.state.value)
+            assertTrue(withTimeout(10_000) { host.release() })
+        }
+
     @Test fun keyIsStableAcrossRestarts() =
         runBlocking {
             server.start(a, 1)
@@ -344,22 +366,6 @@ class ServerModeTest {
             assertEquals(key, keys.current())
             fake.raw(200, "{}")
             assertEquals(200, call(serving().port, chat, key = key, body = "{}").status)
-        }
-
-    @Test fun renewChangesTheKey() =
-        runBlocking {
-            server.start(a, 1)
-            val old = keys.current()
-            serving()
-            val renewed = server.renewKey()
-            assertNotEquals(old, renewed)
-            assertEquals(renewed, keys.current())
-            // the running server restarted with the new key, on the same model
-            val port = serving().port
-            assertEquals(401, call(port, chat, key = old, body = "{}").status)
-            fake.raw(200, "{}")
-            assertEquals(200, call(port, chat, key = renewed, body = "{}").status)
-            assertEquals(1, fake.openModels)
         }
 
     @Test fun chatOnTheServedModelShares() =
@@ -421,19 +427,6 @@ class ServerModeTest {
             }
         }
 
-    @Test fun renewKeyDoesNotUnload() =
-        runBlocking {
-            var stopped = 0
-            onStopped = { stopped++ }
-            server.start(a, 1)
-            serving()
-            server.renewKey()
-            serving()
-            assertEquals(0, stopped)
-            assertTrue(host.state.value is HostState.Ready)
-            assertEquals(1, fake.openModels)
-        }
-
     @Test fun stopCompletesWhenUnloadThrows() =
         runBlocking {
             onStopped = { error("the unload broke") }
@@ -442,24 +435,6 @@ class ServerModeTest {
             server.stop()
             assertEquals(ServingState.Off, server.state.value)
             assertNull(server.served.value)
-        }
-
-    @Test fun failedRenewalUnloads() =
-        runBlocking {
-            val hub = TestHub()
-            try {
-                val engine = engine(hub)
-                onStopped = { engine.releaseModelIfIdle() }
-                server.start(a, 1)
-                serving()
-                address = NO_INTERFACE
-                server.renewKey()
-                assertEquals(ServingState.Failed(ServingFailure.NoPort), server.state.value)
-                assertEquals(HostState.Idle, host.state.value)
-                assertEquals(0, fake.openModels)
-            } finally {
-                hub.close()
-            }
         }
 
     @Test fun switchingTheChatModelWhileServingAsksFirst() =
@@ -572,6 +547,9 @@ private class Reply(val status: Int, val body: String)
 
 /** 192.0.2.0/24 is reserved for documentation: no interface has it, so no port binds. */
 private const val NO_INTERFACE = "192.0.2.1"
+
+/** A key a person might type: mixed case, a space and a dash. */
+private const val KEY = "my own Key-1"
 
 private const val READ_TIMEOUT_MILLIS = 10_000
 

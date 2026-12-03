@@ -203,9 +203,9 @@ class SettingsScreenshotsTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h1800dp-xhdpi")
-    fun serverWithNoNewKey() =
-        capture("Server-Serving-NoNewKey") {
-            ServerContent(ServerStates().values.first { it.name == "Serving, no new key" }.page, ServerActions(), 0, {})
+    fun serverOffWithAKeyNotSaved() =
+        capture("Server-Off-KeyNotSaved") {
+            ServerContent(ServerStates().values.first { it.name == "Off, key not saved" }.page, ServerActions(), 0, {})
         }
 
     @Test

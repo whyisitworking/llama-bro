@@ -12,7 +12,6 @@ import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.Advertise
 import com.suhel.llamabro.server.Cors
-import com.suhel.llamabro.server.KeyMatching
 import com.suhel.llamabro.server.LlamaBroServer
 import com.suhel.llamabro.server.Pairing
 import com.suhel.llamabro.server.PairingRequest
@@ -52,7 +51,7 @@ sealed interface ServingState {
     data class Failed(val cause: ServingFailure) : ServingState
 }
 
-/** Why a start, or a new key's restart, didn't end in serving. */
+/** Why a start didn't end in serving. */
 enum class ServingFailure {
     /** The model needs more memory than is free. */
     NotEnoughMemory,
@@ -77,8 +76,8 @@ enum class ServingFailure {
  * loaded; a chat on the same model shares it, and a chat that would switch to another asks first ([blocksSwitch]).
  * Calls are taken one at a time; [stop] cancels a start still loading. A computer can pair from its browser: the
  * server asks this mode ([Pairing]), which puts each request in front of the person ([pairing], [answerPairing]).
- * [onStopped] runs once the server is off and [served] is cleared, after a [stop] or a start that failed (not after a
- * key renewal's restart): the app uses it to unload the model when nothing else uses it.
+ * [onStopped] runs once the server is off and [served] is cleared, after a [stop] or a start that failed: the app uses
+ * it to unload the model when nothing else uses it.
  */
 class ServerMode(
     private val host: ModelHost,
@@ -112,17 +111,17 @@ class ServerMode(
     /** The person's answer to [request], the one [pairing] shows; a stop or a restart cancels the questions. */
     fun answerPairing(request: PairingRequest, approved: Boolean) = approvals.answer(request, approved)
 
-    /** start, stop and renew, one at a time. */
+    /** start and stop, one at a time. */
     private val control = Mutex()
     private var starting: Deferred<Unit>? = null
     private var session: Session? = null
 
-    /** [models] answers every request from [lease]'s model, through each server [running] in turn (a renew rebinds). */
+    /** [models] answers every request from [lease]'s model, through the server [running]. */
     private class Session(
         val lease: ModelHost.Lease,
         val model: HfModel,
         val models: HostServedModels,
-        var running: Running,
+        val running: Running,
     )
 
     private class Running(val server: LlamaBroServer, val log: Job, val port: Int)
@@ -170,35 +169,6 @@ class ServerMode(
         ) {
             Log.w("ServerMode", "could not unload after stopping: ${e.javaClass.simpleName}")
         }
-    }
-
-    /**
-     * A new key ([ServerKey.renew]); a running server restarts with it, which drops the clients connected with the old
-     * one. Returns the new key.
-     */
-    suspend fun renewKey(): String {
-        var unbound = false
-        val key =
-            control.withLock {
-                starting?.join()
-                val key = keys.renew()
-                val current = session ?: return@withLock key
-                withContext(NonCancellable) { current.running.close() }
-                val running = bind(current.model, current.lease.config.slots, current.models, key)
-                if (running == null) {
-                    withContext(NonCancellable) { current.models.drained() }
-                    current.lease.release()
-                    // bind failed through fail(), which cleared what is served
-                    session = null
-                    unbound = true
-                } else {
-                    current.running = running
-                }
-                key
-            }
-        // after the lock, like stop's: a model nothing serves any more is unloaded unless a chat uses it
-        if (unbound) notifyStopped()
-        return key
     }
 
     private suspend fun shutDown() {
@@ -331,8 +301,8 @@ class ServerMode(
             host = bindAddress()
             this.port = port
             apiKey = key
-            // the key is typed on a laptop: case, spaces and dashes don't matter (D173)
-            keyMatching = KeyMatching.Typable
+            // the person's own key byte for byte; one an earlier version made as it was matched (D173, D249)
+            keyMatching = ServerKey.matchingFor(key)
             cors = Cors.Any
             advertise = this@ServerMode.advertise
             // a laptop's browser asks for the key at the server's address, and the person approves it here (D174)

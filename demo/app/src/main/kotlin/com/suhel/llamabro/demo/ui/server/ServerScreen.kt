@@ -6,13 +6,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
@@ -34,9 +30,9 @@ import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.QuietButton
 import com.suhel.llamabro.demo.designsystem.components.QuietButtonAlign
 import com.suhel.llamabro.demo.designsystem.components.RowCopyAction
-import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.RowValue
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
+import com.suhel.llamabro.demo.designsystem.components.SecretField
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.components.TopBar
@@ -61,12 +57,8 @@ class ServerActions(
     val onStop: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onReveal: (Boolean) -> Unit = {},
-    /** Asks first: a new key drops the computers connected with the old one. */
-    val onNewKey: () -> Unit = {},
-    /** What the key's row asks: to make a new one ([onConfirmNewKey]), or not. */
-    val onKeepKey: () -> Unit = {},
-    val onConfirmNewKey: () -> Unit = {},
-    val onDismissNewKeyFailure: () -> Unit = {},
+    /** The key's field, on the page before serving starts (D249). */
+    val onKey: (String) -> Unit = {},
     /** Puts the text on the clipboard, marked sensitive: most of what the page copies holds the key. */
     val onCopy: (String) -> Unit = {},
     val onGetModels: () -> Unit = {},
@@ -84,7 +76,6 @@ fun ServerScreen(screens: Screens, onBack: (() -> Unit)?, onGetModels: () -> Uni
     val page by vm.page.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var askingNewKey by rememberSaveable { mutableStateOf(false) }
     val actions =
         remember(vm, context, onBack, onGetModels, onDock) {
             ServerActions(
@@ -94,23 +85,14 @@ fun ServerScreen(screens: Screens, onBack: (() -> Unit)?, onGetModels: () -> Uni
                 onStop = vm::stop,
                 onRetry = vm::retry,
                 onReveal = vm::reveal,
-                onNewKey = { askingNewKey = true },
-                onKeepKey = { askingNewKey = false },
-                onConfirmNewKey = {
-                    askingNewKey = false
-                    vm.renewKey()
-                },
-                onDismissNewKeyFailure = vm::dismissNewKeyFailure,
+                onKey = vm::typeKey,
                 onCopy = { copySecret(context, it) },
                 onGetModels = onGetModels,
                 onDock = onDock,
                 onBack = onBack,
             )
         }
-    // a page that stopped serving meanwhile has no key to ask about
-    LaunchedEffect(page is ServerPage.Serving) { if (page !is ServerPage.Serving) askingNewKey = false }
-    BackHandler(enabled = askingNewKey, onBack = actions.onKeepKey)
-    ServerContent(page, actions, tab, { tab = it }, askingNewKey = askingNewKey)
+    ServerContent(page, actions, tab, { tab = it })
     PairingQuestion(vm)
 }
 
@@ -122,10 +104,6 @@ internal fun PairingQuestion(vm: ServerViewModel) {
         PairingDialog(asked, { vm.approvePairing(asked.request) }, { vm.denyPairing(asked.request) })
     }
 }
-
-internal const val NEW_KEY_TITLE = "Make a new key?"
-internal const val NEW_KEY_TEXT =
-    "Computers using the current key are disconnected, and need the new one to connect again."
 
 /**
  * The Server page, stateless: the top bar and the page in its state, with Start or Stop in the bar at its foot. Nothing
@@ -139,8 +117,6 @@ fun ServerContent(
     tab: Int,
     onTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    /** Renewing the key drops every computer connected with it, so its row asks first. */
-    askingNewKey: Boolean = false,
 ) {
     Screen(
         topBar = {
@@ -152,7 +128,7 @@ fun ServerContent(
         when (page) {
             is ServerPage.Off -> OffPage(page, actions)
             is ServerPage.Starting -> StartingPage(page)
-            is ServerPage.Serving -> ServingPage(page, actions, tab, onTab, askingNewKey)
+            is ServerPage.Serving -> ServingPage(page, actions, tab, onTab)
             is ServerPage.Failed -> FailedPage(page, actions)
             null -> Unit
         }
@@ -167,7 +143,8 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
             PageActionBar(
                 "Start serving",
                 actions.onStart,
-                enabled = page.chosen != null,
+                // an empty key field makes plain why it can't (rule 12)
+                enabled = page.canStart,
                 tag = "server_start",
             )
         }
@@ -199,6 +176,14 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
             )
         }
     }
+    Section("Key") {
+        SecretField(page.key, actions.onKey, "Type a key", Modifier.fillMaxWidth().testTag("server_key_field"))
+        // under the field, which keeps what was typed (rule 22)
+        if (page.keyNotSaved) {
+            Notice("Try again.", Modifier.testTag("server_key_not_saved"), lead = "Couldn't save the key.")
+        }
+        SectionNote("Computers send this key with each request.")
+    }
     Section("Requests at once") {
         SegmentedButton(
             page.slotChoices.map(Int::toString),
@@ -211,7 +196,7 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
 }
 
 private const val OFF_EXPLAINER =
-    "They talk to it as they would to llama-server: plain HTTP on this Wi-Fi, with a key only this page shows. " +
+    "They talk to it as they would to llama-server: plain HTTP on this Wi-Fi, with your key. " +
         "Keep the phone on a charger while it serves."
 
 @Composable
@@ -269,7 +254,6 @@ private fun ServingPage(
     actions: ServerActions,
     tab: Int,
     onTab: (Int) -> Unit,
-    askingNewKey: Boolean,
 ) {
     if (page.urls.isEmpty()) {
         Notice(
@@ -281,7 +265,7 @@ private fun ServingPage(
         Notice("Put the phone on a charger to serve for long.", Modifier.testTag("server_not_charging"))
     }
     if (page.urls.isNotEmpty()) Address(page, actions)
-    Key(page.key, actions, askingNewKey)
+    Key(page.key, actions)
     Now(page, actions)
     if (page.snippets.isNotEmpty()) Connect(page.snippets, tab, onTab, actions)
     Log(page)
@@ -305,51 +289,30 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
     }
 }
 
+/** The key the server answers to, hidden until Show, with Copy; another is typed before serving starts (D249). */
 @Composable
-private fun Key(key: KeyView, actions: ServerActions, asking: Boolean) {
+private fun Key(key: KeyView, actions: ServerActions) {
     Section("Key") {
-        val question =
-            RowQuestion(
-                NEW_KEY_TITLE,
-                TextAction("New key", actions.onConfirmNewKey),
-                actions.onKeepKey,
-                detail = NEW_KEY_TEXT,
-                danger = false,
-            )
         GroupedList(Modifier.testTag("server_key")) {
             row {
-                AskInPlace(question.takeIf { asking }) {
-                    ListRow(
-                        key.shown,
-                        titleKind = ListRowTitle.Code,
-                        control = {
-                            Inline(DemoSpacing.inline) {
-                                QuietButton(
-                                    if (key.revealed) "Hide" else "Show",
-                                    { actions.onReveal(!key.revealed) },
-                                    align = QuietButtonAlign.End,
-                                )
-                                RowCopyAction("Copy key", { actions.onCopy(key.copy) })
-                            }
-                        },
-                    )
-                }
+                ListRow(
+                    key.shown,
+                    titleKind = ListRowTitle.Code,
+                    control = {
+                        Inline(DemoSpacing.inline) {
+                            QuietButton(
+                                if (key.revealed) "Hide" else "Show",
+                                { actions.onReveal(!key.revealed) },
+                                align = QuietButtonAlign.End,
+                            )
+                            RowCopyAction("Copy key", { actions.onCopy(key.copy) })
+                        }
+                    },
+                )
             }
         }
-        // under the key it is about, which is still the one in use (rule 22), and above the link that tries again
-        if (key.newKeyFailed) {
-            Notice(
-                "Try again.",
-                Modifier.testTag("server_new_key_failed"),
-                lead = "Couldn't make a new key.",
-                onClose = actions.onDismissNewKeyFailure,
-            )
-        }
-        SectionNote(NEW_KEY_NOTE, Modifier.testTag("server_new_key"), TextAction("New key", actions.onNewKey))
     }
 }
-
-private const val NEW_KEY_NOTE = "A new key disconnects the computers using this one."
 
 /** Live status: the model, its slots, the last request's speed and the phone's heat. */
 @Composable

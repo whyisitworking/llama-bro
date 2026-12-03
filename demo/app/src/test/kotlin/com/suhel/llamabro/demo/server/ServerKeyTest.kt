@@ -1,19 +1,17 @@
 package com.suhel.llamabro.demo.server
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.suhel.llamabro.server.KeyMatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,55 +38,37 @@ class ServerKeyTest {
 
     @After fun stop() = scopes.forEach { it.cancel() }
 
-    @Test fun keyIsSixteenCrockford() =
+    /** No key is made: serving waits for the person's own (D249). */
+    @Test fun thereIsNoKeyUntilThePersonTypesOne() =
         runBlocking {
             val keys = keys()
-            val key = keys.current()
-            // Crockford base32, stored upper case without dashes: 16 characters, 80 bits
-            assertTrue(key, key.matches(Regex("[0-9A-HJKMNP-TV-Z]{16}")))
-            assertEquals(key, keys.value.first())
-            // random: a handful of keys share no value
-            assertEquals(20, List(20) { keys.renew() }.toSet().size)
-        }
-
-    @Test fun anOldBase64KeyIsReplacedWithATypableOne() =
-        runBlocking {
-            val old = "q8Vw3nX0dJk2LmP5sT7uY9zA1bC4eF6gH8iK0lM2nO4"
-            // as the app before typable keys stored it
-            settings().setKey(old)
-            restart()
-            val keys = keys()
-            // the old key is not shown as the current one, and the first use replaces it for good
             assertNull(keys.value.first())
-            val key = keys.current()
-            assertNotEquals(old, key)
-            assertTrue(key, ServerKey.isTypable(key))
-            restart()
-            assertEquals(key, keys().current())
+            assertTrue(runCatching { keys.current() }.isFailure)
         }
 
-    @Test fun groupedShowsFourGroupsOfFour() {
-        assertEquals("K7QM-4RTX-9HCD-2WNB", ServerKey.grouped("K7QM4RTX9HCD2WNB"))
+    @Test fun thePersonsKeyIsKeptAsTypedAcrossRestarts() =
+        runBlocking {
+            keys().set("  my own Key-1  ")
+            restart()
+            val keys = keys()
+            assertEquals("my own Key-1", keys.current())
+            assertEquals("my own Key-1", keys.value.first())
+            assertTrue(runCatching { keys.set(" ") }.isFailure)
+        }
+
+    /** A key an earlier version made stays, matched as it was, so the computers using it keep working. */
+    @Test fun aMadeKeyIsKeptAndMatchedAsBefore() =
+        runBlocking {
+            settings().setKey("K7QM4RTX9HCD2WNB")
+            restart()
+            val key = keys().current()
+            assertEquals("K7QM4RTX9HCD2WNB", key)
+            assertEquals(KeyMatching.Typable, ServerKey.matchingFor(key))
+            assertEquals("K7QM-4RTX-9HCD-2WNB", ServerKey.shown(key))
+        }
+
+    @Test fun thePersonsKeyIsMatchedExactlyAndShownAsTyped() {
+        assertEquals(KeyMatching.Exact, ServerKey.matchingFor("my own Key-1"))
+        assertEquals("my own Key-1", ServerKey.shown("my own Key-1"))
     }
-
-    @Test fun keyIsStableAcrossRestarts() =
-        runBlocking {
-            val keys = keys()
-            // two first reads at once agree on one key
-            val first = listOf(async { keys.current() }, async { keys.current() }).awaitAll()
-            assertEquals(first[0], first[1])
-            restart()
-            assertEquals(first[0], keys().current())
-        }
-
-    @Test fun renewChangesTheKey() =
-        runBlocking {
-            val keys = keys()
-            val old = keys.current()
-            val renewed = keys.renew()
-            assertNotEquals(old, renewed)
-            assertEquals(renewed, keys.current())
-            restart()
-            assertEquals(renewed, keys().current())
-        }
 }

@@ -36,9 +36,7 @@ internal class ServerModeControl(private val server: ServerMode, private val key
 
     override suspend fun stop() = server.stop()
 
-    override suspend fun renewKey() {
-        server.renewKey()
-    }
+    override suspend fun setKey(key: String) = keys.set(key)
 
     override val pairing = server.pairing
 

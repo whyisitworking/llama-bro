@@ -3,14 +3,18 @@ package com.suhel.llamabro.demo.journey
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.tearDown
+import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
@@ -33,6 +37,8 @@ class ServerJourneys : Journey() {
         see("Qwen3.5 0.8B")
         shot("1-off")
 
+        // no key is made: the person types their own, and Start waits for it (D249)
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("server_key_field"))).performTextInput(KEY)
         tapTag("server_start")
         seeTag("server_stop")
         compose.waitUntil(WAIT) { app.container.server.state.value is ServingState.Serving }
@@ -42,9 +48,10 @@ class ServerJourneys : Journey() {
             app.container.network.addresses.value
                 .firstOrNull()
         compose.waitUntilAtLeastOneExists(hasText(HIDDEN_KEY) and hasAnyAncestor(hasTestTag("server_key")), WAIT)
+        assertEquals(KEY, runBlocking { app.container.serverKey.current() })
         if (address != null) {
             see("http://$address:$port")
-            // no QR code (a laptop can't scan one); the key shows in four groups once the person asks
+            // no QR code (a laptop can't scan one); the key shows as typed once the person asks
             goneTag("server_qr")
             shot("2-serving")
             tap("Show")
@@ -74,7 +81,8 @@ class ServerJourneys : Journey() {
     }
 
     private companion object {
-        /** A key's 16 characters, in four groups, while it is hidden. */
-        const val HIDDEN_KEY = "••••-••••-••••-••••"
+        /** The person's own key, and how its row shows it while it is hidden. */
+        const val KEY = "journey-key-1"
+        const val HIDDEN_KEY = "•••••••-•••-•"
     }
 }
