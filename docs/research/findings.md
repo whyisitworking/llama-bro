@@ -4868,10 +4868,26 @@ pass before anything was built on it (D25, the PA plan).
   every phone (D241). The heap budget's reading is noisy run to run.
 - **Feeds:** D241.
 
+<a id="f213"></a>
+### F213. In a minified app the pairing page was missing: it was named relative to a class R8 moves
+
+- **Finding:** The demo's release build answered a computer's browser with "pair.html is missing". `pairingPage()`
+  loaded `Pairings::class.java.getResourceAsStream("pair.html")`, a name relative to the class's package. R8 in the
+  demo's release build renamed `com.suhel.llamabro.server.Pairings` to `vk4`, in no package, so the lookup asked for
+  `/pair.html`, while the APK holds the file at `com/suhel/llamabro/server/pair.html`. Debug builds aren't minified,
+  so no test saw it. The SDK's one other resource (the hub's `build.properties`) was already named from the root.
+- **Evidence:** the demo's release mapping (`com.suhel.llamabro.server.Pairings -> vk4`) and `unzip -l` of the
+  release APK built from `9459450a` (2026-12-04).
+- **Not measured:** other apps' R8 settings; every one that repackages classes would lose the page the same way.
+- **Means:** a resource is named from the root (`/com/suhel/llamabro/server/pair.html`); the scripts step fails on a
+  name that isn't (`sdk/scripts/tests/resource-paths-test.py`).
+- **Feeds:** `llamabro-server`'s pairing (D174).
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F213 | In a minified app the pairing page was missing: it was named relative to a class R8 moves | D174, `resource-paths-test.py` |
 | F212 | At 120 Hz a reply streaming under the full glass misses its frame budget; the chips' own passes are the cost | D241 |
 | F211 | The real-model run had drifted from the app it drives, and its last step had never run | testing.md, `demo/scripts/e2e/` |
 | F210 | Three native tests that failed once under load passed 30 runs each under full CPU load | testing.md |

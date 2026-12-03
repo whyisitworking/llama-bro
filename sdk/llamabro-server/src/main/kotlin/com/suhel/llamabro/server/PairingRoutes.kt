@@ -15,10 +15,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private const val PAGE = "pair.html"
+// named from the root: an app that minifies may move this class to another package, and the file stays put (F213)
+private const val PAGE = "/com/suhel/llamabro/server/pair.html"
 private const val MILLIS_PER_SECOND = 1_000L
 
-/** The pairing page, a resource beside this class: one HTML file with its CSS and script inline, and nothing else. */
+/** The pairing page, a resource in this package: one HTML file with its CSS and script inline, and nothing else. */
 internal fun pairingPage(): String =
     checkNotNull(Pairings::class.java.getResourceAsStream(PAGE)) { "$PAGE is missing" }
         .bufferedReader()
