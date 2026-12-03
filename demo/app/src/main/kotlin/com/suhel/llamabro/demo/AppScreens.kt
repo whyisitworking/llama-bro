@@ -199,6 +199,7 @@ internal class AppScreens(private val c: AppContainer) : Screens {
         // a chat's own document is named by its file, a library's by its id
         documentText = { id -> chatDocumentText(id) ?: c.chatLibrary.documentText(id) },
         draftFiles = draftFiles,
+        embedder = embedderControl,
     )
 
     private suspend fun chatDocumentText(id: String): String? =

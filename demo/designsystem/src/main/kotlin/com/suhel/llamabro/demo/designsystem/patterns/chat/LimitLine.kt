@@ -101,3 +101,24 @@ fun LimitLine(
         }
     }
 }
+
+/**
+ * A limit whose fix is under way: the [text], then the fix as a row of its own under it, in the same card. The one
+ * use is a download the line started (rule 23's [com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow],
+ * the same as on every other screen), so the line never sits unchanged while something it started happens.
+ */
+@Composable
+fun LimitLine(text: String, modifier: Modifier = Modifier, below: @Composable () -> Unit) {
+    // the row brings its own inset, as in a list's card; the words take the same one
+    DemoCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(top = DemoSpacing.block)) {
+        Column {
+            Text(
+                text,
+                Modifier.padding(horizontal = DemoSpacing.item),
+                color = LocalDemoColors.current.ink,
+                style = DemoType.bodyMedium,
+            )
+            below()
+        }
+    }
+}

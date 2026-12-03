@@ -34,6 +34,9 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ThoughtFold
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThoughtState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.UserBubble
 import com.suhel.llamabro.demo.designsystem.patterns.chat.VoiceClip
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 
 private fun p(vararg spans: MarkdownSpan) = MarkdownBlock.Paragraph(spans.toList())
 
@@ -130,13 +133,21 @@ internal fun ChatOpenSamples() {
         )
         SwitchDivider("Switched to Deep")
         StarterChips(listOf("Plan my week", "Explain like I'm 12", "Draft a reply"), onPick = {})
-        LimitLine("Gemma 3 4B can't see images. Deep can.", action = TextAction("Switch to Deep") {})
+        LimitLine("Gemma 3 4B can't see images.", action = TextAction("Switch model") {})
         LimitLine("This chat outgrew Qwen3.5 0.8B's memory.", action = TextAction("New chat") {})
         LimitLine(
             "Gemma 3 4B needs more memory than this phone has free right now.",
             action = TextAction("Try again") {},
             secondAction = TextAction("Smaller size") {},
         )
+        LimitLine("This document is too long to send whole. BGE Small will search it.") {
+            DownloadRow(
+                "BGE Small",
+                DownloadView(DownloadStage.Downloading, "Q8_0", 0.33f, "12 of 36 MB · 4 s left"),
+                onToggle = {},
+                onCancel = {},
+            )
+        }
         JumpToLatest(visible = true, onClick = {})
     }
 }

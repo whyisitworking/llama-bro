@@ -52,6 +52,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.Thumbnail
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.ui.library.EmbedderArrivingRow
 
 /**
  * The conversation, stateless: the top bar with the model's name, the messages, the limit line and the message bar
@@ -120,7 +121,15 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
                 onDismiss = actions.onDismissProblem.takeIf { problem.dismissible },
             )
         }
-        Reveal(state.bottom.limit) { LimitRow(it, actions.onLimitAction, actions.onDismissLimit) }
+        val embedder = state.bottom.embedder
+        if (embedder != null) {
+            // the line's own download, until the embedder is on the phone and the line goes (rule 23)
+            LimitLine(embedder.line, Modifier.testTag("embedder_line")) {
+                EmbedderArrivingRow(embedder.name, embedder.view, embedder.asking, actions.embedder)
+            }
+        } else {
+            Reveal(state.bottom.limit) { LimitRow(it, actions.onLimitAction, actions.onDismissLimit) }
+        }
         if (!state.bottom.readOnly) ComposerArea(state.bar.header.name, live, actions)
     }
 }

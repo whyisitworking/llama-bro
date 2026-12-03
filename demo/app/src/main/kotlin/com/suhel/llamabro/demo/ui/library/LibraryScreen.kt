@@ -37,15 +37,10 @@ import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRemoval
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRow
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentState
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.library.TextImport
-import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.PassageSheet
 import com.suhel.llamabro.demo.ui.launchOr
-import com.suhel.llamabro.demo.ui.models.CancelQuestion
-import com.suhel.llamabro.demo.ui.models.DownloadViews
 
 /** What the Library page's controls do. */
 class LibraryActions(
@@ -375,21 +370,19 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
     }
 }
 
-/** The embedder's download, as Downloads has every other: one that stopped asks before it is removed. */
+/** The embedder's download, the same row as in a chat's line (rule 23). */
 @Composable
 private fun ArrivingRow(card: EmbedderCard.Arriving, asking: Boolean, actions: LibraryActions) {
-    val question =
-        CancelQuestion(
-            Catalog.embedder.key,
-            DownloadViews.removing(card.name, arrived = card.view.fraction > 0f),
-            stopped = true,
-        ).asked(actions.onStopEmbedder, onKeep = { actions.onAskStopEmbedder(false) })
-    DownloadRow(
+    EmbedderArrivingRow(
         card.name,
         card.view,
-        onToggle = if (card.view.stage == DownloadStage.Downloading) actions.onPauseEmbedder else actions.onGetEmbedder,
-        onCancel = { if (card.stopped) actions.onAskStopEmbedder(true) else actions.onStopEmbedder() },
-        question = question.takeIf { asking },
+        asking,
+        EmbedderRowActions(
+            actions.onGetEmbedder,
+            actions.onPauseEmbedder,
+            actions.onStopEmbedder,
+            actions.onAskStopEmbedder,
+        ),
     )
 }
 

@@ -29,6 +29,7 @@ import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.ui.library.EmbedderControl
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.VoiceConversation
@@ -179,6 +180,7 @@ abstract class ChatViewModelFixture {
         voiceMode: ((VoiceChat) -> VoiceConversation)? = null,
         dictating: Int? = null,
         draftPictureExists: (String) -> Boolean = { true },
+        embedder: EmbedderControl? = null,
     ): ChatViewModel {
         testHub.install(model)
         models.changed()
@@ -197,6 +199,7 @@ abstract class ChatViewModelFixture {
             draftPictureExists = draftPictureExists,
             documentText = { chatLibrary?.documentText(it) },
             draftFiles = draftFiles,
+            embedder = embedder,
             audio =
                 ChatAudio(
                     recorder = recorder,

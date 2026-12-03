@@ -9,12 +9,18 @@ import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.library.ImportRefused
 import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.runtime.DocumentLimits
+import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.ui.library.EmbedderControl
+import com.suhel.llamabro.demo.ui.library.EmbedderDownload
+import com.suhel.llamabro.demo.ui.library.LibraryViewModelFixture
 import com.suhel.llamabro.demo.ui.clear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -52,9 +58,12 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             .shown.value
             ?.label
 
-    private suspend fun attached(saved: SavedStateHandle = SavedStateHandle()): ChatViewModel {
+    private suspend fun attached(
+        saved: SavedStateHandle = SavedStateHandle(),
+        embedder: EmbedderControl? = null,
+    ): ChatViewModel {
         readDocument = { _, _ -> ReadFile("Lease.pdf", "Pets are allowed.", pages = 12) }
-        val vm = viewModel(saved = saved)
+        val vm = viewModel(saved = saved, embedder = embedder)
         vm.attachDocument(lease)
         eventually("read") { label(vm) == DocumentLabel("Lease.pdf", "12\u00A0pages") }
         return vm
@@ -281,6 +290,34 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             vm.document!!.remove()
             eventually("it can be sent without it") { vm.composerNow().canAct }
             assertNull("and the line about it is gone", vm.handle.limit.value)
+        }
+
+    /** The line's Get started a download the chat never showed, nor its failure (F214). */
+    @Test fun theLineThatGetsTheEmbedderShowsItsDownloadAndAStoppedOneAsksBeforeItGoes() =
+        runBlocking {
+            val embedder = LibraryViewModelFixture.FakeEmbedder().apply { download.value = EmbedderDownload.Absent }
+            val vm = attached(embedder = embedder)
+            host.hold(swift, settings.settings.first().loadConfig).release()
+            fake.raw(200, """{"tokens":${List(5_000) { 1 }}}""")
+            vm.onText("Can I have a cat?")
+            vm.send()
+            eventually("the line offers it") { vm.uiState.value.bottom.limit?.action == LimitAction.GetEmbedder }
+            assertNull("nothing arriving yet", vm.uiState.value.bottom.embedder)
+            val arriving = DownloadView(DownloadStage.Downloading, "Q8_0", 0.3f, "12 of 36 MB")
+            embedder.download.value = EmbedderDownload.Arriving(arriving)
+            eventually("the line shows the download") { vm.uiState.value.bottom.embedder?.view == arriving }
+            vm.embedderActions.onPause()
+            assertEquals(1, embedder.pauses)
+            val stopped = arriving.copy(stage = DownloadStage.Stopped)
+            embedder.download.value = EmbedderDownload.Arriving(stopped)
+            eventually("a failure shows too") { vm.uiState.value.bottom.embedder?.view == stopped }
+            vm.embedderActions.onAsk(true)
+            eventually("its ✕ asks") { vm.uiState.value.bottom.embedder?.asking == true }
+            vm.embedderActions.onStop()
+            eventually("and the answer closes the question") { vm.uiState.value.bottom.embedder?.asking == false }
+            embedder.download.value = EmbedderDownload.Absent
+            eventually("the line offers it again") { vm.uiState.value.bottom.embedder == null }
+            assertEquals(LimitAction.GetEmbedder, vm.uiState.value.bottom.limit?.action)
         }
 
     @Test fun aNoteThatWasClosedIsShownAgainByTheNextSend() =

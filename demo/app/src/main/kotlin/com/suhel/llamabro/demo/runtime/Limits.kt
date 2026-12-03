@@ -237,6 +237,9 @@ object DocumentLimits {
             Format.dotted("Get $embedder", size),
         )
 
+    /** Over the embedder's download, which the [needsEmbedder] line started: the draft waits for it. */
+    fun embedderArriving(embedder: String) = "This document is too long to send whole. $embedder will search it."
+
     /** The document was taken and is searched rather than read whole: a note. */
     fun searched() =
         Limit.note(

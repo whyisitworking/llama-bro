@@ -5,8 +5,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
+import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.ui.library.EmbedderRowActions
 
 /**
  * The top bar: the model's name, the chat's own title (empty until the chat is stored), whether the model is
@@ -15,9 +17,24 @@ import com.suhel.llamabro.demo.runtime.LimitAction
 @Immutable
 data class ChatBar(val header: ChatHeader, val title: String, val waking: Boolean, val wakeProgress: Float? = null)
 
-/** Under the messages: whether the chat can be continued, a plain problem line, and the limit line with its button. */
+/**
+ * Under the messages: whether the chat can be continued, a plain problem line, and the limit line with its button;
+ * while the embedder that the line's button started arrives, [embedder] is its download, shown in the line's place.
+ */
 @Immutable
-data class ChatBottom(val readOnly: Boolean, val problem: ChatProblem?, val limit: Limit?)
+data class ChatBottom(
+    val readOnly: Boolean,
+    val problem: ChatProblem?,
+    val limit: Limit?,
+    val embedder: EmbedderArrival? = null,
+)
+
+/**
+ * The embedder's download in a chat's line: the [line] over it, its [view], and whether its ✕ is [asking] before it
+ * removes it.
+ */
+@Immutable
+data class EmbedderArrival(val line: String, val name: String, val view: DownloadView, val asking: Boolean = false)
 
 /**
  * Everything the chat screen draws apart from the reply being written and the message bar ([ChatLive]): one derived
@@ -63,6 +80,8 @@ class ChatScreenActions(
     val onLimitAction: (LimitAction) -> Unit = {},
     val onDismissLimit: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
+    /** The embedder's download in the limit line, as the Library's row acts on it. */
+    val embedder: EmbedderRowActions = EmbedderRowActions(),
     /** The message bar's voice controls (D76): record (after the microphone permission), discard, send. */
     val voice: ComposerVoiceActions = ComposerVoiceActions.None,
     val message: MessageActions = MessageActions({}, {}, {}, {}, {}, { _, _ -> }),

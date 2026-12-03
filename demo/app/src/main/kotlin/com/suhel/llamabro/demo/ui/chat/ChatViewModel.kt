@@ -22,9 +22,15 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.DictationBar
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.designsystem.patterns.chat.RecordingState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
+import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.runtime.ClosedNotes
+import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.ui.library.EmbedderControl
+import com.suhel.llamabro.demo.ui.library.EmbedderDownload
+import com.suhel.llamabro.demo.ui.library.EmbedderRowActions
 import com.suhel.llamabro.demo.ui.shell.ChatListFormat
 import com.suhel.llamabro.demo.voice.ReadAloud
 import com.suhel.llamabro.demo.voice.Transcripts
@@ -112,6 +118,8 @@ class ChatViewModel(
     private val documentText: suspend (String) -> String? = { null },
     /** Reads and keeps the draft's document; null where none can be attached (most tests). */
     draftFiles: DraftFiles? = null,
+    /** The embedder's download, which a long document's line starts and then shows; null in most tests. */
+    private val embedder: EmbedderControl? = null,
 ) : ViewModel() {
     private val recorder: VoiceRecorder? = audio?.recorder
 
@@ -319,13 +327,44 @@ class ChatViewModel(
                 }
         }.stateIn(viewModelScope, eager, null)
 
+    // user input: the ✕ of a stopped embedder download is asking whether to remove it
+    private val askingStopEmbedder = MutableStateFlow(false)
+
+    /** The embedder's download while it is on its way, else null: the line that started it shows it (rule 23). */
+    private val embedderArrival: Flow<EmbedderArrival?> =
+        (embedder?.download ?: flowOf(EmbedderDownload.Absent)).combine(askingStopEmbedder) { download, asking ->
+            (download as? EmbedderDownload.Arriving)?.let {
+                val name = Catalog.embedder.realName
+                EmbedderArrival(DocumentLimits.embedderArriving(name), name, it.view, asking)
+            }
+        }
+
+    /** The embedder's arriving row in the line, as the Library's acts on it. */
+    val embedderActions =
+        EmbedderRowActions(
+            onGet = handle::getEmbedder,
+            onPause = { embedder?.pause() },
+            onStop = ::stopEmbedder,
+            onAsk = { askingStopEmbedder.value = it },
+        )
+
+    private fun stopEmbedder() {
+        askingStopEmbedder.value = false
+        val control = embedder ?: return
+        background.launch {
+            if (!control.stop()) problem.show("Couldn't cancel the download of ${Catalog.embedder.realName}.")
+        }
+    }
+
     /** Everything the screen draws apart from the reply being written and the message bar, derived in one place. */
     val uiState: StateFlow<ChatScreenState> =
         combine(
             combine(header, title, waking, wakeProgress, ::ChatBar),
             rows,
             handle.busy,
-            combine(readOnly, problem.shown, limit, ::ChatBottom),
+            combine(readOnly, problem.shown, limit, embedderArrival) { readOnly, problem, limit, arrival ->
+                ChatBottom(readOnly, problem, limit, arrival.takeIf { limit?.action == LimitAction.GetEmbedder })
+            },
         ) { bar, rows, busy, bottom ->
             ChatScreenState(bar, rows, busy, bottom)
         }.stateIn(

@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -80,6 +81,8 @@ fun ChatScreen(
     val voice = rememberComposerVoiceActions(vm)
     val library = vm.library.useLibrary.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.readAloud?.stop() }
+    // Back is the question's Cancel (rule 19)
+    BackHandler(enabled = state.bottom.embedder?.asking == true) { vm.embedderActions.onAsk(false) }
 
     val messageActions = rememberMessageActions(vm, open)
     val actions =
@@ -106,6 +109,7 @@ fun ChatScreen(
                         open.sheet.value = Sheet.Smaller
                     }
                 },
+                embedder = vm.embedderActions,
                 voice = voice,
                 message = messageActions,
             )
