@@ -542,8 +542,11 @@ class Dictation(
         private val failedAudio = mutableListOf<ShortArray>()
         private val sinceCommit = mutableListOf<ShortArray>()
 
-        /** Whether the dictation itself closes it: then its end is no failure. */
-        private var closing = false
+        /**
+         * Whether the dictation is finishing it. Its answer comes from this session from then on, so the session's end
+         * is no failure to go on from; answers still owed then never come.
+         */
+        private var finishing = false
         private val collector: Job
 
         init {
@@ -585,7 +588,12 @@ class Dictation(
             } catch (expected: LlamaBroException) {
                 // the session failed (the model closed under it): as below
             }
-            if (!closing && writer === this) {
+            if (finishing) {
+                // ended as the dictation finishes: what it wrote is the answer, and a commit still out has failed
+                failedCommits += inFlight
+                inFlight = 0
+                idle.value = true
+            } else if (writer === this) {
                 // the server ended it, or it failed: what it wrote stands, and the rest goes in pieces
                 live.close()
                 handOn(if (live.isLive) emptyList() else unwritten(), text)
@@ -634,6 +642,7 @@ class Dictation(
         }
 
         override suspend fun finish(speechSinceCut: Boolean, whole: suspend () -> String?): DictationResult {
+            finishing = true
             // more than one piece: the text was cut at pauses, maybe inside a sentence
             val split = !live.isLive && piecesCommitted + (if (speechSinceCut) 1 else 0) > 1
             val pieces = lastPiece(speechSinceCut)
@@ -671,7 +680,7 @@ class Dictation(
         }
 
         override suspend fun close() {
-            closing = true
+            finishing = true
             collector.cancelAndJoin()
             live.close()
         }

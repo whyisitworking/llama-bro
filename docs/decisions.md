@@ -4358,8 +4358,11 @@ Decision:
 - **The message bar** is idle, preparing, listening or finishing, and what it shows comes from that. A dictation that
   can't be set up lets the model go and says "Dictation couldn't start. Try again."
 
-Consequences: That a session the dictation closes itself isn't taken for the server's end is not covered by a test: it
-matters only when the server ends it as the dictation finishes.
+- **Finishing.** Once the dictation finishes a session, the answer comes from that session: its end then is no failure
+  to go on from, and a commit it hasn't answered has failed, so the dictation doesn't wait for it.
+
+Consequences: A session the server ends as the dictation finishes gives the text it wrote, or, with none, a failed
+transcription, at once; a test races the two ends in both kinds of session.
 
 <a id="d236"></a>
 ### D236. A removed or replaced document's text is erased from the library's files at once

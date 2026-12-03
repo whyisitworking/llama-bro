@@ -88,13 +88,13 @@ def wait_reply_done(p: Phone, timeout: float, replies_before: int = 0) -> int:
         nodes = p.dump()
         if nodes:  # a failed dump (the screen is changing too fast) is no evidence either way
             replies = len(p.match(nodes, tag="reply_message"))
-            busy = bool(p.match(nodes, desc="Stop"))
+            busy = bool(p.match(nodes, desc="Stop", exact=True))
             seen_busy = seen_busy or busy
             if replies > replies_before and not busy and not p.match(nodes, tag="streaming_reply"):
                 return replies
             # Stop may never be caught by a poll when a reply is quick: after a few seconds, Send back and no Stop is enough
             settled = seen_busy or time.monotonic() - started > 8
-            quiet = quiet + 1 if (settled and not busy and p.match(nodes, desc="Send")) else 0
+            quiet = quiet + 1 if (settled and not busy and p.match(nodes, desc="Send", exact=True)) else 0
             if quiet >= 2:
                 return replies
         time.sleep(1.5)
@@ -116,11 +116,11 @@ def finish_or_stop(p: Phone, label: str, replies_before: int = 0, timeout: float
         return True
     except TimeoutError:
         now = p.dump()
-        if now and not p.match(now, desc="Stop") and p.match(now, desc="Send"):
+        if now and not p.match(now, desc="Stop", exact=True) and p.match(now, desc="Send", exact=True):
             return True  # it had finished; the polls just did not agree
         p.shot(f"{label}-still-going")
-        p.tap(p.wait(60, what="Stop", desc="Stop", poll=0.5))
-        assert p.gone(60, desc="Stop"), f"{label}: Stop did not end the reply"
+        p.tap(p.wait(60, what="Stop", desc="Stop", exact=True, poll=0.5))
+        assert p.gone(60, desc="Stop", exact=True), f"{label}: Stop did not end the reply"
         results[f"{label}_partial"] = True
         say(f"  {label}: still going after {timeout:.0f} s; Stop pressed and ended it (partial)")
         return False
@@ -185,9 +185,17 @@ def step1(p: Phone):
     say(f"step 1 done: reply finished {done - opened:.1f} s after first open")
 
 
+THINK_BULB = re.compile(r"Think(\s· .+)?")
+
+
 def set_think(p: Phone, level: str):
-    """Opens the Think menu from the bulb in the bar's button row (its description starts with "Think") and picks [level]."""
-    bulb = p.wait(20, what="the Think bulb", desc="Think")  # "Think" or "Think · Quick": a substring match
+    """Opens the Think menu from the bulb in the bar's button row and picks [level]. The bulb is named "Think" or
+    "Think · Quick" exactly: a reply's "Thinking" fold also starts with "Think", so a substring match can find the fold."""
+    deadline = time.monotonic() + 20
+    while not (bulb := next((n for n in p.dump() if THINK_BULB.fullmatch(n.desc)), None)):
+        if time.monotonic() > deadline:
+            raise TimeoutError("did not see the Think bulb within 20 s")
+        time.sleep(1)
     p.tap(bulb)
     p.wait(20, text="Think before answering")
     p.tap_text(level, exact=True)
@@ -211,8 +219,8 @@ def step2(p: Phone, out: Path):
             text = " ".join(n.text for n in nodes if n.text)
             p.shot(f"2-think-{level.lower()}-still-going")
             (out / f"2-think-{level.lower()}-still-going.txt").write_text(text)
-            p.tap(p.wait(60, what="Stop", desc="Stop", poll=0.5))
-            gone = p.gone(60, desc="Stop")
+            p.tap(p.wait(60, what="Stop", desc="Stop", exact=True, poll=0.5))
+            gone = p.gone(60, desc="Stop", exact=True)
             p.shot(f"2-think-{level.lower()}-stopped")
             results[f"think_{level.lower()}_still_going_after_s"] = STUCK_AFTER_S
             results[f"think_{level.lower()}_stop_worked"] = gone
@@ -391,13 +399,13 @@ def step5(p: Phone):
         return text_within(nodes, replies[-1]) if replies else ""
 
     before_text = last_reply_text()
-    regen = p.wait(30, what="Regenerate", desc="Regenerate reply")
+    regen = p.wait(30, what="Regenerate", desc="Regenerate reply", exact=True)
     p.tap(regen)
     deadline = time.monotonic() + 90
     started = False
     while time.monotonic() < deadline and not started:
         nodes = p.dump()
-        if nodes and (p.match(nodes, desc="Stop") or (last_reply_text() not in ("", before_text))):
+        if nodes and (p.match(nodes, desc="Stop", exact=True) or (last_reply_text() not in ("", before_text))):
             started = True
         else:
             time.sleep(1)
@@ -439,7 +447,7 @@ def open_drawer(p: Phone):
     """Gets to where Models and Settings are: the bottom bar of the Chat list layout (text tabs), else the Sidebar
     layout's drawer, whose actions are icons at its foot, known by their descriptions ("Models, 2 on this phone")."""
     go_top(p)
-    if p.find(tag="chat_screen") and p.find(desc="Back"):  # the Chat list layout's chat has a back arrow
+    if p.find(tag="chat_screen") and p.find(desc="Back", exact=True):  # the Chat list layout's chat has a back arrow
         p.tap_desc("Back")
         p.wait(10, what="the Chat list", tag="chat_list")
     if p.find(text="Settings", exact=True) and not p.find(desc="Chats") and not p.find(tag="chat_screen"):
