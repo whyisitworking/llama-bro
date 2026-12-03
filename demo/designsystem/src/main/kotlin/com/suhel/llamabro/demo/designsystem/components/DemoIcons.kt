@@ -235,14 +235,6 @@ object DemoIcons {
                 "M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z",
         )
 
-    /** A model's whole download, as a fact on its row (D251, D254): Material's outlined `inventory_2`, a box. */
-    val Storage =
-        icon(
-            "Storage",
-            "M20,2H4C3,2 2,2.9 2,4v3.01c0,0.72 0.43,1.34 1,1.69V20c0,1.1 1.1,2 2,2h14c0.9,0 2,-0.9 2,-2V8.7" +
-                "c0.57,-0.35 1,-0.97 1,-1.69V4C22,2.9 21,2 20,2zM19,20H5V9h14V20zM20,7H4V4h16V7zM9,12h6v2H9z",
-        )
-
     /** A size of the model is on this phone, as a fact on its row (D251): Material's `smartphone`. */
     val OnPhone =
         icon(

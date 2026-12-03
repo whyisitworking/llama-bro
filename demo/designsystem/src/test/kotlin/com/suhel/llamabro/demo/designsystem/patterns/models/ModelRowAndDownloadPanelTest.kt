@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -222,8 +223,10 @@ class ModelRowAndDownloadPanelTest {
     fun atTwiceTheFontNeitherTheSizeNorALongMakerIsCut() {
         // the size leads the facts' line; the maker has a line of its own at large font, and wraps rather than cuts
         show(fontScale = 2f) { GemmaRow("row", maker = "Alibaba Qwen and friends", state = "Current", onInfo = {}) }
-        val size = rule.onNodeWithText("3.4 GB", useUnmergedTree = true).layout()
-        assertFalse("the size is cut", (0 until size.lineCount).any { size.isLineEllipsized(it) })
+        // the size is a part of its own, never shortened: whole inside the row
+        val size = rule.onNodeWithContentDescription("3.4 GB").getBoundsInRoot()
+        val row = rule.onNodeWithTag("row").getBoundsInRoot()
+        assertTrue("the size is cut: $size in $row", size.right <= row.right && size.right > size.left)
         val maker = rule.onNodeWithText("Alibaba Qwen and friends").layout()
         assertFalse("the maker is cut", (0 until maker.lineCount).any { maker.isLineEllipsized(it) })
     }
@@ -311,15 +314,18 @@ class ModelRowAndDownloadPanelTest {
         assertEquals("centred on line 1", top + firstLine / 2, (fit.top.value + fit.bottom.value) / 2, 1.5f)
     }
 
-    /** Line 2: the size, the downloads and the capabilities come first, and the maker last (D251). */
+    /** Line 2: the maker, the capabilities, the size, the downloads, a dot between each two (D255). */
     @Test
-    fun lineTwoHasTheFactsFirstAndTheMakerLast() {
+    fun lineTwoIsTheMakerTheCapabilitiesTheSizeAndTheDownloadsInThatOrder() {
         show { GemmaRow("row") }
+        val maker = rule.onNodeWithText("Google").getBoundsInRoot()
+        val capabilities = rule.onNodeWithContentDescription("Sees images").getBoundsInRoot()
         val size = rule.onNodeWithContentDescription("3.4 GB").getBoundsInRoot()
         val downloads = rule.onNodeWithContentDescription("1.2M downloads").getBoundsInRoot()
-        val maker = rule.onNodeWithText("Google").getBoundsInRoot()
+        assertTrue(maker.right <= capabilities.left)
+        assertTrue(capabilities.right <= size.left)
         assertTrue(size.right <= downloads.left)
-        assertTrue(downloads.right <= maker.left)
+        rule.onAllNodesWithText("·", useUnmergedTree = true).assertCountEquals(3)
     }
 
     @Test

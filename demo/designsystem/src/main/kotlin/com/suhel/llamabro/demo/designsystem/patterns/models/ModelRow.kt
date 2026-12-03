@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,9 +37,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
@@ -65,10 +64,10 @@ import kotlin.math.min
  *
  * 1. The [name] (Regular, in the ink whatever the model can do: its fit symbol says it can't chat; never the first
  *    thing cut), with the fit symbol centred on its first line.
- * 2. One muted line, its facts as small icons with their numbers, in one fixed order and an even gap apart, with no
- *    dots between them (D254): the [size] (the whole download's), a Hugging Face result's [downloads], a phone when a
- *    size of it is [onPhone], the [capabilities] as soft light icons, the [state] word ("Default"), and last the
- *    [maker], which is what shortens when the line is long. A screen reader hears the line as words.
+ * 2. One muted line of parts a dot apart, in one fixed order (D255): the [maker], the [capabilities] as soft light
+ *    icons, the [size] (the whole download's), a Hugging Face result's [downloads], a phone when a size of it is
+ *    [onPhone], and the [state] word ("Default"); a dot only between parts the row has. The maker is what shortens
+ *    when the line is long. A screen reader hears each part as words ("1.2M downloads", "On phone").
  * 3. The [download] footer, a compact [DownloadPanel], in every download stage, so a row keeps one height while its
  *    download changes. When the download lands or goes, the footer fades and folds away together, and when one
  *    starts it unfolds, then fades in, on [rowSizeSpec], the spec the list moves the row's neighbours with.
@@ -240,12 +239,6 @@ private fun RowLines(
             Column(inset, verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
                 Name(content.name)
                 RightSlot(content, info)
-                // the facts and marks take a line of their own; a mark arriving or leaving eases its height
-                Row(
-                    Modifier.animateContentSize(if (still) snap() else rowSizeSpec()),
-                    horizontalArrangement = FactArrangement,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) { Facts(content) }
                 content.maker?.let {
                     // at large font a long maker wraps rather than cuts
                     Text(
@@ -256,6 +249,12 @@ private fun RowLines(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // the other parts take a line of their own; a part arriving or leaving eases its height
+                Row(
+                    Modifier.animateContentSize(if (still) snap() else rowSizeSpec()),
+                    horizontalArrangement = Arrangement.spacedBy(PartGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { Parts(content, withMaker = false) }
             }
         } else {
             // the lines are at least a target tall, so the info action's 48 dp sits whole over the row (F130)
@@ -270,11 +269,33 @@ private fun RowLines(
                 }
                 Row(
                     Modifier.heightIn(min = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)),
-                    horizontalArrangement = FactArrangement,
+                    horizontalArrangement = Arrangement.spacedBy(PartGap),
                     verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Facts(content)
-                    content.maker?.let { maker ->
+                ) { Parts(content, withMaker = true) }
+            }
+        }
+        CompositionLocalProvider(LocalEdgeBleed provides RowBleed) { DownloadFooter(download, still) }
+    }
+}
+
+/** The height of the name's first line, which the fit symbol is centred on. */
+@Composable
+private fun titleLine(): Dp = with(LocalDensity.current) { DemoType.title.lineHeight.toDp() }
+
+/** Between line 2's parts and the dots that part them, every one alike (D254, D255). */
+private val PartGap = DemoSpacing.inline
+
+/**
+ * Line 2's parts in their fixed order, a dot between each two the row has (D255): the maker (first, and what
+ * shortens), the capabilities, the size, the downloads, the phone, the state word.
+ */
+@Composable
+private fun RowScope.Parts(content: RowContent, withMaker: Boolean) {
+    val parts =
+        buildList<@Composable RowScope.() -> Unit> {
+            if (withMaker) {
+                content.maker?.let { maker ->
+                    add {
                         Text(
                             maker,
                             Modifier.weight(1f, fill = false),
@@ -286,78 +307,52 @@ private fun RowLines(
                     }
                 }
             }
-        }
-        CompositionLocalProvider(LocalEdgeBleed provides RowBleed) { DownloadFooter(download, still) }
-    }
-}
-
-/** The height of the name's first line, which the fit symbol is centred on. */
-@Composable
-private fun titleLine(): Dp = with(LocalDensity.current) { DemoType.title.lineHeight.toDp() }
-
-/** Between line 2's items, every one alike: a fact, a capability icon, the state word, the maker (D254). */
-private val FactSpacing = DemoSpacing.block
-
-/**
- * Line 2's arrangement: [FactSpacing] between the items that are there, and none for one that draws nothing (a fact
- * fading in or out, held empty), so every gap on the line is the same whatever the row has (D254).
- */
-private val FactArrangement =
-    object : Arrangement.Horizontal {
-        override val spacing = FactSpacing
-
-        override fun Density.arrange(
-            totalSize: Int,
-            sizes: IntArray,
-            layoutDirection: LayoutDirection,
-            outPositions: IntArray,
-        ) {
-            val gap = FactSpacing.roundToPx()
-            var x = 0
-            sizes.forEachIndexed { i, size ->
-                outPositions[i] = if (layoutDirection == LayoutDirection.Ltr) x else totalSize - x - size
-                if (size > 0) x += size + gap
+            if (content.capabilities.isNotEmpty()) {
+                add {
+                    val spoken = content.capabilities.joinToString(", ") { it.second }
+                    Row(
+                        Modifier.clearAndSetSemantics { contentDescription = spoken },
+                        horizontalArrangement = Arrangement.spacedBy(PartGap),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { HintIcons(content.capabilities) }
+                }
             }
+            content.size?.let { size -> add { Fact(size, size) } }
+            content.downloads?.let { downloads ->
+                add { FadeThrough(downloads) { shown -> Fact(shown, "$shown downloads") } }
+            }
+            if (content.onPhone) add { PhoneMark() }
+            content.state?.let { state -> add { FadeThrough(state) { shown -> SoftItem(shown) } } }
         }
+    parts.forEachIndexed { index, part ->
+        if (index > 0) SoftItem(SEPARATOR)
+        part()
     }
-
-/**
- * Line 2's facts before the maker, in their fixed order, each heard as words ("1.2M downloads", "On phone"); a fact
- * or the state word that changes fades through.
- */
-@Composable
-private fun Facts(content: RowContent) {
-    content.size?.let { IconFact(DemoIcons.Storage, it, it) }
-    FadeThrough(content.downloads) { shown -> shown?.let { IconFact(DemoIcons.Download, it, "$it downloads") } }
-    if (content.onPhone) FactIcon(DemoIcons.OnPhone, ON_PHONE)
-    if (content.capabilities.isNotEmpty()) {
-        val spoken = content.capabilities.joinToString(", ") { it.second }
-        Row(
-            Modifier.clearAndSetSemantics { contentDescription = spoken },
-            horizontalArrangement = FactArrangement,
-            verticalAlignment = Alignment.CenterVertically,
-        ) { HintIcons(content.capabilities) }
-    }
-    FadeThrough(content.state) { shown -> shown?.let { SoftItem(it) } }
 }
 
-/** A fact as a small soft icon and its number ("6.6 GB"), heard as [spoken]. */
+/** A number of line 2 ("6.6 GB", "1.2M"), heard as [spoken]. */
 @Composable
-private fun IconFact(icon: ImageVector, text: String, spoken: String) {
-    Row(
+private fun Fact(text: String, spoken: String) {
+    Text(
+        text,
         Modifier.clearAndSetSemantics { contentDescription = spoken },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DemoSize.factGap),
-    ) {
-        FactIcon(icon, null)
-        Text(text, color = LocalDemoColors.current.muted, style = DemoType.bodySmall, maxLines = 1, softWrap = false)
-    }
+        color = LocalDemoColors.current.muted,
+        style = DemoType.bodySmall,
+        maxLines = 1,
+        softWrap = false,
+    )
 }
 
+/** The phone on line 2: a size of the model is here. */
 @Composable
-private fun FactIcon(icon: ImageVector, description: String?) {
+private fun PhoneMark() {
     val size = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)
-    Icon(icon, contentDescription = description, tint = LocalDemoColors.current.soft, modifier = Modifier.size(size))
+    Icon(
+        DemoIcons.OnPhone,
+        contentDescription = ON_PHONE,
+        tint = LocalDemoColors.current.soft,
+        modifier = Modifier.size(size),
+    )
 }
 
 /** The name: Regular, in the ink; two lines before it is ever cut. */

@@ -173,9 +173,6 @@ object DemoSize {
     /** How far below its place a message just sent starts its rise (D253). */
     val rise = 12.dp
 
-    /** Between a model row's fact icon and its number, closer than two facts, so each reads as one (D251). */
-    val factGap = 2.dp
-
     /**
      * The "this is chosen" outline (D125, narrowed by D183), in the accent on the chosen thing's own shape: a picture
      * card's (a layout choice). A radio mark's ring is drawn at this width too; every other choice is filled.

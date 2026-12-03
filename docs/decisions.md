@@ -278,7 +278,8 @@ its amendments to know what holds now.
 | [D251](#d251) A model row's fit is on its first line, and line 2 leads with its facts as icons | 2026-12-04 | [D254](#d254) |
 | [D252](#d252) A model's card lists every size in one list; a download starts with Download | 2026-12-04 | |
 | [D253](#d253) A sent message rises from the bar; a reply's newest words fade in | 2026-12-04 | |
-| [D254](#d254) A model row's second line: plain sizes, one even gap, icons as tall as the text | 2026-12-04 | |
+| [D254](#d254) A model row's second line: plain sizes, one even gap, icons as tall as the text | 2026-12-04 | [D255](#d255) |
+| [D255](#d255) A model row's second line: the maker, the capabilities, the size, the downloads, a dot apart | 2026-12-04 | |
 
 **Repository and process**
 
@@ -4617,3 +4618,17 @@ maker) stand one 8 dp gap apart, with no dots. Its icons, the capability icons a
 its small text, and grow with the font to 21 dp. The size's icon is Material's outlined `inventory_2`, a box.
 Consequences: A guessed size no longer says it is a guess; the card, from the upload's listing, shows the true one. The
 card header's capability icons share the 14 dp. Tests: the ModelRows and Models goldens.
+
+<a id="d255"></a>
+### D255. A model row's second line: the maker, the capabilities, the size, the downloads, a dot apart
+
+Status: Decided (2026-12-04). Amends D254.
+
+Context: The owner, on D254's picture: show the capabilities first, then a dot, the size, a dot, the download count;
+the maker first of all, and the numbers alone.
+Decision: Line 2 is its parts in one order, a dot between each two the row has: the maker, the capability icons, the
+size, a Hugging Face result's download count, the phone when a size is here, and "Default". The size and the count are
+plain numbers ("3.4 GB", "1.2M"), heard as "1.2M downloads"; their icons are gone. Every part and dot is 4 dp from the
+next. The maker comes first and is still what shortens on a narrow line; at large text it has a line of its own over
+the other parts.
+Consequences: The box icon and the fact gap D254 added are gone. Tests: the ModelRows and Models goldens.
