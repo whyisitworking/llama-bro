@@ -61,7 +61,7 @@ internal class DrawerStates : PreviewParameterProvider<DrawerPreview> {
     override val values =
         sequenceOf(
             DrawerPreview("Chats, one open", previewChats, ModelCount.OnPhone(3), open = 3),
-            DrawerPreview("Serving", previewChats, ModelCount.OnPhone(3), open = 3, serving = true),
+            DrawerPreview("Running", previewChats, ModelCount.OnPhone(3), open = 3, serving = true),
             DrawerPreview("No chats yet", emptyList(), ModelCount.Downloading(1), open = null),
             DrawerPreview("Nothing matches", emptyList(), ModelCount.OnPhone(3), open = null, search = "zzzz"),
             DrawerPreview("Count not read yet", previewChats, null, open = null),

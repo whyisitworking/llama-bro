@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.data.ChatSummary
+import com.suhel.llamabro.demo.designsystem.components.DrawerFootEase
+import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DrawerFoot
 import com.suhel.llamabro.demo.designsystem.components.DrawerHead
@@ -136,7 +138,7 @@ fun DrawerContent(
                 NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.note)
                 NavRow(DemoIcons.Download, "Downloads", onDownloads, note = downloads?.note)
                 NavRow(DemoIcons.Library, "Library", onLibrary)
-                NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Serving" else null)
+                NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Running" else null)
                 NavRow(DemoIcons.Settings, "Settings", onSettings)
             }
         },
@@ -144,6 +146,8 @@ fun DrawerContent(
         pageColor = LocalDemoColors.current.panel,
         // the places stay at the drawer's foot, under a keyboard the search raises, not pushed up over the chats
         bottomOverKeyboard = false,
+        // the blur is whole from the divider down, as the header's is above its search (D245)
+        bottomEase = DrawerFootEase + LocalGlass.current.bar.fade,
         modifier =
             modifier
                 .fillMaxSize()

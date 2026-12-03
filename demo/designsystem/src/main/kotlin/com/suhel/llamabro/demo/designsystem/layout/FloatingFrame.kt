@@ -56,6 +56,11 @@ fun FloatingFrame(
     bottomOverKeyboard: Boolean = true,
     /** The most the top bar's blur takes to ease out; null for the glass's own share of the bar (a plain top bar). */
     topEase: Dp? = null,
+    /**
+     * The same for the bottom bar. A tall one (the drawer's places) eased over its share would reach full strength well
+     * inside itself, far from the line that starts it.
+     */
+    bottomEase: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val below = LocalBottomOverlay.current
@@ -71,7 +76,16 @@ fun FloatingFrame(
         contents =
             listOf(
                 { FloatingLayer(Edge.Top, ground, backdrop, ease = topEase, content = top) },
-                { FloatingLayer(Edge.Bottom, ground, backdrop, overKeyboard = bottomOverKeyboard, content = bottom) },
+                {
+                    FloatingLayer(
+                        Edge.Bottom,
+                        ground,
+                        backdrop,
+                        overKeyboard = bottomOverKeyboard,
+                        ease = bottomEase,
+                        content = bottom,
+                    )
+                },
                 { Box(Modifier.fillMaxSize().backdropSource(backdrop)) { content(padding) } },
                 {
                     // over the content and outside it, so its glass never draws itself; clear of the bars whole, fade

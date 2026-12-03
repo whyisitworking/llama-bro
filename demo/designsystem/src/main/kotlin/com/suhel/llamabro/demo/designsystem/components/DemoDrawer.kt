@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.effects.glass.LocalGlassChips
@@ -220,6 +221,9 @@ fun DrawerHead(
     }
 }
 
+/** How far above the drawer's foot its hairline is: where the foot's glass is whole from (D245). */
+val DrawerFootEase: Dp = DemoSpacing.block
+
 /**
  * The foot of the Sidebar drawer (D126): a hairline, then its [content], the labelled places ([NavRow]s: Models,
  * Settings) that replaced a row of bare icons, so they read as places to go and not as mystery glyphs. Inset 12 dp
@@ -231,7 +235,7 @@ fun DrawerFoot(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
         modifier
             .fillMaxWidth()
             .padding(horizontal = DemoSpacing.compact)
-            .padding(top = DemoSpacing.block, bottom = DemoSpacing.item),
+            .padding(top = DrawerFootEase, bottom = DemoSpacing.item),
     ) {
         Box(Modifier.fillMaxWidth().height(DemoSize.hairline).background(LocalDemoColors.current.hairline))
         Spacer(Modifier.height(DemoSpacing.block))

@@ -123,7 +123,7 @@ internal fun NavRowSamples() {
         Column {
             NavRow(DemoIcons.Models, "Models", onClick = {}, note = "3 on this phone")
             NavRow(DemoIcons.Library, "Library", onClick = {})
-            NavRow(DemoIcons.Serve, "Server", onClick = {}, note = "Serving")
+            NavRow(DemoIcons.Serve, "Server", onClick = {}, note = "Running")
         }
     }
 }
