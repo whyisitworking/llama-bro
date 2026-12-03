@@ -4912,10 +4912,28 @@ pass before anything was built on it (D25, the PA plan).
   height is measured inside the scroll, its own and not the room it is given.
 - **Feeds:** `SheetReexpandTest`, `TallSheetDragTest` (emulator); F118.
 
+<a id="f216"></a>
+### F216. A sheet tall enough to reach the status bar shook under a drag
+
+- **Finding:** On the owner's phone the chat's model switcher, dragged up or down, shook: its rows stood still for a
+  few frames, then jumped about 10 px a frame. Material's `ModalBottomSheet` (1.4.0) pads its content by the status
+  bar less the sheet's offset (`consumeWindowInsets(top = offset)` before `windowInsetsPadding`), so on a sheet that
+  reaches the status bar every pixel of drag changed the padding by a pixel the other way: the rows held still while
+  the sheet's edge moved, and the sheet's height and its anchors changed with them. Plain sheets took Material's
+  default insets, top included; expandable ones had already dropped the top inset for another symptom of the same
+  padding (their first height a status bar too tall).
+- **Evidence:** a screen recording on the owner's phone (CPH2649, 120 Hz) with their yes, read at 30 frames a second
+  (2026-12-04); Material 1.4.0's source. On the emulator (API 35), a slow drag down and back up on a 14-row plain
+  sheet: before the fix the rows stood still for four frames, after it they move with the finger.
+- **Means:** no sheet takes the top inset; a plain sheet's body is capped at the window less the status bar, the
+  handle and the navigation bar (`fullBodyPx`, the expandable sheet's full height), and taller content scrolls.
+- **Feeds:** `TallSheetDragTest.aSlowDragDownAndBackUpMovesTheRowsWithTheFingerEveryFrame` (emulator); F215.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F216 | A sheet tall enough to reach the status bar shook under a drag | F215, `TallSheetDragTest` |
 | F215 | The chat's model switcher, dragged down, slid away and came back up by itself | F118, `SheetReexpandTest` |
 | F214 | A chat's "Get BGE Small" started a download the chat never showed | D244 |
 | F213 | In a minified app the pairing page was missing: it was named relative to a class R8 moves | D174, `resource-paths-test.py` |

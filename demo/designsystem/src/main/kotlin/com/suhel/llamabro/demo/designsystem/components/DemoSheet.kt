@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -148,19 +149,12 @@ internal fun DemoSheet(
         // Material's handle carries a tooltip and takes focus whenever the sheet opens without touch; the sheet draws
         // its own
         dragHandle = null,
-        // an expandable sheet takes no top inset: Material pads its content by the status bar until it knows the
-        // sheet's offset (it consumes the top inset by `offset`, NaN before the first placement), so the first
-        // measured height was the compact height plus the status bar and the sheet dropped by that a frame later.
-        // Its full height is figured from the insets instead ([fullBodyPx])
-        contentWindowInsets = {
-            if (expandable) {
-                WindowInsets.safeDrawing.only(
-                    WindowInsetsSides.Bottom,
-                )
-            } else {
-                BottomSheetDefaults.windowInsets
-            }
-        },
+        // no sheet takes the top inset: Material pads its content by the status bar less the sheet's offset
+        // (`consumeWindowInsets(top = offset)`), so a sheet that reached the status bar changed its own height with
+        // every pixel it moved, and its anchors with it. An expandable sheet's first height came out a status bar too
+        // tall and dropped a frame later; a tall plain one shook under a drag (F216). Each is capped at the status
+        // bar's edge instead ([fullBodyPx])
+        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
     ) {
         // the sheet's window is its own: the app root's tags-as-ids don't reach it, so the benchmarks couldn't find a
         // part of the sheet by its tag
@@ -176,7 +170,14 @@ internal fun DemoSheet(
                 if (stops != null) {
                     ExpandableBody(content, pinned, stops)
                 } else {
-                    SheetBody(content, pinned = pinned, scrolls = true, onContentHeight = { contentHeight = it })
+                    val fullPx = sheetHeights().fullPx
+                    SheetBody(
+                        content,
+                        Modifier.heightIn(max = with(LocalDensity.current) { fullPx.toDp() }),
+                        pinned = pinned,
+                        scrolls = true,
+                        onContentHeight = { contentHeight = it },
+                    )
                 }
             }
         }
