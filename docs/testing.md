@@ -88,14 +88,14 @@ demo/scripts/check.sh --only ds,quality                 # a slice, by step name
 | `assemble` | The debug APK, the minified release APK and the instrumented-test APKs build | Gradle |
 | `ds` | The design-system gates described below: the Compose stability report, and no raw visuals or numbers in a screen | Gradle, Python 3 |
 | `quality` | ktlint and detekt over every Kotlin module, in a new Gradle process (F209) | Gradle |
-| `scripts` | The script's own tests (`demo/scripts/tests/*-test.sh`) against a stub adb, such as the step time limit | Bash |
+| `scripts` | The script's own tests (`demo/scripts/tests/*-test.sh`) against a stub adb, such as the step time limit, and that every tag and label the real-model journey looks for is still in the app (`e2e/names_check.py`) | Bash, Python |
 | `device` | The instrumented tests of `:designsystem` (component behaviour, with pixel probes on a few nodes; there are no screenshot comparisons) and `:app` (every state of every screen, accessibility checks, every StrictMode guard (D240), LeakCanary), excluding journeys and monkey | `DEMO_DEVICE`, Python 3 (the fake Hub) |
 | `journey` | Whole-app stories over a fake engine and the fake Hub: first run to first answer, download in the background, pause, resume and cancel, process death, search and get a model, switch models mid-chat, edit and regenerate, a voice message recorded from a scripted microphone, sent and answered (D76), share, gated model and token, memory refusal, a walk over every screen and sheet in both themes. `NotificationDeniedJourney` runs first on a fresh install, because the system asks about notifications once per install. A journey the device can't drive is skipped and the step says SKIP; a skip that names the test running instead (`aPhoneWithNoPhotoPickerSaysSoInsteadOfCrashing`, where `sendAnImage` passed) doesn't count | `DEMO_DEVICE` |
 | `monkey` | Three fixed seeds of 10,000 random events at the app through Android's `monkey`, restricted to the app, with the fake engine; passes when the app never crashes and its main thread always answers within 5 s; other apps' crashes are ignored (F204). `--pct-flip 0` keeps the emulator from aborting on a lid flip (F110). Skipped (exit 77) on a phone | an emulator (`DEMO_DEVICE=emulator-5554`) |
 | `coverage` | The merged unit and device JaCoCo reports against the floors below | the results of `unit` and `device` |
 | `map` | Every test named in the requirement map exists and passed in the latest results. On an emulator a journey skipped for want of a photo picker is reported, not failed; on the phone no skip is allowed | the results of `unit`, `device`, `journey` |
 | `perf` | The Macrobenchmarks against the budgets below, one class at a time, each after the phone's thermal status is 2 or lower (it waits up to ten minutes). About an hour; never part of a default run. Results and Perfetto traces are kept in `demo/build/check/perf` | the phone, not an emulator |
-| `real` | The real-model run: a fresh debug install on the phone, seven steps with real models from huggingface.co (about 4 GB downloaded, 30 to 45 minutes). Never a routine gate | the phone, network, approval to download |
+| `real` | The real-model run: a fresh debug install on the phone, eight steps with real models from huggingface.co (about 4 GB downloaded, 30 to 45 minutes). Never a routine gate | the phone, network, approval to download |
 
 ### What needs a device
 
@@ -117,7 +117,7 @@ the native load failures `file_not_found`, `insufficient_memory` and `other` thr
 The journeys therefore run on an emulator with no model, and they assert structure: a reply exists, the thought fold
 exists, the divider exists.
 
-They cannot show what only a real model shows, and they cannot kill the app's process or force-stop it between steps. The real-model run is a separate driver, `demo/scripts/e2e/real_model_e2e.py` with its small UI Automator wrapper `phone.py`, which controls the app from outside its process as a person would and reads `logcat` between steps. It runs the debug build, because only a debuggable build logs the hub requests that prove a resumed download used a `Range` request and received a 206, and it asserts on structure as well as the journeys do. Its seven steps:
+They cannot show what only a real model shows, and they cannot kill the app's process or force-stop it between steps. The real-model run is a separate driver, `demo/scripts/e2e/real_model_e2e.py` with its small UI Automator wrapper `phone.py`, which controls the app from outside its process as a person would and reads `logcat` between steps. It runs the debug build, because only a debuggable build logs the hub requests that prove a resumed download used a `Range` request and received a 206, and it asserts on structure as well as the journeys do. Every step runs, so one run shows every failure: after a failed step the app goes back to a main screen, and a step that needs what an earlier one failed to make (step 4's Gemma 3 4B, step 5's chat) is skipped and named. Its eight steps:
 
 1. First open, choose Qwen3.5 0.8B, Get, send a message before the download ends; a reply arrives. The seconds from first open to the first token are recorded.
 2. Think it through at Quick and at Deep; the fold "Thought for N s" appears.
@@ -126,8 +126,9 @@ They cannot show what only a real model shows, and they cannot kill the app's pr
 5. Switch to Gemma 3 4B mid-chat (the divider and a reply), edit the first message, regenerate.
 6. Switch to the Chat list layout, find the chat by search, share a reply (the share sheet appears).
 7. Remove Gemma 3 4B; its chat shows the missing-model line.
+8. Picture the main screens (a chat, the Chat list, Models, a model's sheet, Settings) in the system, light and dark themes.
 
-Facts about driving a real phone from outside are in F114: start the activity by name (a debug build has two launcher entries), read `logcat` early because its ring buffer is 256 KiB, and note that clearing Recents kills the app. The script never toggles airplane mode.
+Facts about driving a real phone from outside are in F114: start the activity by name (a debug build has two launcher entries), stream the hub's `logcat` lines to a file because its ring buffer is 256 KiB and lets them roll off, and note that clearing Recents kills the app. The `scripts` step checks that every tag and label the run looks for is still in the app (`e2e/names_check.py`). The script never toggles airplane mode.
 
 ### The design-system gates (`ds`)
 

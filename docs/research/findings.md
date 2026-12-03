@@ -4824,10 +4824,34 @@ pass before anything was built on it (D25, the PA plan).
   scheduler stall right after the cancel is the likely way they fail; that is not shown. The tests stay as they are.
 - **Feeds:** testing.md.
 
+<a id="f211"></a>
+### F211. The real-model run had drifted from the app it drives, and its last step had never run
+
+- **Finding:** Run again on 2026-12-03 after weeks of app changes, the real-model run failed one step at a time, and
+  never because of the app. Eight lookups had gone stale: the **+** now opens a menu, a download shows "0.6 of 3.3 GB"
+  rather than "Downloading", chat titles are written by the model, a reply's speed moved into its details, the Models
+  page names a suggestion "Writing · Gemma 3 4B" and has no "Get more models", a card's button reads "Get · 3.3 GB",
+  and a test tag it used was gone. Five checks held only by luck: a substring match found the "Thinking" fold for the
+  Think button; a reply that finished as its wait ran out left the run waiting for Stop; a long press on the middle of
+  a reply's row missed a one-word reply's bubble; a reply longer than the screen hid its fold above it; and the proof
+  of a resumed download was read from `logcat`'s 256 KiB ring buffer every 30 s, which a busy phone overwrote. Step 8
+  used two names it never defined, so it had never run.
+- **Evidence:** Fifteen runs on the phone (OnePlus, Android 17) of the debug build at 3f4dfac4, each stopping at the
+  first failed step (the last one stopped by hand), then one run of all eight steps that passed: the download resumed with `Range: bytes=303888211-` and a
+  206, from 0.3 GB.
+- **Not measured:** the label check's reach: it proves a tag or label exists in the app's sources, not that it is on the
+  screen the step is on.
+- **Means:** Every step runs, and a step that needs what a failed one makes is skipped and named. The hub's log is
+  streamed to a file. Buttons and folds are found by their exact names, messages are pressed on their own text clear
+  of the bars, and a reply is scrolled to its fold. The `scripts` step checks that every tag and label the run looks
+  for is still in the app (`demo/scripts/e2e/names_check.py`), so a rename fails on the host, not on the phone.
+- **Feeds:** testing.md, `demo/scripts/e2e/`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F211 | The real-model run had drifted from the app it drives, and its last step had never run | testing.md, `demo/scripts/e2e/` |
 | F210 | Three native tests that failed once under load passed 30 runs each under full CPU load | testing.md |
 | F209 | A long-lived Gradle daemon's detekt can misread a module the SDK just changed | check scripts' `quality` |
 | F208 | Erasing a removed document from a 50,000-passage library takes about 0.2 s on a Mac | D236 |

@@ -7,7 +7,8 @@
 #   ds        the component library's gates: the Compose compiler's stability report (scripts/stability.py), and the
 #             design-system lint rule (demo/lint, D113): sizes, colours and type roles from the theme, screens from components
 #   quality   ktlint and detekt over every Kotlin module (the root build's `qualityCheck`)
-#   scripts   this script's own tests against a stub adb, no device (scripts/tests/*-test.sh): the step time limit
+#   scripts   this script's own tests against a stub adb, no device (scripts/tests/*-test.sh): the step time limit,
+#             and that the real-model journey looks only for tags and labels the app has (e2e/names_check.py)
 #   device    (--device) :designsystem's and :app's instrumented tests on the
 #             device or emulator named in DEMO_DEVICE (the demo's tests use a fake engine, so an arm64 emulator will do)
 #   journey   (--device) the journeys (androidTest/.../journey): whole-app stories over a fake engine; the system's
@@ -334,7 +335,7 @@ step_perf() {
 }
 
 # the end-to-end journey with real models, on the phone: a debug build (its hub requests are logged, which the
-# resume check reads) installed fresh, then seven steps; leave the phone alone while it runs
+# resume check reads) installed fresh, then eight steps; leave the phone alone while it runs
 step_real() {
     local device="${DEMO_DEVICE:?set DEMO_DEVICE to the adb serial of the device or emulator}" out="$logs/real"
     case "$device" in emulator-*) echo "the real-model run is for the phone: unset DEMO_DEVICE"; return 1 ;; esac

@@ -129,8 +129,16 @@ class Phone:
         self.tap(self.wait(timeout, desc=desc))
 
     def long_press(self, node: Node, millis: int = 900):
-        x, y = node.center
+        self.long_press_at(*node.center, millis=millis)
+
+    def long_press_at(self, x: int, y: int, millis: int = 900):
         self.shell(f"input swipe {x} {y} {x} {y} {millis}")
+
+    def screen_size(self) -> tuple:
+        """The screen's width and height in pixels: the override when one is set, else the physical size."""
+        sizes = re.findall(r"size: (\d+)x(\d+)", self.shell("wm size"))
+        w, h = sizes[-1]
+        return int(w), int(h)
 
     def swipe(self, x1, y1, x2, y2, millis: int = 300):
         self.shell(f"input swipe {x1} {y1} {x2} {y2} {millis}")

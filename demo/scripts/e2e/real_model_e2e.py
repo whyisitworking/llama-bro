@@ -19,6 +19,7 @@ import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import time
 import zlib
@@ -108,6 +109,23 @@ def text_within(nodes, container) -> str:
     return " ".join(n.text for n in inside)
 
 
+def press_stop(p: Phone) -> bool:
+    """Presses Stop on a reply still coming and waits for it to end. Returns False when the reply finished on its own
+    first: Stop gone and Send back, which can happen between a wait running out and the press."""
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        nodes = p.dump()
+        stop = p.match(nodes, desc="Stop", exact=True)
+        if stop:
+            p.tap(stop[0])
+            assert p.gone(60, desc="Stop", exact=True), "Stop did not end the reply"
+            return True
+        if nodes and p.match(nodes, desc="Send", exact=True):
+            return False
+        time.sleep(0.5)
+    raise TimeoutError("saw neither Stop nor Send within 60 s")
+
+
 def finish_or_stop(p: Phone, label: str, replies_before: int = 0, timeout: float = STUCK_AFTER_S) -> bool:
     """Waits for the reply to finish. A reply still coming after [timeout] is a small model that will not stop (F113):
     that is recorded as partial, Stop is pressed and must end it, and the journey goes on. Returns whether it finished."""
@@ -115,12 +133,9 @@ def finish_or_stop(p: Phone, label: str, replies_before: int = 0, timeout: float
         wait_reply_done(p, timeout, replies_before)
         return True
     except TimeoutError:
-        now = p.dump()
-        if now and not p.match(now, desc="Stop", exact=True) and p.match(now, desc="Send", exact=True):
-            return True  # it had finished; the polls just did not agree
         p.shot(f"{label}-still-going")
-        p.tap(p.wait(60, what="Stop", desc="Stop", exact=True, poll=0.5))
-        assert p.gone(60, desc="Stop", exact=True), f"{label}: Stop did not end the reply"
+        if not press_stop(p):
+            return True  # it finished as the wait ran out
         results[f"{label}_partial"] = True
         say(f"  {label}: still going after {timeout:.0f} s; Stop pressed and ended it (partial)")
         return False
@@ -185,7 +200,92 @@ def step1(p: Phone):
     say(f"step 1 done: reply finished {done - opened:.1f} s after first open")
 
 
+THINK_QUESTION = "How many R letters are in strawberry? Think it through."
 THINK_BULB = re.compile(r"Think(\s· .+)?")
+THOUGHT_FOLD = re.compile(r"Thought for \d+ s")
+
+
+DOWNLOAD_PROGRESS = re.compile(r"[\d.]+ of [\d.]+\s(KB|MB|GB)\b")
+
+
+def downloading(nodes: list) -> list:
+    """The progress lines of downloads under way, as the Models page's strip shows them."""
+    return [n.text for n in nodes if DOWNLOAD_PROGRESS.search(n.text)]
+
+
+def wait_for(p: Phone, timeout: float, what: str, seen) -> list:
+    """Dumps the screen until [seen] finds something in it."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        found = seen(p.dump())
+        if found:
+            return found
+        time.sleep(1)
+    raise TimeoutError(f"did not see {what} within {timeout:.0f} s")
+
+
+CLEAR_PX = 120
+
+
+def press_in_chat(p: Phone, pick) -> None:
+    """Long-presses the message [pick] finds in the chat's nodes, on a part of it that is clear of the bars floating
+    over the list (the top bar and the message bar draw over it). A message too little of which is clear is scrolled
+    into view first, and found again, as a list still settling moves it."""
+    for _ in range(6):
+        time.sleep(1)  # the list may still be settling after a reply
+        nodes = p.dump()
+        node = pick(nodes)
+        top = max((n.bounds[3] for n in p.match(nodes, tag="model_title")), default=0)
+        bottom = min((n.bounds[1] for n in p.match(nodes, tag="composer")), default=10**6)
+        y1, y2 = max(node.bounds[1], top), min(node.bounds[3], bottom)
+        if y2 - y1 >= CLEAR_PX:
+            # on the message's own text: its row is as wide as the list, and a short message's bubble is not
+            x1, x2 = node.bounds[0], node.bounds[2]
+            words = [n for n in nodes if n.text and x1 <= n.bounds[0] and n.bounds[2] <= x2
+                     and y1 <= (n.bounds[1] + n.bounds[3]) // 2 <= y2]
+            assert words, "the message shows no text to press"
+            p.long_press(words[0])
+            return
+        w, h = p.screen_size()
+        # above the clear band, drag the list down to bring it lower; below it, up
+        dy = h // 5 if node.bounds[3] <= top + CLEAR_PX else -h // 5
+        p.swipe(w // 2, h // 2, w // 2, h // 2 + dy)
+    raise AssertionError("the message never came clear of the bars")
+
+
+def model_row(p: Phone, name: str, timeout: float = 20):
+    """A model's row under "Add one for…" on the Models page, titled "<purpose> · <name>" (or the name alone)."""
+    title = re.compile(r"(.+\s·\s)?" + re.escape(name))
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        row = next((n for n in p.dump() if title.fullmatch(n.text)), None)
+        if row:
+            return row
+        time.sleep(1)
+    raise TimeoutError(f"did not see the {name} row within {timeout:.0f} s")
+FOLD_SCROLLS = 40
+
+
+def thought_fold(p: Phone, question: str) -> list:
+    """The last reply's "Thought for <n> s" fold. It heads the reply, so a reply longer than the screen has it above
+    the screen: scroll back up through the reply until the fold shows, or the [question] it answers does (then the
+    reply has no fold), then down again to the latest, where the steps go on."""
+    hide_keyboard(p)
+    w, h = p.screen_size()
+    scrolls = 0
+    while True:
+        nodes = p.dump()
+        fold = [n for n in nodes if THOUGHT_FOLD.search(n.text + n.desc)]
+        asked = any(question in text_within(nodes, n) for n in p.match(nodes, tag="user_message"))
+        if fold or asked or scrolls == FOLD_SCROLLS:
+            break
+        p.swipe(w // 2, h * 35 // 100, w // 2, h * 70 // 100)
+        scrolls += 1
+        time.sleep(0.6)
+    for _ in range(scrolls + 2):
+        p.swipe(w // 2, h * 70 // 100, w // 2, h * 35 // 100)
+        time.sleep(0.3)
+    return fold
 
 
 def set_think(p: Phone, level: str):
@@ -207,34 +307,34 @@ def step2(p: Phone, out: Path):
     for level in ("Quick", "Deep"):
         set_think(p, level)
         before = count_replies(p)
-        type_in_composer(p, "How many R letters are in strawberry? Think it through.")
+        type_in_composer(p, THINK_QUESTION)
         send(p)
         started = time.monotonic()
+        stopped = False
         try:
             wait_reply_done(p, STUCK_AFTER_S, before)
         except TimeoutError:
             # a reply still coming after STUCK_AFTER_S is a model that does not stop (F113): keep the evidence, press
-            # Stop (which the journey also needs to work), and go on; the step is then only partly done
+            # Stop (which the journey also needs to work), and go on; the step is then only partly done. A reply that
+            # finished as the wait ran out is read like any other
             nodes = p.dump()
             text = " ".join(n.text for n in nodes if n.text)
             p.shot(f"2-think-{level.lower()}-still-going")
             (out / f"2-think-{level.lower()}-still-going.txt").write_text(text)
-            p.tap(p.wait(60, what="Stop", desc="Stop", exact=True, poll=0.5))
-            gone = p.gone(60, desc="Stop", exact=True)
+            stopped = press_stop(p)
+        if stopped:
             p.shot(f"2-think-{level.lower()}-stopped")
             results[f"think_{level.lower()}_still_going_after_s"] = STUCK_AFTER_S
-            results[f"think_{level.lower()}_stop_worked"] = gone
+            results[f"think_{level.lower()}_stop_worked"] = True
             results[f"think_{level.lower()}_partial"] = True
-            assert gone, "Stop did not end the reply"
             after = p.dump()
             assert any(
                 re.match(r"(Thinking|Thought for|Stopped)", n.text) for n in after
             ), "no thought fold or 'Stopped' after Stop"
-            say(f"  {level}: still going after {STUCK_AFTER_S} s; Stop pressed, worked={gone}")
+            say(f"  {level}: still going after {STUCK_AFTER_S} s; Stop pressed and ended it")
             continue
         took = time.monotonic() - started
-        nodes = p.dump()
-        fold = [n for n in nodes if re.search(r"Thought for \d+ s", n.text + n.desc)]
+        fold = thought_fold(p, THINK_QUESTION)
         p.shot(f"2-think-{level.lower()}")
         results[f"think_{level.lower()}_reply_s"] = round(took, 1)
         results[f"think_{level.lower()}_fold"] = fold[0].text or fold[0].desc if fold else None
@@ -273,7 +373,10 @@ def step3(p: Phone, out: Path):
     time.sleep(3)
     try:
         before = count_replies(p)
-        p.tap_desc("Add a photo")
+        # the + opens "Add to your message"; its Photo opens the picker
+        p.tap_desc("Add to your message")
+        p.wait(20, what="the Add menu", tag="attach_menu")
+        p.tap_text("Photo", exact=True)
         # the picker shows the phone's own gallery: no picture of it is kept
         first = p.wait(30, what="a picture in the picker", desc="Photo taken on")
         p.tap(first)
@@ -303,50 +406,74 @@ def step4(p: Phone):
     p.wait(20, text="On this phone")
     p.tap_text("Get more models")
     p.wait(20, what="Models", tag="models")
-    p.tap(p.wait(20, text="Gemma 3 4B", exact=True))
-    get = p.wait(30, what="Get Gemma 3 4B", text="Get Gemma 3 4B")
+    p.tap(model_row(p, "Gemma 3 4B"))
+    get = p.wait(30, what="the card's Get", tag="get_button")
     p.shot("4-writer-sheet")
     p.tap(get)
     # the download starts; wait for a few percent, then kill the app
-    p.wait(60, what="the download under way", text="Downloading")
+    wait_for(p, 60, "the download under way", downloading)
     time.sleep(25)
-    progress = [n.text for n in p.dump() if "Downloading" in n.text or "%" in n.text]
+    progress = downloading(p.dump())
+    before_gb = gb_here(progress)
     p.shot("4-downloading")
     say(f"force-stopping during the download ({progress[:2]})")
     p.logcat_clear()
-    p.force_stop()
-    time.sleep(3)
-    p.start()
-    time.sleep(10)
-    # the app is back; find the download in the library and wait for it to finish
+    # the hub's log, streamed to a file until the download ends: logcat's ring buffer (256 KiB) can let the resume's
+    # request roll off before anything reads it
+    hub_log = p.shots.parent / "4-hub.log"
+    with open(hub_log, "w") as sink:
+        streamer = subprocess.Popen(
+            ["adb", "-s", p.serial, "logcat", "-v", "time", "-s", "LlamaBroHub"], stdout=sink, stderr=subprocess.DEVNULL
+        )
+        try:
+            p.force_stop()
+            time.sleep(3)
+            p.start()
+            time.sleep(10)
+            resumed_gb = finish_on_models_page(p)
+        finally:
+            streamer.terminate()
+            streamer.wait(10)
+    # the hub logs each request as "GET <url> <status> Range: bytes=<from>-": a resume asks from past the start
+    got206 = [line for line in hub_log.read_text().splitlines() if re.search(r" 206 Range: bytes=[1-9]\d*-", line)]
+    results["resume_206_lines"] = len(got206)
+    results["resume_log_sample"] = got206[:2]
+    results["resume_gb_before_and_after"] = [before_gb, resumed_gb]
+    p.shot("4-writer-arrived")
+    assert got206, f"the hub's log shows no ranged 206 after the relaunch (see {hub_log.name})"
+    # and the page picks up where it was, not from 0
+    assert None in (before_gb, resumed_gb) or resumed_gb >= before_gb, f"it restarted: {before_gb} -> {resumed_gb} GB"
+    say(f"step 4 done: resumed with a ranged 206 ({before_gb} -> {resumed_gb} GB), Gemma 3 4B is on the phone")
+
+
+def gb_here(progress: list):
+    """How much of a download is here, in GB, from the strip's "0.6 of 3.3 GB · …"; None when no line says."""
+    for line in progress:
+        m = re.match(r"([\d.]+) of [\d.]+\sGB", line)
+        if m:
+            return float(m.group(1))
+    return None
+
+
+def finish_on_models_page(p: Phone):
+    """Waits on the Models page for the download to finish. Returns how much of it the page first showed as here after
+    the relaunch, in GB (None if it never said)."""
     nodes = p.dump()
-    if not p.match(nodes, tag="library"):
+    if not p.match(nodes, tag="models"):
         open_drawer(p)
         tap_main(p, "Models")
     p.wait(30, what="Models", tag="models")
-    # logcat's ring buffer is 256 KiB: read the hub's log early and as we go, or the resume's lines roll off
-    hub_lines: set = set()
-    hub_lines.update(p.logcat("LlamaBroHub").splitlines())
+    first_seen = None
     deadline = time.monotonic() + 20 * 60
-    polls = 0
     while time.monotonic() < deadline:
-        polls += 1
-        if polls % 6 == 0:
-            hub_lines.update(p.logcat("LlamaBroHub").splitlines())
         nodes = p.dump()
-        on_phone = p.match(nodes, text="Gemma 3 4B", exact=True) and not p.match(nodes, text="DOWNLOADING")
-        if on_phone:
-            break
+        if first_seen is None:
+            first_seen = gb_here(downloading(nodes))
+        # done: nothing is downloading, and the model is on the phone
+        if p.match(nodes, text="Gemma 3 4B", exact=True) and not downloading(nodes):
+            return first_seen
         time.sleep(5)
-    else:
-        raise TimeoutError("Gemma 3 4B did not finish after the relaunch")
-    hub_lines.update(p.logcat("LlamaBroHub").splitlines())
-    got206 = sorted(l for l in hub_lines if " 206" in l)
-    results["resume_206_lines"] = len(got206)
-    results["resume_log_sample"] = got206[:2]
-    p.shot("4-writer-arrived")
-    assert got206, "the hub's log shows no 206 after the relaunch"
-    say(f"step 4 done: resumed with a 206 ({len(got206)} lines), Gemma 3 4B is on the phone")
+    raise TimeoutError("Gemma 3 4B did not finish after the relaunch")
 
 
 def step5(p: Phone):
@@ -375,8 +502,7 @@ def step5(p: Phone):
     finish_or_stop(p, "step5-writer", before, 300)
     p.shot("5-writer-replied")
     # edit the first message: long-press it, Edit, change, send
-    first = p.match(p.dump(), tag="user_message")[0]
-    p.long_press(first)
+    press_in_chat(p, lambda nodes: p.match(nodes, tag="user_message")[0])
     p.tap_text("Edit", exact=True)
     p.wait(20, what="the edit line", text="Editing your message")
     type_in_composer(p, " Then add one sentence about why.", append=True)
@@ -499,11 +625,17 @@ def step6(p: Phone):
     p.tap(hit)
     p.wait(30, what="the chat", tag="chat_screen")
     # a reply with text (the stopped one before it has none)
-    nodes = p.dump()
-    with_text = [n for n in p.match(nodes, tag="reply_message") if "words/s" in text_within(nodes, n)]
-    assert with_text, "no finished reply with text to share"
-    reply = with_text[-1]
-    p.long_press(reply)
+
+    def last_with_text(nodes):
+        # a reply's own words, without its time ("2:35 pm") or a note such as "Stopped"
+        def words(n):
+            return re.sub(r"\d{1,2}:\d{2}\s?(am|pm)|Stopped", "", text_within(nodes, n), flags=re.I).strip()
+
+        with_text = [n for n in p.match(nodes, tag="reply_message") if len(words(n)) >= 3]
+        assert with_text, "no finished reply with text to share"
+        return with_text[-1]
+
+    press_in_chat(p, last_with_text)
     p.shot("6-message-menu")
     p.tap_text("Share")
     time.sleep(4)
@@ -516,7 +648,7 @@ def step6(p: Phone):
     say("step 6 done: the share sheet appeared")
 
 
-def step7(p: Phone, model: str = "Gemma 3 4B", chat: str = "Say hi in three words"):
+def step7(p: Phone, model: str = "Gemma 3 4B"):
     say(f"step 7: remove {model}; its chat shows the missing-model line")
     open_drawer(p)
     tap_main(p, "Models")
@@ -537,10 +669,16 @@ def step7(p: Phone, model: str = "Gemma 3 4B", chat: str = "Say hi in three word
         p.key("KEYCODE_MOVE_END")
         p.shell("input keyevent " + " ".join(["KEYCODE_DEL"] * 30))
         hide_keyboard(p)
-    p.tap(p.wait(20, text=chat))
+    # the chat's title is the model's summary of it; its preview names the model that wrote the last reply, and only
+    # step 5's chat had Gemma 3 4B reply
+    previews = wait_for(p, 20, f"the chat {model} replied in", lambda nodes: [n for n in nodes if n.text.startswith(f"{model}:")])
+    p.tap(previews[0])
     line = p.wait(30, what="the missing-model line", text="isn't on this phone")
     p.shot("7-missing")
     say(f"step 7 done: '{line.text}'")
+
+
+CHAT_PREVIEW = re.compile(r"(Gemma 3 4B|Qwen3\.5 0\.8B): ")
 
 
 def tour(p: Phone, suffix: str):
@@ -549,7 +687,9 @@ def tour(p: Phone, suffix: str):
     p.tap_text("Chats", exact=True)
     p.wait(15, what="the Chat list", cls="EditText")
     p.shot(f"8-chat-list-{suffix}")
-    p.tap(p.wait(15, what="a chat", text=chat))
+    # a chat row's preview starts with the model that wrote its last reply
+    chats = wait_for(p, 15, "a chat", lambda nodes: [n for n in nodes if CHAT_PREVIEW.match(n.text)])
+    p.tap(chats[0])
     p.wait(20, what="the chat", tag="chat_screen")
     time.sleep(1)
     p.shot(f"8-chat-{suffix}")
@@ -557,12 +697,11 @@ def tour(p: Phone, suffix: str):
     open_drawer(p)
     tap_main(p, "Models")
     p.wait(15, what="Models", tag="models")
+    # the page lists the models on the phone and, under "Add one for…", the ones to get
     p.shot(f"8-models-{suffix}")
-    p.tap_text("Get more models")
-    p.wait(15, what="Models", tag="models")
-    p.shot(f"8-get-models-{suffix}")
-    p.tap(p.wait(15, what="the Gemma 3 4B card", text=model, exact=True))
-    p.wait(15, what="the Gemma 3 4B sheet", text="Get Gemma 3 4B", exact=False)
+    # Gemma 3 4B, which step 7 removed, is offered again
+    p.tap(model_row(p, "Gemma 3 4B", timeout=15))
+    p.wait(15, what="the Gemma 3 4B sheet", tag="get_button")
     time.sleep(1)
     p.shot(f"8-writer-sheet-{suffix}")
     go_top(p)
@@ -596,6 +735,8 @@ def step8(p: Phone):
 
 
 STEPS = {1: step1, 2: step2, 3: step3, 4: step4, 5: step5, 6: step6, 7: step7, 8: step8}
+# what a step works on that an earlier one makes: step 1's model and chat, step 4's Gemma 3 4B, step 5's chat with it
+NEEDS = {2: [1], 3: [1], 5: [4], 6: [1], 7: [4, 5]}
 
 
 def main():
@@ -610,11 +751,20 @@ def main():
     p = Phone(args.serial, PACKAGE, out / "shots")
     if args.fresh:
         fresh_install(p, args.fresh)
-    failed = None
     if not args.only.startswith("1"):
         p.start()  # a step other than the first starts from a running app
         time.sleep(4)
-    for n in [int(x) for x in args.only.split(",")]:
+    chosen = [int(x) for x in args.only.split(",")]
+    # every step runs, so one run shows every failure: after one fails the app goes back to a main screen, and a step
+    # whose earlier step failed is skipped, as what it works on isn't there
+    failed: dict = {}
+    skipped: dict = {}
+    for n in chosen:
+        missing = [m for m in NEEDS.get(n, []) if m in failed or m in skipped]
+        if missing:
+            skipped[n] = f"step {n}: skipped, as step {', '.join(map(str, missing))} didn't finish"
+            say(skipped[n])
+            continue
         started = time.monotonic()
         try:
             if n in (2, 3):
@@ -623,15 +773,22 @@ def main():
                 STEPS[n](p)
             results[f"step{n}_seconds"] = round(time.monotonic() - started, 1)
         except Exception as e:  # noqa: BLE001
-            failed = f"step {n}: {type(e).__name__}: {e}"
-            say("FAILED " + failed)
+            failed[n] = f"step {n}: {type(e).__name__}: {e}"
+            say("FAILED " + failed[n])
             if n != 3:  # step 3 is in the photo picker, which shows the phone's own gallery: no picture of it is kept
                 p.shot(f"FAILED-step{n}")
-            break
+            try:
+                go_top(p)
+            except Exception as again:  # noqa: BLE001
+                say(f"  could not get back to a main screen after step {n}: {again}")
+    results["failed"] = list(failed.values())
+    results["skipped"] = list(skipped.values())
     (out / "results.json").write_text(json.dumps(results, indent=2))
     (out / "log.txt").write_text("\n".join(log_lines))
     say("results: " + json.dumps(results))
-    sys.exit(1 if failed else 0)
+    passed = [n for n in chosen if n not in failed and n not in skipped]
+    say(f"{len(passed)} of {len(chosen)} steps passed; failed: {sorted(failed) or 'none'}; skipped: {sorted(skipped) or 'none'}")
+    sys.exit(1 if failed or skipped else 0)
 
 
 if __name__ == "__main__":
