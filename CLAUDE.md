@@ -32,10 +32,76 @@ DEMO_DEVICE=<serial> demo/scripts/check.sh --device     # instrumented tests, jo
 ./gradlew ktlintFormat qualityCheck     # format and static analysis
 ```
 
+## How every session works
+
+These rules hold for every session and every task, and change only when the owner says so. They come from stages
+that ran days past their estimates: three weeks of untested drift found at once, one rerun per failure (F211, F212).
+
+**The cycle (every stage, in this order, no step skipped)**
+
+1. Scope: agree the list with the owner, with two-part estimates (below). Visible changes get pictures and a yes first.
+2. Build in small, whole slices; after each slice run only the checks of what it touched.
+3. Verify once, everything: the host gates, the emulator's device checks, the phone pass. Collect every failure.
+4. Triage by cause. Batch every question for the owner into one ask. Fix each cause once, with its test.
+5. Rerun what the fixes touched, then one final full gate; commit. Record decisions (`D<n>`), findings (`F<n>`) and
+   what's left, then stop.
+
+**Never regress, never go in circles**
+
+- Every fix ships with a test that fails without it, so no later change can undo the fix unseen: a demo fix's test
+  goes in the requirement map (`demo/requirements.md`, checked by `demo/scripts/map_check.py`); an SDK fix's test is
+  named in its commit and in its `D<n>` or `F<n>`.
+- Fix the whole class, not the instance: search for every place with the same cause, fix them together, and add a
+  cheap automatic guard (a lint rule, a host check, a test) when one can catch the next occurrence.
+- Before changing code, read its history: `git log` for the lines, and the `D<n>` and `F<n>` they cite. A change that
+  reverses a recorded decision, or reopens a finding, needs the owner's yes. A review finding that contradicts a
+  recorded decision isn't a finding.
+- Ratchets only tighten: budgets, coverage floors and test counts never drop, a skipped test is never left skipped,
+  and every benchmark result is recorded with its date, commit and device state.
+- Nothing fixed is left implicit: why it was fixed goes in the commit, in the code comment citing its `D<n>` or `F<n>`,
+  or in the finding. The next session reads the reason, not the code alone.
+
+**Plan and estimate**
+
+- Work in small stages. A stage ends only when it is verified everywhere it can break: the host checks, the emulator's
+  device checks, and on the phone the benchmarks (`--perf`) and the real-model run (`--real`), about an hour. No stage
+  leaves device checks for later.
+- Estimate the building and the verifying separately, as ranges; verifying has cost as much as building in every
+  stage. At 1.5 times the estimate, or when the scope grows, stop and tell the owner what's done, what's left, the new
+  estimate and what could be dropped.
+- The Gradle checkout, the phone and the emulator take one run at a time: plan around them. While one runs, do work
+  that needs none of them (reading, writing docs, `adb`-only or Docker work, analysis), never wait idle.
+
+**Check**
+
+- Run everything once through, then fix everything: no script, gate or journey stops at its first failure, and the
+  real-model run doesn't. Group the failures by cause and fix them together.
+- Look before fixing: a screen dump (`uiautomator dump`), a Perfetto trace (the benchmark library's
+  `trace_processor_shell`, run on the phone), the whole stack, the actual log. Never guess a tag, a label, a cause or a
+  limit from the code.
+- Iterate on one test or one class. Run the full gate once per batch of fixes, never once per fix. A fix's test must
+  fail without the fix.
+- Device numbers depend on the device's state: refresh rate (the phone runs at 120 Hz), heat, free memory, system
+  services. Compare variants on one phone on one day, one change at a time, never against an old baseline.
+- Before a device run: the phone unlocked and kept awake, and no app, log stream or port forward left from an earlier
+  run. After it, stop everything you started.
+
+**Decide**
+
+- Time-box an investigation at about 30 minutes, then bring the owner the measurements and a choice: fix now, with an
+  estimate, or defer, with the risk.
+- Trade-offs, visible changes and rule changes are the owner's: bring evidence (pictures in light and dark for
+  anything visible) and one recommendation.
+
+**Spend little**
+
+- Read only the part of a file you need (grep, a line range); don't read again what's already in context.
+- Keep updates short: what changed, where it stands, what's left, what you need. No narration.
+- Never claim done, unchanged or proven without checking; say what isn't verified.
+
 ## Rules that save time
 
-- Run a check once per change; debug on the smallest slice (one step, one test), then run the full check. Benchmarks
-  (`--perf`) run only when a change can move a budget.
+- Run a check once per change; debug on the smallest slice (one step, one test), then run the full check.
 - Never run model inference on an emulator. Journeys use a fake engine and run anywhere; real models need a device, and
   device runs are short and attended.
 - Do not commit device serials, home paths, tokens, screenshots, logs, model files or build output. Device scripts read
