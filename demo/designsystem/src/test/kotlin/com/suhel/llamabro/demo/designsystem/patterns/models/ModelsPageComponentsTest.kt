@@ -437,7 +437,7 @@ class ModelsPageComponentsTest {
                 size = "3.4 GB",
                 state = null,
                 capabilities = emptyList(),
-                fact = "1.2M downloads",
+                downloads = "1.2M",
                 modifier = Modifier.width(360.dp).testTag("row"),
                 download = { DownloadPanel(panelView, {}, {}, Modifier.testTag("panel"), compact = true) },
             )
@@ -495,7 +495,7 @@ class ModelsPageComponentsTest {
                 size = "3.4 GB",
                 state = null,
                 capabilities = emptyList(),
-                fact = "Used today",
+                downloads = "1.2M",
                 modifier = Modifier.width(360.dp).testTag("row"),
                 download = if (downloading) ({ DownloadPanel(view, {}, {}, compact = true) }) else null,
             )

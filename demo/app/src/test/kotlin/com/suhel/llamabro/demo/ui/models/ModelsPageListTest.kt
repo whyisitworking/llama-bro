@@ -42,6 +42,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -283,14 +284,16 @@ class ModelsPageListTest {
     // one state word, said once
 
     @Test
-    fun aRowOnThePhoneSaysOnlyDefaultAndADownloadsRowHasNoPill() {
-        assertNull(stateWord(onPhone, null))
-        assertEquals("Default", stateWord(onPhone.copy(isDefault = true), null))
+    fun aRowOnThePhoneSaysOnlyDefaultAndADownloadsRowHasNoPhone() {
+        assertNull(stateWord(onPhone))
+        assertEquals("Default", stateWord(onPhone.copy(isDefault = true)))
+        assertFalse("under On this phone the phone would repeat it", hasFileHere(onPhone, RowState(RowBadge.OnPhone, null)))
         for (stage in DownloadStage.entries) {
             val state = RowState(RowBadge.Paused, DownloadView(stage, "Q4_K_M", 0.3f, "1.0 of 3.4\u00A0GB"))
-            assertNull("the footer says $stage; no pill repeats it", stateWord(deep, state))
+            assertFalse("the footer says $stage; no phone repeats it", hasFileHere(deep, state))
         }
-        assertEquals("On phone", stateWord(deep, RowState(RowBadge.OnPhone, null)))
+        // another row whose repo has a file here has the phone on line 2 (D251)
+        assertTrue(hasFileHere(deep, RowState(RowBadge.OnPhone, null)))
     }
 
     // a model that can't chat

@@ -234,6 +234,22 @@ object DemoIcons {
                 "l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94z" +
                 "M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z",
         )
+    /** A model's whole download, as a fact on its row (D251): Material's `sd_storage`. */
+    val Storage =
+        icon(
+            "Storage",
+            "M18,2h-8L4.02,8 4,20c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2L20,4c0,-1.1 -0.9,-2 -2,-2z" +
+                "M12,8h-2L10,4h2v4zM15,8h-2L13,4h2v4zM18,8h-2L16,4h2v4z",
+        )
+
+    /** A size of the model is on this phone, as a fact on its row (D251): Material's `smartphone`. */
+    val OnPhone =
+        icon(
+            "OnPhone",
+            "M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2L19,3c0,-1.1 -0.9,-1.99 -2,-1.99z" +
+                "M17,19L7,19L7,5h10v14z",
+        )
+
     val Image =
         icon(
             "Image",

@@ -46,7 +46,7 @@ class ModelsPageRowTest {
             size = "3.4 GB",
             state = "Current",
             capabilities = emptyList(),
-            fact = null,
+            downloads = null,
             onInfo = if (info) ({}) else null,
         )
 

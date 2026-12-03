@@ -168,7 +168,7 @@ class ModelRowAndDownloadPanelTest {
         onClick: (() -> Unit)? = null,
         onLongClick: (() -> Unit)? = null,
         onInfo: (() -> Unit)? = null,
-        // a row with no icons and no fact: its mark alone makes line 2's quiet end at large font
+        // a row with no size, icons or fact: its mark alone makes line 2's facts at large font
         bare: Boolean = false,
         download: (@Composable () -> Unit)? = null,
     ) {
@@ -177,10 +177,10 @@ class ModelRowAndDownloadPanelTest {
             fit = fit,
             fitDescription = "Runs well",
             maker = maker,
-            size = "3.4 GB",
+            size = if (bare) null else "3.4 GB",
             state = state,
             capabilities = if (bare) emptyList() else listOf(DemoIcons.CapabilityImages to "Sees images"),
-            fact = if (bare) null else "1.2M downloads",
+            downloads = if (bare) null else "1.2M",
             modifier = Modifier.width(360.dp).testTag(tag),
             onClick = onClick,
             onLongClick = onLongClick,
@@ -219,11 +219,13 @@ class ModelRowAndDownloadPanelTest {
     }
 
     @Test
-    fun atTwiceTheFontALongMakerDoesNotCutTheSize() {
-        // the size is the line's fact that matters: at large font the line wraps rather than ellipsise it
-        show(fontScale = 2f) { GemmaRow("row", maker = "Alibaba Qwen", state = "Current", onInfo = {}) }
-        val layout = rule.onNodeWithText("Alibaba Qwen\u00A0· 3.4 GB").layout()
-        assertFalse("the size is cut", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+    fun atTwiceTheFontNeitherTheSizeNorALongMakerIsCut() {
+        // the size leads the facts' line; the maker has a line of its own at large font, and wraps rather than cuts
+        show(fontScale = 2f) { GemmaRow("row", maker = "Alibaba Qwen and friends", state = "Current", onInfo = {}) }
+        val size = rule.onNodeWithText("3.4 GB", useUnmergedTree = true).layout()
+        assertFalse("the size is cut", (0 until size.lineCount).any { size.isLineEllipsized(it) })
+        val maker = rule.onNodeWithText("Alibaba Qwen and friends").layout()
+        assertFalse("the maker is cut", (0 until maker.lineCount).any { maker.isLineEllipsized(it) })
     }
 
     @Test
@@ -292,10 +294,32 @@ class ModelRowAndDownloadPanelTest {
     }
 
     @Test
-    fun atTwiceTheFontTheStateMovesUnderItsLine() {
+    fun atTwiceTheFontTheStateMovesUnderTheName() {
         show(fontScale = 2f) { GemmaRow("row", state = "On phone") }
-        val line = rule.onNodeWithText("Google\u00A0· 3.4 GB").getBoundsInRoot()
-        assertTrue(rule.onNodeWithText("On phone").getBoundsInRoot().top >= line.bottom)
+        val name = rule.onNodeWithText("Gemma 3 4B").getBoundsInRoot()
+        assertTrue(rule.onNodeWithText("On phone").getBoundsInRoot().top >= name.bottom)
+    }
+
+    /** The fit symbol is on the name's first line, however many lines the name takes (D251). */
+    @Test
+    fun theFitIsOnTheNamesFirstLine() {
+        show { GemmaRow("row", name = "A model whose name is long enough to take two lines of the row") }
+        val name = rule.onNodeWithText("A model whose name", substring = true)
+        val firstLine = name.layout().getLineBottom(0) / rule.density.density
+        val top = name.getBoundsInRoot().top.value
+        val fit = rule.onNodeWithContentDescription("Runs well", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("centred on line 1", top + firstLine / 2, (fit.top.value + fit.bottom.value) / 2, 1.5f)
+    }
+
+    /** Line 2: the size, the downloads and the capabilities come first, and the maker last (D251). */
+    @Test
+    fun lineTwoHasTheFactsFirstAndTheMakerLast() {
+        show { GemmaRow("row") }
+        val size = rule.onNodeWithContentDescription("3.4 GB").getBoundsInRoot()
+        val downloads = rule.onNodeWithContentDescription("1.2M downloads").getBoundsInRoot()
+        val maker = rule.onNodeWithText("Google").getBoundsInRoot()
+        assertTrue(size.right <= downloads.left)
+        assertTrue(downloads.right <= maker.left)
     }
 
     @Test

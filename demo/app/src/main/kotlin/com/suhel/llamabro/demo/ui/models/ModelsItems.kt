@@ -23,8 +23,9 @@ internal const val MODEL_ROW = "model_row"
 
 /**
  * A model as the page's one row (docs/design/models-page.md §3, D123): [ModelEntry] mapped to [ModelRow]'s typed
- * slots. The fit as a symbol only (its words are taught in "What's a model?"); line 2 the maker and [size], the whole
- * download, the capabilities as icons, a Hugging Face result's downloads ([fact]) and the state's small mark; and while
+ * slots. The fit as a symbol only (its words are taught in "What's a model?"); line 2 the [size], the whole download,
+ * a Hugging Face result's [downloads], whether its repo has a file here, the capabilities as icons, "Default" and the
+ * maker (D251); and while
  * its repo downloads ([state]'s view), the compact ring panel, there in every download stage so the row keeps one
  * height.
  */
@@ -34,7 +35,7 @@ internal fun EntryRow(
     fit: FitView?,
     size: SizeText?,
     state: RowState?,
-    fact: String?,
+    downloads: String?,
     onClick: () -> Unit,
     onToggle: () -> Unit,
     onCancel: () -> Unit,
@@ -51,10 +52,11 @@ internal fun EntryRow(
         // through the one maker map
         maker = entry.maker ?: Names.makerOf(entry.repo, entry.repo.substringBefore('/')).takeIf { size == null },
         size = size?.text(),
-        state = stateWord(entry, state),
+        state = stateWord(entry),
         capabilities = capabilities(entry),
-        fact = fact,
+        downloads = downloads,
         modifier = modifier.testTag(MODEL_ROW),
+        onPhone = hasFileHere(entry, state),
         onClick = onClick,
         download = download?.let { view -> { DownloadPanel(view, onToggle, onCancel, compact = true) } },
     )
@@ -76,25 +78,24 @@ internal fun SizeText.text(): String =
     }
 
 /**
- * The state's small mark on line 2 (§3). A model on the phone says only whether new chats use it ("Default"): under
- * "On this phone" an "On phone" pill repeats the label. While a download's footer is there the
- * footer alone says where it stands ("Downloading · Q4_K_M"), so there is no pill to repeat it. Any other row
- * says its repo has a file here ("On phone"), if it has.
+ * The state's word on line 2 (§3): a model on the phone says only whether new chats use it ("Default"); under "On this
+ * phone" a mark would repeat the label.
  */
-internal fun stateWord(entry: ModelEntry, state: RowState?): String? =
-    when {
-        entry.onPhone -> "Default".takeIf { entry.isDefault }
-        state?.download != null -> null
-        state?.badge == RowBadge.OnPhone -> "On phone"
-        else -> null
-    }
+internal fun stateWord(entry: ModelEntry): String? = "Default".takeIf { entry.onPhone && entry.isDefault }
 
 /**
- * Line 2's quiet last item: a Hugging Face result's downloads in words ("1.2M downloads"); nothing on any other row,
- * whose maker and size say enough (D123: the less text, the better).
+ * Whether line 2 has the phone (D251): a row other than one under "On this phone" whose repo has a file here. While a
+ * download's footer is there, the footer alone says where it stands ("Downloading · Q4_K_M").
+ */
+internal fun hasFileHere(entry: ModelEntry, state: RowState?): Boolean =
+    !entry.onPhone && state?.download == null && state?.badge == RowBadge.OnPhone
+
+/**
+ * A Hugging Face result's downloads as line 2 shows them by their icon ("1.2M"); nothing on any other row, whose
+ * maker and size say enough (D123: the less text, the better).
  */
 internal fun factOf(entry: ModelEntry, fromHub: Boolean): String? =
-    entry.downloads?.takeIf { fromHub && !entry.onPhone }?.let { "${Format.downloads(it)} downloads" }
+    entry.downloads?.takeIf { fromHub && !entry.onPhone }?.let(Format::downloads)
 
 /**
  * What the row can do, as icons in the one fixed order, each with its words. A model that can't chat shows none: its

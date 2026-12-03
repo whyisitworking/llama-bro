@@ -101,7 +101,7 @@ internal fun ListsSheetSamples() {
                                 size = "3.4 GB",
                                 state = state,
                                 capabilities = listOf(DemoIcons.CapabilityImages to "Sees images"),
-                                fact = null,
+                                downloads = null,
                                 onClick = {},
                                 onLongClick = {},
                                 onInfo = {},
@@ -150,7 +150,7 @@ internal fun RemovalSamples() {
                     size = "2.8 GB",
                     state = null,
                     capabilities = listOf(DemoIcons.CapabilityThinks to "Thinks"),
-                    fact = null,
+                    downloads = null,
                     onClick = {},
                 )
             }

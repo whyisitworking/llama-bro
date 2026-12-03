@@ -82,7 +82,7 @@ internal fun ModelRowSamples() {
                     state = null,
                     capabilities = capabilities,
                     // a Hugging Face result: its download count is line 2's quiet last item
-                    fact = "1.2M downloads",
+                    downloads = "1.2M",
                     onClick = {},
                 )
             }
@@ -95,7 +95,7 @@ internal fun ModelRowSamples() {
                     size = "about 2.7 GB",
                     state = null,
                     capabilities = capabilities,
-                    fact = null,
+                    downloads = null,
                 )
             }
             row {
@@ -107,7 +107,7 @@ internal fun ModelRowSamples() {
                     size = "0.6 GB",
                     state = "Default",
                     capabilities = listOf(DemoIcons.CapabilityThinks to "Thinks"),
-                    fact = null,
+                    downloads = null,
                 )
             }
             row {
@@ -121,7 +121,7 @@ internal fun ModelRowSamples() {
                     // a model that can't chat: its symbol says so; the name stays in the ink and no embeddings glyph
                     // repeats it
                     capabilities = emptyList(),
-                    fact = null,
+                    downloads = null,
                 )
             }
             for (view in stages) {
@@ -135,7 +135,7 @@ internal fun ModelRowSamples() {
                         // the footer says where the download stands: no mark on line 2
                         state = null,
                         capabilities = emptyList(),
-                        fact = null,
+                        downloads = null,
                         download = { DownloadPanel(view, onToggle = {}, onCancel = {}, compact = true) },
                     )
                 }

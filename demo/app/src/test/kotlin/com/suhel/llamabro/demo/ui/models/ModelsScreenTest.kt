@@ -118,7 +118,7 @@ class ModelsScreenTest {
                         fit = null,
                         size = entry.size,
                         state = states[entry.repo],
-                        fact = null,
+                        downloads = null,
                         onClick = {},
                         onToggle = {},
                         onCancel = {},

@@ -186,7 +186,7 @@ private fun SwitcherRow(
         state = "Default".takeIf { model.isDefault },
         capabilities = capabilities(entry),
         // no "Used today" (D123): the less text, the better
-        fact = null,
+        downloads = null,
         onClick = onClick,
         onLongClick = onLongClick,
         onInfo = onInfo,

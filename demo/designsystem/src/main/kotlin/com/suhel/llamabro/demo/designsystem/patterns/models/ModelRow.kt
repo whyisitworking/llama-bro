@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,11 +28,16 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
@@ -53,14 +59,15 @@ import com.suhel.llamabro.demo.designsystem.layout.scaledWithText
 import kotlin.math.min
 
 /**
- * One model, wherever a list shows one (models-page design §3, the "ultra subtle" design, D123): two lines and
- * the fit symbol on the right, centred on both, so the row is balanced.
+ * One model, wherever a list shows one (models-page design §3, the "ultra subtle" design, D123, D251): two lines,
+ * the fit symbol on the right of the first.
  *
  * 1. The [name] (Regular, in the ink whatever the model can do: its fit symbol says it can't chat; never the first
- *    thing cut).
- * 2. One muted line: "[maker] · [size]" (the whole download's size), the [capabilities] as soft light icons with no
- *    words, then the quiet [fact] (a Hugging Face result's download count) and the [state] mark ("Default", "On
- * phone"), small and soft, never a pill; each fades through as it changes.
+ *    thing cut), with the fit symbol centred on its first line.
+ * 2. One muted line, its facts as small icons with their numbers, in one fixed order: the [size] (the whole
+ *    download's), a Hugging Face result's [downloads], a phone when a size of it is [onPhone], the [capabilities] as
+ *    soft light icons, the [state] word ("Default"), and last the [maker], which is what shortens when the line is
+ *    long. A screen reader hears the line as words.
  * 3. The [download] footer, a compact [DownloadPanel], in every download stage, so a row keeps one height while its
  *    download changes. When the download lands or goes, the footer fades and folds away together, and when one
  *    starts it unfolds, then fades in, on [rowSizeSpec], the spec the list moves the row's neighbours with.
@@ -89,8 +96,9 @@ fun ModelRow(
     size: String?,
     state: String?,
     capabilities: List<Pair<ImageVector, String>>,
-    fact: String?,
+    downloads: String?,
     modifier: Modifier = Modifier,
+    onPhone: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onInfo: (() -> Unit)? = null,
@@ -122,7 +130,9 @@ fun ModelRow(
             }
         }
     Row(
-        modifier.fillMaxWidth().then(action).padding(horizontal = side, vertical = RowInset),
+        // the room above and below is the lines' own, so the info action's 48 dp, centred on line 1, stays inside
+        // the lines' layout as F130 needs, reaching into that room
+        modifier.fillMaxWidth().then(action).padding(horizontal = side),
         // at large font the lines are always more than two: the mark stays by the name
         verticalAlignment = rowAlignment(large),
     ) {
@@ -132,12 +142,12 @@ fun ModelRow(
         }
         val lines: @Composable () -> Unit = {
             RowLines(
-                RowContent(name, fit, fitDescription, maker, size, state, capabilities, fact),
+                RowContent(name, fit, fitDescription, maker, size, state, capabilities, downloads, onPhone),
                 large,
                 still,
                 download,
                 info = onInfo != null,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(vertical = RowInset),
             )
         }
         Box(Modifier.weight(1f)) {
@@ -161,11 +171,11 @@ private class RowContent(
     val size: String?,
     val state: String?,
     val capabilities: List<Pair<ImageVector, String>>,
-    val fact: String?,
-) {
-    // a no-break space before the dot, as the app's lines have: a wrapped line never starts with it
-    val makerAndSize: String get() = listOfNotNull(maker, size).joinToString("\u00A0· ")
-}
+    val downloads: String?,
+    val onPhone: Boolean,
+)
+
+private const val ON_PHONE = "On phone"
 
 /** The row's inner inset, every row's: its text starts where its list's dividers do. */
 private val RowInset = DemoSpacing.item
@@ -229,53 +239,103 @@ private fun RowLines(
             Column(inset, verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
                 Name(content.name)
                 RightSlot(content, info)
-                Text(
-                    content.makerAndSize,
-                    color = LocalDemoColors.current.muted,
-                    style = DemoType.bodySmall,
-                    // at large font a long maker would cut the size, the line's fact that matters: it wraps
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // the icons and marks take a line of their own; a mark arriving or leaving eases its height
+                // the facts and marks take a line of their own; a mark arriving or leaving eases its height
                 Row(
                     Modifier.animateContentSize(if (still) snap() else rowSizeSpec()),
                     horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
                     verticalAlignment = Alignment.CenterVertically,
-                ) { Hints(content) }
+                ) { Facts(content) }
+                content.maker?.let {
+                    // at large font a long maker wraps rather than cuts
+                    Text(
+                        it,
+                        color = LocalDemoColors.current.muted,
+                        style = DemoType.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         } else {
-            // the lines are at least a target tall, so the info action's 48 dp sits whole over them, centred as the
-            // fit symbol is, in every row alike (F130)
-            Row(
-                inset.heightIn(min = DemoSize.target),
-                horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
-                    Name(content.name)
-                    Row(
-                        Modifier.heightIn(min = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)),
-                        horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+            // the lines are at least a target tall, so the info action's 48 dp sits whole over the row (F130)
+            Column(inset.heightIn(min = DemoSize.target), verticalArrangement = Arrangement.spacedBy(DemoSpacing.inline)) {
+                // the fit symbol on the name's first line, wherever the name wraps (D251)
+                Row(horizontalArrangement = Arrangement.spacedBy(DemoSpacing.block)) {
+                    Box(Modifier.weight(1f)) { Name(content.name) }
+                    Box(Modifier.height(titleLine()), contentAlignment = Alignment.Center) { RightSlot(content, info) }
+                }
+                Row(
+                    Modifier.heightIn(min = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)),
+                    horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Facts(content)
+                    content.maker?.let { maker ->
+                        if (content.hasFacts) SoftItem(SEPARATOR)
                         Text(
-                            content.makerAndSize,
+                            maker,
                             Modifier.weight(1f, fill = false),
                             color = LocalDemoColors.current.muted,
                             style = DemoType.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Hints(content)
                     }
                 }
-                RightSlot(content, info)
             }
         }
         CompositionLocalProvider(LocalEdgeBleed provides RowBleed) { DownloadFooter(download, still) }
     }
 }
+
+/** The height of the name's first line, which the fit symbol is centred on. */
+@Composable
+private fun titleLine(): Dp = with(LocalDensity.current) { DemoType.title.lineHeight.toDp() }
+
+/** Whether line 2 has anything before the maker. */
+private val RowContent.hasFacts: Boolean
+    get() = size != null || downloads != null || onPhone || capabilities.isNotEmpty() || state != null
+
+/**
+ * Line 2's facts before the maker, in their fixed order, each heard as words ("1.2M downloads", "On phone"); a fact
+ * or the state word that changes fades through.
+ */
+@Composable
+private fun Facts(content: RowContent) {
+    content.size?.let { IconFact(DemoIcons.Storage, it, it) }
+    FadeThrough(content.downloads) { shown -> if (shown != null) IconFact(DemoIcons.Download, shown, "$shown downloads") }
+    if (content.onPhone) FactIcon(DemoIcons.OnPhone, ON_PHONE)
+    if (content.capabilities.isNotEmpty()) {
+        Row(
+            Modifier.clearAndSetSemantics { contentDescription = content.capabilities.joinToString(", ") { it.second } },
+            horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { HintIcons(content.capabilities) }
+    }
+    FadeThrough(content.state) { shown -> if (shown != null) QuietItem(shown) }
+}
+
+/** A fact as a small soft icon and its number ("6.6 GB"), heard as [spoken]. */
+@Composable
+private fun IconFact(icon: ImageVector, text: String, spoken: String) {
+    Row(
+        Modifier.clearAndSetSemantics { contentDescription = spoken },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FactGap),
+    ) {
+        FactIcon(icon, null)
+        Text(text, color = LocalDemoColors.current.muted, style = DemoType.bodySmall, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun FactIcon(icon: ImageVector, description: String?) {
+    val size = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)
+    Icon(icon, contentDescription = description, tint = LocalDemoColors.current.soft, modifier = Modifier.size(size))
+}
+
+/** Between a fact's icon and its number: closer than between two facts, so each reads as one. */
+private val FactGap = 2.dp
 
 /** The name: Regular, in the ink; two lines before it is ever cut. */
 @Composable
@@ -287,13 +347,6 @@ private fun Name(name: String) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-/** Line 2's quiet end: the capability icons, the fact, and the state's mark, fading through as it changes. */
-@Composable
-private fun Hints(content: RowContent) {
-    if (content.capabilities.isNotEmpty() || content.fact != null) CapabilityIcons(content.capabilities, content.fact)
-    FadeThrough(content.state) { shown -> if (shown != null) QuietItem(shown) }
 }
 
 /** The fit symbol, with the info action's place before it when the row has one. */
