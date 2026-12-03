@@ -214,7 +214,7 @@ its amendments to know what holds now.
 | [D151](#d151-a-debug-build-tunes-the-glass-on-the-phone) A debug build tunes the glass on the phone | 2026-11-25 | D152 |
 | [D152](#d152-the-glass-is-a-setting-under-appearance-saved-with-a-sample-at-the-bottom) The glass is a setting under Appearance, saved, with a sample at the bottom | 2026-11-25 | [D223](#d223), [D229](#d229) |
 | [D153](#d153-the-glass-scales-to-the-phone-lighter-where-the-phone-doesnt-vouch-for-itself) The glass scales to the phone: lighter where the phone doesn't vouch for itself | 2026-11-25 | D154, [D162](#d162-a-bars-copy-of-the-page-is-as-much-smaller-as-its-blur-can-hide) |
-| [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | [D158](#d158) |
+| [D154](#d154-a-bar-can-draw-the-glass-on-it-in-its-own-passes-a-lighter-phone-does-by-default) A bar can draw the glass on it in its own passes; a lighter phone does by default | 2026-11-25 | [D158](#d158), [D241](#d241) |
 | [D155](#d155-a-chat-knows-what-its-model-can-do-before-it-loads-the-hub-reads-the-installed-headers-each-load-corrects-it) A chat knows what its model can do before it loads: the hub reads the installed headers; each load corrects it | 2026-11-25 | |
 | [D156](#d156-a-link-on-a-models-page-to-another-gguf-model-opens-its-card-in-the-same-sheet-every-card-opens-on-hugging-face-from-its-top-row) A link on a model's page to another GGUF model opens its card in the same sheet; every card opens on Hugging Face from its top row | 2026-11-25 | [D222](#d222) |
 | [D157](#d157-settings-groups-options-by-what-they-change-inference-what-the-model-reads-and-writes-processor-where-it-runs-memory-how-long-it-stays) Settings groups options by what they change: Inference (what the model reads and writes), Processor (where it runs), Memory (how long it stays) | 2026-11-25 | |
@@ -266,6 +266,7 @@ its amendments to know what holds now.
 | [D236](#d236) A removed or replaced document's text is erased from the library's files at once | 2026-12-02 | |
 | [D237](#d237) A `runtime` package holds what chat, voice and server mode share of a loaded model | 2026-12-02 | |
 | [D238](#d238) The container only builds the app's parts; `AppScreens` makes the screens' view models | 2026-12-02 | |
+| [D241](#d241) Every phone's bars draw the glass on them | 2026-12-03 | |
 
 **Repository and process**
 
@@ -4455,3 +4456,20 @@ under the internal-API marker, which sets the thread's tag wherever the coroutin
 Consequences: A new device test needs the rule (the SDK's and the design system's) or the test app (the demo's) to be
 checked. The share card copies its bitmap on the IO thread that writes the PNG. The SDK's device tests need the phone,
 so they show their violations only on a phone run.
+
+<a id="d241"></a>
+### D241. Every phone's bars draw the glass on them
+
+Status: Decided (2026-12-03). Amends D154.
+
+Context: Under D154 only a Light phone's bars drew the chips and panels on them; a Full phone kept each piece's own
+lens, two offscreen passes per piece. The glass was measured at 90 Hz (F183 to F187), where a frame has 11.1 ms. At
+120 Hz it has 8.3 ms, and a reply streaming under the bars redraws every piece each frame: the streaming budget
+(frame overrun P90 at most 0 ms) was missed by 2.9 ms on the owner's phone, on `main` as on this stage (F212).
+Decision: A floating bar draws the glass on it in its own passes wherever it runs its blur shader (Android 13 and up),
+whatever the phone's tier; `GlassTheme.merges` is gone. A Light phone still reads a copy twice as small for the bars'
+blur, and its glass off the bars still bends without its own blur pass.
+Consequences: Streaming at 120 Hz meets its budget (overrun P90 −1.3 ms, the main thread's CPU per frame P50 10.6 to
+6.6 ms, F212). The chips and the message bar are a touch softer on a Full phone too, as D154 described for a Light
+one: text under them reads less sharply and their coloured edge is weaker (the owner chose this over a slower glass,
+with pictures of both, 2026-12-03).

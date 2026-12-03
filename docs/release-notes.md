@@ -18,6 +18,10 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   StrictMode's untagged-socket guard no longer sees them flagged.
 - **Demo: debug builds run under every StrictMode guard** (D240), with a log line and a flash, and so does every device
   test. Sharing a reply as a picture no longer reads the picture back on the main thread.
+- **Demo: a reply streams smoothly on a 120 Hz screen** (D241). The bars draw the glass of the buttons and fields on
+  them in their own passes on every phone, as lighter phones already did, so the glass is a touch softer there.
+- **Demo: a dictation the server ends as it finishes gives its text at once** (D235), or says the transcription
+  failed, instead of waiting out its time limit with nothing.
 - **Fixed: `maxTurns` holds across an automatic compaction.** A send that compacted the history and went on could make
   up to twice `maxTurns` model requests; it now makes at most `maxTurns`, as documented.
 - **Fixed: the server's audio upload limit counts a text field's bytes**, as `maxBodyBytes` promises, not its

@@ -81,11 +81,9 @@ internal fun FloatingLayer(
     val shaders = remember { if (progressive) ProgressiveBlur() else null }
     // where the layer sits over the page, so it draws the part of the page that lies under it
     var at by remember { mutableStateOf(Offset.Zero) }
-    // the glass on the bar, which the bar draws in its own passes when the glass says so (D154)
+    // the glass on the bar, which the bar draws in its own passes wherever it runs its shader (D154, D241)
     val container = remember(backdrop) { backdrop?.let(::GlassContainer) }
-    val merging =
-        LocalGlass.current.merges(LocalGlassTier.current) && page != null && shaders != null &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val merging = page != null && shaders != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     SideEffect { container?.active = merging }
     Box(Modifier.fillMaxWidth().onGloballyPositioned { at = it.positionOnScreen() }) {
         val where = { at }

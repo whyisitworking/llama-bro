@@ -4847,10 +4847,32 @@ pass before anything was built on it (D25, the PA plan).
   for is still in the app (`demo/scripts/e2e/names_check.py`), so a rename fails on the host, not on the phone.
 - **Feeds:** testing.md, `demo/scripts/e2e/`.
 
+<a id="f212"></a>
+### F212. At 120 Hz a reply streaming under the full glass misses its frame budget; the chips' own passes are the cost
+
+- **Finding:** Streaming a reply at 60 tokens a second under the bars, the release build misses its budget (frame
+  overrun P90 at most 0 ms): +2.9 ms on `main`, +0.01 and +2.8 ms on this stage. Perfetto shows the app's own
+  deadlines met (7 of 1,347 frames missed) and 43% of frames held back in the buffer queue: the frames back up after
+  the main thread, on the render thread and GPU. Content capture (Android System Intelligence, about 1.7 ms of the
+  main thread a frame) is not the cause: switched off, the overrun stays +2.9 ms. Each part of the Light tier alone on
+  the Full glass: the bars' blur on a quarter-size copy +0.6 ms; the chips' lens without its own blur +1.7 ms; the
+  chips drawn in the bars' passes (D154) −1.3 ms, with the main thread's CPU per frame P50 10.6 to 6.6 ms. The whole
+  Light tier: −0.6 ms. The Java heap held while streaming varied from 30 to 85 MB between runs of the same work, as
+  the collector ran (it counts garbage not yet freed).
+- **Evidence:** phone CPH2649 at 120 Hz (Android 17, its display set to 120 Hz since the glass was measured at 90 Hz,
+  F183), `PERF_CLASSES=StreamingBenchmark demo/scripts/check.sh --device --perf --only perf`, 10 iterations each, the
+  benchmark build with each change applied alone and reverted after; Perfetto's trace processor (from the benchmark
+  library) on the phone over one iteration's trace (2026-12-03).
+- **Not measured:** the merged glass at 90 Hz; a mid-range phone; streaming before the glass (no record after F108).
+- **Means:** the passes, not the pixels, cost the frame (as F186 found on the CPU); the bars draw the glass on them on
+  every phone (D241). The heap budget's reading is noisy run to run.
+- **Feeds:** D241.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F212 | At 120 Hz a reply streaming under the full glass misses its frame budget; the chips' own passes are the cost | D241 |
 | F211 | The real-model run had drifted from the app it drives, and its last step had never run | testing.md, `demo/scripts/e2e/` |
 | F210 | Three native tests that failed once under load passed 30 runs each under full CPU load | testing.md |
 | F209 | A long-lived Gradle daemon's detekt can misread a module the SDK just changed | check scripts' `quality` |

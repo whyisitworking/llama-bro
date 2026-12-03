@@ -91,8 +91,8 @@ internal data class MergedShape(val rect: Rect, val corner: Float, val style: Gl
 
 /**
  * The glass a floating bar draws itself (D154): each piece of glass on the bar over the same [backdrop] puts its
- * [MergedShape] here, and while [active] ([GlassTheme.merges], where the bar can run its shader) the
- * bar bends and blurs it in the passes it runs anyway, and the piece draws only its rim and its content.
+ * [MergedShape] here, and while [active] (where the bar can run its shader, D241) the bar bends and blurs it in the
+ * passes it runs anyway, and the piece draws only its rim and its content.
  */
 @Stable
 internal class GlassContainer(val backdrop: Backdrop) {
