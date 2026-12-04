@@ -129,10 +129,11 @@ class ChatJourneys : Journey() {
         see("Try again")
         shot("1-the-plain-line")
 
-        // "Smaller size" opens this model's own sheet, on Smaller; Get starts that file
+        // "Smaller size" opens this model's own sheet, on Smaller; Download starts that file. The Recommended file is
+        // the one on the phone, so the one list of sizes notes it "On phone", not by its title (D252)
         tap("Smaller size")
         see("Smaller")
-        see("Recommended")
+        see("On phone")
         Thread.sleep(SHEET_SETTLE_MILLIS)
         shot("2-the-sheet-on-smaller")
         // the chat already runs this model: no "Start a chat" on it; Download fetches the Smaller file

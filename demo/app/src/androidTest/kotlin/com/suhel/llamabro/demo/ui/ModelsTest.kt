@@ -620,9 +620,10 @@ class ModelsTest {
         onPhone("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")
         showModels()
         waitFor("Qwen3.5 0.8B")
-        // line 2 of the row, "maker · size" (On this phone's note says what all of them take, so the row is asked)
+        // line 2 of the row, "maker · capabilities · size" (On this phone's note says what all of them take, so the row
+        // is asked); the size is a fact read by its spoken label, not its text (D251)
         val size = Format.size(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"))
-        compose.onNode(hasTestTag("model_row") and hasText(size, substring = true)).assertIsDisplayed()
+        compose.onNode(hasTestTag("model_row") and hasContentDescription(size, substring = true)).assertIsDisplayed()
     }
 
     @Test fun downloadingShowsItsControls() {
