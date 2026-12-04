@@ -93,6 +93,11 @@ model.loadReport.device     // Npu: it tried the NPU, then the GPU, then the CPU
 model.loadReport.attempts   // every chip it tried, and why it passed over the others
 ```
 
+```kotlin
+llama.loadModel(source) { devicePolicy = DevicePolicy.Prefer(DeviceKind.Gpu) }   // that chip first, or Only(…)
+llama.loadModel(source) { loraAdapters = listOf(LoraAdapter(adapterPath, scale = 1f)) }   // your fine-tune on top
+```
+
 [Loading](sdk/README.md#loading) · [Hugging Face](sdk/README.md#downloading-from-hugging-face) ·
 [Background downloads](sdk/README.md#background-downloads) · [Faster chips](sdk/README.md#faster-chips)
 
@@ -109,6 +114,13 @@ chat.endReasoning()                                     // stop thinking and ans
 
 val saved = chat.toJson()                               // store it anywhere
 val restored = model.restoreConversation(saved)         // and carry on later
+```
+
+```kotlin
+val tutor = model.conversation { defaults { sampling { temperature = 0.3f }; reasoning { budgetTokens = 256 } } }
+chat.regenerate().collect()                      // a new reply in place of the last one
+val (used, size) = chat.contextUsage.value       // how much of the context the chat fills
+val cost = chat.countTokens("Will this fit?")    // before you send it, in the next release
 ```
 
 [A chat screen in five minutes](sdk/README.md#five-minutes-a-chat-screen) ·
@@ -210,6 +222,11 @@ llama.loadModel(source) { speculative = Speculative.Ngram(then = Speculative.Mtp
 
 // the largest context this phone's free memory can hold (the default), or one you choose
 llama.loadModel(source) { contextSize = ContextSize.Auto }
+```
+
+```kotlin
+// a context cache in 8 bits: about half the memory, so ContextSize.Auto fits about twice the tokens
+llama.loadModel(source) { kvCacheType = KvCacheType.Q8_0 }
 ```
 
 On a code edit, drafting takes Qwen3.5 4B on the NPU from <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to
