@@ -6,6 +6,23 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **Fixed: the server's pairing page opens in a minified app** (F213). It was named relative to a class R8 moves, so
+  a release build had no page to serve; it is named from the root now, and a host check rejects relative names.
+- **Demo: the server answers to your own key** (D249), typed on the Server page before serving and matched exactly. No
+  key is made for you; a key an earlier version made is kept and matched as before. A dot marks the Server tab and
+  menu while serving (D247), the docked view shows the address (D248), and the drawer says "Running" (D245).
+- **Demo: a model's card lists every size in one list** (D252), with "Smaller", "Recommended" or "Best quality" under
+  the three sizes and "On phone" under one that is here, and every download starts with "Download". A model row's
+  second line is the maker, what it can do, its size and its downloads, a dot apart (D251, D254, D255).
+- **Demo: search offers your recent searches and suggestions** in two lines that scroll together while nothing is
+  typed (D250).
+- **Demo: a sent message rises from the bar and a reply's newest words fade in** as it streams (D253), within the
+  frame budget at 120 Hz.
+- **Demo: sheets behave under a drag.** One dragged away stays away (F215), and one tall enough to reach the status bar
+  stops at its edge and moves with the finger (F216).
+- **Demo: smaller fixes.** A chat's line shows the embedder's download when a document needs it (F214, D244); Photo is
+  offered only for a model that can see (D246); the "Hold the mic" line is gone (D243).
+
 - **Demo: About opens every licence notice the app ships**, one row for each, with its whole text kept in the app
   so it opens offline. The repository has a security policy (`SECURITY.md`).
 - **Demo: the line above the message bar is read out** by screen readers as it appears, a refusal or a note as much
