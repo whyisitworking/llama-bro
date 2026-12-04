@@ -3,7 +3,7 @@ package com.suhel.llamabro.conversation
 import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.chat.ToolCall
 
-/** Compaction constants, verbatim from llama.cpp b12653 ui/apps/chat/src/lib/constants/compaction.constants.ts. */
+/** Compaction constants, verbatim from llama.cpp b12979 ui/apps/chat/src/lib/constants/compaction.constants.ts. */
 public object Compaction {
     /** The instruction appended to the summary request. */
     public const val DEFAULT_PROMPT: String =
@@ -27,7 +27,7 @@ public object Compaction {
  */
 internal fun unansweredToolCalls(history: List<Message>): List<ToolCall> = ToolBatch.of(history)?.unanswered.orEmpty()
 
-/** Port of llama.cpp b12653 ui/apps/chat/src/lib/utils/compaction.ts. */
+/** Port of llama.cpp b12979 ui/apps/chat/src/lib/utils/compaction.ts. */
 internal object CompactionPlanner {
     /** ui/apps/chat `isPrefix`: what every request keeps first. */
     private fun isPrefix(m: Message) = m is Message.System

@@ -4946,10 +4946,54 @@ pass before anything was built on it (D25, the PA plan).
   host, counting neither the gallery's samples nor comments (`e2e-names-test.sh`, run by the `scripts` step).
 - **Feeds:** F211, D251, D252, `e2e-names-test.sh`.
 
+<a id="f218"></a>
+### F218. The upgrade to b12979: the contract still holds on the Mac, patches 0001 and 0007 are dropped, and a named tool choice is still not enforced on Qwen3.5
+
+- **Finding:** At b12979 (`c59af87cb`, upstream's tag on 2026-12-04, 326 commits after b12653) the SDK matches upstream
+  llama-server on every contract case on the Mac. Four of the six patches apply unchanged (0002, 0003, 0005, 0008).
+  0001 still applies but can no longer take effect: every gated delta-net call now passes K = 1
+  (`src/models/delta-net-base.cpp:36`, `:268`), and with MTP Qwen3.5's delta-net replays the kept tokens instead
+  (#31669, `src/llama-context.cpp:193-194`), which F149 measured at +114% NPU prefill against 0001's +70%. 0007 no
+  longer applies, and upstream now does what it did: a zero-timeout read uses `dspqueue_read_noblock` wherever the
+  symbol loaded (`ggml-hexagon/htp-drv.cpp:190-191`). #30432 (0002) is still open; the server still has no hook to stop
+  a load (0003); `lfm3a-gen.cpp` is untouched and Hexagon still has no `ARANGE` (0005).
+- **What changed for the SDK:** the build is named b12979 (`llama.build`, the version string, the hub's user agent and
+  golden, the demo's About row). The code the bridge copies or ports is unchanged: `server.cpp`'s `ex_wrapper` (`:64`)
+  and `server_prepare_params` (`:119`), the backend loader (`ggml-backend-reg.cpp`, which only gains an HRX backend),
+  `is_audio_file` (`mtmd-helper.cpp`) and the web client's compaction; every command-line flag the bridge sets still
+  exists. The bridge doesn't use `llama_model_quantize_params` (new fields) or the server's tools (`server-tools.cpp`,
+  +1,344 lines, new `/tools/tasks` routes). The error words D115 matches are unchanged (`UpstreamMessagesTest`). New
+  upstream defaults the SDK inherits: Hexagon 2.0's 8-bit integer matmul and flash attention and f16 lowering
+  (`ggml-hexagon.cpp:137`, `:139`, `:157`; measured in the upgrade's step 2), and NPU polling up to 50 ms before
+  blocking when `GGML_HEXAGON_OPPOLL` is unset (`:3738`; it blocked at b12653). New OpenCL build options for an Adreno
+  binary kernel library are off (D257). Fixes the SDK gets with the pin include GDN replay (#31669), named and
+  allowed-subset tool choice in the parser (#31564), `--json-schema` passed to chat parsing (#31862), prompt-cache
+  restores (#28992, #30997, #32828), shared sliding-window cells (#32309), Qwen3-ASR context placement (#33135),
+  readers unblocked on shutdown (#33404), no re-verification on checkpoint replay at temperature 0 (#33373), the Hexagon
+  8-bit scaling accuracy fix (#33166), and OpenCL speculative-verify kernels (#32909, #33098).
+- **Tool choice, measured:** upstream reads a named choice as "required, only this tool" (#31564,
+  `common/chat.cpp`). On the Mac with Qwen3.5 4B Q4_K_M at temperature 0 ("Tell me something about Cairo." with
+  `get_weather` and `get_time`): with thinking on, the model's default, neither `"required"` nor the named choice makes
+  a call, the reply is prose after the reasoning; with thinking off both make two calls, `get_weather` and `get_time`,
+  so the name doesn't narrow them. The SDK and upstream answer alike (contract case `x-12-tool-choice-named` SAME), so
+  `ToolChoice.Required` and `ToolChoice.Function` ask for what upstream offers, and upstream doesn't enforce it on this
+  model.
+- **Evidence:** `sdk/scripts/check.sh` on the host, every step PASS: build, native (115 s, including the `load_stops_*`
+  tests for 0003), the contract 76/76 identical on Qwen3.5 4B with its projector, 75/75 on Llama 3.2 3B, 12/12 on
+  upstream's audio test model; server-contract, tools-ui (compaction golden unchanged), cformat, hub-golden (only the
+  golden's build label changed), api, quality, lint, jvm, e2e, aar, scripts. Demo `unit`: only the About goldens
+  changed (the build label). The backends rebuilt in Qualcomm's image with both binary-kernel options off.
+  `test-prepare.sh` still checked for 0001; it now checks 0003 and runs in the `scripts` step. Not run yet: the phone's
+  `device`, `device-contract` and `device-speech`.
+- **Means:** the pin moves to b12979 with four patches (D256). Not re-measured: any speed; Hexagon 2.0's defaults
+  (step 2), polling (step 3), MTP with replay on the phone (step 4), GPU drafting (step 6).
+- **Feeds:** D256, D257, F149, F162, D80, D115.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F218 | The upgrade to b12979: contract identical on the Mac; 0001 and 0007 dropped; a named tool choice still not enforced on Qwen3.5 | D256, D257, F149, F162 |
 | F217 | Stage 6's device tests and benchmarks still looked for the card's Basic and Advanced | F211, `e2e-names-test.sh` |
 | F216 | A sheet tall enough to reach the status bar shook under a drag | F215, `TallSheetDragTest` |
 | F215 | The chat's model switcher, dragged down, slid away and came back up by itself | F118, `SheetReexpandTest` |

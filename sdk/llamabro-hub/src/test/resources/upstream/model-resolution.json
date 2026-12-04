@@ -1,5 +1,5 @@
 {
-  "llama_cpp": "b12653",
+  "llama_cpp": "b12979",
   "plan_cases": [
     {
       "name": "flat exact tag",

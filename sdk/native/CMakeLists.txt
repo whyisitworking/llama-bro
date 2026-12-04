@@ -78,6 +78,11 @@ endif()
 if("opencl" IN_LIST LB_BACKENDS)
     # upstream's defaults: kernels embedded, Adreno kernels on, OpenCL 3.0 (ggml-opencl/CMakeLists.txt)
     set(GGML_OPENCL ON CACHE BOOL "" FORCE)
+    # except the Adreno binary kernel library (new since b12653, on upstream): Qualcomm publishes it for Windows
+    # on ARM64 only, so on Android the backend would look for libadreno-opencl-kernels.so at init, find none and use its
+    # built-in kernels, as at b12653. Off keeps that without the lookup (D257).
+    set(GGML_OPENCL_USE_ADRENO_BIN_KERNELS   OFF CACHE BOOL "" FORCE)
+    set(GGML_OPENCL_ADRENO_BIN_KERNELS_FETCH OFF CACHE BOOL "" FORCE)
 endif()
 
 # llama.cpp's cmake/build-info.cmake asks `git rev-parse --short HEAD` and `git rev-list --count HEAD` in the

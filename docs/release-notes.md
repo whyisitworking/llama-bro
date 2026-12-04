@@ -6,6 +6,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **llama.cpp b12979** (D256, F218): Hexagon 2.0 (8-bit integer matrix multiply and flash attention on the NPU), MTP
+  on Qwen3.5 through upstream's delta-net replay, prompt-cache and sliding-window cache fixes, and OpenCL kernels for
+  speculative verify. Patches 0001 and 0007 are dropped: upstream now does what they did.
 - **Fixed: the server's pairing page opens in a minified app** (F213). It was named relative to a class R8 moves, so
   a release build had no page to serve; it is named from the root now, and a host check rejects relative names.
 - **Demo: the server answers to your own key** (D249), typed on the Server page before serving and matched exactly. No

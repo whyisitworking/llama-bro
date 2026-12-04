@@ -15,12 +15,13 @@ bash "$here/prepare-llama.sh" "$tmp" || fail "first run failed"
 second="$(bash "$here/prepare-llama.sh" "$tmp")" || fail "second run failed"
 echo "$second" | grep -q "up to date" || fail "second run did not print 'up to date': $second"
 
-grep -qF "(K == 1 || n_tokens > K)" \
-    "$tmp/llama.cpp/ggml/src/ggml-hexagon/htp-kparams.cpp" || fail "0001-hexagon-gdn-long-batch.patch not applied"
+# a line patch 0003 adds: any shipped patch would do, this one is ours and has no upstream equivalent
+marker="void server_context::set_load_abort_callback"
+grep -qF "$marker" "$tmp/llama.cpp/tools/server/server-context.cpp" || fail "0003-load-progress-stop-hook.patch not applied"
 
 (cd "$native" && bash scripts/prepare-llama.sh build/test-prepare) >/dev/null || fail "in-repo run failed"
-grep -qF "(K == 1 || n_tokens > K)" \
-    "$inrepo/llama.cpp/ggml/src/ggml-hexagon/htp-kparams.cpp" || fail "patch not applied when OUT_DIR is inside a git repo"
+grep -qF "$marker" "$inrepo/llama.cpp/tools/server/server-context.cpp" ||
+    fail "patch not applied when OUT_DIR is inside a git repo"
 
 [ -z "$(git -C "$native/third_party/llama.cpp" status --porcelain)" ] || fail "submodule has changes"
 

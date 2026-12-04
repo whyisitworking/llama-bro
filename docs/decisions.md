@@ -115,7 +115,7 @@ its amendments to know what holds now.
 
 | Decision | Date | Amended by |
 |---|---|---|
-| [D10](#d10-llamacpp-version-and-patches) llama.cpp version and patches | 2026-11-04 | [D52](#d52-llamacpp-is-pinned-at-b12352), [D55](#d55-upstream-pr-30432-is-carried-as-a-patch-until-it-merges), [D67](#d67-cancelling-a-load-aborts-its-weight-reading-through-a-carried-patch), [D80](#d80-patch-0001-becomes-a-one-line-hexagon-gate-instead-of-the-delta-net-headtail-split), [D91](#d91-patch-0004-the-prompt-caches-swa-rule-applies-only-to-memory-that-can-be-partly-removed), [D93](#d93-llamacpp-is-pinned-at-b12479-upstream-master-on-2026-11-17), [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) |
+| [D10](#d10-llamacpp-version-and-patches) llama.cpp version and patches | 2026-11-04 | [D52](#d52-llamacpp-is-pinned-at-b12352), [D55](#d55-upstream-pr-30432-is-carried-as-a-patch-until-it-merges), [D67](#d67-cancelling-a-load-aborts-its-weight-reading-through-a-carried-patch), [D80](#d80-patch-0001-becomes-a-one-line-hexagon-gate-instead-of-the-delta-net-headtail-split), [D91](#d91-patch-0004-the-prompt-caches-swa-rule-applies-only-to-memory-that-can-be-partly-removed), [D93](#d93-llamacpp-is-pinned-at-b12479-upstream-master-on-2026-11-17), [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23), [D256](#d256) |
 | [D12](#d12-inference-engine) Inference engine | 2026-11-03 | |
 | [D17](#d17-phone-defaults) Phone defaults | 2026-11-03 | |
 | [D20](#d20-native-packaging) Native packaging | 2026-11-04 | |
@@ -132,18 +132,20 @@ its amendments to know what holds now.
 | [D54](#d54-the-npus-skeleton-is-found-through-ggml_hexagon_libhtp_dir) The NPU's skeleton is found through GGML_HEXAGON_LIBHTP_DIR | 2026-11-13 | |
 | [D55](#d55-upstream-pr-30432-is-carried-as-a-patch-until-it-merges) Upstream PR #30432 is carried as a patch until it merges | 2026-11-13 | |
 | [D67](#d67-cancelling-a-load-aborts-its-weight-reading-through-a-carried-patch) Cancelling a load aborts its weight reading, through a carried patch | 2026-11-15 | |
-| [D80](#d80-patch-0001-becomes-a-one-line-hexagon-gate-instead-of-the-delta-net-headtail-split) Patch 0001 becomes a one-line Hexagon gate instead of the delta-net head/tail split | 2026-11-15 | |
+| [D80](#d80-patch-0001-becomes-a-one-line-hexagon-gate-instead-of-the-delta-net-headtail-split) Patch 0001 becomes a one-line Hexagon gate instead of the delta-net head/tail split | 2026-11-15 |[D256](#d256) |
 | [D86](#d86-the-npu-polls-for-its-results-by-default-llamabroconfignpupolling-and-two-patches-make-speech-on-the-npu-fast) The NPU polls for its results by default (`LlamaBroConfig.npuPolling`), and two patches make… | 2026-11-17 | [D90](#d90-npu-polling-goes-back-to-upstreams-default-off-and-the-speech-output-patches-move-to-the-voice-mode-phase), [D94](#d94-patch-0006-rides-on-upstreams-two-output-flags-an-output-that-asks-for-embeddings-only-skips-the-lm-head), [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) |
 | [D90](#d90-npu-polling-goes-back-to-upstreams-default-off-and-the-speech-output-patches-move-to-the-voice-mode-phase) NPU polling goes back to upstream's default (off), and the speech-output patches move to the… | 2026-11-17 | |
 | [D91](#d91-patch-0004-the-prompt-caches-swa-rule-applies-only-to-memory-that-can-be-partly-removed) Patch 0004: the prompt cache's SWA rule applies only to memory that can be partly removed | 2026-11-16 | [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) |
 | [D92](#d92-auto-keeps-trying-the-npu-and-the-gpu-on-every-qualcomm-chip-only-one-phone-is-verified) `Auto` keeps trying the NPU and the GPU on every Qualcomm chip; only one phone is verified | 2026-11-17 | |
 | [D93](#d93-llamacpp-is-pinned-at-b12479-upstream-master-on-2026-11-17) llama.cpp is pinned at b12479 (upstream master on 2026-11-17) | 2026-11-17 | [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) |
-| [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) llama.cpp is pinned at b12653 (upstream master on 2026-11-23) | 2026-11-23 | |
+| [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) llama.cpp is pinned at b12653 (upstream master on 2026-11-23) | 2026-11-23 |[D256](#d256) |
 | [D94](#d94-patch-0006-rides-on-upstreams-two-output-flags-an-output-that-asks-for-embeddings-only-skips-the-lm-head) Patch 0006 rides on upstream's two output flags: an output that asks for embeddings only skips… | 2026-11-18 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) |
 | [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) Patch 0006 is dropped: speech computes the text head on every frame again | 2026-11-19 | |
 | [D112](#d112-the-vulkan-recipe-leaves-the-live-build-for-researchvulkan-adreno) The Vulkan recipe leaves the live build for research/vulkan-adreno | 2026-11-19 | |
 | [D207](#d207) The llama.cpp build is named in one file, and the hub's User-Agent names the real versions | 2026-11-27 | |
 | [D213](#d213) The bridge's internal functions return a result type | 2026-11-28 | |
+| [D256](#d256) llama.cpp is pinned at b12979 (upstream master on 2026-12-04) | 2026-12-04 | |
+| [D257](#d257) The OpenCL backend is built without the Adreno binary kernel library | 2026-12-04 | |
 
 **Voice**
 
@@ -4632,3 +4634,35 @@ plain numbers ("3.4 GB", "1.2M"), heard as "1.2M downloads"; their icons are gon
 next. The maker comes first and is still what shortens on a narrow line; at large text it has a line of its own over
 the other parts.
 Consequences: The box icon and the fact gap D254 added are gone. Tests: the ModelRows and Models goldens.
+
+<a id="d256"></a>
+### D256. llama.cpp is pinned at b12979 (upstream master on 2026-12-04)
+
+Status: Decided (2026-12-04). Amends D137.
+
+Context: The owner approved upgrading to the newest build tag on the day the work starts (the upgrade plan, 2026-12-04)
+and chose b12979 over b12977, the last tag before upstream split ggml-opencl by operation. Upstream's tag b12979
+(`c59af87cb`, 326 commits after b12653) brings Hexagon 2.0, GDN replay for MTP, prompt-cache and sliding-window cache
+fixes, and OpenCL kernels for speculative verify (F218).
+Decision: The submodule moves to `c59af87cb`, named b12979. Patches 0001 and 0007 are dropped: GDN replay makes every
+delta-net call K = 1, so 0001 can no longer take effect, and upstream now reads without blocking on a zero timeout
+wherever the symbol loaded, as 0007 did. 0002, 0003, 0005 and 0008 ship unchanged. Hexagon's run-time defaults stay
+upstream's until measured (the upgrade's step 2).
+Consequences: Speed statements measured at b12653 or earlier stay as measured until retested. NPU polling's default
+changes underneath `npuPolling = false` (upstream now polls up to 50 ms, then blocks); the upgrade's step 3 settles
+what the option says.
+
+<a id="d257"></a>
+### D257. The OpenCL backend is built without the Adreno binary kernel library
+
+Status: Decided (2026-12-04)
+
+Context: Since b12653 upstream has two OpenCL build options, `GGML_OPENCL_USE_ADRENO_BIN_KERNELS` and
+`GGML_OPENCL_ADRENO_BIN_KERNELS_FETCH`, both on (`ggml/CMakeLists.txt:273-274`, #31759). The library is published for
+Windows on ARM64 only, and fetched only there (`ggml-opencl/CMakeLists.txt:116-120`); on any other system the backend
+tries to open `libadreno-opencl-kernels.so` at init and, finding none, uses its built-in kernels
+(`ggml-opencl.cpp:553-572`, `cl-common.h:21-28`).
+Decision: Both options are off in `sdk/native/CMakeLists.txt`. On Android this changes nothing the backend runs: the
+built-in kernels, as at b12653.
+Consequences: No library lookup at init and no build-time download. The plan's on/off measurement (step 6e) has
+nothing to measure until Qualcomm publishes the library for Android.

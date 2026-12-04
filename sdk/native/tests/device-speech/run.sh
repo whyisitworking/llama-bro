@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Device speech check (F155, F156, F162, patches 0005-0007, D86): LFM3-Omni-2B speaks through upstream llama-server's
+# Device speech check (F155, F156, F162, patch 0005, D86): LFM3-Omni-2B speaks through upstream llama-server's
 # /tts with everything on the phone's NPU, polling on as with npuPolling (GGML_HEXAGON_OPPOLL=1). Passes when:
 #   - a 55-word text gives at least 10 s of audio (about 19 s is normal); without patch 0005 Hexagon tiles the
 #     depthformer's codebook table, which its lookup read through a view, and every request returned an empty WAV;

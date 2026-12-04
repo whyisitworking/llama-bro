@@ -179,6 +179,8 @@ step_scripts() {
     else
         echo "llama.build: the submodule has no tag here, not compared"
     fi
+    # prepare-llama.sh: a second run is a no-op, a shipped patch is in place, the submodule untouched
+    bash "$native/scripts/test-prepare.sh" &&
     bash "$sdk/scripts/tests/device-preflight-test.sh" && bash "$sdk/scripts/tests/installed-guard-test.sh" &&
         bash "$sdk/scripts/tests/cool-test.sh" &&
         bash "$sdk/scripts/tests/bench-sh-test.sh" &&
