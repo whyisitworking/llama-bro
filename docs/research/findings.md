@@ -4947,7 +4947,7 @@ pass before anything was built on it (D25, the PA plan).
 - **Feeds:** F211, D251, D252, `e2e-names-test.sh`.
 
 <a id="f218"></a>
-### F218. The upgrade to b12979: the contract still holds on the Mac, patches 0001 and 0007 are dropped, and a named tool choice is still not enforced on Qwen3.5
+### F218. The upgrade to b12979: the contract holds on the Mac and the NPU, patches 0001 and 0007 are dropped, NPU output changes with Hexagon 2.0, and a named tool choice is still not enforced on Qwen3.5
 
 - **Finding:** At b12979 (`c59af87cb`, upstream's tag on 2026-12-04, 326 commits after b12653) the SDK matches upstream
   llama-server on every contract case on the Mac. Four of the six patches apply unchanged (0002, 0003, 0005, 0008).
@@ -4983,17 +4983,30 @@ pass before anything was built on it (D25, the PA plan).
   upstream's audio test model; server-contract, tools-ui (compaction golden unchanged), cformat, hub-golden (only the
   golden's build label changed), api, quality, lint, jvm, e2e, aar, scripts. Demo `unit`: only the About goldens
   changed (the build label). The backends rebuilt in Qualcomm's image with both binary-kernel options off.
-  `test-prepare.sh` still checked for 0001; it now checks 0003 and runs in the `scripts` step. Not run yet: the phone's
-  `device`, `device-contract` and `device-speech`.
-- **Means:** the pin moves to b12979 with four patches (D256). Not re-measured: any speed; Hexagon 2.0's defaults
-  (step 2), polling (step 3), MTP with replay on the phone (step 4), GPU drafting (step 6).
-- **Feeds:** D256, D257, F149, F162, D80, D115.
+  `test-prepare.sh` still checked for 0001; it now checks 0003 and runs in the `scripts` step. On the phone (OnePlus 13,
+  thermal status 0 at the start): device-contract 76/76 identical on `HTP0`; device-speech 19.12 s of audio in 11.45 s,
+  1.67 times real time (1.91 at b12653, F180; one run); device, after the two references below were re-taken: every
+  module's tests, acceptance full 30 of 31 (the 31st the tolerated F27), cpu, gpu and noskel 5 of 5, and the three
+  minified builds load a model.
+- **NPU output changed:** two hexagon device tests compare the SDK on HTP0 with upstream's own reply on HTP0, and
+  failed on their b12653 references. Upstream llama-server at b12979 from the shell, with the same flags and requests,
+  gives exactly the SDK's new replies: the 16-token story now starts "The fog rolled in off the Atlantic", and the DFlash
+  JSON names the BLAS backends "BLAS (OpenBLAS)" and so on. Setting `GGML_HEXAGON_MM_SELECT=2` or
+  `GGML_HEXAGON_OPLOWER=0` alone brings b12653's story back; `GGML_HEXAGON_FA_SELECT=2` doesn't. So Hexagon 2.0's
+  8-bit matmul and f16 lowering change NPU greedy output; whether for the worse is the upgrade's step 2. Both references
+  were re-taken from upstream at b12979. As at b12653 (F73), DFlash's reply on the NPU differs from plain greedy's.
+- **Tool choice in the API:** `ToolChoice`'s KDoc said "Call this tool" and "At least one tool call"; it now says what
+  the SDK asks for and cites this finding (the owner's choice, 2026-12-04).
+- **Means:** the pin moves to b12979 with four patches (D256). Not re-measured: any speed, speech's included; Hexagon
+  2.0's defaults and their output (step 2), polling (step 3), MTP with replay on the phone (step 4), GPU drafting
+  (step 6).
+- **Feeds:** D256, D257, F73, F149, F162, F180, D80, D115, `ToolChoice`.
 
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
-| F218 | The upgrade to b12979: contract identical on the Mac; 0001 and 0007 dropped; a named tool choice still not enforced on Qwen3.5 | D256, D257, F149, F162 |
+| F218 | The upgrade to b12979: contract identical on the Mac and the NPU; 0001 and 0007 dropped; Hexagon 2.0 changes NPU output; a named tool choice still not enforced on Qwen3.5 | D256, D257, F149, F162 |
 | F217 | Stage 6's device tests and benchmarks still looked for the card's Basic and Advanced | F211, `e2e-names-test.sh` |
 | F216 | A sheet tall enough to reach the status bar shook under a drag | F215, `TallSheetDragTest` |
 | F215 | The chat's model switcher, dragged down, slid away and came back up by itself | F118, `SheetReexpandTest` |

@@ -8,7 +8,9 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 - **llama.cpp b12979** (D256, F218): Hexagon 2.0 (8-bit integer matrix multiply and flash attention on the NPU), MTP
   on Qwen3.5 through upstream's delta-net replay, prompt-cache and sliding-window cache fixes, and OpenCL kernels for
-  speculative verify. Patches 0001 and 0007 are dropped: upstream now does what they did.
+  speculative verify. Patches 0001 and 0007 are dropped: upstream now does what they did. Replies on the NPU can
+  differ from earlier builds' at the same seed, as upstream's do. `ToolChoice` now says how far a choice is enforced:
+  on Qwen3.5 with thinking on, `Required` and `Function` can still be answered without a call.
 - **Fixed: the server's pairing page opens in a minified app** (F213). It was named relative to a class R8 moves, so
   a release build had no page to serve; it is named from the root now, and a host check rejects relative names.
 - **Demo: the server answers to your own key** (D249), typed on the Server page before serving and matched exactly. No

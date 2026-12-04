@@ -5,22 +5,20 @@
     "platforms": ["Linux", "Windows", "macOS", "Android"]
   },
   {
-    "name": "OpenBLAS",
+    "name": "BLAS (OpenBLAS)",
     "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS",
-    "platforms": ["Linux", "macOS"]
+    "platforms": ["Linux", "macOS", "Windows"]
   },
   {
-    "name": "BLIS",
+    "name": "BLAS (BLIS)",
     "cmake_flag": "See BLIS.md",
     "platforms": ["Linux", "macOS", "Windows"]
   },
   {
-    "name": "AMD AOCL-BLAS",
+    "name": "BLAS (AMD AOCL-BLAS)",
     "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=AOCL_mt",
     "platforms": ["Linux"]
   },
   {
-    "name": "Intel oneMKL",
-    "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=Intel10_64lp",
-    "platforms": ["Linux"]
- 
+    "name": "BLAS (Intel oneMKL)",
+    "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=Intel10_

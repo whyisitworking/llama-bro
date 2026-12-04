@@ -14,7 +14,12 @@ public data class Tool(public val name: String, public val description: String, 
     }
 }
 
-/** OpenAI's `tool_choice`. */
+/**
+ * OpenAI's `tool_choice`, passed to llama-server as it is. How far it is enforced depends on the model's chat
+ * format: at llama.cpp b12979, Qwen3.5 with thinking on can reply without a call under [Required] or [Function], and
+ * with thinking off [Function] doesn't keep it from calling the other tools
+ * ([F218](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f218)).
+ */
 public sealed interface ToolChoice {
     /** The model decides. */
     public data object Auto : ToolChoice
@@ -22,11 +27,11 @@ public sealed interface ToolChoice {
     /** No tool calls. */
     public data object None : ToolChoice
 
-    /** At least one tool call. */
+    /** Asks for at least one tool call. */
     public data object Required : ToolChoice
 
     /**
-     * Call this tool.
+     * Asks for a call to this tool only.
      * @property name the tool's name.
      */
     public data class Function(public val name: String) : ToolChoice

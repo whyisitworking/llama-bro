@@ -111,8 +111,9 @@ class DeviceChoiceDeviceTest {
     fun autoPicksTheNpuAndMatchesTheShellRun() {
         load(DevicePolicy.Auto).use { m ->
             assertReport(m.loadReport, DeviceKind.Npu, "HTP0", "hexagon")
-            // F36: the shell user's and the first device probe app's reply on HTP0 (NPU output is deterministic, F4)
-            assertEquals("\n\n<think>\nHere's a thinking process that leads to the story above:\n\n", m.greedy16())
+            // upstream llama-server's reply from the shell on HTP0 at the pinned build (F36; NPU output is
+            // deterministic, F4); Hexagon 2.0's 8-bit matmul and f16 lowering changed it at b12979 (F218)
+            assertEquals("\n\nThe fog rolled in off the Atlantic, thick and grey, swallowing the horizon", m.greedy16())
         }
     }
 

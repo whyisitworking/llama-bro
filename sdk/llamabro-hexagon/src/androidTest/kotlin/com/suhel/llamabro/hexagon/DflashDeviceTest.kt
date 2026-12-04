@@ -32,7 +32,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Compares SDK DFlash on HTP0 with the upstream greedy JSON reply from the draft-model spike. */
+/**
+ * Compares SDK DFlash on HTP0 with upstream llama-server's greedy DFlash JSON reply on HTP0 at the pinned build (F73,
+ * F218).
+ */
 @RunWith(AndroidJUnit4::class)
 class DflashDeviceTest {
     @get:Rule(order = Int.MIN_VALUE)
