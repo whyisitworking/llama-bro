@@ -5082,10 +5082,28 @@ pass before anything was built on it (D25, the PA plan).
   not carried (D261); `MtpPolicy`'s GPU reason says both facts (`ModelConfigTest.speculativeAutoIsOffOnEveryChip`).
 - **Feeds:** D261, F125, F67, F75, F80.
 
+<a id="f223"></a>
+### F223. Of step 7's two upstream PRs, #30722's bug breaks typed output on Gemma 4 with Think off at b12979, and #31483's never reaches llama-server
+
+- **Finding:** #30722: with Gemma 4, a JSON schema and `enable_thinking: false` (what typed output with Think off
+  sends), b12979's grammar still allows a thought channel with reasoning before the JSON. On Gemma 4 E2B, greedy, the
+  model wrote reasoning in 7 of 8 replies and ran out of its 512 tokens in 4, which then had no valid JSON; with the PR,
+  no reasoning, 8 of 8 valid, 72-234 tokens. Gemma 4 is offered through the demo's search (non-gated uploads with
+  millions of downloads). #31483: llama-server never asks the sliding-window cache for a cut it can't satisfy, because
+  it keeps the live state only below `pos_eval - n_swa + 2` (`server-slot-sched.cpp:23-26`), so the bug the PR fixes
+  doesn't reach the SDK; cached replies after cuts to 1,500-2,600 tokens equal uncached ones on Gemma 3 4B.
+- **Evidence:** [results-2026-12-04.md](../../research/ph/upstream-prs/results-2026-12-04.md) and its scripts; the PR's
+  own grammar test built at b12979 fails without the fix and passes with it.
+- **Means:** #30722 is carried as patch 0009 (D262), with the native `gemma4_schema_grammar_gates_thinking`, which fails
+  without it; #31483 is not carried. Below the bar and not carried this stage: #32771 (speed with MTP only) and #33379
+  (2-3% with MTP).
+- **Feeds:** D262, D63, F143.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F223 | #30722's bug breaks typed output on Gemma 4 with Think off; #31483's never reaches llama-server | D262, D63 |
 | F222 | b12979: drafting still aborts the GPU; upstream's fix stops it, but every mode is then slower | D261, F125, F67 |
 | F221 | MTP with replay on the NPU: prefill 0.86 of off, decode +10%, better than patch 0001 | F67, F149, D256 |
 | F220 | Upstream's new NPU polling default is as fast as always polling; blocking makes speech 37% slower | D259, D90, F156 |

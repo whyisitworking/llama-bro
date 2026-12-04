@@ -3,6 +3,7 @@
 #include "llamabro.h"
 #include "config.h"
 
+#include "chat.h"
 #include "common.h"
 #include "ggml-backend.h"
 #include "gguf.h"
@@ -21,7 +22,9 @@
 #include <vector>
 #include <cstring>
 #include <functional>
+#include <fstream>
 #include <map>
+#include <sstream>
 #include <cmath>
 #include <regex>
 #include <string>
@@ -2778,8 +2781,35 @@ static void attachment_unreadable_path_is_the_requests_400() {
     std::filesystem::remove_all(dir);
 }
 
+// Gemma 4 with a JSON schema and thinking off: the grammar must not let the model write a thought first, or typed output
+// with Think off runs out of tokens (upstream #30722, patch 0009, F223). Without the patch the grammar is the same with
+// thinking on and off; with it, thinking off allows only an empty thought channel. No model needed: the template is
+// llama.cpp's own copy of Gemma 4's.
+static void gemma4_schema_grammar_gates_thinking() {
+    std::ifstream file(std::string(LB_TEST_LLAMA_DIR) + "/models/templates/google-gemma-4-31B-it.jinja");
+    LB_CHECK(file.good());
+    std::stringstream text;
+    text << file.rdbuf();
+    common_chat_templates_ptr tmpls(common_chat_templates_init(nullptr, text.str()));
+    common_chat_templates_inputs in;
+    common_chat_msg user;
+    user.role = "user";
+    user.content = "Is a tomato a fruit?";
+    in.messages = {user};
+    in.json_schema = R"({"type":"object","properties":{"answer":{"type":"string"}},"required":["answer"]})";
+    in.reasoning_format = COMMON_REASONING_FORMAT_AUTO;
+    in.enable_thinking = true;
+    const common_chat_params on = common_chat_templates_apply(tmpls.get(), in);
+    in.enable_thinking = false;
+    const common_chat_params off = common_chat_templates_apply(tmpls.get(), in);
+    LB_CHECK(!on.grammar.empty());
+    LB_CHECK(!off.grammar.empty());
+    LB_CHECK(on.grammar != off.grammar);
+}
+
 int main(int argc, char ** argv) {
     const std::map<std::string, std::function<void()>> tests = {
+        {"gemma4_schema_grammar_gates_thinking", gemma4_schema_grammar_gates_thinking},
         {"runtime_init_twice_same_config_ok", runtime_init_twice_same_config_ok},
         {"backends_empty_before_init", backends_empty_before_init},
         {"optional_backend_failure_is_reported", optional_backend_failure_is_reported},

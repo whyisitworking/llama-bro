@@ -1,0 +1,18 @@
+From: upstream PR #30722 (head 5fc64138), unmerged at b12979 (F223, D262)
+Subject: chat : gate thinking on enable_thinking in gemma4 schema grammar
+
+diff --git a/common/parsers/gemma4.cpp b/common/parsers/gemma4.cpp
+index 5ba2648890b4..dc9552666876 100644
+--- a/common/parsers/gemma4.cpp
++++ b/common/parsers/gemma4.cpp
+@@ -214,6 +214,10 @@ common_chat_params common_chat_params_init_gemma4(const common_chat_template &
+             auto response_format = p.literal("```json") <<
+                 p.content(p.schema(p.json(), "response-format-schema", inputs.json_schema)) <<
+                 p.literal("```");
++            if (!inputs.enable_thinking) {
++                auto prompt_thought = p.optional(p.literal("<|channel>thought") + p.optional(p.space()) + p.literal("<channel|>"));
++                return start + prompt_thought + response_format;
++            }
+             return start + p.optional(thought) + response_format;
+         }
+ 

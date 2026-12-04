@@ -211,6 +211,7 @@ if(LB_BUILD_TESTS)
     set_target_properties(lb-test-backend PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     add_dependencies(lb-tests lb-test-backend)
     target_compile_definitions(lb-tests PRIVATE "LB_TEST_BACKEND_FILE=\"$<TARGET_FILE_NAME:lb-test-backend>\"")
+    target_compile_definitions(lb-tests PRIVATE "LB_TEST_LLAMA_DIR=\"${LB_LLAMA_DIR}\"")
     target_compile_definitions(lb-tests PRIVATE "LB_TEST_VERSION=\"${LB_VERSION}\""
         "LB_TEST_LLAMA_BUILD=\"${LB_LLAMA_BUILD}\"" "LB_TEST_LLAMA_COMMIT=\"${lb_llama_commit_short}\"")
 

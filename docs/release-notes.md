@@ -13,6 +13,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   on Qwen3.5 with thinking on, `Required` and `Function` can still be answered without a call.
 - **The NPU prefills about 70% faster** with Hexagon 2.0's 8-bit matrix multiply (F219, D258), at under 1% higher
   perplexity. Speech on the NPU runs at about 1.8 times real time.
+- **Fixed: typed output on Gemma 4 with thinking off** ran out of tokens on about half of requests, because the model
+  thought first anyway; upstream's open fix #30722 is carried until it merges (F223, D262).
 - **`npuPolling` off now means llama.cpp's own default**, which polls for up to 50 ms and then sleeps, and is as fast
   as always polling (F220, D259); before, off meant sleeping, which made speech on the NPU about 37% slower.
 - **Fixed: the server's pairing page opens in a minified app** (F213). It was named relative to a class R8 moves, so

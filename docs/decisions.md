@@ -150,6 +150,7 @@ its amendments to know what holds now.
 | [D259](#d259) NPU polling follows upstream's default; `npuPolling` means always poll | 2026-12-04 | |
 | [D260](#d260) The speech check keeps its 1.5 floor; the device checks wait for a cool battery too | 2026-12-04 | |
 | [D261](#d261) Drafting on the GPU stays skipped; upstream's fix for its abort is not carried | 2026-12-04 | |
+| [D262](#d262) Upstream PR #30722 is carried as patch 0009 until it merges | 2026-12-04 | |
 
 **Voice**
 
@@ -4724,3 +4725,15 @@ Decision: `LoadPlanner` keeps skipping the GPU when drafting is asked, and the p
 `research/ph/gpu-drafting/`, not in `sdk/native/patches`. `MtpPolicy`'s GPU reason, which reaches apps through
 `LoadReport`, says drafting aborts there and, with upstream's fix, measured slower.
 Consequences: No OpenCL patch to carry or rebuild for. Re-test at the next upgrade, with or without #31485 merged.
+
+<a id="d262"></a>
+### D262. Upstream PR #30722 is carried as patch 0009 until it merges
+
+Status: Decided (2026-12-04)
+
+Context: The upgrade carries an open upstream PR only for a high-impact bug that reproduces on a model and path the SDK
+offers. #30722's reproduces: Gemma 4 with typed output and Think off runs out of tokens on half of eight requests at
+b12979 (F223). The owner asked for the model-level check before carrying it.
+Decision: Patch 0009 is the PR's change to `common/parsers/gemma4.cpp`, as the PR has it. Its test is the native
+`gemma4_schema_grammar_gates_thinking`, which needs no model.
+Consequences: One more patch to check at each upgrade; it is in `common`, so it needs no backend change of its own.
