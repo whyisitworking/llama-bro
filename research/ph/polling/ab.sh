@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Do not run again: five minutes of back-to-back load per mode overheated the phone (thermal status 4) on 2026-12-04.
 # NPU polling at b12979 (F220): blocking (GGML_HEXAGON_OPPOLL=0), upstream's new default (unset: poll up to 50 ms, then
 # block, ggml-hexagon.cpp:3738) and always polling (OPPOLL=1, what LlamaBroConfig.npuPolling sets). Per mode, a fresh
 # upstream llama-server (the device tools in /data/local/tmp/lb-speech, the SDK's load flags) on HTP0 answers the
