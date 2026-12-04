@@ -1,11 +1,11 @@
 {
   "meta": {
-    "sdkCommit": "03878c39",
-    "llamaCppBuild": "b12479",
+    "sdkCommit": "20345348",
+    "llamaCppBuild": "b12979",
     "phone": "CPH2649",
     "soc": "SM8750",
     "android": "17",
-    "date": "2026-11-21"
+    "date": "2026-12-04"
   },
   "arms": {
     "json-off": {
@@ -15,33 +15,33 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 6671,
+        "loadMs": 5540,
         "promptTokens": 387,
-        "promptTps": 742.6,
+        "promptTps": 1051.2,
         "predictedTokens": 256,
-        "predictedTps": 15.4,
+        "predictedTps": 17.8,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          6671,
-          6671
+          5540,
+          5540
         ],
         "promptTokens": [
           387,
           387
         ],
         "promptTps": [
-          742.6,
-          742.6
+          1051.2,
+          1051.2
         ],
         "predictedTokens": [
           256,
           256
         ],
         "predictedTps": [
-          15.4,
-          15.4
+          17.8,
+          17.8
         ],
         "extra": {}
       }
@@ -53,38 +53,38 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 6552,
+        "loadMs": 6538,
         "promptTokens": 387,
-        "promptTps": 388.9,
+        "promptTps": 760.5,
         "predictedTokens": 256,
-        "predictedTps": 14.0,
-        "draftAccepted": 203,
+        "predictedTps": 26.3,
+        "draftAccepted": 207,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          6552,
-          6552
+          6538,
+          6538
         ],
         "promptTokens": [
           387,
           387
         ],
         "promptTps": [
-          388.9,
-          388.9
+          760.5,
+          760.5
         ],
         "predictedTokens": [
           256,
           256
         ],
         "predictedTps": [
-          14.0,
-          14.0
+          26.3,
+          26.3
         ],
         "draftAccepted": [
-          203,
-          203
+          207,
+          207
         ],
         "extra": {}
       }
@@ -96,33 +96,33 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 5257,
+        "loadMs": 4873,
         "promptTokens": 1767,
-        "promptTps": 885.9,
+        "promptTps": 1610.1,
         "predictedTokens": 256,
-        "predictedTps": 14.9,
+        "predictedTps": 17.4,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          5257,
-          5257
+          4873,
+          4873
         ],
         "promptTokens": [
           1767,
           1767
         ],
         "promptTps": [
-          885.9,
-          885.9
+          1610.1,
+          1610.1
         ],
         "predictedTokens": [
           256,
           256
         ],
         "predictedTps": [
-          14.9,
-          14.9
+          17.4,
+          17.4
         ],
         "extra": {}
       }
@@ -134,34 +134,34 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 4520,
+        "loadMs": 4716,
         "promptTokens": 1767,
-        "promptTps": 563.7,
+        "promptTps": 1416.7,
         "predictedTokens": 256,
-        "predictedTps": 119.6,
+        "predictedTps": 155.9,
         "draftAccepted": 246,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          4520,
-          4520
+          4716,
+          4716
         ],
         "promptTokens": [
           1767,
           1767
         ],
         "promptTps": [
-          563.7,
-          563.7
+          1416.7,
+          1416.7
         ],
         "predictedTokens": [
           256,
           256
         ],
         "predictedTps": [
-          119.6,
-          119.6
+          155.9,
+          155.9
         ],
         "draftAccepted": [
           246,
@@ -177,25 +177,25 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 4832,
+        "loadMs": 4956,
         "extra": {
-          "stopMs": 85.0,
-          "cancelReturnMs": 3.0
+          "stopMs": 86.0,
+          "cancelReturnMs": 2.0
         }
       },
       "range": {
         "loadMs": [
-          4832,
-          4832
+          4956,
+          4956
         ],
         "extra": {
           "stopMs": [
-            85.0,
-            85.0
+            86.0,
+            86.0
           ],
           "cancelReturnMs": [
-            3.0,
-            3.0
+            2.0,
+            2.0
           ]
         }
       }
@@ -207,35 +207,35 @@
       "model": "LFM3-Omni-2B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 3037,
-        "predictedTokens": 104,
+        "loadMs": 3138,
+        "predictedTokens": 235,
         "extra": {
-          "firstAudioMs": 378.0,
-          "realtimeFactor": 1.3778256189451024,
-          "replyAudioSeconds": 6.4
+          "firstAudioMs": 326.0,
+          "realtimeFactor": 1.6147277364977266,
+          "replyAudioSeconds": 14.56
         }
       },
       "range": {
         "loadMs": [
-          3037,
-          3037
+          3138,
+          3138
         ],
         "predictedTokens": [
-          104,
-          104
+          235,
+          235
         ],
         "extra": {
           "firstAudioMs": [
-            378.0,
-            378.0
+            326.0,
+            326.0
           ],
           "realtimeFactor": [
-            1.3778256189451024,
-            1.3778256189451024
+            1.6147277364977266,
+            1.6147277364977266
           ],
           "replyAudioSeconds": [
-            6.4,
-            6.4
+            14.56,
+            14.56
           ]
         }
       }
@@ -246,19 +246,19 @@
       "roundsFailed": 0,
       "median": {
         "extra": {
-          "readAgainMs": 8328,
-          "restoreMs": 5105
+          "readAgainMs": 6728,
+          "restoreMs": 5385
         }
       },
       "range": {
         "extra": {
           "readAgainMs": [
-            8328,
-            8328
+            6728,
+            6728
           ],
           "restoreMs": [
-            5105,
-            5105
+            5385,
+            5385
           ]
         }
       }
@@ -270,33 +270,33 @@
       "model": "LFM2.5-230M-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 578,
+        "loadMs": 448,
         "promptTokens": 529,
-        "promptTps": 7298.8,
+        "promptTps": 11827.6,
         "predictedTokens": 64,
-        "predictedTps": 170.7,
+        "predictedTps": 230.8,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          578,
-          578
+          448,
+          448
         ],
         "promptTokens": [
           529,
           529
         ],
         "promptTps": [
-          7298.8,
-          7298.8
+          11827.6,
+          11827.6
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          170.7,
-          170.7
+          230.8,
+          230.8
         ],
         "extra": {}
       }
@@ -308,33 +308,33 @@
       "model": "LFM2.5-230M-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 4884,
+        "loadMs": 4596,
         "promptTokens": 529,
-        "promptTps": 2242.9,
+        "promptTps": 2838.5,
         "predictedTokens": 64,
-        "predictedTps": 135.7,
+        "predictedTps": 179.9,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          4884,
-          4884
+          4596,
+          4596
         ],
         "promptTokens": [
           529,
           529
         ],
         "promptTps": [
-          2242.9,
-          2242.9
+          2838.5,
+          2838.5
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          135.7,
-          135.7
+          179.9,
+          179.9
         ],
         "extra": {}
       }
@@ -346,33 +346,33 @@
       "model": "LFM2.5-230M-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 800,
+        "loadMs": 647,
         "promptTokens": 529,
-        "promptTps": 167.5,
+        "promptTps": 1248.1,
         "predictedTokens": 64,
-        "predictedTps": 149.1,
+        "predictedTps": 193.4,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          800,
-          800
+          647,
+          647
         ],
         "promptTokens": [
           529,
           529
         ],
         "promptTps": [
-          167.5,
-          167.5
+          1248.1,
+          1248.1
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          149.1,
-          149.1
+          193.4,
+          193.4
         ],
         "extra": {}
       }
@@ -384,33 +384,33 @@
       "model": "Qwen3.5-0.8B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 1667,
+        "loadMs": 1597,
         "promptTokens": 532,
-        "promptTps": 2173.7,
+        "promptTps": 3895.3,
         "predictedTokens": 64,
-        "predictedTps": 53.4,
+        "predictedTps": 78.9,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          1667,
-          1667
+          1597,
+          1597
         ],
         "promptTokens": [
           532,
           532
         ],
         "promptTps": [
-          2173.7,
-          2173.7
+          3895.3,
+          3895.3
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          53.4,
-          53.4
+          78.9,
+          78.9
         ],
         "extra": {}
       }
@@ -422,33 +422,33 @@
       "model": "Qwen3.5-0.8B-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 8482,
+        "loadMs": 7664,
         "promptTokens": 532,
-        "promptTps": 531.1,
+        "promptTps": 677.1,
         "predictedTokens": 64,
-        "predictedTps": 48.6,
+        "predictedTps": 50.1,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          8482,
-          8482
+          7664,
+          7664
         ],
         "promptTokens": [
           532,
           532
         ],
         "promptTps": [
-          531.1,
-          531.1
+          677.1,
+          677.1
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          48.6,
-          48.6
+          50.1,
+          50.1
         ],
         "extra": {}
       }
@@ -460,33 +460,33 @@
       "model": "Qwen3.5-0.8B-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 6734,
+        "loadMs": 1888,
         "promptTokens": 532,
-        "promptTps": 258.9,
+        "promptTps": 310.0,
         "predictedTokens": 64,
-        "predictedTps": 46.8,
+        "predictedTps": 54.9,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          6734,
-          6734
+          1888,
+          1888
         ],
         "promptTokens": [
           532,
           532
         ],
         "promptTps": [
-          258.9,
-          258.9
+          310.0,
+          310.0
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          46.8,
-          46.8
+          54.9,
+          54.9
         ],
         "extra": {}
       }
@@ -498,33 +498,33 @@
       "model": "LFM3-1.7B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 2103,
+        "loadMs": 1600,
         "promptTokens": 531,
-        "promptTps": 1681.6,
+        "promptTps": 2323.0,
         "predictedTokens": 64,
-        "predictedTps": 34.1,
+        "predictedTps": 43.5,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          2103,
-          2103
+          1600,
+          1600
         ],
         "promptTokens": [
           531,
           531
         ],
         "promptTps": [
-          1681.6,
-          1681.6
+          2323.0,
+          2323.0
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          34.1,
-          34.1
+          43.5,
+          43.5
         ],
         "extra": {}
       }
@@ -536,33 +536,33 @@
       "model": "LFM3-1.7B-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 11890,
+        "loadMs": 9949,
         "promptTokens": 531,
-        "promptTps": 348.0,
+        "promptTps": 451.8,
         "predictedTokens": 64,
-        "predictedTps": 33.5,
+        "predictedTps": 35.1,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          11890,
-          11890
+          9949,
+          9949
         ],
         "promptTokens": [
           531,
           531
         ],
         "promptTps": [
-          348.0,
-          348.0
+          451.8,
+          451.8
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          33.5,
-          33.5
+          35.1,
+          35.1
         ],
         "extra": {}
       }
@@ -574,33 +574,33 @@
       "model": "LFM3-1.7B-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 3197,
+        "loadMs": 2878,
         "promptTokens": 531,
-        "promptTps": 142.8,
+        "promptTps": 170.4,
         "predictedTokens": 64,
-        "predictedTps": 32.6,
+        "predictedTps": 35.4,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          3197,
-          3197
+          2878,
+          2878
         ],
         "promptTokens": [
           531,
           531
         ],
         "promptTps": [
-          142.8,
-          142.8
+          170.4,
+          170.4
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          32.6,
-          32.6
+          35.4,
+          35.4
         ],
         "extra": {}
       }
@@ -612,33 +612,33 @@
       "model": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 4022,
+        "loadMs": 3754,
         "promptTokens": 554,
-        "promptTps": 1392.0,
+        "promptTps": 2272.7,
         "predictedTokens": 64,
-        "predictedTps": 21.2,
+        "predictedTps": 24.1,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          4022,
-          4022
+          3754,
+          3754
         ],
         "promptTokens": [
           554,
           554
         ],
         "promptTps": [
-          1392.0,
-          1392.0
+          2272.7,
+          2272.7
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          21.2,
-          21.2
+          24.1,
+          24.1
         ],
         "extra": {}
       }
@@ -650,33 +650,33 @@
       "model": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 16382,
+        "loadMs": 14683,
         "promptTokens": 554,
-        "promptTps": 202.3,
+        "promptTps": 264.5,
         "predictedTokens": 64,
-        "predictedTps": 17.0,
+        "predictedTps": 19.3,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          16382,
-          16382
+          14683,
+          14683
         ],
         "promptTokens": [
           554,
           554
         ],
         "promptTps": [
-          202.3,
-          202.3
+          264.5,
+          264.5
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          17.0,
-          17.0
+          19.3,
+          19.3
         ],
         "extra": {}
       }
@@ -688,33 +688,33 @@
       "model": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 12157,
+        "loadMs": 6264,
         "promptTokens": 554,
-        "promptTps": 69.2,
+        "promptTps": 80.9,
         "predictedTokens": 64,
-        "predictedTps": 6.3,
+        "predictedTps": 18.5,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          12157,
-          12157
+          6264,
+          6264
         ],
         "promptTokens": [
           554,
           554
         ],
         "promptTps": [
-          69.2,
-          69.2
+          80.9,
+          80.9
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          6.3,
-          6.3
+          18.5,
+          18.5
         ],
         "extra": {}
       }
@@ -726,33 +726,33 @@
       "model": "gemma-3-4b-it-qat-UD-Q4_K_XL.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 5128,
+        "loadMs": 4866,
         "promptTokens": 528,
-        "promptTps": 171.9,
+        "promptTps": 203.7,
         "predictedTokens": 64,
-        "predictedTps": 14.2,
+        "predictedTps": 16.1,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          5128,
-          5128
+          4866,
+          4866
         ],
         "promptTokens": [
           528,
           528
         ],
         "promptTps": [
-          171.9,
-          171.9
+          203.7,
+          203.7
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          14.2,
-          14.2
+          16.1,
+          16.1
         ],
         "extra": {}
       }
@@ -764,33 +764,33 @@
       "model": "gemma-3-4b-it-qat-UD-Q4_K_XL.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 18956,
+        "loadMs": 17773,
         "promptTokens": 528,
-        "promptTps": 151.5,
+        "promptTps": 200.7,
         "predictedTokens": 64,
-        "predictedTps": 12.5,
+        "predictedTps": 14.9,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          18956,
-          18956
+          17773,
+          17773
         ],
         "promptTokens": [
           528,
           528
         ],
         "promptTps": [
-          151.5,
-          151.5
+          200.7,
+          200.7
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          12.5,
-          12.5
+          14.9,
+          14.9
         ],
         "extra": {}
       }
@@ -802,33 +802,33 @@
       "model": "gemma-3-4b-it-qat-UD-Q4_K_XL.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 9820,
+        "loadMs": 7693,
         "promptTokens": 528,
-        "promptTps": 48.6,
+        "promptTps": 54.7,
         "predictedTokens": 64,
-        "predictedTps": 7.9,
+        "predictedTps": 9.9,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          9820,
-          9820
+          7693,
+          7693
         ],
         "promptTokens": [
           528,
           528
         ],
         "promptTps": [
-          48.6,
-          48.6
+          54.7,
+          54.7
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          7.9,
-          7.9
+          9.9,
+          9.9
         ],
         "extra": {}
       }
@@ -840,33 +840,33 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 5366,
+        "loadMs": 5222,
         "promptTokens": 532,
-        "promptTps": 646.4,
+        "promptTps": 985.2,
         "predictedTokens": 64,
-        "predictedTps": 15.3,
+        "predictedTps": 17.8,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          5366,
-          5366
+          5222,
+          5222
         ],
         "promptTokens": [
           532,
           532
         ],
         "promptTps": [
-          646.4,
-          646.4
+          985.2,
+          985.2
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          15.3,
-          15.3
+          17.8,
+          17.8
         ],
         "extra": {}
       }
@@ -878,33 +878,33 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 19871,
+        "loadMs": 17848,
         "promptTokens": 532,
-        "promptTps": 126.3,
+        "promptTps": 167.5,
         "predictedTokens": 64,
-        "predictedTps": 14.1,
+        "predictedTps": 16.1,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          19871,
-          19871
+          17848,
+          17848
         ],
         "promptTokens": [
           532,
           532
         ],
         "promptTps": [
-          126.3,
-          126.3
+          167.5,
+          167.5
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          14.1,
-          14.1
+          16.1,
+          16.1
         ],
         "extra": {}
       }
@@ -916,33 +916,33 @@
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 9940,
+        "loadMs": 7961,
         "promptTokens": 532,
-        "promptTps": 45.0,
+        "promptTps": 61.0,
         "predictedTokens": 64,
-        "predictedTps": 11.5,
+        "predictedTps": 14.8,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          9940,
-          9940
+          7961,
+          7961
         ],
         "promptTokens": [
           532,
           532
         ],
         "promptTps": [
-          45.0,
-          45.0
+          61.0,
+          61.0
         ],
         "predictedTokens": [
           64,
           64
         ],
         "predictedTps": [
-          11.5,
-          11.5
+          14.8,
+          14.8
         ],
         "extra": {}
       }
@@ -954,25 +954,25 @@
       "model": "bge-small-f16.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 350,
+        "loadMs": 284,
         "extra": {
-          "batchMs": 297.0,
-          "itemsPerSecond": 107.7
+          "batchMs": 315.0,
+          "itemsPerSecond": 101.6
         }
       },
       "range": {
         "loadMs": [
-          350,
-          350
+          284,
+          284
         ],
         "extra": {
           "batchMs": [
-            297.0,
-            297.0
+            315.0,
+            315.0
           ],
           "itemsPerSecond": [
-            107.7,
-            107.7
+            101.6,
+            101.6
           ]
         }
       }
@@ -984,25 +984,25 @@
       "model": "jina-reranker-tiny-f16.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 8613,
+        "loadMs": 5615,
         "extra": {
-          "batchMs": 141.0,
-          "itemsPerSecond": 227.0
+          "batchMs": 134.0,
+          "itemsPerSecond": 238.8
         }
       },
       "range": {
         "loadMs": [
-          8613,
-          8613
+          5615,
+          5615
         ],
         "extra": {
           "batchMs": [
-            141.0,
-            141.0
+            134.0,
+            134.0
           ],
           "itemsPerSecond": [
-            227.0,
-            227.0
+            238.8,
+            238.8
           ]
         }
       }
@@ -1014,25 +1014,25 @@
       "model": "bge-small-f16.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 906,
+        "loadMs": 1061,
         "extra": {
-          "batchMs": 692.0,
-          "itemsPerSecond": 46.2
+          "batchMs": 557.0,
+          "itemsPerSecond": 57.5
         }
       },
       "range": {
         "loadMs": [
-          906,
-          906
+          1061,
+          1061
         ],
         "extra": {
           "batchMs": [
-            692.0,
-            692.0
+            557.0,
+            557.0
           ],
           "itemsPerSecond": [
-            46.2,
-            46.2
+            57.5,
+            57.5
           ]
         }
       }
@@ -1044,25 +1044,25 @@
       "model": "jina-reranker-tiny-f16.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 6423,
+        "loadMs": 8574,
         "extra": {
-          "batchMs": 301.0,
-          "itemsPerSecond": 106.3
+          "batchMs": 243.0,
+          "itemsPerSecond": 131.7
         }
       },
       "range": {
         "loadMs": [
-          6423,
-          6423
+          8574,
+          8574
         ],
         "extra": {
           "batchMs": [
-            301.0,
-            301.0
+            243.0,
+            243.0
           ],
           "itemsPerSecond": [
-            106.3,
-            106.3
+            131.7,
+            131.7
           ]
         }
       }
@@ -1074,25 +1074,25 @@
       "model": "bge-small-f16.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 312,
+        "loadMs": 370,
         "extra": {
-          "batchMs": 769.0,
-          "itemsPerSecond": 41.6
+          "batchMs": 684.0,
+          "itemsPerSecond": 46.8
         }
       },
       "range": {
         "loadMs": [
-          312,
-          312
+          370,
+          370
         ],
         "extra": {
           "batchMs": [
-            769.0,
-            769.0
+            684.0,
+            684.0
           ],
           "itemsPerSecond": [
-            41.6,
-            41.6
+            46.8,
+            46.8
           ]
         }
       }
@@ -1104,253 +1104,253 @@
       "model": "jina-reranker-tiny-f16.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 9471,
+        "loadMs": 8033,
         "extra": {
-          "batchMs": 461.0,
-          "itemsPerSecond": 69.4
+          "batchMs": 418.0,
+          "itemsPerSecond": 76.6
         }
       },
       "range": {
         "loadMs": [
-          9471,
-          9471
+          8033,
+          8033
         ],
         "extra": {
           "batchMs": [
-            461.0,
-            461.0
+            418.0,
+            418.0
           ],
           "itemsPerSecond": [
-            69.4,
-            69.4
+            76.6,
+            76.6
           ]
         }
       }
     },
     "qwen-npu": {
       "ok": true,
-      "rounds": 1,
+      "rounds": 3,
       "roundsFailed": 0,
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 5225,
+        "loadMs": 5804,
         "promptTokens": 2000,
-        "promptTps": 933.8,
+        "promptTps": 1701.4,
         "predictedTokens": 128,
-        "predictedTps": 15.3,
+        "predictedTps": 17.4,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          5225,
-          5225
+          5338,
+          5952
         ],
         "promptTokens": [
           2000,
           2000
         ],
         "promptTps": [
-          933.8,
-          933.8
+          1697.2,
+          1703.1
         ],
         "predictedTokens": [
           128,
           128
         ],
         "predictedTps": [
-          15.3,
-          15.3
+          17.4,
+          17.4
         ],
         "extra": {}
       }
     },
     "qwen-gpu": {
       "ok": true,
-      "rounds": 1,
+      "rounds": 3,
       "roundsFailed": 0,
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 40290,
+        "loadMs": 17728,
         "promptTokens": 2000,
-        "promptTps": 187.8,
+        "promptTps": 184.4,
         "predictedTokens": 128,
-        "predictedTps": 15.1,
+        "predictedTps": 14.1,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          40290,
-          40290
+          16927,
+          19550
         ],
         "promptTokens": [
           2000,
           2000
         ],
         "promptTps": [
-          187.8,
-          187.8
+          140.5,
+          187.1
         ],
         "predictedTokens": [
           128,
           128
         ],
         "predictedTps": [
-          15.1,
-          15.1
+          14.0,
+          15.6
         ],
         "extra": {}
       }
     },
     "qwen-cpu": {
       "ok": true,
-      "rounds": 1,
+      "rounds": 3,
       "roundsFailed": 0,
       "model": "Qwen3.5-4B-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 7889,
+        "loadMs": 8184,
         "promptTokens": 2000,
-        "promptTps": 64.5,
+        "promptTps": 47.4,
         "predictedTokens": 128,
-        "predictedTps": 12.1,
+        "predictedTps": 12.0,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          7889,
-          7889
+          8126,
+          8435
         ],
         "promptTokens": [
           2000,
           2000
         ],
         "promptTps": [
-          64.5,
-          64.5
+          42.6,
+          59.0
         ],
         "predictedTokens": [
           128,
           128
         ],
         "predictedTps": [
-          12.1,
-          12.1
+          11.1,
+          13.0
         ],
         "extra": {}
       }
     },
     "lfm-npu": {
       "ok": true,
-      "rounds": 1,
+      "rounds": 3,
       "roundsFailed": 0,
       "model": "LFM3-Omni-2B-Q4_K_M.gguf",
       "device": "Npu",
       "median": {
-        "loadMs": 2171,
+        "loadMs": 2253,
         "promptTokens": 2019,
-        "promptTps": 2358.4,
+        "promptTps": 4517.2,
         "predictedTokens": 128,
-        "predictedTps": 36.3,
+        "predictedTps": 42.5,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          2171,
-          2171
+          1728,
+          2427
         ],
         "promptTokens": [
           2019,
           2019
         ],
         "promptTps": [
-          2358.4,
-          2358.4
+          4505.2,
+          4549.0
         ],
         "predictedTokens": [
           128,
           128
         ],
         "predictedTps": [
-          36.3,
-          36.3
+          42.3,
+          42.6
         ],
         "extra": {}
       }
     },
     "lfm-gpu": {
       "ok": true,
-      "rounds": 1,
+      "rounds": 3,
       "roundsFailed": 0,
       "model": "LFM3-Omni-2B-Q4_K_M.gguf",
       "device": "Gpu",
       "median": {
-        "loadMs": 9557,
+        "loadMs": 10003,
         "promptTokens": 2019,
-        "promptTps": 489.6,
+        "promptTps": 485.3,
         "predictedTokens": 128,
-        "predictedTps": 38.4,
+        "predictedTps": 35.0,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          9557,
-          9557
+          9470,
+          12025
         ],
         "promptTokens": [
           2019,
           2019
         ],
         "promptTps": [
-          489.6,
-          489.6
+          367.2,
+          486.5
         ],
         "predictedTokens": [
           128,
           128
         ],
         "predictedTps": [
-          38.4,
-          38.4
+          32.9,
+          36.9
         ],
         "extra": {}
       }
     },
     "lfm-cpu": {
       "ok": true,
-      "rounds": 1,
+      "rounds": 3,
       "roundsFailed": 0,
       "model": "LFM3-Omni-2B-Q4_K_M.gguf",
       "device": "Cpu",
       "median": {
-        "loadMs": 2846,
+        "loadMs": 2905,
         "promptTokens": 2019,
-        "promptTps": 166.6,
+        "promptTps": 165.5,
         "predictedTokens": 128,
-        "predictedTps": 33.0,
+        "predictedTps": 34.4,
         "extra": {}
       },
       "range": {
         "loadMs": [
-          2846,
-          2846
+          2859,
+          3208
         ],
         "promptTokens": [
           2019,
           2019
         ],
         "promptTps": [
-          166.6,
-          166.6
+          72.7,
+          167.3
         ],
         "predictedTokens": [
           128,
           128
         ],
         "predictedTps": [
-          33.0,
-          33.0
+          3.5,
+          34.6
         ],
         "extra": {}
       }

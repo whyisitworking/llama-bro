@@ -45,11 +45,11 @@
 
 ## Highlights
 
-- Qwen3.5 4B reads a 2,000-token prompt at **<!-- bench:qwen-npu.promptTps -->934<!-- /bench --> tokens a second** on
-  the Snapdragon 8 Elite's NPU, against <!-- bench:qwen-cpu.promptTps -->64.5<!-- /bench --> on its CPU. That's
+- Qwen3.5 4B reads a 2,000-token prompt at **<!-- bench:qwen-npu.promptTps -->1,701<!-- /bench --> tokens a second** on
+  the Snapdragon 8 Elite's NPU, against <!-- bench:qwen-cpu.promptTps -->47.4<!-- /bench --> on its CPU. That's
   llama.cpp's Hexagon backend, which Llama Bro runs inside an ordinary app.
 - A spoken conversation with LFM3-Omni 2B answers in
-  **<!-- bench:voice.extra.firstAudioMs/1000 -->0.38<!-- /bench --> s**, entirely on the phone.
+  **<!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s**, entirely on the phone.
 - The engine runs inside your app's process: no server, no port, no API key, and nothing leaves the phone.
 - **76 of 76** test requests on the phone's NPU get the same answer, byte for byte, as upstream's `llama-server`.
 
@@ -147,8 +147,8 @@ val vectors = embedder.embed(paragraphs)                     // one vector per p
 val best = reranker.rerank(question, candidates, topN = 3)   // the closest matches, best first
 ```
 
-On the NPU it computes <!-- bench:embed-npu.extra.itemsPerSecond -->108<!-- /bench --> embeddings or
-<!-- bench:rerank-npu.extra.itemsPerSecond -->227<!-- /bench --> reranks a second, without the text leaving the phone.
+On the NPU it computes <!-- bench:embed-npu.extra.itemsPerSecond -->102<!-- /bench --> embeddings or
+<!-- bench:rerank-npu.extra.itemsPerSecond -->239<!-- /bench --> reranks a second, without the text leaving the phone.
 
 [Embeddings and rerank](sdk/README.md#embeddings-and-rerank)
 
@@ -212,8 +212,8 @@ llama.loadModel(source) { speculative = Speculative.Ngram(then = Speculative.Mtp
 llama.loadModel(source) { contextSize = ContextSize.Auto }
 ```
 
-On a code edit, drafting takes Qwen3.5 4B on the NPU from <!-- bench:edit-off.predictedTps -->14.9<!-- /bench --> to
-<!-- bench:edit-ngram-mtp.predictedTps -->120<!-- /bench --> tokens a second.
+On a code edit, drafting takes Qwen3.5 4B on the NPU from <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to
+<!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> tokens a second.
 
 [Faster chips](sdk/README.md#faster-chips) · [Context size](sdk/README.md#context-size)
 
@@ -413,8 +413,6 @@ More in [ROADMAP.md](ROADMAP.md).
 
 <!-- at most four; the rest stay in the findings -->
 
-- A DFlash draft model no longer speeds up JSON on the NPU, measured at llama.cpp b12479 and not re-checked since
-  ([F178](docs/research/findings.md#f178)).
 - Llama 3.2 3B repeats a tool call until the turn limit, as it does on upstream ([F27](docs/research/findings.md#f27)).
 - Any drafting aborts the OpenCL GPU backend, so the SDK never drafts on the GPU ([F80](docs/research/findings.md#f80));
   upstream's open fix stops the abort, but every mode then measured slower there ([F222](docs/research/findings.md#f222)).

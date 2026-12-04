@@ -5099,10 +5099,39 @@ pass before anything was built on it (D25, the PA plan).
   (2-3% with MTP).
 - **Feeds:** D262, D63, F143.
 
+<a id="f224"></a>
+### F224. The CPU is as fast at b12979 as at b12653; one run's CPU speed swings by a third with heat
+
+- **Finding:** Upstream llama-server from b12653's device tools (main's `sdk/native` at `2e41c675`) and from b12979's,
+  Qwen3.5 4B on the CPU, the benchmark's speed request, alternating, each after thermal status 1 or lower and the
+  battery at 40 °C or less: round 1, 60.9 and 58.6 t/s prompt, 12.5 and 12.7 reply; round 2, the order reversed,
+  55.8 (b12979) and 42.2 (b12653), 8.2 and 10.3. The two builds are level; sustained CPU work heats the cores within a
+  run, which the gate before it doesn't see. The README benchmark's single first run (41.7) was such a run; three
+  rounds give a median of 47.4.
+- **Evidence:** `research/ph/hexagon2/cpu-ab.sh`, OnePlus 13, 2026-12-04.
+- **Means:** no CPU regression from the upgrade; the README's speed table is now the median of three rounds.
+- **Feeds:** F225, F178.
+
+<a id="f225"></a>
+### F225. The benchmark at b12979: NPU prefill +82% on Qwen3.5 4B, DFlash speeds JSON up on the NPU again, GPU loads take half as long
+
+- **Finding:** `bench.sh` speed (three rounds), extras and ladder at b12979 with the SDK at `20345348`, OnePlus 13,
+  2026-12-04, against the README's b12479 numbers (2026-11-21): Qwen3.5 4B on the NPU reads at 1,701 t/s (934) and
+  writes at 17.4 (15.3); LFM3-Omni 2B at 4,517 (2,358) and 42.5 (36.3). DFlash on DflashDeviceTest's JSON decodes at
+  26.3 t/s against 17.8 without (14.0 against 15.4 at b12479, F178). The GPU's first Qwen3.5 4B load is 17.7 s (40.3);
+  the CPU is level with b12653 (F224). Spoken replies start after 0.33 s (0.38) and speak at 1.6 times real time (1.4).
+- **Evidence:** `research/bench/results.json` and the charts in `assets/readme/`, written by `bench.sh` and `bench.py`;
+  README, BENCHMARKS.md and the SDK guide read their numbers from it (`check-readme`).
+- **Means:** F178's known issue (DFlash no longer helping JSON) is gone from the README, and the SDK guide says DFlash
+  helps again at b12979. The cause of the change between b12479 and b12979 is not isolated.
+- **Feeds:** F178, F219, F224, D256.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F225 | Benchmark at b12979: NPU prefill +82%, DFlash JSON gain back, GPU loads halved | F178, F219, F224 |
+| F224 | CPU as fast at b12979 as at b12653; one run swings by a third with heat | F225, F178 |
 | F223 | #30722's bug breaks typed output on Gemma 4 with Think off; #31483's never reaches llama-server | D262, D63 |
 | F222 | b12979: drafting still aborts the GPU; upstream's fix stops it, but every mode is then slower | D261, F125, F67 |
 | F221 | MTP with replay on the NPU: prefill 0.86 of off, decode +10%, better than patch 0001 | F67, F149, D256 |

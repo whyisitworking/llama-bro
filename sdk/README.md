@@ -899,12 +899,10 @@ llama.loadModel(ModelSource.file(path) { mmproj = projectorPath }) {
 }
 ```
 
-On the OnePlus 13 the NPU loads Qwen3.5 4B in <!-- bench:qwen-npu.loadMs/1000 -->5.2<!-- /bench --> s. The GPU reads
-prompts at <!-- bench:qwen-gpu.promptTps -->188<!-- /bench --> tokens a second against the CPU's
-<!-- bench:qwen-cpu.promptTps -->64.5<!-- /bench -->, but is slow to load: in the benchmark its first load after the
-install took <!-- bench:qwen-gpu.loadMs/1000 -->40.3<!-- /bench --> s and a later one
-<!-- bench:ladder-qwen4b-gpu.loadMs/1000 -->19.9<!-- /bench --> s. The driver compiles its programs on a first load and
-keeps them in the app's cache directory.
+On the OnePlus 13 the NPU loads Qwen3.5 4B in <!-- bench:qwen-npu.loadMs/1000 -->5.8<!-- /bench --> s. The GPU reads
+prompts at <!-- bench:qwen-gpu.promptTps -->184<!-- /bench --> tokens a second against the CPU's
+<!-- bench:qwen-cpu.promptTps -->47.4<!-- /bench -->, but is slow to load: <!-- bench:qwen-gpu.loadMs/1000 -->17.7<!-- /bench --> s in the benchmark and
+<!-- bench:ladder-qwen4b-gpu.loadMs/1000 -->17.8<!-- /bench --> s in a second run.
 
 Multi-token prediction (a model's MTP head guessing the next tokens) is off by default. With Qwen3.5 4B on the NPU
 it makes JSON and tool-call output about 1.5× faster, but prose slower
@@ -925,8 +923,8 @@ drafting, below, keeps replies identical.
 n-gram drafting needs no extra model: it looks the last few tokens up in the prompt and earlier replies and guesses that
 what followed them comes again. When a reply copies its input (code edits, rewrites, quoting), it is much faster: a code
 edit with Qwen3.5 4B on the NPU, with n-gram drafting and MTP together (below), decodes at
-<!-- bench:edit-ngram-mtp.predictedTps -->120<!-- /bench --> tokens a second against
-<!-- bench:edit-off.predictedTps -->14.9<!-- /bench --> without. Prose is unaffected, but on the CPU a reply that only
+<!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> tokens a second against
+<!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> without. Prose is unaffected, but on the CPU a reply that only
 partly repeats its input can be 10–15% slower ([F72](../docs/research/findings.md#f72)). On the NPU it combines with MTP (n-grams first, MTP when they have
 nothing):
 
@@ -942,10 +940,11 @@ llama.loadModel(ModelSource.file(path) { draft = draftPath }) { speculative = Sp
 llama.loadModel(hub.model(ref) { draft = DraftRequest.dflash() }) { speculative = Speculative.DFlash() }   // the hub
 ```
 
-Measure it before you ship it: at llama.cpp b12479 a DFlash draft no longer speeds up JSON on the NPU
-(<!-- bench:json-dflash.predictedTps -->14.0<!-- /bench --> tokens a second against
-<!-- bench:json-off.predictedTps -->15.4<!-- /bench --> without), where an earlier build gave 2.3×
-([F73](../docs/research/findings.md#f73)). Without a draft file, `loadModel` throws `IllegalArgumentException`;
+Measure it before you ship it: at llama.cpp b12979 a DFlash draft speeds JSON up on the NPU again, after b12479 gave no
+gain ([F178](../docs/research/findings.md#f178), [F225](../docs/research/findings.md#f225))
+(<!-- bench:json-dflash.predictedTps -->26.3<!-- /bench --> tokens a second against
+<!-- bench:json-off.predictedTps -->17.8<!-- /bench --> without; an earlier build gave 2.3×,
+[F73](../docs/research/findings.md#f73)). Without a draft file, `loadModel` throws `IllegalArgumentException`;
 `speculative` is `Speculative.Off` by default.
 
 ## Serving on Wi-Fi
