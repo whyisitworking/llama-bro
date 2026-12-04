@@ -5048,10 +5048,28 @@ pass before anything was built on it (D25, the PA plan).
   say so (D259). The sustained chat run overheated the phone; sustained loads are not run on it again.
 - **Feeds:** D259, D90, F156, F162.
 
+<a id="f221"></a>
+### F221. With upstream's delta-net replay, MTP on the NPU prefills at 0.86 of MTP-off and decodes 10% faster, better than patch 0001 ever gave
+
+- **Finding:** At b12979 MTP on Qwen3.5 4B replays delta-net's kept tokens instead of keeping K states
+  (`llama-context.cpp:193-194`; the server log shows `rs_replay = true`). On the NPU, with the SDK's MTP flags (draft max
+  3), a 2,048-token prompt prefills at 1,396-1,407 t/s against 1,625-1,631 with MTP off (0.86), and the reply decodes
+  at 19.1 t/s against 17.4 (+10%). F149 measured 0.93 with the replay PR and 0.74 with patch 0001's gate at b12352, so
+  dropping 0001 (D256) loses nothing. End to end, the benchmark's request (2,048 tokens in, 128 out) takes about 8.2 s
+  with MTP against 8.6 s without; MTP still loses on prefill, so F67's rule keeps it off by default.
+- **Evidence:** [results-2026-12-04.md](../../research/ph/hexagon2/results-2026-12-04.md), MTP section; OnePlus 13,
+  2026-12-04, upstream llama-server at b12979, two rounds, the second reversed, each after thermal status 1 or lower and
+  the battery at 40 °C or less. JSON and tool-call output with `Speculative.Mtp(4)` (F67's "about 1.5x decode") was not
+  re-measured.
+- **Means:** `MtpPolicy`'s NPU reason said MTP was "measured slower for prose"; it now says slower to prefill and about
+  10% faster to decode (`ModelConfigTest.speculativeAutoIsOffOnEveryChip`).
+- **Feeds:** F67, F149, D256, `MtpPolicy`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F221 | MTP with replay on the NPU: prefill 0.86 of off, decode +10%, better than patch 0001 | F67, F149, D256 |
 | F220 | Upstream's new NPU polling default is as fast as always polling; blocking makes speech 37% slower | D259, D90, F156 |
 | F219 | Hexagon 2.0: +72% NPU prefill at under 1% perplexity; its 16-bit lowering slows speech to about 1.55 times real time | D258, F180, F218 |
 | F218 | The upgrade to b12979: contract identical on the Mac and the NPU; 0001 and 0007 dropped; Hexagon 2.0 changes NPU output; a named tool choice still not enforced on Qwen3.5 | D256, D257, F149, F162 |

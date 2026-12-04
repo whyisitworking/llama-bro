@@ -239,6 +239,8 @@ class ModelConfigTest {
                 model.loadReport.speculativeReason,
                 model.loadReport.speculativeReason.startsWith("off: MTP measured slower"),
             )
+            // on the NPU it names the side that loses F67's rule: at b12979 MTP decodes faster, prefills slower (F221)
+            assertTrue(MtpPolicy.reason(DeviceKind.Npu), "slower to prefill" in MtpPolicy.reason(DeviceKind.Npu))
             // the reason reaches apps through LoadReport: it says why, with no internal finding ID
             DeviceKind.entries.forEach {
                 assertFalse(

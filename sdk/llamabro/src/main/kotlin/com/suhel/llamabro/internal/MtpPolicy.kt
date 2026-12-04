@@ -13,8 +13,9 @@ internal object MtpPolicy {
     fun reason(kind: DeviceKind): String =
         when (kind) {
             DeviceKind.Npu -> {
-                "MTP measured slower for prose on the NPU; for JSON or tool calls set " +
-                    "Speculative.Mtp(4), about 1.5x decode"
+                // at b12979 MTP decodes about 10% faster but prefills about 14% slower: F67's rule keeps it off (F221)
+                "MTP measured slower to prefill on the NPU, though about 10% faster to decode; for JSON or tool " +
+                    "calls set Speculative.Mtp(4), about 1.5x decode"
             }
 
             DeviceKind.Gpu -> GPU_ABORTS

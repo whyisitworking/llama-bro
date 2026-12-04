@@ -32,10 +32,16 @@ wanted="${5:-default mm2 oplower0 default-q8kv fa2-q8kv cpu}"
 
 a() { adb -s "$serial" "$@"; }
 thermal() { a shell dumpsys thermalservice | sed -n 's/^Thermal Status: //p' | head -1 | tr -d '\r'; }
+battery() { a shell dumpsys battery | sed -n 's/^ *temperature: //p' | head -1 | tr -d '\r'; }
+# thermal status 1 or lower and the battery at 40 °C or less (D260)
 cool() {
-    local t
-    for _ in $(seq 1 60); do t="$(thermal)"; [ -n "$t" ] && [ "$t" -le 1 ] && return 0; sleep 10; done
-    echo "the phone did not cool (thermal status $t)" >&2; return 1
+    local t b
+    for _ in $(seq 1 120); do
+        t="$(thermal)"; b="$(battery)"
+        [ -n "$t" ] && [ "$t" -le 1 ] && [ -n "$b" ] && [ "$b" -le 400 ] && return 0
+        sleep 10
+    done
+    echo "the phone did not cool (thermal status $t, battery ${b:-?} tenths of °C)" >&2; return 1
 }
 
 spid=""
