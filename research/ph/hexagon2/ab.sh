@@ -7,6 +7,7 @@
 # greedy, thinking off, no prompt cache. The arm order reverses in every second round. One JSON line per arm and round.
 #
 # usage: ab.sh SERIAL REMOTE_MODEL ROUNDS OUT.jsonl [ARMS]
+#   mtp: MTP drafting with the SDK's flags (sdk/native/bridge/src/config.cpp, draft max 3), for the upgrade's step 4 (F221)
 #   ARMS: space-separated names from the table below (default: all of them)
 set -uo pipefail
 
@@ -22,6 +23,7 @@ table=(
     "mm2|GGML_HEXAGON_MM_SELECT=2|"
     "oplower0|GGML_HEXAGON_OPLOWER=0|"
     "fwht|GGML_HEXAGON_MM_FWHT=1|"
+    "mtp||--spec-type draft-mtp --spec-draft-n-max 3"
     "default-q8kv||-ctk q8_0 -ctv q8_0 -fa on"
     "fa2-q8kv|GGML_HEXAGON_FA_SELECT=2|-ctk q8_0 -ctv q8_0 -fa on"
     "cpu||CPU"

@@ -17,21 +17,30 @@ models=/data/local/tmp/lb-spike/models
 remote=/data/local/tmp/lb-speech
 port=18084
 work="$(mktemp -d)"
+# polling is part of each arm: device-speech polls always (OPPOLL=1, as npuPolling), "hybrid" leaves upstream's default
 table=(
-    "default|"
-    "mm2|GGML_HEXAGON_MM_SELECT=2"
-    "oplower0|GGML_HEXAGON_OPLOWER=0"
-    "fwht|GGML_HEXAGON_MM_FWHT=1"
+    "default|GGML_HEXAGON_OPPOLL=1"
+    "mm2|GGML_HEXAGON_MM_SELECT=2 GGML_HEXAGON_OPPOLL=1"
+    "oplower0|GGML_HEXAGON_OPLOWER=0 GGML_HEXAGON_OPPOLL=1"
+    "fwht|GGML_HEXAGON_MM_FWHT=1 GGML_HEXAGON_OPPOLL=1"
+    "hybrid|"
+    "block|GGML_HEXAGON_OPPOLL=0"
 )
 text="Tomorrow will be warmer, around eighteen degrees, and the sun should come out by the afternoon. If you are planning a trip to the museum, go early, because the queues grow quickly after ten o'clock. Bring an umbrella, a light jacket, and a bottle of water, and remember that most shops close early on Sunday."
 body=$(python3 -c "import json,sys; print(json.dumps({'input':sys.argv[1],'voice':'female','seed':42}))" "$text")
 
 a() { adb -s "$serial" "$@"; }
 thermal() { a shell dumpsys thermalservice | sed -n 's/^Thermal Status: //p' | head -1 | tr -d '\r'; }
+battery() { a shell dumpsys battery | sed -n 's/^ *temperature: //p' | head -1 | tr -d '\r'; }
+# thermal status 1 or lower and the battery at 40 °C or less (the phone overheated under sustained load, 2026-12-04)
 cool() {
-    local t
-    for _ in $(seq 1 60); do t="$(thermal)"; [ -n "$t" ] && [ "$t" -le 1 ] && return 0; sleep 10; done
-    echo "the phone did not cool (thermal status $t)" >&2; return 1
+    local t b
+    for _ in $(seq 1 120); do
+        t="$(thermal)"; b="$(battery)"
+        [ -n "$t" ] && [ "$t" -le 1 ] && [ -n "$b" ] && [ "$b" -le 400 ] && return 0
+        sleep 10
+    done
+    echo "the phone did not cool (thermal status $t, battery ${b:-?} tenths of °C)" >&2; return 1
 }
 spid=""
 stop() { [ -n "$spid" ] && kill "$spid" 2> /dev/null; a shell pkill -x llama-server 2> /dev/null; wait 2> /dev/null; spid=""; }
@@ -50,7 +59,7 @@ for round in $(seq 1 "$rounds"); do
         if [ "$verbose" = 1 ]; then env="$env GGML_HEXAGON_VERBOSE=1"; log="$out.$name.r$round.log"; fi
         cool || exit 1
         status="$(thermal)"
-        a shell "cd $remote && $env GGML_HEXAGON_OPPOLL=1 LD_LIBRARY_PATH=$remote/bin exec bin/llama-server \
+        a shell "cd $remote && $env LD_LIBRARY_PATH=$remote/bin exec bin/llama-server \
             -m $models/LFM3-Omni-2B-Q4_K_M.gguf --mmproj $models/mmproj-LFM3-Omni-2B-Q8_0.gguf -c 4096 -np 1 --fit off \
             -dev HTP0 -ngl 99 --host 127.0.0.1 --port $port" > "$log" 2>&1 < /dev/null &
         spid=$!

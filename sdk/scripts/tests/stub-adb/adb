@@ -7,7 +7,7 @@
 # STUB_INSTALLED_APK (a file) is the app pm path finds and pull copies, STUB_INSTALLED_CODE its version code;
 # STUB_NO_SLOTLOG leaves the slot-cache log unwritten. STUB_FAIL_ARM=all fails every arm. STUB_FAIL_PUSH makes every
 # push fail, with the serial in its message. After STUB_HOT_AFTER
-# instrumentation calls the thermal status becomes 3; after STUB_GONE_AFTER calls every command fails the way adb does
+# instrumentation calls the thermal status becomes 3; STUB_BATTERY is the battery temperature in tenths of °C (default 300); after STUB_GONE_AFTER calls every command fails the way adb does
 # for a phone that dropped off, with the serial in its message.
 echo "adb $*" >> "${STUB_LOG:-/dev/null}"
 [ "$1" = -s ] && shift 2
@@ -22,6 +22,7 @@ case "$*" in
     "reverse --list") printf '%b' "${STUB_REVERSES:-}" ;;
     "shell ps -A -o NAME") printf 'NAME\r\ninit\r\nsystem_server\r\n%b' "${STUB_PS:-}" ;;
     "shell dumpsys window") printf 'mHasSurface=true isKeyguardShowing=%s\r\n' "$([ -n "${STUB_LOCKED:-}" ] && echo true || echo false)" ;;
+    "shell dumpsys battery") printf 'Current Battery Service state:\r\n  temperature: %s\r\n' "${STUB_BATTERY:-300}" ;;
     "shell dumpsys thermalservice") printf 'IsStatusOverride: false\r\nThermal Status: %s\r\nCached HAL temperatures\r\n' "$([ -n "${STUB_HOT_AFTER:-}" ] && [ "$calls" -ge "$STUB_HOT_AFTER" ] && echo 3 || echo "${STUB_THERMAL:-0}")" ;;
     "shell getprop ro.product.model") printf 'Stub Phone\r\n' ;;
     "shell getprop ro.soc.model") printf 'STUB8\r\n' ;;

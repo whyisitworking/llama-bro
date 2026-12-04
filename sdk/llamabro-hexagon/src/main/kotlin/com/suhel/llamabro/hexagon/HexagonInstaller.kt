@@ -38,7 +38,9 @@ internal class HexagonInstaller : BackendInstaller {
  * The NPU backend's environment. Upstream's way since b12352: ggml-hexagon opens the skeleton by its absolute path in
  * [skeletonDir], and falls back by itself to FastRPC's search path and then to the DSP *_LIBRARY_PATH variables; the
  * SDK no longer sets those variables (F19, F36), which are process-wide and may belong to the app's other DSP users.
- * [npuPolling] turns on upstream's polling for the NPU's results (F156, D86; `LlamaBroConfig.npuPolling`).
+ * [npuPolling] makes the backend always poll for the NPU's results (`GGML_HEXAGON_OPPOLL=1`); without it upstream's
+ * own default applies, which since b12979 polls for up to 50 ms and then sleeps (F156, F220, D259;
+ * `LlamaBroConfig.npuPolling`).
  */
 internal fun hexagonEnv(skeletonDir: String, npuPolling: Boolean): Map<String, String> =
     buildMap {

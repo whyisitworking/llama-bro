@@ -134,7 +134,7 @@ its amendments to know what holds now.
 | [D67](#d67-cancelling-a-load-aborts-its-weight-reading-through-a-carried-patch) Cancelling a load aborts its weight reading, through a carried patch | 2026-11-15 | |
 | [D80](#d80-patch-0001-becomes-a-one-line-hexagon-gate-instead-of-the-delta-net-headtail-split) Patch 0001 becomes a one-line Hexagon gate instead of the delta-net head/tail split | 2026-11-15 |[D256](#d256) |
 | [D86](#d86-the-npu-polls-for-its-results-by-default-llamabroconfignpupolling-and-two-patches-make-speech-on-the-npu-fast) The NPU polls for its results by default (`LlamaBroConfig.npuPolling`), and two patches make… | 2026-11-17 | [D90](#d90-npu-polling-goes-back-to-upstreams-default-off-and-the-speech-output-patches-move-to-the-voice-mode-phase), [D94](#d94-patch-0006-rides-on-upstreams-two-output-flags-an-output-that-asks-for-embeddings-only-skips-the-lm-head), [D111](#d111-patch-0006-is-dropped-speech-computes-the-text-head-on-every-frame-again) |
-| [D90](#d90-npu-polling-goes-back-to-upstreams-default-off-and-the-speech-output-patches-move-to-the-voice-mode-phase) NPU polling goes back to upstream's default (off), and the speech-output patches move to the… | 2026-11-17 | |
+| [D90](#d90-npu-polling-goes-back-to-upstreams-default-off-and-the-speech-output-patches-move-to-the-voice-mode-phase) NPU polling goes back to upstream's default (off), and the speech-output patches move to the… | 2026-11-17 | [D259](#d259) |
 | [D91](#d91-patch-0004-the-prompt-caches-swa-rule-applies-only-to-memory-that-can-be-partly-removed) Patch 0004: the prompt cache's SWA rule applies only to memory that can be partly removed | 2026-11-16 | [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) |
 | [D92](#d92-auto-keeps-trying-the-npu-and-the-gpu-on-every-qualcomm-chip-only-one-phone-is-verified) `Auto` keeps trying the NPU and the GPU on every Qualcomm chip; only one phone is verified | 2026-11-17 | |
 | [D93](#d93-llamacpp-is-pinned-at-b12479-upstream-master-on-2026-11-17) llama.cpp is pinned at b12479 (upstream master on 2026-11-17) | 2026-11-17 | [D137](#d137-llamacpp-is-pinned-at-b12653-upstream-master-on-2026-11-23) |
@@ -146,7 +146,9 @@ its amendments to know what holds now.
 | [D213](#d213) The bridge's internal functions return a result type | 2026-11-28 | |
 | [D256](#d256) llama.cpp is pinned at b12979 (upstream master on 2026-12-04) | 2026-12-04 | |
 | [D257](#d257) The OpenCL backend is built without the Adreno binary kernel library | 2026-12-04 | |
-| [D258](#d258) The NPU runs Hexagon 2.0's defaults as upstream ships them; the speech check's floor is 1.4 times real time | 2026-12-04 | |
+| [D258](#d258) The NPU runs Hexagon 2.0's defaults as upstream ships them; the speech check's floor is 1.4 times real time | 2026-12-04 |[D260](#d260) |
+| [D259](#d259) NPU polling follows upstream's default; `npuPolling` means always poll | 2026-12-04 | |
+| [D260](#d260) The speech check keeps its 1.5 floor; the device checks wait for a cool battery too | 2026-12-04 | |
 
 **Voice**
 
@@ -4683,3 +4685,28 @@ Decision: `HexagonInstaller` sets none of `GGML_HEXAGON_MM_SELECT`, `OPLOWER`, `
 still fails the check through its unsupported-op test.
 Consequences: Speech on the NPU is slower than at b12653 until the lowering's cost is found. An app that needs replies
 closer to the CPU's cannot pick the 16-bit matmul through the SDK.
+
+<a id="d259"></a>
+### D259. NPU polling follows upstream's default; `npuPolling` means always poll
+
+Status: Decided (2026-12-04). Supersedes D90's "off, as upstream".
+
+Context: D90 kept polling off because upstream blocked by default and polling ran the chip hotter. Since b12979 upstream
+polls for up to 50 ms and then blocks (F220), and the owner chose to follow it (the upgrade plan, 2026-12-04).
+Decision: `npuPolling = false`, the default, sets nothing, so upstream's default applies; `true` sets
+`GGML_HEXAGON_OPPOLL=1`, always poll. The KDoc, `docs/architecture.md` and the SDK guide describe that.
+Consequences: Apps that never set the option now get upstream's hybrid polling, which speaks as fast as always polling
+and about 1.6 times as fast as b12653's blocking (F220). `npuPolling = true` no longer makes a measurable difference.
+
+<a id="d260"></a>
+### D260. The speech check keeps its 1.5 floor; the device checks wait for a cool battery too
+
+Status: Decided (2026-12-04). Amends D258.
+
+Context: D258 lowered `device-speech`'s floor to 1.4 times real time on speech numbers from a phone whose thermal status
+was low but whose battery was hot; on a cool phone upstream's defaults speak at 1.76-1.83 (F219). The owner, shown the
+correction, chose to restore the floor and gate on the battery.
+Decision: The floor is 1.5 again. The device checks' `cool` (`sdk/native/tests/cool.sh`) and the benchmark's (`bench.sh`)
+wait for the battery at 40 °C or less as well as the thermal status. `cool-test.sh` and `bench-sh-test.sh` cover a hot
+battery and fail on the old scripts.
+Consequences: A check or benchmark on a phone with a warm battery waits up to ten minutes, then fails as unable to cool.

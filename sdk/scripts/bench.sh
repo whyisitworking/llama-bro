@@ -366,16 +366,21 @@ adb shell run-as "$PKG" rm -f files/bench.jsonl files/slotcache.log
 
 # the phone's temperature: every arm starts at thermal status 1 or lower, or the mode stops
 cool() {
-    local i status=none raw
+    local i status=none raw battery=none
     for ((i = 0; i < cool_tries; i++)); do
         raw="$(adb shell dumpsys thermalservice 2>&1)" || { echo "bench: could not read the phone's thermal status: ${raw%%$'\n'*}" >&2; return 1; }
         status="$(printf '%s\n' "$raw" | tr -d '\r' | sed -n 's/^Thermal Status: //p' | head -1 || true)"
         case "$status" in '' | *[!0-9]*) status=unreadable ;; esac
-        if [ "$status" != unreadable ] && [ "$status" -le 1 ]; then return 0; fi
-        [ "$i" -gt 0 ] || echo "  waiting for the phone to cool (thermal status $status)"
+        # and the battery at 40 °C or less: the thermal status alone let a hot battery through (F219, D260)
+        battery="$(adb shell dumpsys battery 2>&1 | tr -d '\r' | sed -n 's/^ *temperature: //p' | head -1 || true)"
+        case "$battery" in '' | *[!0-9]*) battery=unreadable ;; esac
+        if [ "$status" != unreadable ] && [ "$status" -le 1 ] && [ "$battery" != unreadable ] && [ "$battery" -le 400 ]; then
+            return 0
+        fi
+        [ "$i" -gt 0 ] || echo "  waiting for the phone to cool (thermal status $status, battery $battery tenths of °C)"
         sleep "$cool_interval"
     done
-    echo "bench: the phone did not reach thermal status 1 in $cool_tries reads $cool_interval s apart (last: $status)" >&2
+    echo "bench: the phone did not reach thermal status 1 and a battery of 40 °C in $cool_tries reads $cool_interval s apart (last: $status, battery $battery)" >&2
     return 1
 }
 

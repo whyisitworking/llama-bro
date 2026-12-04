@@ -20,12 +20,14 @@ public class LlamaBroConfig internal constructor(
      */
     public val logger: Logger?,
     /**
-     * Whether the NPU backend (`llamabro-hexagon`) polls for the NPU's results instead of sleeping until they arrive
-     * (upstream's `GGML_HEXAGON_OPPOLL`). Off by default, as upstream
-     * ([D90](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d90)). On, the waiting CPU core
-     * never idles, so chat runs 4-7% faster and speech about 30% faster, but the chip runs hotter while busy (findings
-     * [F156](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f156)). Each empty poll
-     * reads without blocking, so the DSP library does not flood logcat
+     * Whether the NPU backend (`llamabro-hexagon`) always polls for the NPU's results instead of sleeping until they
+     * arrive (upstream's `GGML_HEXAGON_OPPOLL=1`). Off by default, which leaves upstream's own default: since llama.cpp
+     * b12979 it polls for up to 50 ms and then sleeps
+     * ([D259](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d259)). At b12979 chat and speech
+     * run as fast either way, and sleeping instead would make speech about 37% slower
+     * ([F220](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f220)); always polling
+     * keeps a CPU core awake for as long as the NPU works. Each empty poll reads without blocking, so the DSP library
+     * does not flood logcat
      * ([F162](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f162)). Read once, when
      * the backends start.
      */

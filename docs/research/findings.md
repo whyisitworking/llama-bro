@@ -5023,14 +5023,36 @@ pass before anything was built on it (D25, the PA plan).
   divergence against the CPU's logits, 8 chunks of 512 tokens; eight chat prompts, every reply valid, every first
   difference from the CPU a near-tie (at most 0.45 nats). With a Q8_0 KV cache, 8-bit flash attention prefills 6-7%
   slower than the 16-bit path. Not measured: Q8_0 weights (no file on the Mac or the phone), the GPU and CPU.
-- **Means:** the SDK ships upstream's defaults unchanged (D258); the device check's speech floor moves from 1.5 to 1.4
-  times real time. The lowering's cost on speech is on the later list.
-- **Feeds:** D258, F180, F218, `device-speech`.
+- **Correction (the same evening):** the speech numbers above came from a phone whose thermal status was 1 or lower but
+  whose battery was still hot. With the battery at 40 °C or less, upstream's defaults speak at 1.76-1.83 times real time
+  and `OPLOWER=0` at 2.02-2.05, two rounds each: the lowering's cost is about 13%, and the defaults stay above the
+  check's 1.5 floor (D260).
+- **Means:** the SDK ships upstream's defaults unchanged (D258); the device checks wait for the battery to cool as well
+  (D260). The lowering's cost on speech is on the later list.
+- **Feeds:** D258, D260, F180, F218, `device-speech`.
+
+<a id="f220"></a>
+### F220. Upstream's new NPU polling default is as fast as always polling, for chat and for speech; blocking makes speech 37% slower
+
+- **Finding:** Since b12979 ggml-hexagon polls for an op batch's result for up to 50 ms and then blocks when no
+  `GGML_HEXAGON_OPPOLL` is set and the no-block read exists (`ggml-hexagon.cpp:3738`, `:1875-1882`); at b12653 it
+  blocked. On the phone that default speaks at 1.81 times real time against 1.82-1.83 for always polling (what
+  `npuPolling` sets) and 1.10-1.15 for blocking. Under five minutes of back-to-back chat, replies run at 16.6 t/s with
+  the default or always polling and 16.2 when blocking, and prompts at the same throttled speed. Every chat mode drove
+  the phone to thermal status 3-4, so the run says nothing about which mode runs hotter.
+- **Evidence:** [results-2026-12-04.md](../../research/ph/polling/results-2026-12-04.md) and its scripts; OnePlus 13,
+  2026-12-04, upstream llama-server at b12979, the SDK's load flags; speech one request per mode and round after thermal
+  status 1 or lower and the battery at 40 °C or less, two rounds; chat on the phone itself, two rounds, the second
+  reversed. Energy not measured (the phone on its charger, the owner's choice).
+- **Means:** `npuPolling`'s off now means upstream's hybrid default rather than blocking, and its KDoc and the SDK guide
+  say so (D259). The sustained chat run overheated the phone; sustained loads are not run on it again.
+- **Feeds:** D259, D90, F156, F162.
 
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F220 | Upstream's new NPU polling default is as fast as always polling; blocking makes speech 37% slower | D259, D90, F156 |
 | F219 | Hexagon 2.0: +72% NPU prefill at under 1% perplexity; its 16-bit lowering slows speech to about 1.55 times real time | D258, F180, F218 |
 | F218 | The upgrade to b12979: contract identical on the Mac and the NPU; 0001 and 0007 dropped; Hexagon 2.0 changes NPU output; a named tool choice still not enforced on Qwen3.5 | D256, D257, F149, F162 |
 | F217 | Stage 6's device tests and benchmarks still looked for the card's Basic and Advanced | F211, `e2e-names-test.sh` |

@@ -648,10 +648,10 @@ object LlamaBroModule {
 }
 ```
 
-The config also holds `npuPolling`, off by default as in upstream: `LlamaBroConfig { npuPolling = true }` has the NPU
-backend poll for the NPU's results instead of sleeping, which keeps the waiting CPU core awake. Chat on the NPU runs
-4-7% faster and speech about 30% faster, but the chip runs hotter while busy. llama.cpp reads the NPU's queue without blocking,
-so the polls don't flood logcat with the DSP library's errors (F162).
+The config also holds `npuPolling`, off by default: off leaves llama.cpp's own default, which polls for the NPU's
+results for up to 50 ms and then sleeps; `LlamaBroConfig { npuPolling = true }` has the backend always poll, which keeps
+a CPU core awake while the NPU works. At b12979 chat and speech on the NPU run as fast either way (F220, D259).
+llama.cpp reads the NPU's queue without blocking, so the polls don't flood logcat with the DSP library's errors (F162).
 
 The SDK has no DI dependency; without a container, call `LlamaBro.create(context)` where you need it. Keep the config
 on your `Application` or in the DI graph and pass it from every entry point, workers and job services included: a

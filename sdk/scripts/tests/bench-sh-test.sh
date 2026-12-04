@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the real bench.sh against a stub adb that plays a phone (stub-adb/adb, STUB_PHONE) and stub gradle, say and
 # afconvert, with the results and charts redirected into a scratch folder: no phone needed. The cases: missing_model,
-# thermal_never_cools, happy_two_rounds (also checks that the serial appears nowhere and what each arm's line says),
+# thermal_never_cools, battery_never_cools, happy_two_rounds (also checks that the serial appears nowhere and what each arm's line says),
 # instrument_fails, all_arms_fail, thermal_keeps_lines, refused_preflight, phone_lost, build_mismatch, no_say,
 # unhandled_failure (the ERR trap), install_fails, no_llama_tag (a temporary checkout whose submodule has no tag).
 # usage: bash sdk/scripts/tests/bench-sh-test.sh
@@ -89,6 +89,15 @@ check "thermal_never_cools: results untouched" untouched
 check "thermal_never_cools: lock released" bash -c '[ -z "$(ls "$1")" ]' _ "$S/locks"
 check "thermal_never_cools: no trap" no_trap
 run env STUB_THERMAL=1 bash "$bench" speed; check "thermal_never_cools: status 1 is cool enough" [ $? = 0 ]
+
+# ---- battery_never_cools: thermal status 0 but a battery at 47 °C stops the mode too (F219, D260)
+fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/speed-light.svg"
+run env STUB_THERMAL=0 STUB_BATTERY=470 bash "$bench" speed; code=$?
+check "battery_never_cools: exits nonzero" [ $code != 0 ]
+check "battery_never_cools: says why" grep -q "a battery of 40 °C" "$S/stdout"
+check "battery_never_cools: no arm ran" [ "$(instrument_calls)" = 0 ]
+check "battery_never_cools: results untouched" untouched
+run env STUB_THERMAL=0 STUB_BATTERY=400 bash "$bench" speed; check "battery_never_cools: 40 °C is cool enough" [ $? = 0 ]
 
 # ---- instrument_fails: a crashed arm is recorded as failed and the mode goes on
 fresh; rm -f "$S/out/bench/results.json"
