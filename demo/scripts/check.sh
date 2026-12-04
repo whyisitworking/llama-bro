@@ -300,16 +300,10 @@ for _c in $benchmark_classes; do
     esac
 done
 
-# the phone's thermal status must be 2 or lower before a run; wait up to ten minutes for it to cool
+# the phone's thermal status 2 or lower and its battery at 40 °C or less before a run, up to ten minutes: the SDK's
+# device checks' cool (sdk/native/tests/cool.sh, tested by cool-test.sh; D260), in a subshell, since it exits on failure
 wait_for_cool_phone() {
-    local device="$1" status
-    for _ in $(seq 1 60); do
-        status="$(adb -s "$device" shell dumpsys thermalservice | sed -n 's/^Thermal Status: //p' | head -1 | tr -d '\r')"
-        [ -n "$status" ] && [ "$status" -le 2 ] && return 0
-        echo "thermal status $status: waiting for the phone to cool"
-        sleep 10
-    done
-    return 1
+    (export ANDROID_SERIAL="$1" && source "$root/sdk/native/tests/cool.sh" && cool)
 }
 
 # Macrobenchmark refuses a phone whose clocks are not locked (UNLOCKED); only rooted phones can lock them, so the
@@ -343,6 +337,7 @@ step_real() {
     adb -s "$device" get-state >/dev/null 2>&1 || { echo "the device $device is not connected"; return 1; }
     adb -s "$device" shell dumpsys window | grep -q "isKeyguardShowing=false" || { echo "the phone is locked: unlock it and run again"; return 1; }
     radios_on "$device" || { echo "airplane mode is on: switch it off and run again"; return 1; }
+    wait_for_cool_phone "$device" || { echo "the phone stayed too hot for the real-model run"; return 1; }
     rm -rf "$out"; mkdir -p "$out"
     python3 "$root/demo/scripts/e2e/real_model_e2e.py" --serial "$device" --out "$out" \
         --fresh "$root/demo/app/build/outputs/apk/debug/app-debug.apk"
