@@ -5,7 +5,7 @@ templates, tool calls, reasoning, prompt cache and sampling as `llama-server`, w
 (coroutines and `Flow`). Package `com.suhel.llamabro`.
 
 ```kotlin
-implementation(platform("io.github.whyisitworking:llamabro-bom:2.1.1-alpha"))   // the BOM: one version for every module
+implementation(platform("io.github.whyisitworking:llamabro-bom:2.2.0-alpha"))   // the BOM: one version for every module
 
 implementation("io.github.whyisitworking:llamabro")
 implementation("io.github.whyisitworking:llamabro-hexagon")   // optional: the Snapdragon NPU
@@ -134,7 +134,7 @@ Anything without a typed field goes in `extra`, a JSON Merge Patch over the requ
 
 To see whether a message fits before you send it, count it. The count takes the same arguments as `send`, changes
 nothing, and includes the history, the tools, and each picture and clip exactly
-([F207](../docs/research/findings.md#f207)); in the next release:
+([F207](../docs/research/findings.md#f207)):
 
 ```kotlin
 val tokens = chat.countTokens("What is in this picture?", Content.Image(MediaSource.file(photo.path), "image/png"))
@@ -445,7 +445,7 @@ plugins {
 
 dependencies {
     implementation("io.github.whyisitworking:llamabro-typed")
-    ksp(platform("io.github.whyisitworking:llamabro-bom:2.1.1-alpha"))   // ksp doesn't see the BOM on implementation
+    ksp(platform("io.github.whyisitworking:llamabro-bom:2.2.0-alpha"))   // ksp doesn't see the BOM on implementation
     ksp("io.github.whyisitworking:llamabro-typed-ksp")
 }
 ```
@@ -515,7 +515,7 @@ val hits = library.search("How many days of leave?", limit = 6)       // [Hit(ti
 `id`; `remove(id)` and `documents()` do the rest. A `Hit` knows its document and the offsets of the passage in its text.
 Pass `reranker = rerankerModel` to `search` to order the best few with a reranker. A folder built by one embedder, or
 one `EmbeddingFormat`, throws `IndexMismatch` when opened with another; `Library.rebuild(…)` embeds it again, and
-`Library.contents(fs, dir)` lists it without loading a model. `close()` returns at once; in the next release,
+`Library.contents(fs, dir)` lists it without loading a model. `close()` returns at once;
 `closeAndJoin()` also waits for a write already under way, so the folder can then be deleted or rebuilt
 ([D209](../docs/decisions.md#d209)).
 
@@ -570,7 +570,7 @@ Tool handlers can be tested alone with `JsonArgs.parse("""{"city":"Paris"}""")`.
 `ranking(score, …)` one score per document in the documents' order (answered best first and cut at `topN`, as
 llama-server does), and `inputTooLong(tokens)` the batch error. `embedRequests` and `rerankRequests` keep the bodies.
 `transcribe` takes `transcript(text, truncated = false)` from the same queue, and `transcribeRequests` keeps its fields.
-`tokenCount(tokens)` answers the next `countTokens`, and `countRequests` keeps the bodies (both in the next release).
+`tokenCount(tokens)` answers the next `countTokens`, and `countRequests` keeps the bodies.
 A voice session answers each asked-for reply with the next `voiceReply { text("…"); audio(pcm) }`, and `realtimeEvents`
 keeps every client event that voice and transcription sessions were sent. `speech(pcm)` queues what `speak` says;
 `speaks = false` makes every `speak` fail `NotSupported`, as on a model that doesn't speak, and

@@ -57,11 +57,11 @@
 
 <!-- the last two releases; older ones live in the release notes -->
 
+- **2.2.0-alpha** (December 5, 2026): llama.cpp b12979 with Hexagon 2.0, so the NPU reads prompts about 70%
+  faster; count a prompt's tokens before sending; typed output fixed on Gemma 4; breaking changes in
+  `llamabro-server`. The demo attaches documents, records voice messages, titles chats, and has a new Models page.
 - **2.1.1-alpha** (November 26, 2026): the demo's APK is 39 MB, down from 248 MB, and two fixes to its glass and
   drawer. The SDK is unchanged.
-- **2.1.0-alpha** (November 26, 2026): `llamabro-server` serves a loaded model to your Wi-Fi with llama-server's API,
-  and `llamabro-rag` answers from your own documents; live dictation with `transcriptionSession`, text to speech with
-  `speak`, and llama.cpp b12653. The demo app gains a Server page, a Library, dictation, read-aloud and glass.
 
 Every change is in the [release notes](docs/release-notes.md).
 
@@ -120,7 +120,7 @@ val restored = model.restoreConversation(saved)         // and carry on later
 val tutor = model.conversation { defaults { sampling { temperature = 0.3f }; reasoning { budgetTokens = 256 } } }
 chat.regenerate().collect()                      // a new reply in place of the last one
 val (used, size) = chat.contextUsage.value       // how much of the context the chat fills
-val cost = chat.countTokens("Will this fit?")    // before you send it, in the next release
+val cost = chat.countTokens("Will this fit?")    // before you send it
 ```
 
 [A chat screen in five minutes](sdk/README.md#five-minutes-a-chat-screen) ·
@@ -287,7 +287,7 @@ native libraries built alongside the core's.
 ```toml
 # gradle/libs.versions.toml
 [versions]
-llamabro = "2.1.1-alpha"
+llamabro = "2.2.0-alpha"
 
 [libraries]
 llamabro-bom        = { module = "io.github.whyisitworking:llamabro-bom", version.ref = "llamabro" }
@@ -326,7 +326,7 @@ dependencies {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(platform("io.github.whyisitworking:llamabro-bom:2.1.1-alpha"))
+    implementation(platform("io.github.whyisitworking:llamabro-bom:2.2.0-alpha"))
     implementation("io.github.whyisitworking:llamabro")
     implementation("io.github.whyisitworking:llamabro-hexagon")
     implementation("io.github.whyisitworking:llamabro-opencl")
@@ -334,7 +334,7 @@ dependencies {
 ```
 
 Or give every module the same version and leave out the BOM:
-`implementation("io.github.whyisitworking:llamabro:2.1.1-alpha")`.
+`implementation("io.github.whyisitworking:llamabro:2.2.0-alpha")`.
 
 </details>
 
@@ -455,6 +455,7 @@ More in [ROADMAP.md](ROADMAP.md).
 | **November 18** | **600 replies.** The voice model sometimes wouldn't stop talking. Going through 600 replies found the pattern. |
 | **November 23** | **2.0.0-alpha.** On Maven Central. |
 | **November 26** | **2.1.0-alpha.** The phone became a server: a laptop on the same Wi-Fi talks to the model it holds, and the model can answer from your own documents. |
+| **December 5** | **2.2.0-alpha.** llama.cpp's NPU backend moved to 8-bit math, and the phone read prompts about 70% faster overnight. |
 | **Next** | The [roadmap](#roadmap). |
 
 ## Documentation

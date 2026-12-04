@@ -6,6 +6,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+## 2.2.0-alpha
+
 - **llama.cpp b12979** (D256, F218): Hexagon 2.0 (8-bit integer matrix multiply and flash attention on the NPU), MTP
   on Qwen3.5 through upstream's delta-net replay, prompt-cache and sliding-window cache fixes, and OpenCL kernels for
   speculative verify. Patches 0001 and 0007 are dropped: upstream now does what they did. Replies on the NPU can
@@ -33,7 +35,6 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
   stops at its edge and moves with the finger (F216).
 - **Demo: smaller fixes.** A chat's line shows the embedder's download when a document needs it (F214, D244); Photo is
   offered only for a model that can see (D246); the "Hold the mic" line is gone (D243).
-
 - **Demo: About opens every licence notice the app ships**, one row for each, with its whole text kept in the app
   so it opens offline. The repository has a security policy (`SECURITY.md`).
 - **Demo: the line above the message bar is read out** by screen readers as it appears, a refusal or a note as much
