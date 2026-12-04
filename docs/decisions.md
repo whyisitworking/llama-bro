@@ -146,6 +146,7 @@ its amendments to know what holds now.
 | [D213](#d213) The bridge's internal functions return a result type | 2026-11-28 | |
 | [D256](#d256) llama.cpp is pinned at b12979 (upstream master on 2026-12-04) | 2026-12-04 | |
 | [D257](#d257) The OpenCL backend is built without the Adreno binary kernel library | 2026-12-04 | |
+| [D258](#d258) The NPU runs Hexagon 2.0's defaults as upstream ships them; the speech check's floor is 1.4 times real time | 2026-12-04 | |
 
 **Voice**
 
@@ -4666,3 +4667,19 @@ Decision: Both options are off in `sdk/native/CMakeLists.txt`. On Android this c
 built-in kernels, as at b12653.
 Consequences: No library lookup at init and no build-time download. The plan's on/off measurement (step 6e) has
 nothing to measure until Qualcomm publishes the library for Android.
+
+<a id="d258"></a>
+### D258. The NPU runs Hexagon 2.0's defaults as upstream ships them; the speech check's floor is 1.4 times real time
+
+Status: Decided (2026-12-04)
+
+Context: b12979's NPU defaults prefill about 72% faster than b12479 at under 1% perplexity, and its 16-bit lowering
+slows speech from 1.9 to about 1.55 times real time (F219). The settings are process-wide environment variables, so the
+SDK could set only one choice for every model. The owner was shown four configurations with their speed, quality and
+speech numbers and chose upstream's defaults. `device-speech` required 1.5 times real time, so it would fail on a
+warm phone.
+Decision: `HexagonInstaller` sets none of `GGML_HEXAGON_MM_SELECT`, `OPLOWER`, `FA_SELECT` or `MM_FWHT`. The
+`device-speech` floor is 1.4 times real time: an exception to "ratchets only tighten", by the owner's word. A CPU hop
+still fails the check through its unsupported-op test.
+Consequences: Speech on the NPU is slower than at b12653 until the lowering's cost is found. An app that needs replies
+closer to the CPU's cannot pick the 16-bit matmul through the SDK.

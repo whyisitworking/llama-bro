@@ -5,7 +5,8 @@
 #     depthformer's codebook table, which its lookup read through a view, and every request returned an empty WAV;
 #   - the speech projector's warm-up reports no unsupported op (before patch 0005, ARANGE: an NPU -> CPU -> NPU hop in
 #     every depthformer pass);
-#   - it speaks at least 1.5 times faster than real time (about 2.3 is normal; the CPU hops gave 1.3-1.4).
+#   - it speaks at least 1.4 times faster than real time (1.5-1.6 at b12979 with Hexagon 2.0's defaults, 1.9 at b12653;
+#     F219, D258); a CPU hop fails the unsupported-op check above whatever its speed.
 # Measurement scripts and the clips: research/ph/speech-output/.
 #
 # Needs: scripts/build-device-tools.sh, a phone on adb (ANDROID_SERIAL), and LFM3-Omni-2B-Q4_K_M.gguf with
@@ -77,7 +78,7 @@ seconds = (len(b) - 44) / (bits // 8) / max(ch, 1) / rate
 print(f"speech on the NPU: {seconds:.2f} s of audio in {took:.2f} s, {seconds / took:.2f} times real time")
 if seconds < 10:
     sys.exit("FAIL: empty or short audio (F155: is patch 0005 applied?)")
-if seconds / took < 1.5:
-    sys.exit("FAIL: slower than 1.5 times real time (F156: patches 0005, 0006 and polling)")
+if seconds / took < 1.4:
+    sys.exit("FAIL: slower than 1.4 times real time (F156, F219: patch 0005, polling, Hexagon's defaults)")
 PY
 echo "PASS"

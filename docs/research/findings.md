@@ -5002,10 +5002,36 @@ pass before anything was built on it (D25, the PA plan).
   (step 6).
 - **Feeds:** D256, D257, F73, F149, F162, F180, D80, D115, `ToolChoice`.
 
+<a id="f219"></a>
+### F219. Hexagon 2.0's defaults: +72% NPU prefill over b12479 at under 1% perplexity, but its 16-bit lowering slows speech from 1.9 to about 1.55 times real time
+
+- **Finding:** At b12979 upstream's NPU defaults are an 8-bit integer matmul with activations quantised on the fly
+  (`GGML_HEXAGON_MM_SELECT=3`), 32-bit intermediates lowered to 16-bit (`OPLOWER=1`) and 8-bit flash attention
+  (`FA_SELECT=3`, used only when both KV caches are Q8_0, `htp-kparams.cpp:420`). On Qwen3.5 4B they prefill a
+  2,048-token document at about 1,600 t/s, against 934 in the README's benchmark at b12479; replies are 17.3 t/s
+  against 15.3. The 8-bit matmul gives +43% (Q4_K_M) to +53% (Q4_0) of it and the lowering +21%. The 8-bit matmul is
+  also the only source of drift: against the CPU's logits, perplexity +0.8% (Q4_K_M) and +0.6% (Q4_0), mean KL
+  divergence 0.013, the same top token 95-96% of the time against 98% for the 16-bit matmul, whose perplexity equals
+  the CPU's; the lowering adds no drift. Upstream documents this trade and the settings that step back from it
+  (`docs/backend/snapdragon/README.md:307-330`): `MM_FWHT=1` halves the KL divergence for 9% of prefill. Speech is
+  the exception: with the lowering, LFM3-Omni speaks at 1.50-1.59 times real time against 1.86-1.88 without it (1.91
+  at b12653, F180), and `MM_FWHT=1` takes it to 1.45-1.47. Why the lowering slows speech is not known: the backend's
+  verbose lines did not appear at llama-server's log level 4, and the search stopped at its time box.
+- **Evidence:** [results-2026-12-04.md](../../research/ph/hexagon2/results-2026-12-04.md) and its scripts; OnePlus 13,
+  2026-12-04, upstream llama-server and llama-perplexity at b12979 with the SDK's patches and load flags, a fresh
+  process per arm after thermal status 1 or lower, two rounds, the second reversed. Quality: llama-perplexity's KL
+  divergence against the CPU's logits, 8 chunks of 512 tokens; eight chat prompts, every reply valid, every first
+  difference from the CPU a near-tie (at most 0.45 nats). With a Q8_0 KV cache, 8-bit flash attention prefills 6-7%
+  slower than the 16-bit path. Not measured: Q8_0 weights (no file on the Mac or the phone), the GPU and CPU.
+- **Means:** the SDK ships upstream's defaults unchanged (D258); the device check's speech floor moves from 1.5 to 1.4
+  times real time. The lowering's cost on speech is on the later list.
+- **Feeds:** D258, F180, F218, `device-speech`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F219 | Hexagon 2.0: +72% NPU prefill at under 1% perplexity; its 16-bit lowering slows speech to about 1.55 times real time | D258, F180, F218 |
 | F218 | The upgrade to b12979: contract identical on the Mac and the NPU; 0001 and 0007 dropped; Hexagon 2.0 changes NPU output; a named tool choice still not enforced on Qwen3.5 | D256, D257, F149, F162 |
 | F217 | Stage 6's device tests and benchmarks still looked for the card's Basic and Advanced | F211, `e2e-names-test.sh` |
 | F216 | A sheet tall enough to reach the status bar shook under a drag | F215, `TallSheetDragTest` |
