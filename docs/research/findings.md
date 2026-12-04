@@ -5126,10 +5126,35 @@ pass before anything was built on it (D25, the PA plan).
   helps again at b12979. The cause of the change between b12479 and b12979 is not isolated.
 - **Feeds:** F178, F219, F224, D256.
 
+<a id="f226"></a>
+### F226. The upgrade's stage close: every host gate passes; on the phone the device contract holds, and the perf and real-model runs show nothing the upgrade caused
+
+- **Finding:** At the end of the llama.cpp upgrade (b12979, SDK at `0e5da7b1`), the full host gate passes: every SDK step
+  and the demo's lint, assemble, ds, quality and scripts. The demo's unit step has one flaky test,
+  `SettingsViewModelTest.choosingAChipAndBackDuringAReplyKeepsTheModel`: it failed in 2 of 5 runs (the gate and the
+  first forced rerun) and passed in 3; it runs on a fake engine, and this branch changed nothing on its path. On the
+  phone: the device contract 76/76 identical on `HTP0` with patch 0009. The demo's `--perf`: the first run stopped in
+  StartupBenchmark's seeding ("the app never finished seeding"), with no crash in the log; the rerun seeded and met 9 of
+  11 budgets. Of the two misses, the heap held while streaming (96.8 MB) passed when the class ran again alone (33.5
+  MB), as F212 found the reading noisy (30-85 MB); the streaming frame overrun P90 missed twice (+1.66, +1.85 ms), in
+  the range F212 measured on the same code (+0.01 to +2.9 ms). Both benchmarks run on `FakeLlamaBro`, and the app's code
+  is unchanged since stage 6's passing run (`f62a5b11`) but for this branch's comments, so neither is the upgrade's.
+  The demo's `--real` run: the first stopped at its step 8 (pictures of the main screens) because the phone's Battery
+  settings page came to the front at 01:45, after steps 1-7 had passed; the rerun passed every step (first open to
+  first token 86.7 s, the picture's colour named, the download resumed with a ranged request, no step failed or
+  skipped).
+- **Evidence:** `demo/scripts/check.sh --device --perf` and `PERF_CLASSES=StreamingBenchmark ... --perf`, `--real`, on
+  the OnePlus 13 over USB, 2026-12-05, each run after thermal status 2 or lower and the battery at 40 °C or less
+  (D260).
+- **Means:** the stage is closed; the flaky settings test, the streaming frame budget (F212) and the seeding wait go on
+  the later list.
+- **Feeds:** F212, F217, F218-F225, D256-D262.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F226 | Upgrade stage close: host gates pass; device contract holds; perf and real-model runs show nothing the upgrade caused | F212, F218-F225 |
 | F225 | Benchmark at b12979: NPU prefill +82%, DFlash JSON gain back, GPU loads halved | F178, F219, F224 |
 | F224 | CPU as fast at b12979 as at b12653; one run swings by a third with heat | F225, F178 |
 | F223 | #30722's bug breaks typed output on Gemma 4 with Think off; #31483's never reaches llama-server | D262, D63 |
