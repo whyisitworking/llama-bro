@@ -151,7 +151,7 @@ no policy for the app. The demo sets both.
 - The origin, under `Cors.None`: a cross-origin request is refused with 403 before the key is read (D215).
 - The key: `Authorization` (with or without `Bearer `), or `x-api-key` when `Authorization` is empty (Anthropic
   clients send that), compared in constant time; every `OPTIONS` is answered 200 before the check (D215);
-  with a key, only `/health` and `/v1/health` stay open, as upstream's `--api-key` leaves them at b12653 (D214).
+  with a key, only `/health` and `/v1/health` stay open, as upstream's `--api-key` leaves them at b12979 (D214).
 - Media: every `image_url`, `input_audio` and file part must be a `data:` URL. `file://`, `http(s)://` and anything
   else get a 400 in OpenAI's error shape. This closes the media-folder read (anti-goals) and stops the phone being
   used to fetch URLs on the LAN. Refusing `http(s)` media is a deviation from upstream, so it gets its own decision

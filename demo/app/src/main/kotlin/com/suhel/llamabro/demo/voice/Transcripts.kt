@@ -4,7 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Transcript text as dictation shows it, ported from llama.cpp's web client (b12653 ui/lib/voice/src/transcript.ts,
+ * Transcript text as dictation shows it, ported from llama.cpp's web client (b12979 ui/lib/voice/src/transcript.ts,
  * realtime.ts joinPieces, dictation-span.ts; D140).
  */
 object Transcripts {

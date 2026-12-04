@@ -7,7 +7,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /*
- * Where dictation cuts the recording into pieces, ported from llama.cpp's web client (b12653
+ * Where dictation cuts the recording into pieces, ported from llama.cpp's web client (b12979
  * ui/lib/voice/src/speech-detector.ts, pauses.ts, levels.ts, with their constants and tests): the same rules and
  * numbers, so the demo's text keeps up with the speaker as upstream's does (D140).
  */
@@ -185,7 +185,7 @@ internal class Spoken(
 
 /**
  * When dictation stops listening by itself (D193): at a pause of [END_PAUSE_MS] once something was said, or after
- * [IDLE_MS] with nothing said. Not upstream's: its client dictates until it is stopped (b12653
+ * [IDLE_MS] with nothing said. Not upstream's: its client dictates until it is stopped (b12979
  * ui/lib/voice/src/session.ts).
  */
 internal class DictationEnd(intervalMs: Int) {
@@ -234,7 +234,7 @@ internal class DictationEnd(intervalMs: Int) {
  * when it is known already (the last ear's), so speech from the first level counts. While a reply plays ([watching],
  * to interrupt it by talking), the phone's own voice comes back through the microphone, so a turn starts only on
  * speech the [EchoGuard] hears as clearly louder than the reply's echo, for [interruptStartMs]. Not upstream's: at
- * b12653 its realtime conversation leaves turn detection to the client.
+ * b12979 its realtime conversation leaves turn detection to the client.
  */
 internal class TurnDetector(
     /** Time between two levels, as the microphone gives them. */

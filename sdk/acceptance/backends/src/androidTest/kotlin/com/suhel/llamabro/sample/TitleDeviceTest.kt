@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * What the demo's chat titles cost (D220; a measurement, not a gate). The title's request and prompt are the demo's
- * (`ChatTitles.kt`, b12653's `ui/`), the model is loaded as the demo loads it, with its image reader, and the turns
+ * (`ChatTitles.kt`, b12979's `ui/`), the model is loaded as the demo loads it, with its image reader, and the turns
  * have thinking off. They are greedy, so the reply to title is the same in every case; the title's sampling is the
  * model's own, as in the demo. One case per run, so each starts from a fresh process: the prompt cache in memory would
  * otherwise give the second case the first one's chat.
