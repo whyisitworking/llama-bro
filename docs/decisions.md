@@ -149,6 +149,7 @@ its amendments to know what holds now.
 | [D258](#d258) The NPU runs Hexagon 2.0's defaults as upstream ships them; the speech check's floor is 1.4 times real time | 2026-12-04 |[D260](#d260) |
 | [D259](#d259) NPU polling follows upstream's default; `npuPolling` means always poll | 2026-12-04 | |
 | [D260](#d260) The speech check keeps its 1.5 floor; the device checks wait for a cool battery too | 2026-12-04 | |
+| [D261](#d261) Drafting on the GPU stays skipped; upstream's fix for its abort is not carried | 2026-12-04 | |
 
 **Voice**
 
@@ -4710,3 +4711,16 @@ Decision: The floor is 1.5 again. The device checks' `cool` (`sdk/native/tests/c
 wait for the battery at 40 °C or less as well as the thermal status. `cool-test.sh` and `bench-sh-test.sh` cover a hot
 battery and fail on the old scripts.
 Consequences: A check or benchmark on a phone with a warm battery waits up to ten minutes, then fails as unable to cool.
+
+<a id="d261"></a>
+### D261. Drafting on the GPU stays skipped; upstream's fix for its abort is not carried
+
+Status: Decided (2026-12-04)
+
+Context: At b12979 every drafting mode still aborts ggml-opencl; upstream's open PR #31485, ported, stops the abort, but
+every mode then decodes slower than plain on the GPU, for prose and for JSON (F222). The owner was asked whether an
+app's explicit choice to draft on the GPU should run (carrying the port) or stay skipped.
+Decision: `LoadPlanner` keeps skipping the GPU when drafting is asked, and the port stays in
+`research/ph/gpu-drafting/`, not in `sdk/native/patches`. `MtpPolicy`'s GPU reason, which reaches apps through
+`LoadReport`, says drafting aborts there and, with upstream's fix, measured slower.
+Consequences: No OpenCL patch to carry or rebuild for. Re-test at the next upgrade, with or without #31485 merged.

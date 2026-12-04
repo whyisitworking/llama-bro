@@ -416,7 +416,8 @@ More in [ROADMAP.md](ROADMAP.md).
 - A DFlash draft model no longer speeds up JSON on the NPU, measured at llama.cpp b12479 and not re-checked since
   ([F178](docs/research/findings.md#f178)).
 - Llama 3.2 3B repeats a tool call until the turn limit, as it does on upstream ([F27](docs/research/findings.md#f27)).
-- Any drafting aborts the OpenCL GPU backend, so the SDK never drafts on the GPU ([F80](docs/research/findings.md#f80)).
+- Any drafting aborts the OpenCL GPU backend, so the SDK never drafts on the GPU ([F80](docs/research/findings.md#f80));
+  upstream's open fix stops the abort, but every mode then measured slower there ([F222](docs/research/findings.md#f222)).
 - Vulkan runs on the Adreno 830 only with patches, and slower there than the CPU, so it isn't built
   ([F174](docs/research/findings.md#f174)).
 

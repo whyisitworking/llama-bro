@@ -5065,10 +5065,28 @@ pass before anything was built on it (D25, the PA plan).
   10% faster to decode (`ModelConfigTest.speculativeAutoIsOffOnEveryChip`).
 - **Feeds:** F67, F149, D256, `MtpPolicy`.
 
+<a id="f222"></a>
+### F222. At b12979 drafting still aborts the GPU; upstream's open fix stops the abort, but every mode is then slower than plain decoding
+
+- **Finding:** On the Adreno 830 at b12979, MTP and n-gram drafting abort ggml-opencl on the first drafted batch and
+  DFlash in its warm-up, with F125's `CL_INVALID_WORK_GROUP_SIZE`, now located: the batched Q6_K matmul
+  (`ggml_cl_mul_mat_q6_K_f32_adreno`, launched at `cl-common.h:1024`). Upstream's open PR #31485, ported to b12979's
+  split OpenCL files, stops it: no mode aborts, and the matmul op tests against the CPU pass (Q6_K 63/63, Q4_K
+  120/120). With it, every mode decodes slower than plain on the GPU: a prose summary at 8.4 t/s with MTP and 6.8 with
+  DFlash against 16.2; DflashDeviceTest's JSON at 14.3 (MTP), 12.5 (DFlash) and 12.0 (n-gram) against 15.8. The OpenCL
+  split (#29354) moved the SDK's `GGML_OPENCL_COOPK_DP4A` switch to `ops/mul_mat_adreno.cpp:6`; it still takes effect.
+- **Evidence:** [results-2026-12-04.md](../../research/ph/gpu-drafting/results-2026-12-04.md), its scripts and the
+  ported patch; OnePlus 13, 2026-12-04, one request per case after thermal status 1 or lower and the battery at 40 °C or
+  less.
+- **Means:** by F67's rule no mode wins on the GPU, so the SDK keeps skipping it when drafting is asked, and the port is
+  not carried (D261); `MtpPolicy`'s GPU reason says both facts (`ModelConfigTest.speculativeAutoIsOffOnEveryChip`).
+- **Feeds:** D261, F125, F67, F75, F80.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F222 | b12979: drafting still aborts the GPU; upstream's fix stops it, but every mode is then slower | D261, F125, F67 |
 | F221 | MTP with replay on the NPU: prefill 0.86 of off, decode +10%, better than patch 0001 | F67, F149, D256 |
 | F220 | Upstream's new NPU polling default is as fast as always polling; blocking makes speech 37% slower | D259, D90, F156 |
 | F219 | Hexagon 2.0: +72% NPU prefill at under 1% perplexity; its 16-bit lowering slows speech to about 1.55 times real time | D258, F180, F218 |

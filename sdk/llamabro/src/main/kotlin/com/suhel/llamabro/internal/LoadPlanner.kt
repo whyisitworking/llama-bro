@@ -38,7 +38,7 @@ internal object LoadPlanner {
         val drafts = config.drafts()
         val steps =
             devices.candidates.map { candidate ->
-                // drafting on the GPU aborts the process, which no try can catch: skip it (F67, F80)
+                // drafting on the GPU aborts the process, which no try can catch: skip it (F67, F80, F222)
                 val skip =
                     if (drafts && candidate.kind == DeviceKind.Gpu) {
                         LoadReport.Attempt(candidate.kind, candidate.deviceName, MtpPolicy.GPU_ABORTS)

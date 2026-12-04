@@ -23,7 +23,11 @@ internal object MtpPolicy {
             DeviceKind.Cpu -> "MTP measured slower or no faster on the CPU"
         }
 
-    /** Drafted batches abort ggml-opencl on the first drafted batch (F67, F80). */
+    /**
+     * Drafted batches abort ggml-opencl on the first drafted batch (F67, F80, F125); at b12979 upstream's open fix
+     * (#31485) stops the abort, but every mode then measured slower than plain decoding, so it isn't carried (F222).
+     */
     const val GPU_ABORTS: String =
-        "speculative decoding (MTP, n-gram, DFlash) aborts the OpenCL GPU backend"
+        "speculative decoding (MTP, n-gram, DFlash) aborts the OpenCL GPU backend, and with upstream's fix it " +
+            "measured slower than plain decoding there"
 }
