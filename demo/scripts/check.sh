@@ -8,7 +8,8 @@
 #             design-system lint rule (demo/lint, D113): sizes, colours and type roles from the theme, screens from components
 #   quality   ktlint and detekt over every Kotlin module (the root build's `qualityCheck`)
 #   scripts   this script's own tests against a stub adb, no device (scripts/tests/*-test.sh): the step time limit,
-#             and that the real-model journey looks only for tags and labels the app has (e2e/names_check.py)
+#             and that the real-model journey and the Macrobenchmarks look only for tags and labels the app has
+#             (e2e/names_check.py)
 #   device    (--device) :designsystem's and :app's instrumented tests on the
 #             device or emulator named in DEMO_DEVICE (the demo's tests use a fake engine, so an arm64 emulator will do)
 #   journey   (--device) the journeys (androidTest/.../journey): whole-app stories over a fake engine; the system's

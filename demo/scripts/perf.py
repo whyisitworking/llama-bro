@@ -24,7 +24,7 @@ BUDGETS = [
     ("StreamingBenchmark", "streamAReply", "streaming 60 tokens/s for 20 s, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
     ("StreamingBenchmark", "streamAReply", "ChatEngine.onDelta per call (median, ms)", ("per_call", "ChatEngine.onDeltaSumMs", "onDeltaCountCount"), 0.5),
     ("StreamingBenchmark", "streamAReply", "Markdown.parse per call (median, ms)", ("per_call", "Markdown.parseSumMs", "parseCountCount"), 0.5),
-    ("SheetAndLayoutBenchmark", "switchTheModelSheetBetweenBasicAndAdvanced", "model sheet Basic/Advanced x10, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
+    ("SheetAndLayoutBenchmark", "switchTheSizeInTheModelSheet", "model sheet size switched x10, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
     ("SheetAndLayoutBenchmark", "openAndCloseTheModelSheet", "model sheet opened and closed x5, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
     ("SheetAndLayoutBenchmark", "switchTheLayoutBackAndForth", "layout switch x10, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
     ("StreamingBenchmark", "memoryWhileStreaming", "Java heap held while streaming in 300 messages (median of the run peaks, MB)", ("heap_alloc_mb", None, None), 64),

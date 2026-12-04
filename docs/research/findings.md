@@ -4929,10 +4929,28 @@ pass before anything was built on it (D25, the PA plan).
   handle and the navigation bar (`fullBodyPx`, the expandable sheet's full height), and taller content scrolls.
 - **Feeds:** `TallSheetDragTest.aSlowDragDownAndBackUpMovesTheRowsWithTheFingerEveryFrame` (emulator); F215.
 
+<a id="f217"></a>
+### F217. Stage 6's device tests and benchmarks still looked for the card's Basic and Advanced
+
+- **Finding:** D251 and D252 changed the model row (its size a fact read by its spoken label) and the card (one list of
+  sizes, no Basic and Advanced, a file on the phone noted "On phone"). The host tests followed; two device tests and
+  two Macrobenchmarks did not, and only the emulator and the phone found them: `onThisPhoneShowsModelsWithNamesAndSizes`
+  asked for the size as text, `memoryRefusalJourney` for "Recommended" on a file that is on the phone, and the model
+  sheet's benchmarks waited for "Advanced" and never measured. The real-model journey had a host check for this since
+  F211; the benchmarks had none, and the old labels still lived in a gallery sample and a comment, which such a check
+  would have counted.
+- **Evidence:** the emulator's device check on `f62a5b11` (2 of 214 failed) and the phone's `--perf` (2026-12-04): the
+  sheet benchmarks failed with "the model sheet never showed"; the other nine budgets passed.
+- **Means:** the two tests ask for what the app shows now; the benchmark of Basic and Advanced became two sizes chosen in
+  turn, under the same budget; `names_check.py --kotlin` checks the benchmarks' `By.res`, `By.text` and `By.desc` on the
+  host, counting neither the gallery's samples nor comments (`e2e-names-test.sh`, run by the `scripts` step).
+- **Feeds:** F211, D251, D252, `e2e-names-test.sh`.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F217 | Stage 6's device tests and benchmarks still looked for the card's Basic and Advanced | F211, `e2e-names-test.sh` |
 | F216 | A sheet tall enough to reach the status bar shook under a drag | F215, `TallSheetDragTest` |
 | F215 | The chat's model switcher, dragged down, slid away and came back up by itself | F118, `SheetReexpandTest` |
 | F214 | A chat's "Get BGE Small" started a download the chat never showed | D244 |

@@ -135,16 +135,19 @@ fun MacrobenchmarkScope.openAModelSheet() {
 }
 
 /**
- * The first suggested model's sheet, from the Models page: a model to get, not one on the phone, as only a model to get
- * has the sheet's Basic and Advanced.
+ * The first suggested model's sheet, from the Models page: a model to get, not one on the phone, so every size in its
+ * one list of sizes can be chosen (D252). The sheet has shown once its list's rows are there.
  */
 fun MacrobenchmarkScope.openTheSuggestedModel() {
     check(device.wait(Until.hasObject(By.text(SUGGESTED)), WAIT_MILLIS)) { "the Models page suggested no model" }
     val suggested = device.findObject(By.text(SUGGESTED)).visibleBounds.bottom
     device.findObjects(By.res("model_row")).first { it.visibleBounds.top > suggested }.click()
-    check(device.wait(Until.hasObject(By.text("Advanced")), WAIT_MILLIS)) { "the model sheet never showed" }
+    check(device.wait(Until.hasObject(By.res(SIZE_ROW)), WAIT_MILLIS)) { "the model sheet never showed" }
     device.waitForIdle()
 }
+
+/** A row of the model sheet's list of sizes. */
+const val SIZE_ROW = "quant_row"
 
 private const val SUGGESTED = "Add one for…"
 private const val STREAM_MILLIS = 20_000L

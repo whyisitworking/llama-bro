@@ -4,8 +4,10 @@ import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -13,24 +15,31 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The model sheet switching between Basic and Advanced, and opened and closed; the layout switching between Sidebar
- * and Chat list.
+ * The model sheet choosing between two of its sizes, and opened and closed; the layout switching between Sidebar and
+ * Chat list.
  */
 @RunWith(AndroidJUnit4::class)
 class SheetAndLayoutBenchmark {
     @get:Rule val rule = MacrobenchmarkRule()
 
-    @Test fun switchTheModelSheetBetweenBasicAndAdvanced() =
+    /**
+     * Two sizes chosen in turn in the model sheet's one list (D252): the selection, its row's mark and the button's
+     * time change with each. It replaced switching between Basic and Advanced, which D252 removed, under the same
+     * budget.
+     */
+    @Test fun switchTheSizeInTheModelSheet() =
         rule.measureWarm(
             metrics = listOf(FrameTimingMetric()),
-            ready = { openAModelSheet() },
+            ready = {
+                openAModelSheet()
+                device.bringTwoSizesIntoView()
+            },
         ) {
             repeat(SWITCHES) {
-                device.findObject(By.text("Advanced")).click()
-                device.wait(Until.hasObject(By.text("Basic")), WAIT)
-                device.waitForIdle()
-                device.findObject(By.text("Basic")).click()
-                device.waitForIdle()
+                for (index in 0..1) {
+                    device.findObjects(By.res(SIZE_ROW))[index].click()
+                    device.waitForIdle()
+                }
             }
         }
 
@@ -45,7 +54,7 @@ class SheetAndLayoutBenchmark {
             repeat(OPENINGS) {
                 openTheSuggestedModel()
                 device.pressBack()
-                check(device.wait(Until.gone(By.text("Advanced")), WAIT)) { "the model sheet never closed" }
+                check(device.wait(Until.gone(By.res(SIZE_ROW)), WAIT)) { "the model sheet never closed" }
                 device.waitForIdle()
             }
         }
@@ -72,6 +81,24 @@ class SheetAndLayoutBenchmark {
         @JvmStatic @BeforeClass
         fun seed() = seedTheApp()
 
+        /**
+         * Scrolls the sheet until its first two rows of sizes are whole on screen and above its pinned foot, so a tap
+         * never lands on the foot's Download; the sheet grows to full on the way (D186), before anything is measured.
+         */
+        private fun UiDevice.bringTwoSizesIntoView() {
+            repeat(SCROLLS) {
+                val rows = findObjects(By.res(SIZE_ROW))
+                val footTop = findObject(By.res(SHEET_FOOT))?.visibleBounds?.top ?: Int.MAX_VALUE
+                val full = rows.maxOfOrNull { row -> row.visibleBounds.height() } ?: 0
+
+                fun whole(row: UiObject2) = row.visibleBounds.height() >= full && row.visibleBounds.bottom <= footTop
+                if (rows.size >= 2 && rows.take(2).all(::whole)) return
+                findObject(By.res(SHEET_SCROLL)).scroll(Direction.DOWN, SCROLL_SHARE)
+                waitForIdle()
+            }
+            error("two sizes never showed whole in the model sheet")
+        }
+
         /** A layout switch rebuilds the screen, so a node found a moment ago can be gone: find it again, then click. */
         private fun UiDevice.clickWhenReady(resourceId: String) {
             repeat(CLICK_ATTEMPTS) {
@@ -88,6 +115,10 @@ class SheetAndLayoutBenchmark {
         private const val OPENINGS = 5
         private const val CLICK_ATTEMPTS = 3
         private const val SWITCHES = 10
+        private const val SCROLLS = 6
+        private const val SCROLL_SHARE = 0.3f
+        private const val SHEET_SCROLL = "ds_sheet_scroll"
+        private const val SHEET_FOOT = "ds_sheet_foot"
         private const val WAIT = 10_000L
     }
 }

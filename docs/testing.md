@@ -167,7 +167,7 @@ Measured on the test phone (a 120 Hz screen, 8.3 ms per frame), with the release
 | Fling the Chat list (300 chats) | frame overrun P90 / P99 | 0 / 4 ms | P90 -9.0 ms |
 | Fling a chat of 300 messages with code blocks | frame overrun P90; CPU frame time P90 | 0 / 7 ms (6 ms before the glass, F186) | P90 -7.3 ms; with the glass -1.8 ms and 6.8 ms (F185) |
 | A reply streaming at 60 tokens a second for 20 s | frame overrun P90; `ChatEngine.onDelta` and `Markdown.parse` medians | 0 ms; 0.5 ms each | -1.4 ms; 5 microseconds and 0.18 ms per call |
-| Open the model sheet and switch Basic and Advanced 10 times | frame overrun P90 | 0 | -6.0 ms; -4.8 ms with glass sheets (F192) |
+| Open the model sheet and choose between two of its sizes 10 times (Basic and Advanced until D252, F217) | frame overrun P90 | 0 | -4.3 ms (2026-12-04, 5ad1cc95 with the change) |
 | Switch the layout back and forth 10 times | frame overrun P90 | 0 | -4.5 ms |
 | Open the model sheet and close it 5 times | frame overrun P90 (CPU frame time P90 shown) | 0 | -2.6 ms and 7.4 ms with glass sheets; -3.8 and 5.5 ms plain (F192) |
 | Memory while streaming in a 300-message chat, model excluded | Java heap held (Heap Alloc from `dumpsys meminfo`, median of the run peaks) | 64 MB | 21.2 MB |
