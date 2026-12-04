@@ -255,10 +255,15 @@ class ChatViewModelTest : ChatViewModelFixture() {
             eventually("the note") { vm.limit.value?.dismissible == true }
             vm.notes.close(vm.limit.value)
             eventually("closed") { vm.limit.value == null }
+            // the note shows as the model loads, before the reply: the turn must end before the model can go
+            eventually("answered") {
+                vm.handle.messages.value
+                    .map { it.state } == listOf(MessageState.Done, MessageState.Done)
+            }
 
             // a line the chat waits on has no close button, and closing does nothing to it
             fake.failLoad(LlamaBroException.ModelLoadFailed.Reason.Other, "the file is corrupt", times = 100)
-            engine.releaseModelIfIdle()
+            assertTrue("the model is let go", engine.releaseModelIfIdle())
             vm.onText("again")
             vm.send()
             eventually("the retry line") { vm.limit.value?.action == LimitAction.Retry }
