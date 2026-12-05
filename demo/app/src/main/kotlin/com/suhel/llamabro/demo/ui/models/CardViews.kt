@@ -1,7 +1,7 @@
 package com.suhel.llamabro.demo.ui.models
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.DeviceFacts
@@ -18,6 +18,9 @@ import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.HubException
@@ -110,7 +113,7 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
                 Situation.CantChat -> cantChatLine() to cantChatFoot(inputs)
                 is Situation.Getting -> getting(situation.download)
                 is Situation.OnPhone -> onPhoneLine(situation, namesQuant) to onPhoneFoot(inputs, situation, choice)
-                Situation.Absent -> "Not on this phone" to getFoot(inputs, choice)
+                Situation.Absent -> uiText(R.string.models_not_on_phone) to getFoot(inputs, choice)
             }
         return CardView(headerOf(inputs, choices, situation), CardState(state), choice, page, foot)
     }
@@ -231,24 +234,35 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
      * "Downloading · Q4_K_M" over "0.9 of 3.4 GB", its total in [DownloadViews.totalOf]'s one order (the record's,
      * else the row's, else the hub's).
      */
-    private fun getting(download: RepoDownload): Pair<String?, CardFoot> {
+    private fun getting(download: RepoDownload): Pair<UiText?, CardFoot> {
         val chosen = download.record?.totalBytes ?: row.size?.bytes
         val view =
             DownloadViews.of(download.key, download.status, chosen, download.ahead)
-                ?: DownloadView(DownloadStage.Downloading, download.key.tag.orEmpty(), 1f, "")
+                ?: DownloadLine(DownloadStage.Downloading, download.key.tag.orEmpty(), 1f, Format.dottedText())
         return null to CardFoot.Download(view)
     }
 
-    private fun sizeOf(situation: Situation.OnPhone): String? = situation.bytes?.takeIf { it > 0 }?.let(Format::size)
+    private fun sizeOf(situation: Situation.OnPhone): UiText? =
+        situation.bytes?.takeIf { it > 0 }?.let(Format::sizeText)
 
-    private fun onPhoneLine(situation: Situation.OnPhone, namesQuant: Boolean): String =
-        Format.dotted(ON_PHONE, situation.key.tag.takeIf { namesQuant }, sizeOf(situation))
+    private fun onPhoneLine(situation: Situation.OnPhone, namesQuant: Boolean): UiText =
+        Format.dottedText(
+            uiText(R.string.common_on_this_phone),
+            situation.key.tag
+                ?.takeIf { namesQuant }
+                ?.asUiText(),
+            sizeOf(situation),
+        )
 
     /** Why another size is the one selected: the choice names the quants, so the line names the one here. */
-    private fun alreadyHere(situation: Situation.OnPhone): String {
+    private fun alreadyHere(situation: Situation.OnPhone): UiText {
         val named = situation.key.tag
-        val size = sizeOf(situation)?.let { "The $it size" } ?: "One size"
-        return if (named != null) "$named is already on this phone." else "$size is on this phone."
+        val size = sizeOf(situation)
+        return when {
+            named != null -> uiText(R.string.models_quant_already_here, named)
+            size != null -> uiText(R.string.models_size_already_here, size)
+            else -> uiText(R.string.models_one_size_already_here)
+        }
     }
 
     private fun onPhoneFoot(inputs: CardInputs, situation: Situation.OnPhone, choice: ChoiceView?): CardFoot =
@@ -266,8 +280,9 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
 
     private fun getFoot(inputs: CardInputs, choice: ChoiceView?): CardFoot.Get {
         // the size chosen is just above it: the button says only what it does, and how long (D252)
-        val target = target(inputs, choice) ?: return CardFoot.Get(DOWNLOAD, enabled = false)
-        return CardFoot.Get(DOWNLOAD, enabled = true, time = Format.downloadTime(target.bytes))
+        val download = uiText(R.string.models_download)
+        val target = target(inputs, choice) ?: return CardFoot.Get(download, enabled = false)
+        return CardFoot.Get(download, enabled = true, time = Format.downloadTimeText(target.bytes))
     }
 
     private fun catalogTarget(inputs: CardInputs): CardTarget? {
@@ -351,12 +366,14 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         return wanted ?: sorted.map { it.quant }.firstNotNullOfOrNull(free)
     }
 
-    private fun cantChatLine(): String =
-        if (Capability.Embeddings in row.capabilities) {
-            "Not for chat: this is an embedding model"
-        } else {
-            "Not for chat: this model can't hold a conversation"
-        }
+    private fun cantChatLine(): UiText =
+        uiText(
+            if (Capability.Embeddings in row.capabilities) {
+                R.string.models_not_for_chat_embedding
+            } else {
+                R.string.models_not_for_chat
+            },
+        )
 
     /** One size everywhere: the file and its image reader (the catalog's figure, else the hub's encoder). */
     private fun total(file: RepoFile): Long = file.bytes + (row.catalog?.mmprojBytes ?: file.encoderBytes)
@@ -366,9 +383,4 @@ internal class CardViews(private val row: ModelEntry, private val startTier: Siz
         Fits.speedBytes(fileBytes, row.repo, row.parameters, row.activeParameters)
 
     private fun retryable(failure: Throwable) = (failure as? HubException)?.retryable ?: true
-
-    private companion object {
-        const val ON_PHONE = "On this phone"
-        const val DOWNLOAD = "Download"
-    }
 }

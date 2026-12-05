@@ -1,10 +1,15 @@
 package com.suhel.llamabro.demo.ui.models
 
+import androidx.compose.runtime.Composable
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,13 +23,21 @@ import kotlinx.coroutines.launch
  * whether to cancel it, or, of one that [stopped], whether to remove it. [row] is the row that asks, by its
  * [ModelEntry.listKey]: a search result's is its repository's, not the file's.
  */
-data class CancelQuestion(val key: HfModel, val detail: String, val stopped: Boolean, val row: String? = null) {
-    val title: String get() = if (stopped) "Remove this download?" else "Cancel the download?"
-    val confirmLabel: String get() = if (stopped) "Remove" else "Cancel download"
+data class CancelQuestion(val key: HfModel, val detail: UiText, val stopped: Boolean, val row: String? = null) {
+    val title: UiText
+        get() = uiText(if (stopped) R.string.models_remove_download_title else R.string.models_cancel_download_title)
+    val confirmLabel: UiText
+        get() = uiText(if (stopped) R.string.common_remove else R.string.models_cancel_download)
 
-    /** It as a row asks it. */
+    /** It as a row asks it, in the phone's language. */
+    @Composable
     fun asked(onConfirm: () -> Unit, onKeep: () -> Unit) =
-        RowQuestion(title, TextAction(confirmLabel, onConfirm), onKeep, detail)
+        RowQuestion(
+            title.resolve(),
+            TextAction(confirmLabel.resolve(), onConfirm),
+            onKeep,
+            detail.resolve(),
+        )
 }
 
 /**
@@ -101,7 +114,10 @@ class RowDownloads(
         scope.launch {
             if (!cancelled.await()) {
                 onProblem(
-                    Problem("Couldn't cancel the download of ${Names.of(key)}.", "Try again."),
+                    Problem(
+                        uiText(R.string.models_could_not_cancel, Names.of(key)),
+                        uiText(R.string.common_try_again_sentence),
+                    ),
                 )
             }
         }

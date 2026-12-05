@@ -4,13 +4,14 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.demo.library.QueuedFile
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.keepAlive
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.Hit
@@ -177,7 +178,7 @@ abstract class LibraryViewModelFixture {
     }
 
     fun arriving(stage: DownloadStage, fraction: Float, detail: String) =
-        EmbedderDownload.Arriving(DownloadView(stage, "Q8_0", fraction, detail))
+        EmbedderDownload.Arriving(DownloadLine(stage, "Q8_0", fraction, detail.asUiText()))
 
     fun dotted(vararg parts: String) = Format.dotted(*parts)
 

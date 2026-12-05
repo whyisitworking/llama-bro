@@ -45,6 +45,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeBlock
 import com.suhel.llamabro.demo.server.ServingFailure
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
@@ -166,7 +167,7 @@ private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
     }
     Section("Model") {
         if (page.models.isEmpty()) {
-            Notice(NO_CHAT_MODELS, action = TextAction("Get a model", actions.onGetModels))
+            Notice(NO_CHAT_MODELS.resolve(), action = TextAction("Get a model", actions.onGetModels))
         } else {
             ChoiceList(
                 page.models.map { Choice(it.key, it.name, it.detail) },

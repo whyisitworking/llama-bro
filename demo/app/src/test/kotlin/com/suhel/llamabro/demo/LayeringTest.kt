@@ -24,16 +24,18 @@ class LayeringTest {
 
     private val below =
         mapOf(
-            "data.settings" to emptySet(),
-            "data" to setOf("data.settings"),
-            "models" to setOf("data", "data.settings"),
-            "audio" to setOf("data", "data.settings"),
-            "library" to setOf("data", "data.settings", "models"),
+            // the app's words as string resources (D264): the app's R and UiText, below every layer
+            TEXT to emptySet(),
+            "data.settings" to setOf(TEXT),
+            "data" to setOf(TEXT, "data.settings"),
+            "models" to setOf(TEXT, "data", "data.settings"),
+            "audio" to setOf(TEXT, "data", "data.settings"),
+            "library" to setOf(TEXT, "data", "data.settings", "models"),
             // a loaded model's lease, its limits and where it runs: what chat, voice and server mode share
-            "runtime" to setOf("data", "data.settings", "models"),
-            "chat" to setOf("data", "data.settings", "models", "audio", "runtime"),
-            "voice" to setOf("data", "data.settings", "models", "audio", "runtime", "chat"),
-            "server" to setOf("data", "data.settings", "models", "audio", "runtime", "chat"),
+            "runtime" to setOf(TEXT, "data", "data.settings", "models"),
+            "chat" to setOf(TEXT, "data", "data.settings", "models", "audio", "runtime"),
+            "voice" to setOf(TEXT, "data", "data.settings", "models", "audio", "runtime", "chat"),
+            "server" to setOf(TEXT, "data", "data.settings", "models", "audio", "runtime", "chat"),
         )
 
     @Test fun everyDomainPackageImportsOnlyThoseBelowIt() {
@@ -100,6 +102,9 @@ class LayeringTest {
 
             parts[0] in LAYERS -> parts[0]
 
+            // the app's resources: only its strings are read below the screens
+            parts[0] == "R" -> TEXT
+
             parts[0].first().isUpperCase() -> ROOT
 
             // a class of the root package: the app, the container, the activity
@@ -115,11 +120,13 @@ class LayeringTest {
         const val UI = "ui"
         const val BENCHMARK = "benchmark"
         const val UNKNOWN = "unknown package"
+        const val TEXT = "text"
 
         // layers that may import any other
         val ANY = setOf(UI, ROOT, BENCHMARK)
         val LAYERS =
             setOf(
+                TEXT,
                 "data",
                 "models",
                 "audio",

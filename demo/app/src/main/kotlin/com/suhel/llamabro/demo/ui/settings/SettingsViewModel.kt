@@ -28,6 +28,7 @@ import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.runtime.OrderedWrites
 import com.suhel.llamabro.demo.runtime.contextLine
 import com.suhel.llamabro.demo.runtime.runsOnLine
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.theme
 import com.suhel.llamabro.hub.HfModel
@@ -102,7 +103,7 @@ class SettingsViewModel(
      * model runs and why when it landed off the chip chosen, or when a model loaded for an earlier choice moves; null
      * when there is nothing to say.
      */
-    val runsOn: StateFlow<String?> =
+    val runsOn: StateFlow<UiText?> =
         combine(
             memory.ready,
             settings.settings,
@@ -124,7 +125,7 @@ class SettingsViewModel(
         }.stateIn(viewModelScope, WhileOnScreen, null)
 
     /** The line under the context length: when a model loaded at another length reloads at the one chosen. */
-    val contextLine: StateFlow<String?> =
+    val contextLine: StateFlow<UiText?> =
         combine(memory.ready, settings.settings, memory.replying) { ready, s, replying ->
             contextLine(ready, s.context, replying)
         }.stateIn(viewModelScope, WhileOnScreen, null)

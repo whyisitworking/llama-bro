@@ -26,6 +26,8 @@ import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.kTokens
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
 
@@ -62,7 +64,7 @@ fun InferenceScreen(
  */
 data class InferenceState(
     val context: ContextChoice,
-    val contextLine: String?,
+    val contextLine: UiText?,
     val length: ReplyLength,
     val rows: List<SamplingModelRow>,
 )
@@ -88,7 +90,7 @@ fun InferenceContent(
             // an empty section is one grey line with its way forward, never a card (rule 20)
             if (state.rows.isEmpty()) {
                 Notice(
-                    NO_CHAT_MODELS, // the Models and Server pages' words for the same state
+                    NO_CHAT_MODELS.resolve(), // the Models and Server pages' words for the same state
                     Modifier.testTag("inference_no_models"),
                     TextAction("Get a model", onGetModels),
                 )
@@ -123,7 +125,7 @@ private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> U
         onSelect = onContext,
         modifier = Modifier.testTag("context_length"),
     )
-    state.contextLine?.let { SectionNote(it, Modifier.testTag("context_line")) }
+    state.contextLine?.let { SectionNote(it.resolve(), Modifier.testTag("context_line")) }
     SectionNote(CONTEXT_NOTE)
     SectionNote(RELOAD_NOTE)
 }

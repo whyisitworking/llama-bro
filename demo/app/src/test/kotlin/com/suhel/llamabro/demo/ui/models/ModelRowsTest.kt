@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.models.Fits
 import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.demo.models.TestHub
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
@@ -127,7 +128,7 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
             val vm = viewModel()
             val state =
                 vm.state(ModelEntry.of(result("Waiting")), backgroundScope).arrives {
-                    it?.download?.detail ==
+                    it?.download?.detail?.english ==
                         "after Running"
                 }!!
             assertEquals(RowBadge.Queued, state.badge)
@@ -168,12 +169,12 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
                         ModelEntry.of(result("Failed")),
                         backgroundScope,
                     ).arrives { it?.badge is RowBadge.Failed }!!
-            assertEquals(RowBadge.Failed("This model needs a Hugging Face token."), stopped.badge)
+            assertEquals("This model needs a Hugging Face token.", (stopped.badge as RowBadge.Failed).line.english)
             assertEquals(DownloadStage.Stopped, stopped.download?.stage)
             assertEquals(
                 "the row and the card read one line",
                 "This model needs a Hugging Face token.",
-                stopped.download?.detail,
+                stopped.download?.inEnglish?.detail,
             )
         }
 

@@ -20,9 +20,11 @@ import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.StoredFailure
 import com.suhel.llamabro.demo.runtime.contextLine
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -243,7 +245,7 @@ class ChatEngineLengthTest {
             val limit = Limits.contextExceeded("Qwen3.5 0.8B")
             val reply = chat.messages.value.last()
             assertEquals(MessageKind.Assistant, reply.kind)
-            assertEquals(limit.line, reply.failure)
+            assertEquals(limit.line, reply.failure?.let(StoredFailure::decode))
             assertEquals("On and on", reply.text)
             assertEquals(limit, chat.limit.value)
 
@@ -259,14 +261,20 @@ class ChatEngineLengthTest {
         runBlocking {
             host.use(swift, LoadConfig())
             assertNull(contextLine(ready(), ContextChoice.Automatic, replying = false))
-            assertEquals("Reloads at 8k with the next message.", contextLine(ready(), ContextChoice.UpTo8k, false))
-            assertEquals("Reloads at 8k after this reply.", contextLine(ready(), ContextChoice.UpTo8k, true))
+            assertEquals(
+                "Reloads at 8k with the next message.",
+                contextLine(ready(), ContextChoice.UpTo8k, false).englishOrNull,
+            )
+            assertEquals(
+                "Reloads at 8k after this reply.",
+                contextLine(ready(), ContextChoice.UpTo8k, true).englishOrNull,
+            )
             assertNull(contextLine(null, ContextChoice.UpTo8k, false))
             host.use(swift, LoadConfig(context = ContextSize.UpTo(8_192)))
             assertNull(contextLine(ready(), ContextChoice.UpTo8k, false))
             assertEquals(
                 "Reloads at the most that fits with the next message.",
-                contextLine(ready(), ContextChoice.Automatic, false),
+                contextLine(ready(), ContextChoice.Automatic, false).englishOrNull,
             )
         }
 }

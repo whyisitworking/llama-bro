@@ -19,6 +19,7 @@ import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -101,7 +102,8 @@ abstract class VoiceConversationFixture {
                 { slots, limit ->
                     loadGate?.await()
                     if (loadFails) {
-                        limit.value = Limit("LFM3 Omni 2B couldn't load.", LimitAction.Retry, "Retry")
+                        limit.value =
+                            Limit("LFM3 Omni 2B couldn't load.".asUiText(), LimitAction.Retry, "Retry".asUiText())
                         null
                     } else {
                         engine.holdModel(omni, "LFM3 Omni 2B", slots, limit)

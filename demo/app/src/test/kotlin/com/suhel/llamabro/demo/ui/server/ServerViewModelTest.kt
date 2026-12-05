@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.server.RequestLog
 import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.text
@@ -260,7 +261,12 @@ class ServerViewModelTest {
     @Test fun aModelsSizeIsTheOneModelsShows() {
         val gemmaWithReader = LibraryModel(gemma, "Gemma 3 4B", 2_490_000_000, null, true, readerBytes = 850_000_000)
         library.value = listOf(gemmaWithReader)
-        val shown = ModelEntry.of(gemmaWithReader).size!!.text()
+        val shown =
+            ModelEntry
+                .of(gemmaWithReader)
+                .size!!
+                .text()
+                .english
         assertEquals("3.3\u00A0GB", shown)
         assertEquals("Q4_K_M\u00A0· $shown", (viewModel().page() as ServerPage.Off).models.single().detail)
     }

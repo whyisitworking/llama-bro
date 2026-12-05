@@ -23,6 +23,7 @@ import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
@@ -276,7 +277,7 @@ internal fun LimitLinePreview(
 
 @Composable
 private fun ChatContentLimit(limit: Limit) {
-    LimitLine(limit.line, limit.actionLabel?.let { TextAction(it) {} })
+    LimitLine(limit.line.resolve(), limit.actionLabel?.let { TextAction(it.resolve()) {} })
 }
 
 @DemoPreviews

@@ -1,7 +1,9 @@
 package com.suhel.llamabro.demo.journey
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.MODELS_INTRO
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -19,7 +21,7 @@ class NotificationDeniedJourney : Journey(seenFirstRun = false, asksForNotificat
 
     @Test fun notificationPermissionDeniedStillDownloads() {
         world.engine.reply { content("Hello from Qwen3.5 0.8B") }
-        see(MODELS_INTRO) // a fresh install starts on Models
+        see(modelsIntro) // a fresh install starts on Models
         getFromModels("Qwen3.5 0.8B")
         assumeTrue("the question was already answered on this install", robot.notificationDialogIsShowing())
         robot.denyNotifications()
@@ -35,3 +37,7 @@ class NotificationDeniedJourney : Journey(seenFirstRun = false, asksForNotificat
         see("Hello from Qwen3.5 0.8B")
     }
 }
+
+/** [MODELS_INTRO] as the app under test says it. */
+private val modelsIntro: String
+    get() = MODELS_INTRO.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

@@ -15,6 +15,8 @@ import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -91,6 +93,7 @@ class ChatEnginePicturesTest {
             assertTrue(
                 chat.limit.value
                     ?.line
+                    ?.english
                     ?.contains("can't see images") == true,
             )
             assertTrue(rows(chat).isEmpty())
@@ -109,6 +112,7 @@ class ChatEnginePicturesTest {
             assertTrue(
                 chat.limit.value
                     ?.line
+                    ?.english
                     ?.contains("can't see images") == true,
             )
             assertTrue(rows(chat).isEmpty())
@@ -182,9 +186,17 @@ class ChatEnginePicturesTest {
             chat.send("look", listOf("a.jpg"))
             eventually("limit shown") { chat.limit.value != null }
             // the model sheet is the way out; the line names no other model (D246)
-            assertEquals("Llama 3.2 3B can't see images.", chat.limit.value!!.line)
+            assertEquals(
+                "Llama 3.2 3B can't see images.",
+                chat.limit.value!!
+                    .line.english,
+            )
             assertEquals(LimitAction.SwitchModel, chat.limit.value!!.action)
-            assertEquals("Switch model", chat.limit.value!!.actionLabel)
+            assertEquals(
+                "Switch model",
+                chat.limit.value!!
+                    .actionLabel.englishOrNull,
+            )
             assertEquals(0, fake.chatRequests.size)
             assertEquals(0, rows(chat).size)
         }

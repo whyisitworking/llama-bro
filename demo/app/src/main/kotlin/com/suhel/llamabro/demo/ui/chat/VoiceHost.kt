@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.voice.VoicePhase
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewActions
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceViewState
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.voice.HandsFreeEar
 import com.suhel.llamabro.demo.voice.MicOff
 import com.suhel.llamabro.demo.voice.VoiceConversation
@@ -61,7 +62,7 @@ fun VoiceHost(
             limit?.let { line ->
                 {
                     LimitLine(
-                        line.line,
+                        line.line.resolve(),
                         line.link { if (it == LimitAction.Retry) conversation.retry() else onLimitAction(it) },
                         modifier = Modifier.testTag("voice_limit"),
                         onDismiss = conversation::dismissLimit.takeIf { line.dismissible },

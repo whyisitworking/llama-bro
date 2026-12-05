@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.Shots
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +27,12 @@ class DownloadsScreenshotsTest : Shots() {
 
     private fun item(at: Int, stage: DownloadStage, fraction: Float, detail: String): DownloadItem {
         val entry = ModelEntry.downloading(Catalog.suggested[at].key, null)
-        return DownloadItem(entry, DownloadView(stage, "Q4_K_M", fraction, detail), (fraction * GB).toLong(), GB)
+        return DownloadItem(
+            entry,
+            DownloadLine(stage, "Q4_K_M", fraction, detail.asUiText()),
+            (fraction * GB).toLong(),
+            GB,
+        )
     }
 
     private val running = item(1, DownloadStage.Downloading, 0.4f, "1.0 of 2.5\u00A0GB · 6\u00A0min left")
@@ -84,7 +89,7 @@ class DownloadsScreenshotsTest : Shots() {
             Page(
                 DownloadsPage(storage = storage),
                 520.dp,
-                Problem("Couldn't cancel the download of Gemma 3 4B.", "Try again."),
+                Problem("Couldn't cancel the download of Gemma 3 4B.".asUiText(), "Try again.".asUiText()),
             )
         }
 

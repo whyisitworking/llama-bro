@@ -12,7 +12,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +34,7 @@ class LibraryQuestionsTest {
     private val did = mutableListOf<String>()
 
     private fun arriving(stage: DownloadStage, fraction: Float = 0.33f) =
-        EmbedderCard.Arriving("BGE Small", DownloadView(stage, "Q8_0", fraction, "12 of 36 MB"))
+        EmbedderCard.Arriving("BGE Small", DownloadLine(stage, "Q8_0", fraction, "12 of 36 MB".asUiText()))
 
     private fun pageOf(card: EmbedderCard) =
         LibraryPage(card, emptyList(), passages = "", LibraryBar(LibraryBar.Kind.Add, "Add a document"))

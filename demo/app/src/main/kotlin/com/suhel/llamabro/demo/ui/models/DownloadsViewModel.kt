@@ -4,10 +4,12 @@ import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.withoutEmbedder
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -128,6 +130,6 @@ class DownloadsViewModel(
         }
 
     private companion object {
-        const val OFFLINE = "Waiting for a connection"
+        val OFFLINE = uiText(R.string.models_waiting_for_connection)
     }
 }

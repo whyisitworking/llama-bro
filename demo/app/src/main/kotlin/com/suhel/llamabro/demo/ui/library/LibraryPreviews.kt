@@ -3,10 +3,13 @@ package com.suhel.llamabro.demo.ui.library
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 
@@ -15,6 +18,8 @@ import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 
 private const val EMBEDDER = "BGE Small"
 private val ON_PHONE = Format.dotted("On this phone", "36\u00A0MB")
+private val ARRIVED = Format.arrivedText(12_000_000, 36_000_000)
+private val A_MINUTE_LEFT = Format.timeLeftLine(60)
 
 private val ready = EmbedderCard.Ready(EMBEDDER, ON_PHONE, removable = true)
 
@@ -89,19 +94,23 @@ internal val libraryStates =
         LibraryPreview(
             "GettingEmbedder",
             waitingForEmbedder(
-                arriving(DownloadStage.Downloading, Format.dotted("12 of 36\u00A0MB", "1\u00A0min left")),
+                arriving(DownloadStage.Downloading, Format.dottedText(ARRIVED, A_MINUTE_LEFT)),
             ),
         ),
         LibraryPreview(
             "EmbedderPaused",
             waitingForEmbedder(
-                arriving(DownloadStage.Paused, "12 of 36\u00A0MB"),
+                arriving(DownloadStage.Paused, ARRIVED),
             ),
         ),
         LibraryPreview(
             "EmbedderStopped",
             waitingForEmbedder(
-                arriving(DownloadStage.Stopped, Format.dotted("The connection dropped", "12 of 36\u00A0MB kept")),
+                arriving(
+                    DownloadStage.Stopped,
+                    uiText(R.string.limit_connection_dropped),
+                    uiText(R.string.models_download_kept, ARRIVED),
+                ),
             ),
         ),
         LibraryPreview("ReadyEmpty", page(items = emptyList())),
@@ -209,5 +218,5 @@ internal fun LibraryContentPreview(
 }
 
 /** The embedder a third of the way, at [stage]. */
-private fun arriving(stage: DownloadStage, detail: String) =
-    EmbedderCard.Arriving(EMBEDDER, DownloadView(stage, "Q8_0", 0.33f, detail))
+private fun arriving(stage: DownloadStage, detail: UiText, kept: UiText? = null) =
+    EmbedderCard.Arriving(EMBEDDER, DownloadLine(stage, "Q8_0", 0.33f, detail, kept))

@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.clear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -193,6 +194,7 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             eventually("the limit line") {
                 vm.limit.value
                     ?.line
+                    ?.english
                     ?.contains("can't see images") == true
             }
             assertEquals("what is this?", vm.composer.value.text) // nothing was lost

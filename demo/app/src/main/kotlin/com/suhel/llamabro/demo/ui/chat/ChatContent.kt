@@ -52,6 +52,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.Thumbnail
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.library.EmbedderArrivingRow
 import com.suhel.llamabro.demo.ui.shell.SERVER_RUNNING
 
@@ -127,7 +128,7 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
         val embedder = state.bottom.embedder
         if (embedder != null) {
             // the line's own download, until the embedder is on the phone and the line goes (rule 23)
-            LimitLine(embedder.line, Modifier.testTag("embedder_line")) {
+            LimitLine(embedder.line.resolve(), Modifier.testTag("embedder_line")) {
                 EmbedderArrivingRow(embedder.name, embedder.view, embedder.asking, actions.embedder)
             }
         } else {
@@ -254,8 +255,9 @@ private fun DownloadIndicator(fraction: Float, share: String?, timeLeft: String?
 }
 
 /** The line's link, which does what it says through [onAction]; null for a note, which only its ✕ closes. */
+@Composable
 internal fun Limit.link(onAction: (LimitAction) -> Unit): TextAction? =
-    action?.let { act -> actionLabel?.let { label -> TextAction(label) { onAction(act) } } }
+    action?.let { act -> actionLabel?.let { label -> TextAction(label.resolve()) { onAction(act) } } }
 
 /**
  * A limit's line and its button, which does what the limit says (switch, get a model, add a token, retry); a note
@@ -264,14 +266,14 @@ internal fun Limit.link(onAction: (LimitAction) -> Unit): TextAction? =
 @Composable
 private fun LimitRow(limit: Limit, onAction: (LimitAction) -> Unit, onDismiss: () -> Unit) {
     LimitLine(
-        limit.line,
+        limit.line.resolve(),
         limit.link(onAction),
         // read out as it appears, as the problem line is: a refusal or a note answers what the person just did
         modifier =
             Modifier
                 .testTag("limit_line")
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        secondAction = limit.secondLabel?.let { label -> TextAction(label) { limit.second?.let(onAction) } },
+        secondAction = limit.secondLabel?.let { label -> TextAction(label.resolve()) { limit.second?.let(onAction) } },
         onDismiss = onDismiss.takeIf { limit.dismissible },
     )
 }

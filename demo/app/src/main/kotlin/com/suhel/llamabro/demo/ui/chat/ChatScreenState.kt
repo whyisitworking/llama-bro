@@ -5,10 +5,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.ui.library.EmbedderRowActions
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 
 /**
  * The top bar: the model's name, the chat's own title (empty until the chat is stored), whether the model is
@@ -34,7 +35,7 @@ data class ChatBottom(
  * removes it.
  */
 @Immutable
-data class EmbedderArrival(val line: String, val name: String, val view: DownloadView, val asking: Boolean = false)
+data class EmbedderArrival(val line: UiText, val name: String, val view: DownloadLine, val asking: Boolean = false)
 
 /**
  * Everything the chat screen draws apart from the reply being written and the message bar ([ChatLive]): one derived

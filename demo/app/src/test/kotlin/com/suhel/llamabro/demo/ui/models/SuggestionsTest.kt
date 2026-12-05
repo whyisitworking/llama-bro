@@ -4,6 +4,7 @@ import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FitLabel
+import com.suhel.llamabro.demo.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,7 +50,7 @@ class SuggestionsTest {
     }
 
     @Test fun everyModelSaysWhatItIsBestFor() {
-        val purposes = Catalog.suggested.associate { it.realName to it.purpose }
+        val purposes = Catalog.suggested.associate { it.realName to it.purpose.english }
         assertEquals(
             mapOf(
                 "Qwen3.5 0.8B" to "Quick answers",

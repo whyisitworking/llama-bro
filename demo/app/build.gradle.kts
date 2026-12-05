@@ -27,6 +27,8 @@ apply(from = "../robolectric.gradle.kts")
 roborazzi { outputDir.set(layout.projectDirectory.dir("src/test/snapshots")) }
 
 android {
+    // the languages in res/values-*, offered in Android 13's per-app language setting (D264); the default is English
+    androidResources { generateLocaleConfig = true }
     namespace = "com.suhel.llamabro.demo"
     compileSdk = 37
     // the SDK's NDK, the one the release workflow installs: without it the build strips the native libraries with its

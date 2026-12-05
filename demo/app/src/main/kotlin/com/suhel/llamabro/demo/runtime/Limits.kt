@@ -1,11 +1,16 @@
 package com.suhel.llamabro.demo.runtime
 
+import androidx.annotation.StringRes
 import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.NotOnPhone
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,11 +38,11 @@ enum class LimitAction {
  * can't be closed, or its way out would go with it.
  */
 data class Limit(
-    val line: String,
+    val line: UiText,
     val action: LimitAction?,
-    val actionLabel: String?,
+    val actionLabel: UiText?,
     val second: LimitAction? = null,
-    val secondLabel: String? = null,
+    val secondLabel: UiText? = null,
     val dismissible: Boolean = false,
 ) {
     init {
@@ -47,7 +52,7 @@ data class Limit(
 
     companion object {
         /** A [line] with nothing to do about it and nothing waiting on it: no link, and only its ✕ closes it. */
-        fun note(line: String) = Limit(line, null, null, dismissible = true)
+        fun note(line: UiText) = Limit(line, null, null, dismissible = true)
     }
 }
 
@@ -74,9 +79,9 @@ object Limits {
      */
     fun memoryWarning(name: String) =
         Limit(
-            "$name is using more memory than was free. Android may close apps in the background.",
+            uiText(R.string.limit_memory_warning, name),
             LimitAction.TrySmallerSize,
-            "Smaller size",
+            uiText(R.string.common_smaller_size),
             dismissible = true,
         )
 
@@ -86,31 +91,31 @@ object Limits {
      */
     fun chipFallback(name: String, fallback: ChipFallback) =
         Limit(
-            "$name is running on the ${fallback.runsOn.label}: ${fallback.why}.",
+            uiText(R.string.limit_chip_fallback, name, fallback.runsOn.label, fallback.why),
             LimitAction.OpenProcessorSettings,
-            "Settings",
+            uiText(R.string.common_settings),
             dismissible = true,
         )
 
     /** A load that failed for memory all the same: the phone really had no room. */
     fun insufficientMemory(name: String) =
         Limit(
-            "$name needs more memory than this phone has free right now.",
+            uiText(R.string.limit_insufficient_memory, name),
             LimitAction.TrySmallerSize,
-            "Smaller size",
+            uiText(R.string.common_smaller_size),
             LimitAction.Retry,
-            "Try again",
+            uiText(R.string.common_try_again),
         )
 
     fun contextExceeded(name: String) =
         Limit(
-            "This chat is longer than $name can hold.",
+            uiText(R.string.limit_context_exceeded, name),
             LimitAction.StartNewChat,
-            "Start a new chat",
+            uiText(R.string.common_start_new_chat),
         )
 
     /** The model can't see the message's pictures: the model sheet is the way out, as for a voice message (D246). */
-    fun noVision(name: String) = Limit("$name can't see images.", LimitAction.SwitchModel, "Switch model")
+    fun noVision(name: String) = Limit(uiText(R.string.limit_no_vision, name), LimitAction.SwitchModel, switchModel)
 
     /**
      * The chat holds voice messages its model can't hear (D76): each went as a note saying one was there. A note, so it
@@ -118,14 +123,14 @@ object Limits {
      */
     fun cantHear(name: String) =
         Limit(
-            "$name can't hear voice messages, so it got a note in their place.",
+            uiText(R.string.limit_cant_hear, name),
             LimitAction.SwitchModel,
-            "Switch model",
+            switchModel,
             dismissible = true,
         )
 
     /** A model that failed to load for a reason with no line of its own ([forLoadFailure] gave none). */
-    fun didNotStart(name: String) = Limit("$name didn't start. Try again.", LimitAction.Retry, "Try again")
+    fun didNotStart(name: String) = Limit(uiText(R.string.limit_did_not_start, name), LimitAction.Retry, tryAgain)
 
     /**
      * The microphone permission was refused, for a voice message, dictation or voice mode (D76, D192): Android's own
@@ -133,9 +138,9 @@ object Limits {
      */
     fun microphone() =
         Limit(
-            "Llama Bro needs the microphone to hear you.",
+            uiText(R.string.limit_microphone),
             LimitAction.OpenAppSettings,
-            "Open settings",
+            uiText(R.string.limit_open_settings),
             dismissible = true,
         )
 
@@ -146,11 +151,11 @@ object Limits {
      */
     fun serving(served: String, name: String) =
         Limit(
-            "$served is being served to the Wi-Fi. Stop serving to chat with $name.",
+            uiText(R.string.limit_serving, served, name),
             LimitAction.SwitchModel,
-            "Switch model",
+            switchModel,
             LimitAction.StopServing,
-            "Stop serving",
+            uiText(R.string.common_stop_serving),
         )
 
     /**
@@ -159,13 +164,13 @@ object Limits {
      */
     fun libraryNotSearched() =
         Limit(
-            "Your library couldn't be searched, so this answer doesn't use it.",
+            uiText(R.string.limit_library_not_searched),
             LimitAction.Retry,
-            "Try again",
+            tryAgain,
             dismissible = true,
         )
 
-    fun modelGone(name: String) = Limit("$name isn't on this phone any more.", LimitAction.SwitchModel, "Switch model")
+    fun modelGone(name: String) = Limit(uiText(R.string.limit_model_gone, name), LimitAction.SwitchModel, switchModel)
 
     /** The line for a model that failed to load or a reply that failed, or null when it needs none. */
     fun forLoadFailure(name: String, error: Exception): Limit? =
@@ -186,35 +191,31 @@ object Limits {
         when {
             // what stopped and why, never "paused" for a failure: a pause is the person's own
             failure.kind == DownloadFailure.Kind.Network -> {
-                Limit("The connection dropped.", LimitAction.Retry, "Try again")
+                retry(R.string.limit_connection_dropped)
             }
 
             failure.kind == DownloadFailure.Kind.RateLimited -> {
-                Limit("Hugging Face is busy right now.", LimitAction.Retry, "Try again")
+                retry(R.string.limit_hub_busy)
             }
 
             failure.retryable -> {
-                Limit("The download stopped.", LimitAction.Retry, "Try again")
+                retry(R.string.limit_download_stopped)
             }
 
             failure.kind == DownloadFailure.Kind.Unauthorized -> {
-                Limit("This model needs a Hugging Face token.", LimitAction.AddToken, "Add token")
+                Limit(uiText(R.string.limit_needs_token), LimitAction.AddToken, uiText(R.string.limit_add_token))
             }
 
             failure.kind == DownloadFailure.Kind.Corrupt -> {
-                Limit(
-                    "This model's file on Hugging Face is damaged. Try another quantisation.",
-                    LimitAction.Retry,
-                    "Try again",
-                )
+                retry(R.string.limit_file_damaged)
             }
 
             failure.kind == DownloadFailure.Kind.InsufficientStorage -> {
-                Limit("There isn't enough space on this phone for this model.", LimitAction.Retry, "Try again")
+                retry(R.string.limit_no_space)
             }
 
             else -> {
-                Limit("Hugging Face wouldn't give us this file.", LimitAction.Retry, "Try again")
+                retry(R.string.limit_hub_refused)
             }
         }
 
@@ -226,26 +227,23 @@ object DocumentLimits {
     /** The document is too long to send whole, and nothing on the phone can search it yet: the draft stays. */
     fun needsEmbedder(embedder: String, size: String) =
         Limit(
-            "This document is too long to send whole. Download $embedder to search it.",
+            uiText(R.string.limit_document_needs_embedder, embedder),
             LimitAction.GetEmbedder,
             // the one word for starting a download, everywhere (D252)
-            Format.dotted("Download $embedder", size),
+            uiText(R.string.common_dotted, uiText(R.string.common_download_named, embedder), size),
         )
 
     /** Over the embedder's download, which the [needsEmbedder] line started: the draft waits for it. */
-    fun embedderArriving(embedder: String) = "This document is too long to send whole. $embedder will search it."
+    fun embedderArriving(embedder: String) = uiText(R.string.limit_document_embedder_arriving, embedder)
 
     /** The document was taken and is searched rather than read whole: a note. */
-    fun searched() =
-        Limit.note(
-            "This document is too long to send whole. The model will search it instead.",
-        )
+    fun searched() = Limit.note(uiText(R.string.limit_document_searched))
 
     /** A document couldn't be read or searched, so nothing was answered: the question waits. */
-    fun notSearched() = Limit("Couldn't search the document.", LimitAction.Retry, "Try again")
+    fun notSearched() = retry(R.string.limit_document_not_searched)
 
     /** A picture or recording of a chat with a document can't be read, so its prompt can't be measured. */
-    fun unreadableMedia() = Limit("Couldn't read a photo or recording in this chat.", LimitAction.Retry, "Try again")
+    fun unreadableMedia() = retry(R.string.limit_unreadable_media)
 
     /** [needsEmbedder], for the catalog's. */
     fun needsEmbedder() = Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
@@ -254,20 +252,64 @@ object DocumentLimits {
 /** The lines of voice mode (D100), apart from a load's, which [Limits] has. */
 object VoiceLimits {
     /** Another app or a call took the microphone from voice mode (D191): a note, nothing to retry. */
-    fun microphoneTaken() = Limit.note("Another app or a call took the microphone.")
+    fun microphoneTaken() = Limit.note(uiText(R.string.limit_microphone_taken))
 
     /** The phone's microphone records at a rate voice mode can't take: a note, since trying again can't change it. */
-    fun microphoneRate() = Limit.note("This phone's microphone records at a rate voice mode can't take.")
+    fun microphoneRate() = Limit.note(uiText(R.string.limit_microphone_rate))
 
     /** Voice mode's session couldn't be set up. */
-    fun didNotStart() = Limit("Voice couldn't start.", LimitAction.Retry, "Try again")
+    fun didNotStart() = retry(R.string.limit_voice_did_not_start)
 
     /** The voice model [name] ended its spoken reply early. */
-    fun stoppedTalking(name: String) = Limit("$name stopped talking. Try again.", LimitAction.Retry, "Try again")
+    fun stoppedTalking(name: String) = Limit(uiText(R.string.limit_stopped_talking, name), LimitAction.Retry, tryAgain)
 
     /** Voice mode's turn ended in an error from the session. */
-    fun couldNotAnswer() = Limit("Voice couldn't answer that.", LimitAction.Retry, "Try again")
+    fun couldNotAnswer() = retry(R.string.limit_voice_could_not_answer)
 
     /** A voice turn couldn't be written to the chat (the disk is full): a note; the conversation goes on. */
-    fun turnNotKept() = Limit.note("This turn couldn't be kept in the chat. Free some space.")
+    fun turnNotKept() = Limit.note(uiText(R.string.limit_turn_not_kept))
+}
+
+private val tryAgain = uiText(R.string.common_try_again)
+private val switchModel = uiText(R.string.common_switch_model)
+
+/** A line whose way out is Try again. */
+private fun retry(
+    @StringRes line: Int,
+) = Limit(uiText(line), LimitAction.Retry, tryAgain)
+
+/**
+ * A failed reply's line as the chat database keeps it (`MessageEntity.failure`): a code, not a sentence, so a reply that
+ * failed reads in the phone's language at the time it is shown (D264). A coded line is [MARK], a stable key and the
+ * model's name, split by [MARK]; rows written before the code keep their English, shown as it is.
+ */
+object StoredFailure {
+    private const val MARK = '\u001F'
+
+    /** The limits a reply can fail with ([Limits.forLoadFailure]), by key; a key never changes once stored. */
+    private val lines =
+        mapOf(
+            "context_exceeded" to R.string.limit_context_exceeded,
+            "insufficient_memory" to R.string.limit_insufficient_memory,
+            "model_gone" to R.string.limit_model_gone,
+        )
+
+    /** The code for [line], or null for a line that isn't one a reply fails with. */
+    fun encode(line: UiText): String? {
+        val res = line as? UiText.Res ?: return null
+        val key = lines.entries.firstOrNull { it.value == res.id }?.key ?: return null
+        val name = res.args.singleOrNull() as? String ?: return null
+        return "$MARK$key$MARK$name"
+    }
+
+    /** The line for a stored [stored]: a coded limit's in the phone's language, any older text as it was written. */
+    fun decode(stored: String): UiText {
+        if (stored.firstOrNull() != MARK) return stored.asUiText()
+        val parts = stored.drop(1).split(MARK, limit = 2)
+        val id = lines[parts.first()] ?: return uiText(R.string.common_that_did_not_work)
+        return uiText(id, parts.getOrElse(1) { "" })
+    }
+
+    /** The line for a failed reply's stored [stored] failure, or the plain one when it kept none. */
+    fun lineFor(stored: String?): UiText = stored?.let(::decode) ?: uiText(R.string.common_that_did_not_work)
 }

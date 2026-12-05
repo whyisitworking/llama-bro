@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Models page, its card, its filters and Downloads (ui/models, models). Model, maker, repository, quant and file
+     names stay as they are. -->
+<resources>
+    <!-- a download's panel (ui/models/DownloadViews.kt) -->
+    <!-- %1$s: how much of a stopped download is kept, "310 of 739 MB" -->
+    <string name="models_download_kept">%1$s kept</string>
+    <!-- a queued download; %1$s: the model downloading ahead of it -->
+    <string name="models_download_after">after %1$s</string>
+    <string name="models_download_waiting">Waiting to start</string>
+    <!-- %1$s: the model's name; %2$s: how much arrived, "0.9 of 3.4 GB" or "420 MB" -->
+    <string name="models_cancel_arrived">%1$s: %2$s has arrived. Cancelling deletes it.</string>
+    <!-- %1$s: the model's name -->
+    <string name="models_remove_part_arrived">%1$s: the part that has arrived will be deleted.</string>
+    <!-- %1$s: the model's name -->
+    <string name="models_remove_nothing_arrived">%1$s: nothing has arrived yet.</string>
+    <string name="models_remove_download_title">Remove this download?</string>
+    <string name="models_cancel_download_title">Cancel the download?</string>
+    <string name="models_cancel_download">Cancel download</string>
+
+    <!-- the card (ui/models/CardViews.kt) -->
+    <string name="models_not_on_phone">Not on this phone</string>
+    <!-- the card's button that starts a download, the size chosen just above it -->
+    <string name="models_download">Download</string>
+    <!-- %1$s: a quant, "Q4_K_M" -->
+    <string name="models_quant_already_here">%1$s is already on this phone.</string>
+    <!-- %1$s: a size, "3.4 GB" -->
+    <string name="models_size_already_here">The %1$s size is on this phone.</string>
+    <string name="models_one_size_already_here">One size is on this phone.</string>
+    <string name="models_not_for_chat_embedding">Not for chat: this is an embedding model</string>
+    <string name="models_not_for_chat">Not for chat: this model can\'t hold a conversation</string>
+
+    <!-- removing a model (ui/models/ModelRemoval.kt); %1$s: the model's name, with its quant when the phone has
+         several sizes of it -->
+    <string name="models_remove_title">Remove %1$s?</string>
+    <!-- %1$s: a size, "3.4 GB" -->
+    <string name="models_remove_frees">This frees %1$s. You can get it again from Hugging Face.</string>
+    <string name="models_stop_serving_title">Stop serving %1$s to remove it?</string>
+    <!-- %1$s: a size, "3.4 GB" -->
+    <string name="models_stop_serving_frees">Computers on the Wi-Fi using it lose their connection. Removing it frees %1$s.</string>
+    <string name="models_stop_and_remove">Stop and remove</string>
+    <!-- %1$s: the model's name -->
+    <string name="models_could_not_remove">Couldn\'t remove %1$s.</string>
+    <!-- %1$s: the model's name -->
+    <string name="models_could_not_cancel">Couldn\'t cancel the download of %1$s.</string>
+
+    <!-- the card (ui/models/ModelSheet.kt) -->
+    <!-- %1$s: a linked model's name, while its card opens -->
+    <string name="models_opening">Opening %1$s…</string>
+    <string name="models_open_on_hub">Open on Hugging Face</string>
+    <string name="models_sizes_not_read">Couldn\'t read this model\'s sizes.</string>
+    <string name="models_no_runnable_file">This model has no file this app can run.</string>
+    <string name="models_other_sizes_need_network">Other sizes need the network.</string>
+    <string name="models_done">Done</string>
+    <!-- the size choice's column titles: a file's quantisation, its size, how it runs on this phone -->
+    <string name="models_quant">Quant</string>
+    <string name="models_runs_here">Runs here</string>
+    <!-- under a quant already on the phone -->
+    <string name="models_on_phone">On phone</string>
+    <!-- the vision model's image encoder, a file downloaded with the model -->
+    <string name="models_image_reader">Image reader</string>
+    <string name="models_included">Included</string>
+    <!-- the overline over the model's own page, taken from Hugging Face -->
+    <string name="models_page_overline">About</string>
+    <!-- %1$s: the Hugging Face repository the page comes from, "unsloth/Qwen3.5-4B-GGUF" -->
+    <string name="models_page_source">Source: %1$s</string>
+    <!-- the three sizes a model's files are offered in -->
+    <string name="models_tier_smaller">Smaller</string>
+    <string name="models_tier_recommended">Recommended</string>
+    <string name="models_tier_best">Best quality</string>
+
+    <!-- the suggested models (models/Catalog.kt): what each is best for, and what its card says of it -->
+    <string name="models_purpose_quick">Quick answers</string>
+    <string name="models_purpose_writing">Writing</string>
+    <string name="models_purpose_everyday">Everyday chat</string>
+    <string name="models_purpose_deepest">Deepest answers</string>
+    <string name="models_purpose_talk">Talk out loud</string>
+    <string name="models_about_quick">Quick and light, it answers in a blink and can look at pictures. Long or tricky questions can trip it up.</string>
+    <string name="models_about_writing">Writes with care and a good ear for tone, and can look at pictures. It is a little slower, and very long chats can use up its memory.</string>
+    <string name="models_about_thinks">Works a problem through step by step before it answers, and can look at pictures. It takes longer to start replying.</string>
+    <string name="models_about_everyday">A friendly all-rounder for chat, writing and quick help. It can\'t look at pictures and doesn\'t think out loud.</string>
+    <string name="models_about_deepest">Gives the most thoughtful answers of the suggestions, and can look at pictures. It is heavy for this phone, so it replies slowly and keeps less of a long chat in mind.</string>
+    <string name="models_about_talk">Listens and answers out loud, with captions, and can chat by text too. It is small, so its answers are short and simple.</string>
+
+    <!-- how a model runs on this phone, beside its fit symbol (ui/models/FitTint.kt) -->
+    <string name="models_fit_runs_great">Runs great</string>
+    <string name="models_fit_runs_well">Runs well</string>
+    <string name="models_fit_slow_here">Slow here</string>
+    <string name="models_fit_too_big">Too big</string>
+    <string name="models_fit_cant_chat">Can\'t chat</string>
+    <!-- what a model can do, said by a screen reader for each icon on its row -->
+    <string name="models_capability_thinks">Thinks</string>
+    <string name="models_capability_talks">Talks</string>
+    <string name="models_capability_code">Writes code</string>
+    <string name="models_capability_embeddings">Embeddings</string>
+
+    <!-- the dialog behind "What's a model?" (ui/models/WhatsAModel.kt); the fit symbols and their words follow it -->
+    <string name="models_whats_a_model">What\'s a model?</string>
+    <string name="models_whats_a_model_text">A model is the mind that answers you. It\'s a file that lives on this phone, so what you say stays here.\n\nBigger ones think better but need more room and take longer to answer. The marks on each model say how it runs here:</string>
+    <string name="models_got_it">Got it</string>
+
+    <!-- the Models page (ui/models/ModelsScreen.kt) -->
+    <string name="models_intro">Pick a model to talk to. It runs on this phone, private and offline.</string>
+    <string name="models_no_chat_models">No chat models on this phone yet.</string>
+    <string name="models_no_matches">No models match. Try a shorter name.</string>
+    <string name="models_search_failed">Couldn\'t search Hugging Face just now.</string>
+    <string name="models_offline">You\'re offline, so Hugging Face can\'t be searched.</string>
+    <string name="models_more_failed">Couldn\'t load more.</string>
+    <string name="models_nothing_fits">No model is small enough for this phone.</string>
+    <string name="models_search_hint">Search models</string>
+    <string name="models_search_filters">Search filters</string>
+    <!-- what a screen reader hears on the filter button while some filter isn't at its default -->
+    <string name="models_filters_changed">Changed</string>
+    <!-- the fold over the suggested models too big for this phone; %1$d: how many -->
+    <string name="models_too_big_count">Too big for this phone (%1$d)</string>
+    <!-- section labels -->
+    <string name="models_pick">Pick for this phone</string>
+    <string name="models_or_pick">Or pick by what you want</string>
+    <string name="models_add_one">Add one for…</string>
+    <string name="models_from_catalog">From the catalog</string>
+    <string name="models_have_every">You have every suggestion. Search Hugging Face for more.</string>
+    <string name="models_from_hub">From Hugging Face</string>
+    <!-- the storage note beside "On this phone", after what the models take: %1$s is a size, "120 GB" -->
+    <string name="models_free">%1$s free</string>
+    <!-- %1$s: the smallest suggested model's name; %2$s: its size, "740 MB" -->
+    <string name="models_short_on_memory_sized">This phone is short on memory for the suggested models. The smallest is %1$s, %2$s.</string>
+    <!-- %1$s: the smallest suggested model's name -->
+    <string name="models_short_on_memory">This phone is short on memory for the suggested models. The smallest is %1$s.</string>
+
+    <!-- Downloads (ui/models/DownloadsScreen.kt, DownloadItems.kt) -->
+    <string name="models_find_a_model">Find a model</string>
+    <string name="models_downloads_intro">Models you get show here while they download.</string>
+    <!-- the section of downloads that stopped and wait for the person -->
+    <string name="models_needs_you">Needs you</string>
+    <string name="models_storage">Storage</string>
+    <!-- %1$s: a size, "6.1 GB" -->
+    <string name="models_used">%1$s used</string>
+    <string name="models_arrived">Arrived</string>
+    <!-- under the two downloads the Models page's strip shows; %1$d: how many more there are -->
+    <plurals name="models_and_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <!-- the downloads at a glance, beside Downloads in the sidebar -->
+    <string name="models_nothing_arriving">Nothing arriving</string>
+    <!-- %1$d: how many downloads are arriving -->
+    <plurals name="models_arriving">
+        <item quantity="one">%1$d arriving</item>
+        <item quantity="other">%1$d arriving</item>
+    </plurals>
+    <!-- %1$d: how many downloads are arriving; %2$d: the share of their bytes that has arrived, in percent -->
+    <plurals name="models_arriving_share">
+        <item quantity="one">%1$d arriving · %2$d%%</item>
+        <item quantity="other">%1$d arriving · %2$d%%</item>
+    </plurals>
+
+    <!-- the search's filters (ui/models/FilterSheet.kt) -->
+    <string name="models_reset_to_defaults">Reset to defaults</string>
+    <string name="models_sort">Sort</string>
+    <string name="models_sort_most_downloaded">Most downloaded</string>
+    <string name="models_sort_trending">Trending</string>
+    <string name="models_sort_most_liked">Most liked</string>
+    <string name="models_sort_newest">Newest</string>
+    <string name="models_sort_recently_updated">Recently updated</string>
+    <!-- a size range the person types, in billions of parameters -->
+    <string name="models_size_custom">Custom</string>
+    <string name="models_sees_images_note">Only models tagged as taking pictures.</string>
+    <!-- a range of parameter counts in billions; B stands for billion. %1$s, %2$s: numbers as typed, "1.5" -->
+    <string name="models_range_between">%1$s–%2$s B</string>
+    <string name="models_range_up_to">Up to %1$s B</string>
+    <string name="models_range_from">From %1$s B</string>
+    <!-- why the range typed can't be searched -->
+    <string name="models_range_not_numbers">Enter both sizes as numbers.</string>
+    <string name="models_range_not_positive">Both must be more than 0.</string>
+    <!-- From and To are the range's two fields -->
+    <string name="models_range_reversed">From must be no more than To.</string>
+    <!-- %1$s: why the range can't be searched (models_range_*); %2$s: the range still searched, "1–4 B" -->
+    <string name="models_range_problem">%1$s Still %2$s.</string>
+    <!-- a download's line while the phone is offline -->
+    <string name="models_waiting_for_connection">Waiting for a connection</string>
+    <!-- the download notification's title; %1$s: the model's name -->
+    <string name="models_notification_downloading">Downloading %1$s</string>
+</resources>

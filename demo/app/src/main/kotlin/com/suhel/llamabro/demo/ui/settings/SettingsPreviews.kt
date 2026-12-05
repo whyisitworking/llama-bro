@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.suhel.llamabro.DeviceKind
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.AppLayout
@@ -18,6 +19,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.ChipFallback
+import com.suhel.llamabro.demo.runtime.fallbackWhy
+import com.suhel.llamabro.demo.runtime.label
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
 import com.suhel.llamabro.hub.HfModel
@@ -215,7 +219,12 @@ internal class ProcessorStates : PreviewParameterProvider<ProcessorPreview> {
                 "GPU chosen, fell back to the CPU",
                 idle.copy(
                     chip = ChipChoice.Gpu,
-                    runsOn = ChipFallback(DeviceKind.Cpu, DeviceKind.Gpu, "the GPU couldn't load it").line,
+                    runsOn =
+                        ChipFallback(
+                            DeviceKind.Cpu,
+                            DeviceKind.Gpu,
+                            fallbackWhy(DeviceKind.Gpu, true, "GPU"),
+                        ).line,
                 ),
             ),
             ProcessorPreview(
@@ -228,7 +237,10 @@ internal class ProcessorStates : PreviewParameterProvider<ProcessorPreview> {
             ),
             ProcessorPreview(
                 "CPU chosen while a reply is written",
-                idle.copy(chip = ChipChoice.Cpu, runsOn = "Moves to the CPU after this reply."),
+                idle.copy(
+                    chip = ChipChoice.Cpu,
+                    runsOn = uiText(R.string.runs_on_moves_after_reply, DeviceKind.Cpu.label),
+                ),
             ),
         )
 }
@@ -259,7 +271,10 @@ internal class InferenceStates : PreviewParameterProvider<InferencePreview> {
             InferencePreview("Short replies", idle.copy(length = ReplyLength.Short)),
             InferencePreview(
                 "8k chosen while a reply is written",
-                idle.copy(context = ContextChoice.UpTo8k, contextLine = "Reloads at 8k after this reply."),
+                idle.copy(
+                    context = ContextChoice.UpTo8k,
+                    contextLine = uiText(R.string.context_reloads_after_reply, "8k"),
+                ),
             ),
             InferencePreview(
                 "32k, no limit, no models yet",

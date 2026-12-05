@@ -2,12 +2,12 @@ package com.suhel.llamabro.demo.ui.models
 
 import androidx.compose.runtime.Immutable
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.SizeTier
+import com.suhel.llamabro.demo.text.UiText
 
 /**
  * The card's header: the name, "by [maker]", the [repo] on its own line, what the model can do, and how it runs here
@@ -29,7 +29,7 @@ data class CardHeader(
  * phone has several sizes; null while a download runs, which the pinned ring panel alone describes.
  */
 @Immutable
-data class CardState(val text: String?)
+data class CardState(val text: UiText?)
 
 /**
  * One quant of the size choice: its whole size, how it runs here, and under its name "On phone", or which of the
@@ -66,7 +66,7 @@ data class ChoiceView(
      * The line that a size is already on the phone, when the choice was opened by "Another size": muted, and also why
      * that size isn't the one selected, beside a Done that closes the choice.
      */
-    val alreadyHere: String? = null,
+    val alreadyHere: UiText? = null,
 )
 
 /** The model's page under the card's own parts; nothing while it isn't known. */
@@ -91,12 +91,12 @@ sealed interface CardFoot {
      * "Download · about 8 min": [lead] says what it does, the size being chosen just above it (D252), and [time] how
      * long it takes, a line of its own at large font.
      */
-    data class Get(val lead: String, val enabled: Boolean, val time: String? = null) : CardFoot {
-        val label: String get() = Format.dotted(lead, time)
+    data class Get(val lead: UiText, val enabled: Boolean, val time: UiText? = null) : CardFoot {
+        val label: UiText get() = Format.dottedText(lead, time)
     }
 
     /** The ring panel, the same words as the row's. */
-    data class Download(val view: DownloadView) : CardFoot
+    data class Download(val view: DownloadLine) : CardFoot
 
     /**
      * "Start a chat" when the model [chats], and its text actions: "Another size" when the upload has one not on the

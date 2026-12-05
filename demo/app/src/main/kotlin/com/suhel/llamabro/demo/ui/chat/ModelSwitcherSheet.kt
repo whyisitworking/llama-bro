@@ -19,6 +19,7 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.Fits
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.capabilities
 import com.suhel.llamabro.demo.ui.models.level
@@ -179,12 +180,12 @@ private fun SwitcherRow(
     ModelRow(
         name = entry.name,
         fit = fit.level(),
-        fitDescription = fit.text(),
+        fitDescription = fit.text().resolve(),
         maker = entry.maker,
-        size = entry.size?.text(),
+        size = entry.size?.text()?.resolve(),
         // the mark before the name says which is the chat's
         state = "Default".takeIf { model.isDefault },
-        capabilities = capabilities(entry),
+        capabilities = capabilities(entry).map { (icon, words) -> icon to words.resolve() },
         // no "Used today" (D123): the less text, the better
         downloads = null,
         onClick = onClick,

@@ -8,7 +8,6 @@ import androidx.paging.CombinedLoadStates
 import androidx.paging.PagingData
 import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadRecord
@@ -23,6 +22,7 @@ import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.isChatModel
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
@@ -135,11 +135,11 @@ sealed interface RowBadge {
 
     data object Paused : RowBadge
 
-    data class Failed(val line: String) : RowBadge
+    data class Failed(val line: UiText) : RowBadge
 }
 
 /** A row's state word ([badge]) and, while its repo downloads, the ring panel's [download]. */
-data class RowState(val badge: RowBadge, val download: DownloadView?)
+data class RowState(val badge: RowBadge, val download: DownloadLine?)
 
 /** What the models take and what is left: "6.1 GB · 120 GB free". */
 data class StorageInfo(val usedBytes: Long, val freeBytes: Long)

@@ -4,6 +4,9 @@ import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -63,7 +66,9 @@ class RowDownloadsTest {
             assertEquals(emptyList<Any>(), library.cancelled)
             assertEquals(
                 "Qwen3.5 4B: 0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it.",
-                downloads.question.value?.detail,
+                downloads.question.value
+                    ?.detail
+                    ?.english,
             )
             downloads.keep()
             assertNull(downloads.question.value)
@@ -84,7 +89,8 @@ class RowDownloadsTest {
             assertEquals(emptyList<Any>(), library.cancelled)
             assertEquals(
                 "${Names.of(foo)}: 420\u00A0MB has arrived. Cancelling deletes it.",
-                downloads.question.value?.detail,
+                downloads.question.value
+                    ?.detail.englishOrNull,
             )
         }
 
@@ -96,12 +102,16 @@ class RowDownloadsTest {
             downloads.cancel(ModelEntry.downloading(deep, null))
             assertEquals(emptyList<Any>(), library.cancelled)
             val asked = checkNotNull(downloads.question.value)
-            assertEquals("Remove this download?" to "Remove", asked.title to asked.confirmLabel)
-            assertEquals("Qwen3.5 4B: the part that has arrived will be deleted.", asked.detail)
+            assertEquals("Remove this download?" to "Remove", asked.title.english to asked.confirmLabel.english)
+            assertEquals("Qwen3.5 4B: the part that has arrived will be deleted.", asked.detail.english)
             downloads.keep()
             library.status(deep).value = stopped.copy(bytesDone = 0)
             downloads.cancel(ModelEntry.downloading(deep, null))
-            assertEquals("Qwen3.5 4B: nothing has arrived yet.", downloads.question.value?.detail)
+            assertEquals(
+                "Qwen3.5 4B: nothing has arrived yet.",
+                downloads.question.value
+                    ?.detail.englishOrNull,
+            )
             downloads.confirm()
             assertEquals(listOf(deep), library.cancelled)
         }
@@ -164,6 +174,9 @@ class RowDownloadsTest {
             val downloads = downloads()
             downloads.cancel(deep)
             runCurrent()
-            assertEquals(listOf(Problem("Couldn't cancel the download of Qwen3.5 4B.", "Try again.")), problems)
+            assertEquals(
+                listOf(Problem("Couldn't cancel the download of Qwen3.5 4B.".asUiText(), "Try again.".asUiText())),
+                problems.map { it.inEnglish },
+            )
         }
 }

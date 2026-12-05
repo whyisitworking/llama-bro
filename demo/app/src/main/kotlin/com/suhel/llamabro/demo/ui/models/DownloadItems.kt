@@ -1,11 +1,14 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.compose.runtime.Immutable
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiPlural
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +20,7 @@ import kotlinx.coroutines.flow.map
 
 /** A download not on the phone yet: its [entry], how its ring and words stand, and its bytes. */
 @Immutable
-data class DownloadItem(val entry: ModelEntry, val view: DownloadView, val done: Long, val total: Long?) {
+data class DownloadItem(val entry: ModelEntry, val view: DownloadLine, val done: Long, val total: Long?) {
     /** It stopped, and goes on only when the person acts. */
     val needsYou: Boolean get() = view.stage == DownloadStage.Stopped
 }
@@ -83,13 +86,13 @@ data class DownloadsGlance(
     val moving: Boolean = false,
 ) {
     /** A failure first: it is what needs the person. */
-    val note: String
+    val note: UiText
         get() =
             when {
                 needsYou -> NEEDS_YOU
-                arriving == 0 -> "Nothing arriving"
-                fraction == null -> "$arriving arriving"
-                else -> "$arriving arriving\u00A0· ${(fraction * PERCENT).toInt()}%"
+                arriving == 0 -> uiText(R.string.models_nothing_arriving)
+                fraction == null -> uiPlural(R.plurals.models_arriving, arriving)
+                else -> uiPlural(R.plurals.models_arriving_share, arriving, arriving, (fraction * PERCENT).toInt())
             }
 
     internal companion object {
@@ -110,5 +113,4 @@ data class DownloadsGlance(
     }
 }
 
-internal const val ARRIVING = "Arriving"
-internal const val NEEDS_YOU = "Needs you"
+internal val NEEDS_YOU = uiText(R.string.models_needs_you)

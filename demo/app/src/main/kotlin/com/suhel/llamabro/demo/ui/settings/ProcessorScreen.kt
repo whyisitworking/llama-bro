@@ -6,12 +6,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.DeviceKind
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
 import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.runtime.label
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 
 @Composable
 fun ProcessorScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -26,7 +30,7 @@ fun ProcessorScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
  * ([runsOn], D72): that the chip chosen isn't on this phone, where the model runs when that isn't the chip chosen, or
  * when a model loaded for an earlier choice moves.
  */
-data class ProcessorState(val chip: ChipChoice, val chips: Set<DeviceKind>, val runsOn: String?)
+data class ProcessorState(val chip: ChipChoice, val chips: Set<DeviceKind>, val runsOn: UiText?)
 
 /** Settings › Processor (D157, amending D72): where the models run, NPU, GPU or CPU, for every chat. */
 @Composable
@@ -52,13 +56,12 @@ private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
         onSelect = onChip,
         modifier = Modifier.testTag("runs_on"),
     )
-    state.runsOn?.let { SectionNote(it, Modifier.testTag("runs_on_line")) }
+    state.runsOn?.let { SectionNote(it.resolve(), Modifier.testTag("runs_on_line")) }
     SectionNote(RELOAD_NOTE)
 }
 
 /** Said under the choice while the chip chosen is one this phone lacks, unless a model loaded for it says more. */
-internal fun missingChipLine(chosen: DeviceKind): String =
-    "This phone has no ${chosen.label}, so a model runs on the fastest chip that can run it."
+internal fun missingChipLine(chosen: DeviceKind): UiText = uiText(R.string.runs_on_missing_chip, chosen.label)
 
 internal val ChipChoice.title: String get() = kind?.label ?: "Automatic"
 

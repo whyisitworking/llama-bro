@@ -3,7 +3,7 @@ package com.suhel.llamabro.demo.ui.library
 import androidx.compose.runtime.Immutable
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 
 /**
  * The Library page (docs/design/demo-app.md §4, the demo), as it draws: the embedder's card, the [items] of the
@@ -25,31 +25,28 @@ data class LibraryPage(
     val empty: Boolean get() = items.isEmpty()
 }
 
-/** The embedder, as its card in "Search index" says it: its [name] over the [detail] line. */
+/** The embedder, as its card in "Search index" says it: its [name] over its detail line. */
 @Immutable
 sealed interface EmbedderCard {
     val name: String
-    val detail: String
 
     /** Not on the phone: the bar gets it. */
-    data class Missing(override val name: String, override val detail: String) : EmbedderCard
+    data class Missing(override val name: String, val detail: String) : EmbedderCard
 
-    /** Being got, in any stage, as every screen shows a download. */
-    data class Arriving(override val name: String, val view: DownloadView) : EmbedderCard {
-        override val detail: String get() = view.detail
-
+    /** Being got, in any stage, as every screen shows a download: its [view] is its detail line. */
+    data class Arriving(override val name: String, val view: DownloadLine) : EmbedderCard {
         /** It stopped: its ✕ removes it, and asks first. */
         val stopped: Boolean get() = view.stage == DownloadStage.Stopped
     }
 
     /** On the phone; [removable] while nothing is using it. */
-    data class Ready(override val name: String, override val detail: String, val removable: Boolean) : EmbedderCard
+    data class Ready(override val name: String, val detail: String, val removable: Boolean) : EmbedderCard
 
     /** Another embedder built the library: the [detail] says so, the [note] says what the rebuild does. */
-    data class Mismatch(override val name: String, override val detail: String, val note: String) : EmbedderCard
+    data class Mismatch(override val name: String, val detail: String, val note: String) : EmbedderCard
 
     /** Rebuilding the library: a ring at [progress]. */
-    data class Rebuilding(override val name: String, override val detail: String, val progress: Float) : EmbedderCard
+    data class Rebuilding(override val name: String, val detail: String, val progress: Float) : EmbedderCard
 }
 
 /** A line of the documents area. [id] is stable, so a row keeps its place while its words change. */

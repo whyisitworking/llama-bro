@@ -7,12 +7,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Capability
+import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.SizeTier
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
@@ -43,16 +46,20 @@ internal object CardPreviews {
                 dropHeading = data.deep.name,
             ),
         )
-    private val get = CardFoot.Get("Download", enabled = true, time = "about 8 min")
+    private val download = uiText(R.string.models_download)
+    private val get = CardFoot.Get(download, enabled = true, time = uiText(R.string.format_about_minutes, 8))
+    private val getSmaller = CardFoot.Get(download, enabled = true, time = uiText(R.string.format_about_minutes, 6))
+    private val arrived = Format.arrivedText(900_000_000, 3_400_000_000)
+    private val onPhone = Format.dottedText(uiText(R.string.common_on_this_phone), Format.sizeText(3_400_000_000))
 
-    val notHere = CardView(header, CardState("Not on this phone"), sizes, page, get)
+    val notHere = CardView(header, CardState(uiText(R.string.models_not_on_phone)), sizes, page, get)
 
-    private fun downloading(stage: DownloadStage, detail: String) =
+    private fun downloading(stage: DownloadStage, detail: UiText, kept: UiText? = null) =
         notHere.copy(
             // no state line while a download runs: the ring panel says it
             state = CardState(null),
             choice = null,
-            foot = CardFoot.Download(DownloadView(stage, "Q4_K_M", 0.27f, detail)),
+            foot = CardFoot.Download(DownloadLine(stage, "Q4_K_M", 0.27f, detail, kept)),
         )
 
     val states: List<Pair<String, CardView>> =
@@ -61,14 +68,14 @@ internal object CardPreviews {
             "Smaller selected" to
                 notHere.copy(
                     choice = sizes.copy(selected = "Q3_K_M"),
-                    foot = CardFoot.Get("Download", enabled = true, time = "about 6 min"),
+                    foot = getSmaller,
                 ),
             "Not yet listed" to
                 notHere.copy(
                     header = header.copy(fit = null),
                     choice = sizes.copy(quants = emptyList(), selected = null),
                     page = PageView.Unknown,
-                    foot = CardFoot.Get("Download", enabled = false),
+                    foot = CardFoot.Get(download, enabled = false),
                 ),
             // offline with the catalog's own size known: it is the Recommended size, selected, and the others wait
             // for the network
@@ -86,31 +93,37 @@ internal object CardPreviews {
                 notHere.copy(
                     choice = sizes.copy(quants = emptyList(), notice = ChoiceNotice.Failed(retryable = true)),
                     page = PageView.Failed(retryable = true),
-                    foot = CardFoot.Get("Download", enabled = false),
+                    foot = CardFoot.Get(download, enabled = false),
                 ),
             "One size in the upload" to notHere.copy(choice = sizes.copy(quants = listOf(quants[1]))),
-            "Downloading" to downloading(DownloadStage.Downloading, "0.9 of 3.4 GB · 4 min left"),
-            "Paused" to downloading(DownloadStage.Paused, "0.9 of 3.4 GB"),
-            "Waiting" to downloading(DownloadStage.Waiting, "after Gemma 3 4B"),
+            "Downloading" to
+                downloading(DownloadStage.Downloading, Format.dottedText(arrived, Format.timeLeftLine(240))),
+            "Paused" to downloading(DownloadStage.Paused, arrived),
+            "Waiting" to downloading(DownloadStage.Waiting, uiText(R.string.models_download_after, "Gemma 3 4B")),
             // the bytes kept, with the ring frozen at them
-            "Stopped" to downloading(DownloadStage.Stopped, "The connection dropped · 0.9 of 3.4 GB kept"),
+            "Stopped" to
+                downloading(
+                    DownloadStage.Stopped,
+                    uiText(R.string.limit_connection_dropped),
+                    uiText(R.string.models_download_kept, arrived),
+                ),
             "On this phone" to
                 notHere.copy(
-                    state = CardState("On this phone · 3.4 GB"),
+                    state = CardState(onPhone),
                     choice = null,
                     foot = CardFoot.OnPhone(data.deepOnPhone, chats = true, another = true),
                 ),
             "Another size" to
                 notHere.copy(
-                    state = CardState("On this phone · 3.4 GB"),
+                    state = CardState(onPhone),
                     // Q4_K_M is on the phone in both lists, as the app derives it (the card's fixture note)
                     choice =
                         sizes.copy(
                             quants = quants.map { if (it.quant == "Q4_K_M") it.copy(onPhone = true) else it },
                             selected = "Q3_K_M",
-                            alreadyHere = "Q4_K_M is already on this phone.",
+                            alreadyHere = uiText(R.string.models_quant_already_here, "Q4_K_M"),
                         ),
-                    foot = CardFoot.Get("Download", enabled = true, time = "about 6 min"),
+                    foot = getSmaller,
                 ),
             "Can't chat" to
                 CardView(
@@ -122,7 +135,7 @@ internal object CardPreviews {
                         data.embedder.capabilities - Capability.Embeddings,
                         null,
                     ),
-                    CardState("Not for chat: this is an embedding model"),
+                    CardState(uiText(R.string.models_not_for_chat_embedding)),
                     null,
                     PageView.None,
                     CardFoot.CantChat,

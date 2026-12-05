@@ -8,6 +8,8 @@ import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.RepoFile
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.HfModel
@@ -86,8 +88,8 @@ class ModelCardOnPhoneTest {
         val vm = card()
         vm.askRemove()
         val asked = checkNotNull(vm.removing.value)
-        assertEquals("Remove Qwen3.5\u00A04B?", asked.title)
-        assertTrue(asked.text, "3.4\u00A0GB" in asked.text)
+        assertEquals("Remove Qwen3.5\u00A04B?", asked.title.english)
+        assertTrue(asked.text.english, "3.4\u00A0GB" in asked.text.english)
         vm.keepModel()
         assertNull(vm.removing.value)
         assertEquals("Cancel keeps it", listOf(q4.key), shelf)
@@ -101,7 +103,8 @@ class ModelCardOnPhoneTest {
             "Not on this phone",
             vm.view.value
                 ?.state
-                ?.text,
+                ?.text
+                .englishOrNull,
         )
     }
 
@@ -113,10 +116,16 @@ class ModelCardOnPhoneTest {
             "On this phone\u00A0· Q8_0\u00A0· 5.2\u00A0GB",
             vm.view.value
                 ?.state
-                ?.text,
+                ?.text
+                .englishOrNull,
         )
         vm.askRemove()
-        assertEquals("Remove Qwen3.5 4B\u00A0Q8_0?", vm.removing.value?.title)
+        assertEquals(
+            "Remove Qwen3.5 4B\u00A0Q8_0?",
+            vm.removing.value
+                ?.title
+                ?.english,
+        )
         vm.confirmRemove()
         runAppScope()
         assertEquals(listOf(q4.key), shelf)
@@ -206,9 +215,9 @@ class ModelCardOnPhoneTest {
         vm.confirmRemove()
         vm.clear()
         runAppScope()
-        val problem = Problem("Couldn't remove Qwen3.5 4B.", "Try again.")
+        val problem = "Couldn't remove Qwen3.5 4B." to "Try again."
         val again = card()
-        assertEquals(problem, again.problem.value)
+        assertEquals(problem, again.problem.value?.let { it.lead.english to it.text.english })
         assertNull("another model's card", card(ModelEntry.of(Catalog.suggested[0])).problem.value)
         again.dismissProblem()
         assertNull(again.problem.value)
@@ -216,7 +225,7 @@ class ModelCardOnPhoneTest {
         again.askRemove()
         again.confirmRemove()
         runAppScope()
-        assertEquals(problem, again.problem.value)
+        assertEquals(problem, again.problem.value?.let { it.lead.english to it.text.english })
         models.removes = true
         again.askRemove()
         again.confirmRemove()
@@ -302,7 +311,7 @@ class ModelCardOnPhoneTest {
         models.shelf.value = emptyList()
         for (quant in listOf("IQ3_XXS", "Q4_K_M", "Q8_0")) {
             absent.select(quant)
-            assertEquals("Download", (absent.foot as CardFoot.Get).lead)
+            assertEquals("Download", (absent.foot as CardFoot.Get).lead.english)
             assertTrue(
                 quant in
                     absent.view.value!!
@@ -315,8 +324,13 @@ class ModelCardOnPhoneTest {
         val here = card()
         here.getAnotherSize()
         val view = checkNotNull(here.view.value)
-        assertEquals("Download", (view.foot as CardFoot.Get).lead)
-        assertFalse("one size here: the state line names none", "Q" in view.state.text.orEmpty())
-        assertEquals("Q4_K_M is already on this phone.", view.choice?.alreadyHere)
+        assertEquals("Download", (view.foot as CardFoot.Get).lead.english)
+        assertFalse(
+            "one size here: the state line names none",
+            "Q" in
+                view.state.text.englishOrNull
+                    .orEmpty(),
+        )
+        assertEquals("Q4_K_M is already on this phone.", view.choice?.alreadyHere.englishOrNull)
     }
 }

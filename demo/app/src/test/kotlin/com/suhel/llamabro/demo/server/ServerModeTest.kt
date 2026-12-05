@@ -23,6 +23,7 @@ import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.ServerEvent
 import com.suhel.llamabro.testing.FakeLlamaBro
@@ -294,7 +295,7 @@ class ServerModeTest {
                 val served = (host.state.value as HostState.Ready).model
                 val limit = MutableStateFlow<Limit?>(null)
                 assertNull(withTimeout(10_000) { engine.holdModel(b, "Big", slots = 1, limit) })
-                val line = checkNotNull(limit.value).line
+                val line = checkNotNull(limit.value).line.english
                 assertTrue(line, line.contains(Names.of(a)) && line.contains("Big"))
                 // no load started: the served model is still the host's
                 assertSame(served, (host.state.value as HostState.Ready).model)

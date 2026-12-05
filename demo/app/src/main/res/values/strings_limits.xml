@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The plain limit lines under a chat (runtime/Limits.kt). %1$s is a model's name unless said otherwise. -->
+<resources>
+    <string name="limit_memory_warning">%1$s is using more memory than was free. Android may close apps in the background.</string>
+    <!-- %2$s: the chip, NPU, GPU or CPU; %3$s: why it isn't on the chosen one (processor_why_*) -->
+    <string name="limit_chip_fallback">%1$s is running on the %2$s: %3$s.</string>
+    <string name="limit_insufficient_memory">%1$s needs more memory than this phone has free right now.</string>
+    <string name="limit_context_exceeded">This chat is longer than %1$s can hold.</string>
+    <string name="limit_no_vision">%1$s can\'t see images.</string>
+    <string name="limit_cant_hear">%1$s can\'t hear voice messages, so it got a note in their place.</string>
+    <string name="limit_did_not_start">%1$s didn\'t start. Try again.</string>
+    <string name="limit_microphone">Llama Bro needs the microphone to hear you.</string>
+    <string name="limit_open_settings">Open settings</string>
+    <!-- %1$s: the model being served; %2$s: the chat's model -->
+    <string name="limit_serving">%1$s is being served to the Wi-Fi. Stop serving to chat with %2$s.</string>
+    <string name="limit_library_not_searched">Your library couldn\'t be searched, so this answer doesn\'t use it.</string>
+    <string name="limit_model_gone">%1$s isn\'t on this phone any more.</string>
+    <string name="limit_connection_dropped">The connection dropped.</string>
+    <string name="limit_hub_busy">Hugging Face is busy right now.</string>
+    <string name="limit_download_stopped">The download stopped.</string>
+    <string name="limit_needs_token">This model needs a Hugging Face token.</string>
+    <string name="limit_add_token">Add token</string>
+    <string name="limit_file_damaged">This model\'s file on Hugging Face is damaged. Try another quantisation.</string>
+    <string name="limit_no_space">There isn\'t enough space on this phone for this model.</string>
+    <string name="limit_hub_refused">Hugging Face wouldn\'t give us this file.</string>
+    <!-- %1$s: the embedder model's name -->
+    <string name="limit_document_needs_embedder">This document is too long to send whole. Download %1$s to search it.</string>
+    <string name="limit_document_embedder_arriving">This document is too long to send whole. %1$s will search it.</string>
+    <string name="limit_document_searched">This document is too long to send whole. The model will search it instead.</string>
+    <string name="limit_document_not_searched">Couldn\'t search the document.</string>
+    <string name="limit_unreadable_media">Couldn\'t read a photo or recording in this chat.</string>
+    <string name="limit_microphone_taken">Another app or a call took the microphone.</string>
+    <string name="limit_microphone_rate">This phone\'s microphone records at a rate voice mode can\'t take.</string>
+    <string name="limit_voice_did_not_start">Voice couldn\'t start.</string>
+    <string name="limit_stopped_talking">%1$s stopped talking. Try again.</string>
+    <string name="limit_voice_could_not_answer">Voice couldn\'t answer that.</string>
+    <string name="limit_turn_not_kept">This turn couldn\'t be kept in the chat. Free some space.</string>
+
+    <!-- where a model runs (runtime/RunsOn.kt); %1$s is a chip: NPU, GPU or CPU -->
+    <!-- %2$s: one of runs_on_why_* -->
+    <string name="runs_on_fallback">Running on the %1$s: %2$s.</string>
+    <string name="runs_on_why_none">this phone has no %1$s</string>
+    <string name="runs_on_why_unavailable">the %1$s isn\'t available here</string>
+    <string name="runs_on_why_failed">the %1$s couldn\'t load it</string>
+    <string name="runs_on_moves_after_reply">Moves to the %1$s after this reply.</string>
+    <string name="runs_on_moves_next_message">Moves to the %1$s with the next message.</string>
+    <string name="runs_on_moves_fastest_after_reply">Moves to the fastest chip after this reply.</string>
+    <string name="runs_on_moves_fastest_next_message">Moves to the fastest chip with the next message.</string>
+    <!-- under Settings › Processor while the chip chosen is one this phone lacks -->
+    <string name="runs_on_missing_chip">This phone has no %1$s, so a model runs on the fastest chip that can run it.</string>
+    <!-- %1$s: a context length, "16k" -->
+    <string name="context_reloads_after_reply">Reloads at %1$s after this reply.</string>
+    <string name="context_reloads_next_message">Reloads at %1$s with the next message.</string>
+    <string name="context_reloads_most_after_reply">Reloads at the most that fits after this reply.</string>
+    <string name="context_reloads_most_next_message">Reloads at the most that fits with the next message.</string>
+</resources>

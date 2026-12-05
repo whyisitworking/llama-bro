@@ -10,6 +10,8 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.runtime.StoredFailure
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.hub.HfModel
 import java.io.File
 import java.text.NumberFormat
@@ -81,7 +83,7 @@ private const val SECONDS_PER_MINUTE = 60
     val speed: String?,
     val time: String?,
     val stopped: Boolean,
-    val failure: String?,
+    val failure: UiText?,
     /** What the details sheet lists (the model, the chip, speeds and token counts); empty for a failed reply. */
     val details: List<ReplyDetail> = emptyList(),
     /** The reply reached its length limit (D60). */
@@ -164,7 +166,7 @@ class ChatItems(
             speed = speed(m.wordsPerSecond),
             time = time,
             stopped = m.state == MessageState.Stopped,
-            failure = if (m.state == MessageState.Failed) m.failure ?: "That didn't work." else null,
+            failure = if (m.state == MessageState.Failed) StoredFailure.lineFor(m.failure) else null,
             details = if (m.state == MessageState.Failed) emptyList() else details(m),
             cut = m.state == MessageState.Cut,
             canContinue = m.state == MessageState.Cut && isLast,

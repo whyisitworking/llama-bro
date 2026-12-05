@@ -7,6 +7,8 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.RepoFile
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
@@ -63,9 +65,9 @@ class ModelSheetCancelTest {
             models.status(deepQ4).value = DownloadStatus.Downloading(310_000_000, whole, null, null)
             val vm = viewModel()
             val line = "Qwen3.5 4B: 0.3 of 3.4\u00A0GB has arrived. Cancelling deletes it."
-            val question = CancelQuestion(deepQ4, line, stopped = false)
+            val question = CancelQuestion(deepQ4, line.asUiText(), stopped = false)
             vm.cancel()
-            assertEquals("it asks first", question, vm.asking.value)
+            assertEquals("it asks first", question, vm.asking.value?.inEnglish)
             assertTrue(models.cancelled.isEmpty())
             vm.keepDownload()
             assertNull(vm.asking.value)
@@ -102,7 +104,12 @@ class ModelSheetCancelTest {
             models.status(deepQ4).value = stopped(1_000_000)
             val vm = viewModel()
             vm.cancel()
-            assertEquals("Remove this download?", vm.asking.value?.title)
+            assertEquals(
+                "Remove this download?",
+                vm.asking.value
+                    ?.title
+                    ?.english,
+            )
             assertTrue(models.cancelled.isEmpty())
             vm.confirmCancel()
             assertEquals(listOf(deepQ4), models.cancelled)
@@ -142,7 +149,10 @@ class ModelSheetCancelTest {
             models.status(deepQ4).value = DownloadStatus.Partial(0, whole)
             val vm = viewModel()
             vm.cancel()
-            assertEquals(Problem("Couldn't cancel the download of Qwen3.5 4B.", "Try again."), vm.problem.value)
+            assertEquals(
+                Problem("Couldn't cancel the download of Qwen3.5 4B.".asUiText(), "Try again.".asUiText()),
+                vm.problem.value?.inEnglish,
+            )
             vm.dismissProblem()
             assertNull(vm.problem.value)
         }

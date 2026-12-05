@@ -10,7 +10,6 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.loadConfig
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.library.ImportRefused
@@ -18,10 +17,12 @@ import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.library.EmbedderControl
 import com.suhel.llamabro.demo.ui.library.EmbedderDownload
 import com.suhel.llamabro.demo.ui.library.LibraryViewModelFixture
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -306,7 +307,7 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
                     ?.action == LimitAction.GetEmbedder
             }
             assertNull("nothing arriving yet", vm.uiState.value.bottom.embedder)
-            val arriving = DownloadView(DownloadStage.Downloading, "Q8_0", 0.3f, "12 of 36 MB")
+            val arriving = DownloadLine(DownloadStage.Downloading, "Q8_0", 0.3f, "12 of 36 MB".asUiText())
             embedder.download.value = EmbedderDownload.Arriving(arriving)
             eventually("the line shows the download") {
                 vm.uiState.value.bottom.embedder

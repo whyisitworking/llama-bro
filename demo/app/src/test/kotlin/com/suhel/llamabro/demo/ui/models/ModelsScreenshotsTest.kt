@@ -29,6 +29,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.chat.AttachMenuContent
 import com.suhel.llamabro.demo.ui.chat.ModelSwitcherContent
 import com.suhel.llamabro.demo.ui.chat.ThinkMenuContent
@@ -58,7 +59,10 @@ class ModelsScreenshotsTest {
             .copy(page = PageView.None)
 
     /** With several sizes on the phone the state line names the one the question does. */
-    private val oneOfSeveral = card("On this phone").copy(state = CardState("On this phone · Q4_K_M · 3.4 GB"))
+    private val oneOfSeveral =
+        card(
+            "On this phone",
+        ).copy(state = CardState("On this phone · Q4_K_M · 3.4 GB".asUiText()))
 
     /** Every size in one list, the three sizes' titles under theirs, and Download (D252). */
     @Test fun cardNotOnPhone() = capture("Card-NotOnPhone") { Card(card("Not on this phone")) }

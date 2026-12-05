@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sizes, times and progress as every screen writes them (models/Format.kt). Numbers are formatted in the phone's
+     language (a decimal comma where it uses one); GB, MB and s stay as they are. -->
+<resources>
+    <string name="format_gb">%1$.1f GB</string>
+    <string name="format_gb_whole">%1$.0f GB</string>
+    <string name="format_mb">%1$d MB</string>
+    <string name="format_arrived_mb">%1$d of %2$d MB</string>
+    <string name="format_arrived_gb">%1$.1f of %2$.1f GB</string>
+    <string name="format_under_a_minute">under a minute</string>
+    <string name="format_about_minutes">about %1$d min</string>
+    <string name="format_about_seconds">about %1$d s</string>
+    <string name="format_under_a_minute_left">under a minute left</string>
+    <string name="format_minutes_left">%1$d min left</string>
+</resources>

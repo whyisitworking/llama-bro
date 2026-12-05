@@ -3,9 +3,11 @@ package com.suhel.llamabro.demo.journey
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.MODELS_INTRO
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -34,7 +36,7 @@ class RealDownloadJourneys : Journey(seenFirstRun = false, asksForNotifications 
     }
 
     private fun getSwift() {
-        see(MODELS_INTRO) // a fresh install starts on Models
+        see(modelsIntro) // a fresh install starts on Models
         getFromModels("Qwen3.5 0.8B")
         robot.allowNotificationsIfAsked()
         seeTag("chat_screen")
@@ -105,3 +107,7 @@ class RealDownloadJourneys : Journey(seenFirstRun = false, asksForNotifications 
         const val DOWNLOAD_WAIT = 60_000L
     }
 }
+
+/** [MODELS_INTRO] as the app under test says it. */
+private val modelsIntro: String
+    get() = MODELS_INTRO.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

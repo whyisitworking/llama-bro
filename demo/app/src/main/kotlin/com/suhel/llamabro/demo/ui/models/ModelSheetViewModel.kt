@@ -2,6 +2,7 @@ package com.suhel.llamabro.demo.ui.models
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.models.Cached
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadRecord
@@ -16,6 +17,7 @@ import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
 import com.suhel.llamabro.demo.runtime.OrderedWrites
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -380,7 +382,10 @@ class ModelSheetViewModel(
         viewModelScope.launch {
             if (!cancelled.await()) {
                 problemInput.value =
-                    Problem("Couldn't cancel the download of ${row.name}.", "Try again.")
+                    Problem(
+                        uiText(R.string.models_could_not_cancel, row.name),
+                        uiText(R.string.common_try_again_sentence),
+                    )
             }
         }
     }

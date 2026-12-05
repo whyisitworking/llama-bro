@@ -120,8 +120,8 @@ internal class ReplyDraft(
         )
     }
 
-    /** What had arrived when the model failed: the text and the plain line, no reasoning. */
-    fun failed(line: String) = MessageChange(text = text.toString(), state = MessageState.Failed, failure = line)
+    /** What had arrived when the model failed: the text and its line's code (`StoredFailure`), no reasoning. */
+    fun failed(line: String?) = MessageChange(text = text.toString(), state = MessageState.Failed, failure = line)
 
     private fun endThinking() {
         val start = thinkStart

@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.models.Guess
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.keepArrived
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -55,7 +56,7 @@ class OneFactTest {
                 DownloadStatus.Failed(failure),
             )
         assertEquals(DownloadStatus.Failed(failure, 310_000_000, 739_000_000), kept)
-        val view = DownloadViews.of(HfModel.parse("${deep.key.repo}:Q4_K_M"), kept, recordBytes = null)!!
+        val view = DownloadViews.of(HfModel.parse("${deep.key.repo}:Q4_K_M"), kept, recordBytes = null)!!.inEnglish
         assertEquals(DownloadStage.Stopped, view.stage)
         assertEquals("The connection dropped\u00A0· 310 of 739\u00A0MB kept", view.detail)
         assertEquals(310f / 739f, view.fraction, 0.001f)
@@ -64,10 +65,10 @@ class OneFactTest {
     /** The cancel question says the panel's string. */
     @Test fun theCancelQuestionSaysTheProgressStringOfThePanel() {
         val status = DownloadStatus.Downloading(900_000_000, 3_400_000_000, null, null)
-        val panel = DownloadViews.of(deep.key, status, 3_400_000_000)!!.detail
+        val panel = DownloadViews.of(deep.key, status, 3_400_000_000)!!.inEnglish.detail
         val question = DownloadViews.question(deep.key, status, 3_400_000_000, stopped = false)!!
         assertEquals("0.9 of 3.4\u00A0GB", panel)
-        assertEquals("${Names.of(deep.key)}: $panel has arrived. Cancelling deletes it.", question.detail)
+        assertEquals("${Names.of(deep.key)}: $panel has arrived. Cancelling deletes it.", question.detail.english)
     }
 
     /** The remove dialog's title never breaks a name from its size. */

@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.DevicePolicy
 import com.suhel.llamabro.chat.ChatEvent
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ImageStore
@@ -26,6 +27,9 @@ import com.suhel.llamabro.demo.runtime.fallbackFrom
 import com.suhel.llamabro.demo.runtime.runsOnLine
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -125,9 +129,9 @@ class ChatEngineChipTest {
             chat.send("hello", emptyList())
             answered(chat, 1)
             // the reply came, on the chip that loaded it; the note says where and why, and opens the choice
-            val fallback = ChipFallback(DeviceKind.Cpu, DeviceKind.Gpu, "this phone has no GPU")
+            val fallback = ChipFallback(DeviceKind.Cpu, DeviceKind.Gpu, uiText(R.string.runs_on_why_none, "GPU"))
             val note = Limits.chipFallback("Qwen3.5 0.8B", fallback)
-            assertEquals("Qwen3.5 0.8B is running on the CPU: this phone has no GPU.", note.line)
+            assertEquals("Qwen3.5 0.8B is running on the CPU: this phone has no GPU.", note.line.english)
             assertEquals(note, chat.limit.value)
             assertEquals(LimitAction.OpenProcessorSettings, note.action)
             assertTrue(note.dismissible)
@@ -135,7 +139,10 @@ class ChatEngineChipTest {
             assertEquals(DeviceKind.Cpu, ready().model.loadReport.device)
             // Settings › Processor says it too, under the choice it was loaded for
             assertEquals(fallback, ready().model.loadReport.fallbackFrom(ready().config.policy))
-            assertEquals("Running on the CPU: this phone has no GPU.", runsOnLine(ready(), ChipChoice.Gpu, false))
+            assertEquals(
+                "Running on the CPU: this phone has no GPU.",
+                runsOnLine(ready(), ChipChoice.Gpu, false).englishOrNull,
+            )
             // a turn on the model already loaded doesn't say it again
             fake.reply { content("Again.") }
             chat.send("once more", emptyList())
@@ -219,7 +226,7 @@ class ChatEngineChipTest {
             assertNull(runsOnLine(ready(), ChipChoice.Cpu, replying = false))
             assertEquals(
                 "Moves to the GPU with the next message.",
-                runsOnLine(ready(), ChipChoice.Gpu, replying = false),
+                runsOnLine(ready(), ChipChoice.Gpu, replying = false).englishOrNull,
             )
         }
 
@@ -311,7 +318,10 @@ class ChatEngineChipTest {
                 async(start = CoroutineStart.UNDISPATCHED) {
                     memory.loadConfigChanged { LoadConfig(ChipChoice.Gpu.policy) }
                 }
-            assertEquals("Moves to the GPU after this reply.", runsOnLine(ready(), ChipChoice.Gpu, replying = true))
+            assertEquals(
+                "Moves to the GPU after this reply.",
+                runsOnLine(ready(), ChipChoice.Gpu, replying = true).englishOrNull,
+            )
             // the person left Settings: the wait goes with its screen
             change.cancelAndJoin()
             gate.complete(Unit)
@@ -319,7 +329,7 @@ class ChatEngineChipTest {
             assertSame(model, ready().model)
             assertEquals(
                 "Moves to the GPU with the next message.",
-                runsOnLine(ready(), ChipChoice.Gpu, replying = false),
+                runsOnLine(ready(), ChipChoice.Gpu, replying = false).englishOrNull,
             )
 
             chat.send("again", emptyList())
@@ -327,7 +337,10 @@ class ChatEngineChipTest {
             assertTrue(ready().model !== model)
             assertEquals(DevicePolicy.Prefer(DeviceKind.Gpu), ready().config.policy)
             // loaded for the GPU now, it says where it runs instead
-            assertEquals("Running on the CPU: this phone has no GPU.", runsOnLine(ready(), ChipChoice.Gpu, false))
+            assertEquals(
+                "Running on the CPU: this phone has no GPU.",
+                runsOnLine(ready(), ChipChoice.Gpu, false).englishOrNull,
+            )
         }
 
     @Test fun aChangeWhileAReplyIsWrittenWaitsForItsEnd() =

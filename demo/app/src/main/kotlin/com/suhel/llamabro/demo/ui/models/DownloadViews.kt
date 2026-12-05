@@ -1,5 +1,10 @@
 package com.suhel.llamabro.demo.ui.models
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalResources
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.DownloadStatus
@@ -7,6 +12,10 @@ import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -18,6 +27,34 @@ internal fun ModelLibrary.aheadOf(key: HfModel): Flow<String?> =
         running?.takeIf { it != key }?.let { ModelEntry.downloading(it, records[it]).name }
     }.distinctUntilChanged()
 
+/**
+ * A download as the ring panel shows it, with its [detail] in the app's words, which [view] says in the phone's
+ * language (D264). A stopped download that kept bytes says why it stopped and then the bytes it [kept].
+ */
+@Immutable
+data class DownloadLine(
+    val stage: DownloadStage,
+    val quant: String,
+    val fraction: Float,
+    val detail: UiText,
+    val kept: UiText? = null,
+) {
+    /**
+     * The panel's line, [resolve] saying each part: [detail], and after a stop the bytes [kept], the reason's own
+     * full stop dropped so the line reads as one ("The connection dropped · 310 of 739 MB kept").
+     */
+    fun text(resolve: (UiText) -> String): String =
+        kept?.let { resolve(Format.dottedText(resolve(detail).removeSuffix(".").asUiText(), it)) } ?: resolve(detail)
+}
+
+/** The design system's panel for this line, in the phone's language. */
+@Composable
+@ReadOnlyComposable
+fun DownloadLine.view(): DownloadView {
+    val resources = LocalResources.current
+    return DownloadView(stage, quant, fraction, text { it.resolve(resources) })
+}
+
 /** A download as the ring panel shows it, on a row and on the card (docs/design/models-page.md §3, §4). */
 object DownloadViews {
     /**
@@ -26,31 +63,29 @@ object DownloadViews {
      * the first frame after a restart and never switches between the two. A download waiting its
      * turn names the one [ahead] of it. Null once the model is on the phone.
      */
-    fun of(key: HfModel, status: DownloadStatus, recordBytes: Long?, ahead: String? = null): DownloadView? {
+    fun of(key: HfModel, status: DownloadStatus, recordBytes: Long?, ahead: String? = null): DownloadLine? {
         val quant = key.tag.orEmpty()
         return when (status) {
             is DownloadStatus.Downloading -> {
                 val total = totalOf(status, recordBytes)
-                val parts =
-                    listOfNotNull(
-                        total?.let { Format.arrived(status.bytesDone, it) },
-                        status.etaSeconds?.let(Format::timeLeftText),
-                    )
-                DownloadView(
+                DownloadLine(
                     DownloadStage.Downloading,
                     quant,
                     fraction(status.bytesDone, total),
-                    Format.dotted(*parts.toTypedArray()),
+                    Format.dottedText(
+                        total?.let { Format.arrivedText(status.bytesDone, it) },
+                        status.etaSeconds?.let(Format::timeLeftLine),
+                    ),
                 )
             }
 
             is DownloadStatus.Partial -> {
                 val total = totalOf(status, recordBytes)
-                DownloadView(
+                DownloadLine(
                     DownloadStage.Paused,
                     quant,
                     fraction(status.bytesDone, total),
-                    total?.let { Format.arrived(status.bytesDone, it) }.orEmpty(),
+                    Format.dottedText(total?.let { Format.arrivedText(status.bytesDone, it) }),
                 )
             }
 
@@ -58,24 +93,25 @@ object DownloadViews {
                 // the bytes kept, with the ring frozen at them, so a stopped download says what a Try again
                 // resumes from
                 val total = totalOf(status, recordBytes)
-                val reason = Limits.forDownload(status).line
-                val kept =
-                    total?.takeIf { status.bytesDone > 0 }?.let {
-                        "${Format.arrived(
-                            status.bytesDone,
-                            it,
-                        )} kept"
-                    }
-                DownloadView(
+                DownloadLine(
                     DownloadStage.Stopped,
                     quant,
                     fraction(status.bytesDone, total),
-                    kept?.let { Format.dotted(reason.removeSuffix("."), it) } ?: reason,
+                    Limits.forDownload(status).line,
+                    total?.takeIf { status.bytesDone > 0 }?.let {
+                        uiText(R.string.models_download_kept, Format.arrivedText(status.bytesDone, it))
+                    },
                 )
             }
 
             DownloadStatus.Absent -> {
-                DownloadView(DownloadStage.Waiting, quant, 0f, ahead?.let { "after $it" } ?: "Waiting to start")
+                DownloadLine(
+                    DownloadStage.Waiting,
+                    quant,
+                    0f,
+                    ahead?.let { uiText(R.string.models_download_after, it) }
+                        ?: uiText(R.string.models_download_waiting),
+                )
             }
 
             DownloadStatus.Complete -> {
@@ -99,20 +135,20 @@ object DownloadViews {
     /**
      * What a ✕ on [key]'s download asks, on a row and on the card; null when it cancels at once. One that [stopped]
      * always asks, as its ✕ removes it. Any other asks past [CANCEL_ASKS_BYTES] arrived: "Gemma 3 4B: 0.9 of 3.4 GB has
-     * arrived. Cancelling deletes it.", in the one progress string ([Format.arrived]), or, with no total known, what
+     * arrived. Cancelling deletes it.", in the one progress string ([Format.arrivedText]), or, with no total known, what
      * arrived alone ("420 MB has arrived."), so the question is never skipped.
      */
     fun question(key: HfModel, status: DownloadStatus, recordBytes: Long?, stopped: Boolean): CancelQuestion? {
         val name = Names.of(key)
         if (stopped) return CancelQuestion(key, removing(name, arrivedOf(status) > 0), stopped = true)
         val done = arrivedOf(status).takeIf { it > CANCEL_ASKS_BYTES } ?: return null
-        val arrived = totalOf(status, recordBytes)?.let { Format.arrived(done, it) } ?: Format.size(done)
-        return CancelQuestion(key, "$name: $arrived has arrived. Cancelling deletes it.", stopped = false)
+        val arrived = totalOf(status, recordBytes)?.let { Format.arrivedText(done, it) } ?: Format.sizeText(done)
+        return CancelQuestion(key, uiText(R.string.models_cancel_arrived, name, arrived), stopped = false)
     }
 
     /** What removing the stopped download of [name] deletes: the part that has [arrived], if any has. */
-    fun removing(name: String, arrived: Boolean): String =
-        if (arrived) "$name: the part that has arrived will be deleted." else "$name: nothing has arrived yet."
+    fun removing(name: String, arrived: Boolean): UiText =
+        uiText(if (arrived) R.string.models_remove_part_arrived else R.string.models_remove_nothing_arrived, name)
 
     /** The bytes a download has on the phone, in any state. */
     fun arrivedOf(status: DownloadStatus): Long =

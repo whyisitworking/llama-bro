@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -27,9 +28,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -65,7 +68,6 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 import com.suhel.llamabro.demo.designsystem.patterns.models.AcrossGutter
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadPanel
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.designsystem.patterns.models.FitSymbol
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelFactsLine
 import com.suhel.llamabro.demo.designsystem.patterns.models.OnGutter
@@ -76,6 +78,8 @@ import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LinkTarget
 import com.suhel.llamabro.demo.models.SizeTier
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.copyToClipboard
 import com.suhel.llamabro.hub.HfModel
@@ -304,7 +308,7 @@ fun ModelCardSheet(
 @Composable
 fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: Problem? = null, opening: String? = null) {
     HeaderPart(view.header, actions)
-    Unfold(view.state.text) { text ->
+    Unfold(view.state.text?.resolve()) { text ->
         FadeThrough(text, Modifier.fillMaxWidth().padding(top = DemoSpacing.block)) { shown ->
             Text(
                 shown,
@@ -316,15 +320,15 @@ fun ColumnScope.CardBody(view: CardView, actions: CardActions, problem: Problem?
     }
     if (problem != null) {
         Notice(
-            problem.text,
+            problem.text.resolve(),
             Modifier.testTag("sheet_problem"),
             inset = false,
-            lead = problem.lead,
+            lead = problem.lead.resolve(),
             onClose = actions.onDismissProblem,
         )
     }
     if (opening != null) {
-        Notice("Opening $opening…", Modifier.testTag("sheet_opening"), inset = false)
+        Notice(stringResource(R.string.models_opening, opening), Modifier.testTag("sheet_opening"), inset = false)
     }
     ShownChoice(view.choice, actions)
     PagePart(view.page, view.header.repo, actions.onLink)
@@ -366,15 +370,21 @@ fun ColumnScope.CardFootView(
 private fun largeFootKinds(foot: CardFoot): List<@Composable () -> Unit> {
     if (foot is CardFoot.OnPhone) return emptyList()
     val none = CardActions()
-    val get = foot as? CardFoot.Get ?: CardFoot.Get(RESERVE_GET, enabled = true, time = RESERVE_TIME)
+    val get = foot as? CardFoot.Get ?: RESERVE_GET
     val panel = (foot as? CardFoot.Download)?.view ?: RESERVE_PANEL
     return listOf({ FootOf(get, none) }, { FootOf(CardFoot.Download(panel), none) })
 }
 
-private const val RESERVE_GET = "Download"
-private const val RESERVE_TIME = "about 8 min"
+// what the large font reserves room for, in the phone's language as the foot shown is
+private val RESERVE_GET =
+    CardFoot.Get(uiText(R.string.models_download), enabled = true, time = uiText(R.string.format_about_minutes, 8))
 private val RESERVE_PANEL =
-    DownloadView(DownloadStage.Downloading, "Q4_K_M", 0f, "0.9 of 3.4 GB · 4 min left")
+    DownloadLine(
+        DownloadStage.Downloading,
+        "Q4_K_M",
+        0f,
+        Format.dottedText(Format.arrivedText(900_000_000, 3_400_000_000), Format.timeLeftLine(240)),
+    )
 
 @Composable
 private fun FootOf(
@@ -389,7 +399,8 @@ private fun FootOf(
         is CardFoot.Get -> {
             // at large font the time is a line of its own, so the file and its size are never what is cut
             val large = isLargeText()
-            val text = if (large && foot.time != null) "${foot.lead}\n${foot.time}" else foot.label
+            val time = foot.time?.resolve()
+            val text = if (large && time != null) "${foot.lead.resolve()}\n$time" else foot.label.resolve()
             OnGutter {
                 PrimaryButton(
                     text,
@@ -404,7 +415,12 @@ private fun FootOf(
         is CardFoot.Download -> {
             AcrossGutter {
                 AskInPlace(asking?.asked(actions.onConfirmCancel, actions.onKeep)) {
-                    DownloadPanel(foot.view, actions.onToggle, actions.onCancel, Modifier.testTag("sheet_download"))
+                    DownloadPanel(
+                        foot.view.view(),
+                        actions.onToggle,
+                        actions.onCancel,
+                        Modifier.testTag("sheet_download"),
+                    )
                 }
             }
         }
@@ -428,14 +444,19 @@ private fun FootOf(
 private fun OnPhoneFoot(foot: CardFoot.OnPhone, actions: CardActions, chatWith: Boolean, removing: RemoveQuestion?) {
     val question =
         removing?.let {
-            RowQuestion(it.title, TextAction(it.confirmLabel, actions.onConfirmRemove), actions.onKeepModel, it.text)
+            RowQuestion(
+                it.title.resolve(),
+                TextAction(it.confirmLabel.resolve(), actions.onConfirmRemove),
+                actions.onKeepModel,
+                it.text.resolve(),
+            )
         }
     AcrossGutter {
         AskInPlace(question, Modifier.testTag("remove_question")) {
             Column(Modifier.fillMaxWidth().padding(horizontal = DemoSpacing.gutter)) {
                 if (foot.chats && chatWith) {
                     PrimaryButton(
-                        "Start a chat",
+                        stringResource(R.string.common_start_a_chat),
                         actions.onStartChat,
                         Modifier.fillMaxWidth().testTag("chat_with"),
                         maxLines = 1,
@@ -454,12 +475,27 @@ private fun OnPhoneTextActions(foot: CardFoot.OnPhone, actions: CardActions) {
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(DemoSpacing.inline, Alignment.CenterHorizontally),
     ) {
-        if (foot.another) QuietButton(ANOTHER_SIZE, actions.onAnotherSize, Modifier.testTag("another_size"))
+        if (foot.another) {
+            QuietButton(
+                stringResource(R.string.common_another_size),
+                actions.onAnotherSize,
+                Modifier.testTag("another_size"),
+            )
+        }
         if (foot.canBeDefault) {
-            QuietButton("Use for new chats", actions.onUseForNewChats, Modifier.testTag("use_for_new_chats"))
+            QuietButton(
+                stringResource(R.string.common_use_for_new_chats),
+                actions.onUseForNewChats,
+                Modifier.testTag("use_for_new_chats"),
+            )
         }
         if (foot.model != null) {
-            QuietButton("Remove", actions.onRemove, Modifier.testTag("remove_model"), QuietButtonStyle.Danger)
+            QuietButton(
+                stringResource(R.string.common_remove),
+                actions.onRemove,
+                Modifier.testTag("remove_model"),
+                QuietButtonStyle.Danger,
+            )
         }
     }
 }
@@ -486,7 +522,7 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
         SheetHeader(header.name) {
             IconAction(
                 DemoIcons.OpenExternal,
-                "Open on Hugging Face",
+                stringResource(R.string.models_open_on_hub),
                 actions.onOpenInBrowser,
                 Modifier.testTag("card_open_hub"),
                 IconActionStyle.Small,
@@ -494,7 +530,7 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
         }
         ModelFactsLine(
             header.maker,
-            header.capabilities.map { it.icon() to it.words() },
+            header.capabilities.map { it.icon() to it.words().resolve() },
             Modifier
                 .heightIn(min = DemoSize.fitSymbol)
                 .testTag("card_facts")
@@ -506,6 +542,7 @@ private fun HeaderPart(header: CardHeader, actions: CardActions) {
                 header.fit
                     ?.label
                     ?.text()
+                    ?.resolve()
                     .orEmpty(),
         )
     }
@@ -539,24 +576,32 @@ private fun ChoicePart(choice: ChoiceView, actions: CardActions, reveal: SheetRe
         when (val notice = choice.notice) {
             is ChoiceNotice.Failed -> {
                 Notice(
-                    "Couldn't read this model's sizes.",
-                    action = TextAction("Try again", actions.onRetry).takeIf { notice.retryable },
+                    stringResource(R.string.models_sizes_not_read),
+                    action =
+                        TextAction(
+                            stringResource(R.string.common_try_again),
+                            actions.onRetry,
+                        ).takeIf { notice.retryable },
                     inset = false,
                 )
             }
 
             ChoiceNotice.NoFile -> {
-                Notice("This model has no file this app can run.", inset = false)
+                Notice(stringResource(R.string.models_no_runnable_file), inset = false)
             }
 
             is ChoiceNotice.OtherSizes, null -> {
-                choice.alreadyHere?.let { line -> AlreadyHere(line, actions.onDoneChoosing) }
+                choice.alreadyHere?.let { line -> AlreadyHere(line.resolve(), actions.onDoneChoosing) }
                 // every quant in one list, the three sizes' titles under theirs (D252)
                 if (choice.quants.isNotEmpty()) AdvancedQuants(choice, actions, reveal)
                 if (notice is ChoiceNotice.OtherSizes) {
                     Notice(
-                        "Other sizes need the network.",
-                        action = TextAction("Try again", actions.onRetry).takeIf { notice.retryable },
+                        stringResource(R.string.models_other_sizes_need_network),
+                        action =
+                            TextAction(
+                                stringResource(R.string.common_try_again),
+                                actions.onRetry,
+                            ).takeIf { notice.retryable },
                         inset = false,
                     )
                 }
@@ -578,7 +623,12 @@ private fun AlreadyHere(line: String, onDone: () -> Unit) {
             color = LocalDemoColors.current.muted,
             style = DemoType.bodyMedium,
         )
-        QuietButton("Done", onDone, Modifier.testTag("done_choosing"), align = QuietButtonAlign.End)
+        QuietButton(
+            stringResource(R.string.models_done),
+            onDone,
+            Modifier.testTag("done_choosing"),
+            align = QuietButtonAlign.End,
+        )
     }
 }
 
@@ -589,22 +639,33 @@ private fun AlreadyHere(line: String, onDone: () -> Unit) {
 @Composable
 private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: SheetReveal? = null) {
     val target = reveal?.modifier ?: Modifier
-    QuantHeader("Quant", "Size", "Runs here")
+    QuantHeader(
+        stringResource(R.string.models_quant),
+        stringResource(R.string.common_size),
+        stringResource(R.string.models_runs_here),
+    )
     GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
         for (quant in choice.quants) {
             val selected = quant.quant == choice.selected
             row(quant.quant) {
                 QuantRow(
                     quant = quant.quant,
-                    size = Format.size(quant.bytes),
+                    size = Format.sizeText(quant.bytes).resolve(),
                     selected = selected,
                     modifier = (if (selected) target else Modifier).testTag("quant_row"),
                     // a file already on the phone can't be got again, as Basic's tier on the phone can't ("Open")
                     included = quant.onPhone,
                     onClick = { if (!quant.onPhone) actions.onSelect(quant.quant) },
-                    note = if (quant.onPhone) "On phone" else quant.tier?.title(),
+                    note =
+                        if (quant.onPhone) {
+                            stringResource(
+                                R.string.models_on_phone,
+                            )
+                        } else {
+                            quant.tier?.title()?.let { stringResource(it) }
+                        },
                     notes = true,
-                    symbol = { quant.fit?.let { FitSymbol(it.label.level(), it.label.text()) } },
+                    symbol = { quant.fit?.let { FitSymbol(it.label.level(), it.label.text().resolve()) } },
                 )
             }
         }
@@ -612,13 +673,19 @@ private fun AdvancedQuants(choice: ChoiceView, actions: CardActions, reveal: She
     // the image reader is a fact under the list, not a choice: flat, no card edge, in words
     choice.readerBytes?.let { bytes ->
         QuantRow(
-            quant = "Image reader",
-            size = Format.size(bytes),
+            quant = stringResource(R.string.models_image_reader),
+            size = Format.sizeText(bytes).resolve(),
             selected = false,
             modifier = Modifier.testTag("image_reader"),
             included = true,
             flat = true,
-            symbol = { Text("Included", color = LocalDemoColors.current.muted, style = DemoType.bodySmall) },
+            symbol = {
+                Text(
+                    stringResource(R.string.models_included),
+                    color = LocalDemoColors.current.muted,
+                    style = DemoType.bodySmall,
+                )
+            },
         )
     }
 }
@@ -641,7 +708,12 @@ private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
             // once the sheet was open (D124)
             Stack(DemoSpacing.block, Modifier.fillMaxWidth().padding(top = DemoSpacing.item)) {
                 val soft = LocalDemoColors.current.soft
-                Text(PAGE_OVERLINE, Modifier.testTag("page_overline"), color = soft, style = DemoType.quietLabel)
+                Text(
+                    stringResource(R.string.models_page_overline),
+                    Modifier.testTag("page_overline"),
+                    color = soft,
+                    style = DemoType.quietLabel,
+                )
                 val context = LocalContext.current
                 MarkdownText(
                     page.blocks,
@@ -651,7 +723,7 @@ private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
                     onLink = onLink,
                 )
                 Text(
-                    "Source: $repo",
+                    stringResource(R.string.models_page_source, repo),
                     Modifier.testTag("page_source"),
                     color = soft,
                     style = DemoType.bodySmall,
@@ -663,14 +735,13 @@ private fun PagePart(page: PageView, repo: String, onLink: (String) -> Unit) {
     }
 }
 
-internal const val PAGE_OVERLINE = "About"
-internal const val ANOTHER_SIZE = "Another size"
 private const val HUB_ORIGIN = "https://huggingface.co"
 
 /** The three sizes' titles, under their quants in the choice (D252). */
+@StringRes
 private fun SizeTier.title() =
     when (this) {
-        SizeTier.Smaller -> "Smaller"
-        SizeTier.Recommended -> "Recommended"
-        SizeTier.Best -> "Best quality"
+        SizeTier.Smaller -> R.string.models_tier_smaller
+        SizeTier.Recommended -> R.string.models_tier_recommended
+        SizeTier.Best -> R.string.models_tier_best
     }

@@ -3,12 +3,14 @@ package com.suhel.llamabro.demo.ui.library
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.ImportFailure
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.demo.library.QueuedFile
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.IngestProgress
 import kotlinx.coroutines.CompletableDeferred
@@ -42,7 +44,12 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
             arriving(DownloadStage.Downloading, 1f / 3, dotted("12 of 36\u00A0MB", "1\u00A0min left"))
         val page = viewModel().page()
         val view =
-            DownloadView(DownloadStage.Downloading, "Q8_0", 1f / 3, dotted("12 of 36\u00A0MB", "1\u00A0min left"))
+            DownloadLine(
+                DownloadStage.Downloading,
+                "Q8_0",
+                1f / 3,
+                dotted("12 of 36\u00A0MB", "1\u00A0min left").asUiText(),
+            )
         assertEquals(EmbedderCard.Arriving(EMBEDDER, view), page.embedder)
         assertEquals(
             LibraryBar(LibraryBar.Kind.Add, "Add a document", "You can add documents once BGE Small is here."),
@@ -52,7 +59,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
 
     @Test fun anEmbedderWaitingItsTurnIsNotGet() {
         embedder.download.value = arriving(DownloadStage.Waiting, 0f, "Waiting to start")
-        val view = DownloadView(DownloadStage.Waiting, "Q8_0", 0f, "Waiting to start")
+        val view = DownloadLine(DownloadStage.Waiting, "Q8_0", 0f, "Waiting to start".asUiText())
         assertEquals(EmbedderCard.Arriving(EMBEDDER, view), viewModel().page().embedder)
     }
 
@@ -79,7 +86,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val page = viewModel().page()
         val card = page.embedder as EmbedderCard.Arriving
         assertTrue(card.stopped)
-        assertEquals(why, card.view.detail)
+        assertEquals(why, card.view.detail.english)
         assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy)
     }
 

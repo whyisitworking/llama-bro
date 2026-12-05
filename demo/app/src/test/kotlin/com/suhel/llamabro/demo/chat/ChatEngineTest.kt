@@ -20,7 +20,11 @@ import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.demo.runtime.ModelHost
+import com.suhel.llamabro.demo.runtime.StoredFailure
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.ui.models.inEnglish
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
@@ -331,7 +335,11 @@ class ChatEngineTest {
             chat.send("a very long message", emptyList())
             eventually("limit shown") { chat.limit.value != null }
             assertEquals(LimitAction.StartNewChat, chat.limit.value!!.action)
-            assertEquals("This chat is longer than Qwen3.5 0.8B can hold.", chat.limit.value!!.line)
+            assertEquals(
+                "This chat is longer than Qwen3.5 0.8B can hold.",
+                chat.limit.value!!
+                    .line.english,
+            )
             // the chat's rows follow the database a moment after the limit is set
             eventually("the reply failed") {
                 rows(chat).any { it.kind == MessageKind.Assistant && it.state == MessageState.Failed }
@@ -378,7 +386,11 @@ class ChatEngineTest {
             eventually("limit shown") { chat.limit.value != null }
             assertEquals(LimitAction.TrySmallerSize, chat.limit.value!!.action)
             assertEquals(LimitAction.Retry, chat.limit.value!!.second)
-            assertEquals("Qwen3.5 0.8B needs more memory than this phone has free right now.", chat.limit.value!!.line)
+            assertEquals(
+                "Qwen3.5 0.8B needs more memory than this phone has free right now.",
+                chat.limit.value!!
+                    .line.english,
+            )
             assertEquals(
                 "the question waits, held, for a retry",
                 listOf(MessageState.Held),
@@ -393,7 +405,11 @@ class ChatEngineTest {
             chat.send("hello", emptyList())
             eventually("limit shown") { chat.limit.value != null }
             assertEquals(LimitAction.Retry, chat.limit.value!!.action)
-            assertEquals("Qwen3.5 0.8B didn't start. Try again.", chat.limit.value!!.line)
+            assertEquals(
+                "Qwen3.5 0.8B didn't start. Try again.",
+                chat.limit.value!!
+                    .line.english,
+            )
         }
 
     @Test fun chatWithMissingModelIsReadOnly() =
@@ -501,7 +517,10 @@ class ChatEngineTest {
             val chat = newChat()
             chat.send("hi", emptyList())
             eventually("failed") { rows(chat).any { it.state == MessageState.Failed } }
-            assertEquals("That didn't work.", rows(chat).first { it.state == MessageState.Failed }.failure)
+            assertEquals(
+                "That didn't work.",
+                StoredFailure.lineFor(rows(chat).first { it.state == MessageState.Failed }.failure).english,
+            )
             chat.regenerate(1)
             eventually("recovered") {
                 rows(chat).let { r ->
@@ -591,19 +610,30 @@ class ChatEngineTest {
                 retryable = false,
             )
         // what stopped and why, never "paused": a pause is the person's own
-        assertEquals(Limit("The connection dropped.", LimitAction.Retry, "Try again"), Limits.forDownload(network))
+        assertEquals(
+            Limit("The connection dropped.".asUiText(), LimitAction.Retry, "Try again".asUiText()),
+            Limits.forDownload(network).inEnglish(),
+        )
         assertEquals(
             "Hugging Face is busy right now.",
-            Limits.forDownload(DownloadFailure(DownloadFailure.Kind.RateLimited, retryable = true)).line,
+            Limits.forDownload(DownloadFailure(DownloadFailure.Kind.RateLimited, retryable = true)).line.english,
         )
         assertEquals(
             "The download stopped.",
-            Limits.forDownload(DownloadFailure(DownloadFailure.Kind.NotFound, retryable = true)).line,
+            Limits.forDownload(DownloadFailure(DownloadFailure.Kind.NotFound, retryable = true)).line.english,
         )
         assertEquals(
-            Limit("This model needs a Hugging Face token.", LimitAction.AddToken, "Add token"),
-            Limits.forDownload(auth),
+            Limit("This model needs a Hugging Face token.".asUiText(), LimitAction.AddToken, "Add token".asUiText()),
+            Limits.forDownload(auth).inEnglish(),
         )
-        assertEquals("Hugging Face wouldn't give us this file.", Limits.forDownload(bad).line)
+        assertEquals("Hugging Face wouldn't give us this file.", Limits.forDownload(bad).line.english)
     }
 }
+
+/** This limit with its words as the English build shows them, so it compares with one written in English. */
+private fun Limit.inEnglish() =
+    copy(
+        line = line.english.asUiText(),
+        actionLabel = actionLabel?.english?.asUiText(),
+        secondLabel = secondLabel?.english?.asUiText(),
+    )

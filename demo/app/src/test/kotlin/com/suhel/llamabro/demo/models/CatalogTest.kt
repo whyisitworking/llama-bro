@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.models
 
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,7 +41,7 @@ class CatalogTest {
         assertEquals(setOf("Qwen3.5 0.8B", "Qwen3.5 4B", "Qwen3.5 9B"), byName.filterValues { it.thinks }.keys)
         assertEquals(setOf("Llama 3.2 3B", "LFM3 Omni 2B"), byName.filterValues { !it.sees }.keys)
         assertEquals(setOf("LFM3 Omni 2B"), byName.filterValues { it.talks }.keys)
-        assertTrue(Catalog.suggested.all { it.about.isNotBlank() && it.maker.isNotBlank() })
+        assertTrue(Catalog.suggested.all { it.about.english.isNotBlank() && it.maker.isNotBlank() })
     }
 
     @Test fun sizesEqualPinMd() {

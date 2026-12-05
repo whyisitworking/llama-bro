@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.MainActivity
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.FakeScheduler
@@ -29,6 +30,7 @@ import com.suhel.llamabro.demo.testing.TestConfig
 import com.suhel.llamabro.demo.testing.demoRules
 import com.suhel.llamabro.demo.testing.settleWindow
 import com.suhel.llamabro.demo.testing.withAccessibilityChecks
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.MODELS_INTRO
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.flow.first
@@ -75,7 +77,7 @@ class FirstRunTest {
 
     private fun waitForModels(checks: Boolean = true) {
         if (checks) compose.withAccessibilityChecks()
-        compose.waitUntilAtLeastOneExists(hasText(MODELS_INTRO), 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(modelsIntro), 10_000)
         compose.settleWindow()
     }
 
@@ -92,7 +94,7 @@ class FirstRunTest {
     @Test fun aFreshInstallStartsOnModelsWithTheIntro() {
         waitForModels()
         compose.onNodeWithTag("models").assertIsDisplayed()
-        compose.onNodeWithText(MODELS_INTRO).assertIsDisplayed()
+        compose.onNodeWithText(modelsIntro).assertIsDisplayed()
         compose.onNodeWithText("Pick for this phone").assertIsDisplayed()
         compose.onNodeWithText("Qwen3.5 0.8B", substring = true).assertIsDisplayed()
         // nothing is under the page, so there is no Back
@@ -197,3 +199,7 @@ class FirstRunTest {
         )
     }
 }
+
+/** [MODELS_INTRO] as the app under test says it. */
+private val modelsIntro: String
+    get() = MODELS_INTRO.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

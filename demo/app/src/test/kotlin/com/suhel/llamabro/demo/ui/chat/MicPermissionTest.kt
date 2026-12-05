@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.englishOrNull
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -172,7 +173,11 @@ class MicPermissionTest : ChatViewModelFixture() {
         rule.runOnUiThread { actions.onDictate!!() }
         answer(granted = false)
         runBlocking { eventually("the line") { vm.limit.value?.action == LimitAction.OpenAppSettings } }
-        assertEquals("Llama Bro needs the microphone to hear you.", vm.limit.value?.line)
+        assertEquals(
+            "Llama Bro needs the microphone to hear you.",
+            vm.limit.value
+                ?.line.englishOrNull,
+        )
     }
 
     @Test fun onceAllowedAHoldRecordsAtOnce() {

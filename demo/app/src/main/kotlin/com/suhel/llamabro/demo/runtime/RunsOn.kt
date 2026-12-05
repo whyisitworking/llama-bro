@@ -3,16 +3,19 @@ package com.suhel.llamabro.demo.runtime
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.DevicePolicy
 import com.suhel.llamabro.LoadReport
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ContextChoice
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 
 /**
  * A model that runs on another chip than the one chosen in Settings › Processor (D72): where it runs ([runsOn]), the
  * chip chosen ([wanted]) and [why], in plain words ("the GPU couldn't load it").
  */
-data class ChipFallback(val runsOn: DeviceKind, val wanted: DeviceKind, val why: String) {
+data class ChipFallback(val runsOn: DeviceKind, val wanted: DeviceKind, val why: UiText) {
     /** The line under the choice in Settings › Processor. */
-    val line: String get() = "Running on the ${runsOn.label}: $why."
+    val line: UiText get() = uiText(R.string.runs_on_fallback, runsOn.label, why)
 }
 
 /** A chip as the person reads it: "NPU", "GPU", "CPU". */
@@ -38,11 +41,11 @@ fun LoadReport.fallbackFrom(policy: DevicePolicy): ChipFallback? {
  * ([deviceName] null), or a load on it failed. A load that fails for memory doesn't fall back (the SDK stops
  * there), so a failed load is said plainly.
  */
-internal fun fallbackWhy(wanted: DeviceKind, tried: Boolean, deviceName: String?): String =
+internal fun fallbackWhy(wanted: DeviceKind, tried: Boolean, deviceName: String?): UiText =
     when {
-        !tried -> "this phone has no ${wanted.label}"
-        deviceName == null -> "the ${wanted.label} isn't available here"
-        else -> "the ${wanted.label} couldn't load it"
+        !tried -> uiText(R.string.runs_on_why_none, wanted.label)
+        deviceName == null -> uiText(R.string.runs_on_why_unavailable, wanted.label)
+        else -> uiText(R.string.runs_on_why_failed, wanted.label)
     }
 
 /** How the SDK starts the line for an image encoder that moved to follow the model (`LlamaBroRuntime`). */
@@ -53,7 +56,7 @@ private const val ENCODER_LINE = "image encoder"
  * and why when it was loaded for the chip [chosen] and landed elsewhere, or, while it is still the one loaded for an
  * earlier choice, when it moves; null when there is nothing to say.
  */
-fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): String? {
+fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): UiText? {
     ready ?: return null
     val report = ready.model.loadReport
     val policy = ready.config.policy
@@ -61,8 +64,13 @@ fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): 
     // already on the chip chosen (Auto landed there): nothing moves for the person, though the model still reloads
     // under the new choice, since Prefer and Auto fall back in different orders
     if (chosen.kind == report.device) return null
-    val target = chosen.kind?.let { "the ${it.label}" } ?: "the fastest chip"
-    return if (replying) "Moves to $target after this reply." else "Moves to $target with the next message."
+    val chip = chosen.kind?.label
+    return when {
+        chip == null && replying -> uiText(R.string.runs_on_moves_fastest_after_reply)
+        chip == null -> uiText(R.string.runs_on_moves_fastest_next_message)
+        replying -> uiText(R.string.runs_on_moves_after_reply, chip)
+        else -> uiText(R.string.runs_on_moves_next_message, chip)
+    }
 }
 
 /**
@@ -70,10 +78,15 @@ fun runsOnLine(ready: HostState.Ready?, chosen: ChipChoice, replying: Boolean): 
  * still the one loaded for another length than the one [chosen], when it reloads at the new one, as [runsOnLine] says
  * when a chip change moves it; null when there is nothing to say.
  */
-fun contextLine(ready: HostState.Ready?, chosen: ContextChoice, replying: Boolean): String? {
+fun contextLine(ready: HostState.Ready?, chosen: ContextChoice, replying: Boolean): UiText? {
     if (ready == null || ready.config.context == chosen.size) return null
-    val target = chosen.tokens?.let(::kTokens) ?: "the most that fits"
-    return if (replying) "Reloads at $target after this reply." else "Reloads at $target with the next message."
+    val size = chosen.tokens?.let(::kTokens)
+    return when {
+        size == null && replying -> uiText(R.string.context_reloads_most_after_reply)
+        size == null -> uiText(R.string.context_reloads_most_next_message)
+        replying -> uiText(R.string.context_reloads_after_reply, size)
+        else -> uiText(R.string.context_reloads_next_message, size)
+    }
 }
 
 /**

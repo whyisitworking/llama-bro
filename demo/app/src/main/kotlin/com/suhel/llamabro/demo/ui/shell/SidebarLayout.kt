@@ -32,6 +32,7 @@ import com.suhel.llamabro.demo.designsystem.layout.topOnly
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryEntry
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryGroup
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatHistoryList
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.DownloadsGlance
 import java.time.ZoneId
 
@@ -136,7 +137,7 @@ fun DrawerContent(
                 // before the library is read the count is unknown: "Models" alone, not a "0" that a frame later
                 // corrects
                 NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.note)
-                NavRow(DemoIcons.Download, "Downloads", onDownloads, note = downloads?.note)
+                NavRow(DemoIcons.Download, "Downloads", onDownloads, note = downloads?.note?.resolve())
                 NavRow(DemoIcons.Library, "Library", onLibrary)
                 NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Running" else null)
                 NavRow(DemoIcons.Settings, "Settings", onSettings)

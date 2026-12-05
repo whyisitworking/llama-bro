@@ -9,18 +9,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SearchOrder
 import com.suhel.llamabro.demo.data.settings.SizeFilter
 import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
@@ -66,11 +67,11 @@ private val downloadingState =
     RowState(
         RowBadge.Downloading(0.42f),
         // the text and the ring from one value, as DownloadViews makes them
-        DownloadView(
+        DownloadLine(
             DownloadStage.Downloading,
             "Q4_K_M",
             0.42f,
-            "${Format.arrived(294_000_000, 700_000_000)} · 1 min left",
+            Format.dottedText(Format.arrivedText(294_000_000, 700_000_000), Format.timeLeftLine(60)),
         ),
     )
 
@@ -126,7 +127,11 @@ internal class ModelsStates : PreviewParameterProvider<ModelsPreview> {
                     idle,
                     searching = false,
                     fetching = false,
-                    problem = Problem("Couldn't cancel the download of Qwen3.5 0.8B.", "Try again."),
+                    problem =
+                        Problem(
+                            uiText(R.string.models_could_not_cancel, "Qwen3.5 0.8B"),
+                            uiText(R.string.common_try_again_sentence),
+                        ),
                     removing = RemoveQuestion.Remove(deepOnPhone),
                 ),
             ),
@@ -247,15 +252,23 @@ internal class EntryRowStates : PreviewParameterProvider<RowPreview> {
                 "Waiting",
                 downloading,
                 ModelsPreviewData.great,
-                RowState(RowBadge.Queued, DownloadView(DownloadStage.Waiting, "Q4_K_M", 0f, "after Gemma 3 4B")),
+                RowState(
+                    RowBadge.Queued,
+                    DownloadLine(
+                        DownloadStage.Waiting,
+                        "Q4_K_M",
+                        0f,
+                        uiText(R.string.models_download_after, "Gemma 3 4B"),
+                    ),
+                ),
             ),
             RowPreview(
                 "Stopped",
                 downloading,
                 ModelsPreviewData.great,
                 RowState(
-                    RowBadge.Failed("The connection dropped."),
-                    DownloadView(DownloadStage.Stopped, "Q4_K_M", 0f, "The connection dropped."),
+                    RowBadge.Failed(uiText(R.string.limit_connection_dropped)),
+                    DownloadLine(DownloadStage.Stopped, "Q4_K_M", 0f, uiText(R.string.limit_connection_dropped)),
                 ),
             ),
         )

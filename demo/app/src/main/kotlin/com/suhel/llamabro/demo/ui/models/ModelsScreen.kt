@@ -20,12 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.settings.FiltersChange
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
@@ -57,26 +59,26 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ChipRows
 import com.suhel.llamabro.demo.designsystem.patterns.models.PickCard
 import com.suhel.llamabro.demo.models.FitView
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.flow.drop
 
 /** The fresh install's one line over the field (docs/design/models-page.md §2), verbatim. */
 private const val INTRO = "intro"
 
-internal const val MODELS_INTRO = "Pick a model to talk to. It runs on this phone, private and offline."
+internal val MODELS_INTRO = uiText(R.string.models_intro)
 internal const val MODELS_SEARCH = "models_search"
 
 /** True with nothing on the phone, and with only the Library's embedder, which this page doesn't list. */
-internal const val NO_CHAT_MODELS = "No chat models on this phone yet."
-internal const val NO_MATCHES = "No models match. Try a shorter name."
-internal const val SEARCH_FAILED = "Couldn't search Hugging Face just now."
-internal const val OFFLINE_LINE = "You're offline, so Hugging Face can't be searched."
-internal const val MORE_FAILED = "Couldn't load more."
-internal const val NOTHING_FITS = "No model is small enough for this phone."
+internal val NO_CHAT_MODELS = uiText(R.string.models_no_chat_models)
+internal val NO_MATCHES = uiText(R.string.models_no_matches)
+internal val SEARCH_FAILED = uiText(R.string.models_search_failed)
+internal val OFFLINE_LINE = uiText(R.string.models_offline)
+internal val MORE_FAILED = uiText(R.string.models_more_failed)
+internal val NOTHING_FITS = uiText(R.string.models_nothing_fits)
 internal const val MODELS_SETTINGS = "models_settings"
 internal const val MODELS_FILTERS = "models_filters"
-
-/** What a screen reader hears on the filter action while its dot shows: some filter isn't at its default. */
-internal const val FILTERS_CHANGED = "Changed"
 
 /** What the page draws, read from the view model's flows. */
 @Immutable
@@ -162,12 +164,17 @@ fun ModelsScreen(
     ListHomeScreen(
         topBar = {
             TopBar(
-                "Models",
+                stringResource(R.string.common_models),
                 onBack = onBack?.let { if (page.searching) leaveSearch else it },
                 end = {
                     downloadsAction()
                     onSettings?.let {
-                        IconAction(DemoIcons.Settings, "Settings", it, Modifier.testTag(MODELS_SETTINGS))
+                        IconAction(
+                            DemoIcons.Settings,
+                            stringResource(R.string.common_settings),
+                            it,
+                            Modifier.testTag(MODELS_SETTINGS),
+                        )
                     }
                 },
             )
@@ -178,7 +185,7 @@ fun ModelsScreen(
                 page.search.query,
                 actions.onQuery,
                 // the field filters your own models first; where the extra rows come from, their label says
-                "Search models",
+                stringResource(R.string.models_search_hint),
                 Modifier
                     .fillMaxWidth()
                     .testTag(MODELS_SEARCH)
@@ -190,11 +197,12 @@ fun ModelsScreen(
                 trailing = {
                     IconAction(
                         DemoIcons.Filter,
-                        "Search filters",
+                        stringResource(R.string.models_search_filters),
                         { filtering = true },
                         Modifier.testTag(MODELS_FILTERS),
                         style = IconActionStyle.Muted,
-                        mark = FILTERS_CHANGED.takeIf { !page.filters.isDefault },
+                        // what a screen reader hears while the dot shows: some filter isn't at its default
+                        mark = stringResource(R.string.models_filters_changed).takeIf { !page.filters.isDefault },
                     )
                 },
             )
@@ -202,9 +210,9 @@ fun ModelsScreen(
             // closed by its own action, never a row's card in the list
             Unfold(page.problem) { problem ->
                 Notice(
-                    problem.text,
+                    problem.text.resolve(),
                     Modifier.testTag("models_problem"),
-                    lead = problem.lead,
+                    lead = problem.lead.resolve(),
                     onClose = actions.onDismissProblem,
                 )
             }
@@ -224,11 +232,12 @@ fun ModelsScreen(
 }
 
 /** What [entry]'s row asks: to remove the model that was swiped, or to cancel or remove its download. */
+@Composable
 private fun questionOf(entry: ModelEntry, page: ModelsPage, actions: ModelsActions): RowQuestion? {
     val removing = page.removing?.takeIf { entry.onPhone && it.model.key == entry.key }
     if (removing != null) {
-        val confirm = TextAction(removing.confirmLabel, actions.onConfirmRemove)
-        return RowQuestion(removing.title, confirm, actions.onDismissRemove, removing.text)
+        val confirm = TextAction(removing.confirmLabel.resolve(), actions.onConfirmRemove)
+        return RowQuestion(removing.title.resolve(), confirm, actions.onDismissRemove, removing.text.resolve())
     }
     return page.cancelQuestion
         ?.takeIf { it.row == ModelEntry.listKey(entry) && !entry.onPhone }
@@ -263,8 +272,8 @@ private fun ModelsList(
             item(key = INTRO, contentType = INTRO) {
                 Column(Modifier.listItemMotion(this)) {
                     GapAbove(DemoSpacing.item)
-                    PageIntro(MODELS_INTRO)
-                    LinkUnder(TextAction("What's a model?", onWhatsAModel), inset = false)
+                    PageIntro(MODELS_INTRO.resolve())
+                    LinkUnder(TextAction(stringResource(R.string.models_whats_a_model), onWhatsAModel), inset = false)
                 }
             }
         }
@@ -320,7 +329,7 @@ private class ModelsSlots(
     val pick: PickSlot,
     val strip: @Composable (Modifier) -> Unit,
     /** What a row asks in its place, if it does. */
-    val question: (ModelEntry) -> RowQuestion?,
+    val question: @Composable (ModelEntry) -> RowQuestion?,
     val onTooBig: (Boolean) -> Unit,
 )
 
@@ -329,7 +338,7 @@ private class ModelsSlots(
 private fun TooBigFold(item: ModelsItem.TooBig, place: GroupPlace, onOpen: (Boolean) -> Unit) {
     GroupRow(place) {
         ListRow(
-            "$TOO_BIG (${item.count})",
+            stringResource(R.string.models_too_big_count, item.count),
             onClick = { onOpen(!item.open) },
             modifier =
                 Modifier.testTag(MODELS_TOO_BIG).semantics {
@@ -366,7 +375,7 @@ private fun LazyItemScope.ListItem(
             }
 
             is ModelsItem.Label -> {
-                SectionLabel(item.text, note = item.note)
+                SectionLabel(item.text.resolve(), note = item.note?.resolve())
             }
 
             is ModelsItem.Line -> {
@@ -375,9 +384,12 @@ private fun LazyItemScope.ListItem(
 
             is ModelsItem.Filters -> {
                 SectionNote(
-                    item.text,
+                    item.text.resolve(),
                     Modifier.testTag(HUB_FILTERS),
-                    action = TextAction("Reset") { actions.onFilters { SearchFilters() } },
+                    action =
+                        TextAction(
+                            stringResource(R.string.common_reset),
+                        ) { actions.onFilters { SearchFilters() } },
                 )
             }
 
@@ -405,12 +417,12 @@ private fun LazyItemScope.ListItem(
 @Composable
 private fun PlainLine(item: ModelsItem.Line, actions: ModelsActions, onMore: () -> Unit) {
     Notice(
-        item.text,
+        item.text.resolve(),
         if (item.key == HUB_NOTICE || item.key == HUB_MORE) Modifier.testTag(item.key) else Modifier,
         action =
             item.action?.let { label ->
                 TextAction(
-                    label,
+                    label.resolve(),
                     when (item.does) {
                         LineAction.Retry -> actions.onRetry
                         LineAction.More -> onMore
@@ -422,32 +434,34 @@ private fun PlainLine(item: ModelsItem.Line, actions: ModelsActions, onMore: () 
     )
 }
 
-internal const val DOWNLOADING = "Downloading"
-internal const val ON_THIS_PHONE = "On this phone"
+internal val DOWNLOADING = uiText(R.string.common_downloading)
+internal val ON_THIS_PHONE = uiText(R.string.common_on_this_phone)
 
-internal const val PICK = "Pick for this phone"
-internal const val OR_PICK = "Or pick by what you want"
-internal const val ADD_ONE = "Add one for…"
-internal const val TOO_BIG = "Too big for this phone"
+internal val PICK = uiText(R.string.models_pick)
+internal val OR_PICK = uiText(R.string.models_or_pick)
+internal val ADD_ONE = uiText(R.string.models_add_one)
 internal const val MODELS_PICK = "models_pick"
 internal const val MODELS_TOO_BIG = "models_too_big"
 
 /** Search's catalog matches, whatever their fit here. */
-internal const val FROM_CATALOG = "From the catalog"
-internal const val HAVE_EVERY = "You have every suggestion. Search Hugging Face for more."
-internal const val FROM_HUB = "From Hugging Face"
+internal val FROM_CATALOG = uiText(R.string.models_from_catalog)
+internal val HAVE_EVERY = uiText(R.string.models_have_every)
+internal val FROM_HUB = uiText(R.string.models_from_hub)
 internal const val HUB_NOTICE = "hub_notice"
 internal const val HUB_MORE = "hub_more"
 internal const val HUB_FILTERS = "hub_filters"
 
 /** What the models take and what is left, the On this phone section's note: "6.1 GB · 120 GB free". */
-internal fun storageNote(storage: StorageInfo): String =
-    Format.dotted(Format.storage(storage.usedBytes), "${Format.storage(storage.freeBytes)} free")
+internal fun storageNote(storage: StorageInfo): UiText =
+    Format.dottedText(
+        Format.storageText(storage.usedBytes),
+        uiText(R.string.models_free, Format.storageText(storage.freeBytes)),
+    )
 
 /** On a phone where no catalog model runs well: one line naming the smallest, never a kneeling pick (§2). */
-internal fun shortOnMemoryLine(smallest: ModelEntry): String =
-    "This phone is short on memory for the suggested models. The smallest is ${smallest.name}" +
-        (smallest.size?.let { ", ${it.text()}." } ?: ".")
+internal fun shortOnMemoryLine(smallest: ModelEntry): UiText =
+    smallest.size?.let { uiText(R.string.models_short_on_memory_sized, smallest.name, it.text()) }
+        ?: uiText(R.string.models_short_on_memory, smallest.name)
 
 /**
  * A model's row: its part of its list's card, which swipes to be removed while it is on the phone and asks nothing, and
@@ -477,7 +491,7 @@ private fun LazyItemScope.RowItem(
     Column(Modifier.listItemMotion(this)) {
         GapAbove(gap)
         SwipeToRemove(
-            "Remove",
+            stringResource(R.string.common_remove),
             { actions.onRemove(entry) },
             tag,
             enabled = entry.onPhone && question == null,
@@ -500,11 +514,18 @@ internal fun EntryPick(
     modifier: Modifier = Modifier,
 ) = PickCard(
     entry.name,
-    entry.catalog?.purpose.orEmpty(),
-    entry.size?.let { Format.dotted(it.text(), Format.downloadTime(it.bytes)) }.orEmpty(),
+    entry.catalog
+        ?.purpose
+        ?.resolve()
+        .orEmpty(),
+    entry.size?.let { Format.dottedText(it.text(), Format.downloadTimeText(it.bytes)).resolve() }.orEmpty(),
     fit?.label?.level(),
-    fit?.label?.text().orEmpty(),
-    "Download",
+    fit
+        ?.label
+        ?.text()
+        ?.resolve()
+        .orEmpty(),
+    stringResource(R.string.models_download),
     onGet,
     onOpen,
     modifier.testTag(MODELS_PICK),

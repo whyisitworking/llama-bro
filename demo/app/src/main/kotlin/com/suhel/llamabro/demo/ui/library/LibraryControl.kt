@@ -1,9 +1,9 @@
 package com.suhel.llamabro.demo.ui.library
 
 import android.net.Uri
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.Mismatch
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.Hit
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +14,7 @@ sealed interface EmbedderDownload {
     data object Absent : EmbedderDownload
 
     /** A download the Models panel would draw: its stage, how much has arrived and the line it says. */
-    data class Arriving(val view: DownloadView) : EmbedderDownload
+    data class Arriving(val view: DownloadLine) : EmbedderDownload
 
     data object OnPhone : EmbedderDownload
 }

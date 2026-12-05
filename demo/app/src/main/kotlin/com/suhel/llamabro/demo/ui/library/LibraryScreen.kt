@@ -40,14 +40,15 @@ import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentRow
 import com.suhel.llamabro.demo.designsystem.patterns.library.DocumentState
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.PassageSheet
 import com.suhel.llamabro.demo.ui.launchOr
 import com.suhel.llamabro.demo.ui.models.CancelQuestion
+import com.suhel.llamabro.demo.ui.models.DownloadLine
 import com.suhel.llamabro.demo.ui.models.DownloadViews
+import com.suhel.llamabro.demo.ui.models.view
 
 /** What the Library page's controls do. */
 class LibraryActions(
@@ -371,8 +372,12 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
             ReadyRow(card, asking.embedder && card.removable, actions)
         }
 
-        is EmbedderCard.Missing, is EmbedderCard.Mismatch -> {
-            EmbedderRow(card)
+        is EmbedderCard.Missing -> {
+            EmbedderRow(card.name, card.detail)
+        }
+
+        is EmbedderCard.Mismatch -> {
+            EmbedderRow(card.name, card.detail)
         }
     }
 }
@@ -404,13 +409,13 @@ private fun ReadyRow(card: EmbedderCard.Ready, asking: Boolean, actions: Library
         )
     AskInPlace(question.takeIf { asking }, inset = DividerInset.Text) {
         val bin = @Composable { RowDeleteAction("Remove ${card.name}", { actions.onAskRemoveEmbedder(true) }) }
-        EmbedderRow(card, control = bin.takeIf { card.removable })
+        EmbedderRow(card.name, card.detail, control = bin.takeIf { card.removable })
     }
 }
 
 @Composable
-private fun EmbedderRow(card: EmbedderCard, control: (@Composable () -> Unit)? = null) {
-    ListRow(card.name, subtitle = card.detail, leading = DemoIcons.Embeddings, control = control, wrapSubtitle = true)
+private fun EmbedderRow(name: String, detail: String, control: (@Composable () -> Unit)? = null) {
+    ListRow(name, subtitle = detail, leading = DemoIcons.Embeddings, control = control, wrapSubtitle = true)
 }
 
 /** What the embedder's arriving row does, wherever it is drawn: the Library, and the chat's line that started it. */
@@ -431,11 +436,12 @@ class EmbedderRowActions(
 @Composable
 internal fun EmbedderArrivingRow(
     name: String,
-    view: DownloadView,
+    line: DownloadLine,
     asking: Boolean,
     actions: EmbedderRowActions,
     modifier: Modifier = Modifier,
 ) {
+    val view = line.view()
     val stopped = view.stage == DownloadStage.Stopped
     val question =
         CancelQuestion(

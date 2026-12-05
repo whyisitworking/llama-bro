@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.englishOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
@@ -179,7 +180,11 @@ class VoiceConversationTest : VoiceConversationFixture() {
             val (_, voice) = conversation()
             voice.open()
             eventually("the line") { voice.limit.value != null }
-            assertEquals("Voice couldn't start.", voice.limit.value?.line)
+            assertEquals(
+                "Voice couldn't start.",
+                voice.limit.value
+                    ?.line.englishOrNull,
+            )
             eventually("muted") { voice.ui.value.mutedBy == MicOff.Problem }
             voice.close()
         }
@@ -383,7 +388,11 @@ class VoiceConversationTest : VoiceConversationFixture() {
             // the microphone doesn't say On over nothing: it mutes, the line says why, and the model is let go
             eventually("muted, saying why") { voice.ui.value.mutedBy == MicOff.Problem }
             assertEquals(VoiceStage.Idle, voice.ui.value.phase)
-            assertEquals("LFM3 Omni 2B stopped talking. Try again.", voice.limit.value?.line)
+            assertEquals(
+                "LFM3 Omni 2B stopped talking. Try again.",
+                voice.limit.value
+                    ?.line.englishOrNull,
+            )
             assertTrue("the model is still held", withTimeoutOrNull(2_000) { host.release() } == true)
             voice.close()
         }

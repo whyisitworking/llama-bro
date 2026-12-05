@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.chat
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.englishOrNull
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,7 +25,7 @@ class ChatViewModelServingTest : ChatViewModelFixture() {
             eventually("the serving line") { vm.limit.value?.second == LimitAction.StopServing }
             val line = checkNotNull(vm.limit.value)
             assertEquals(Limits.serving("Llama 3.2 3B", "Qwen3.5 0.8B"), line)
-            assertEquals("Stop serving", line.secondLabel)
+            assertEquals("Stop serving", line.secondLabel.englishOrNull)
 
             vm.serving.stopAndRetry()
             eventually("the reply") {

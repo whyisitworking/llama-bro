@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.models.DownloadFailure
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -97,8 +98,16 @@ class DownloadsViewModelTest {
             queue(swift to running(GB / 4), writer to DownloadStatus.Partial(GB / 2, GB))
             online.value = false
             val page = viewModel().shown()
-            assertEquals("Waiting for a connection", page.arriving[0].view.detail)
-            assertFalse("Waiting for a connection" == page.arriving[1].view.detail)
+            assertEquals(
+                "Waiting for a connection",
+                page.arriving[0]
+                    .view.detail.english,
+            )
+            assertFalse(
+                "Waiting for a connection" ==
+                    page.arriving[1]
+                        .view.detail.english,
+            )
         }
 
     @Test fun anArrivedModelStaysWhileThePageIsOpenAndIsGoneTheNextTime() =
@@ -181,13 +190,14 @@ class DownloadsViewModelTest {
             assertEquals(
                 "Remove this download?",
                 vm.downloads.question.value
-                    ?.title,
+                    ?.title
+                    ?.english,
             )
             vm.downloads.confirm()
             assertEquals(listOf(deep), library.cancelled)
             assertTrue(
                 vm.problem.value!!
-                    .lead!!
+                    .lead.english
                     .startsWith("Couldn't cancel"),
             )
         }
@@ -215,7 +225,7 @@ class DownloadsViewModelTest {
 
     @Test fun theGlancePutsAFailureFirstAndSaysAShareOnlyWhenEverySizeIsKnown() =
         runTest(main) {
-            suspend fun note() = DownloadsGlance.of(library.downloadItems().first()).note
+            suspend fun note() = DownloadsGlance.of(library.downloadItems().first()).note.english
             assertEquals("Nothing arriving", note())
             queue(swift to running(GB / 4), writer to DownloadStatus.Partial(GB / 2, GB))
             assertEquals("2 arriving\u00A0· 37%", note())
@@ -247,12 +257,12 @@ class DownloadsViewModelTest {
                             !it!!
                                 .arriving
                                 .single()
-                                .view.detail
+                                .view.detail.english
                                 .contains("GB")
                         }!!
                         .arriving
                         .single()
-                        .view.detail,
+                        .view.detail.english,
                 )
                 online.value = true
                 library.paused.clear()

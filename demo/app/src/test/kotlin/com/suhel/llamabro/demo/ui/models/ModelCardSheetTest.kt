@@ -39,8 +39,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.ModelDetailsSheet
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -79,12 +80,14 @@ class ModelCardSheetTest {
     fun theFootIsSixtyFourDpInEveryStateButOnThePhone() {
         val feet =
             listOf(
-                CardFoot.Get("Download", enabled = true, time = "about 8 min"),
-                CardFoot.Get("Download", enabled = false),
+                CardFoot.Get("Download".asUiText(), enabled = true, time = "about 8 min".asUiText()),
+                CardFoot.Get("Download".asUiText(), enabled = false),
                 CardFoot.CantChat,
             ) +
                 DownloadStage.entries.map { stage ->
-                    CardFoot.Download(DownloadView(stage, "UD-Q4_K_XL", 0.27f, "0.9 of 3.4 GB · 4 min left"))
+                    CardFoot.Download(
+                        DownloadLine(stage, "UD-Q4_K_XL", 0.27f, "0.9 of 3.4 GB · 4 min left".asUiText()),
+                    )
                 }
         var view by mutableStateOf(base)
         rule.setContent { DemoTheme(ThemeMode.Light) { ModelCardSheet(view, CardActions(), onDismiss = {}) } }
@@ -115,11 +118,13 @@ class ModelCardSheetTest {
     fun atTwiceTheFontGetAndItsDownloadAreOneHeightAndGetIsNeverCut() {
         val feet =
             listOf(
-                CardFoot.Get("Download", enabled = true, time = "about 8 min"),
+                CardFoot.Get("Download".asUiText(), enabled = true, time = "about 8 min".asUiText()),
                 CardFoot.Download(
-                    DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.3f, "0.9 of 3.4 GB · 4 min left"),
+                    DownloadLine(DownloadStage.Downloading, "Q4_K_M", 0.3f, "0.9 of 3.4 GB · 4 min left".asUiText()),
                 ),
-                CardFoot.Download(DownloadView(DownloadStage.Stopped, "Q4_K_M", 0.3f, "The connection dropped")),
+                CardFoot.Download(
+                    DownloadLine(DownloadStage.Stopped, "Q4_K_M", 0.3f, "The connection dropped".asUiText()),
+                ),
             )
         var view by mutableStateOf(base)
         showLarge { view }
@@ -174,6 +179,7 @@ class ModelCardSheetTest {
             base.header.fit!!
                 .label
                 .text()
+                .english
         assertTrue(spoken, spoken.startsWith(base.header.maker!!) && "Thinks" in spoken && spoken.endsWith(fit))
     }
 

@@ -4,6 +4,8 @@ import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.demo.runtime.VoiceLimits
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -333,7 +335,11 @@ class MicVoiceTest : MicVoiceFixture() {
             eventually("muted, saying why") { voice.ui.value.mutedBy == MicOff.Problem }
             assertEquals(VoiceStage.Idle, voice.ui.value.phase)
             assertFalse(voice.ui.value.micOn)
-            assertEquals("LFM3 Omni 2B stopped talking. Try again.", voice.limit.value?.line)
+            assertEquals(
+                "LFM3 Omni 2B stopped talking. Try again.",
+                voice.limit.value
+                    ?.line.englishOrNull,
+            )
             voice.retry()
             listening(voice, opens = 2)
             assertNull(voice.limit.value)
@@ -360,7 +366,10 @@ class MicVoiceTest : MicVoiceFixture() {
             letAWrongActionLand()
             saveGate.complete(Unit)
             eventually("the line, and listening again") {
-                voice.limit.value?.line == "Voice couldn't answer that." && voice.ui.value.phase == VoiceStage.Listening
+                voice.limit.value
+                    ?.line
+                    ?.english == "Voice couldn't answer that." &&
+                    voice.ui.value.phase == VoiceStage.Listening
             }
             fake.voiceReply { text("Hi.") }
             say()
@@ -378,7 +387,10 @@ class MicVoiceTest : MicVoiceFixture() {
             // no reply scripted: the session answers the turn with an error, a line about the answer, not the mic
             scriptATurn()
             eventually("the line, and listening again") {
-                voice.limit.value?.line == "Voice couldn't answer that." && voice.ui.value.phase == VoiceStage.Listening
+                voice.limit.value
+                    ?.line
+                    ?.english == "Voice couldn't answer that." &&
+                    voice.ui.value.phase == VoiceStage.Listening
             }
             val opens = mic.opens.get()
             val closes = mic.closes.get()

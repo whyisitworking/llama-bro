@@ -30,11 +30,13 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Capability
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,7 +133,7 @@ class ModelsPageListTest {
         assertTrue("the label stays: $items", at >= 0)
         assertEquals(
             "You have every suggestion. Search Hugging Face for more.",
-            (items[at + 1] as ModelsItem.Line).text,
+            (items[at + 1] as ModelsItem.Line).text.english,
         )
         assertEquals(at + 2, items.size)
     }
@@ -211,13 +213,13 @@ class ModelsPageListTest {
     fun theIntroFoldsAwayInSearchModeAndComesBack() {
         page = page.copy(browse = browse.copy(intro = true), intro = true)
         show()
-        rule.onNodeWithText(MODELS_INTRO).assertExists()
+        rule.onNodeWithText(MODELS_INTRO.english).assertExists()
         page = page.copy(searching = true)
         rule.waitForIdle()
-        rule.onNodeWithText(MODELS_INTRO).assertDoesNotExist()
+        rule.onNodeWithText(MODELS_INTRO.english).assertDoesNotExist()
         page = page.copy(searching = false)
         rule.waitForIdle()
-        rule.onNodeWithText(MODELS_INTRO).assertExists()
+        rule.onNodeWithText(MODELS_INTRO.english).assertExists()
     }
 
     // the rows under the intro rise into its place through the frames between, rather than at once
@@ -286,13 +288,13 @@ class ModelsPageListTest {
     @Test
     fun aRowOnThePhoneSaysOnlyDefaultAndADownloadsRowHasNoPhone() {
         assertNull(stateWord(onPhone))
-        assertEquals("Default", stateWord(onPhone.copy(isDefault = true)))
+        assertEquals("Default", stateWord(onPhone.copy(isDefault = true)).englishOrNull)
         assertFalse(
             "under On this phone the phone would repeat it",
             hasFileHere(onPhone, RowState(RowBadge.OnPhone, null)),
         )
         for (stage in DownloadStage.entries) {
-            val state = RowState(RowBadge.Paused, DownloadView(stage, "Q4_K_M", 0.3f, "1.0 of 3.4\u00A0GB"))
+            val state = RowState(RowBadge.Paused, DownloadLine(stage, "Q4_K_M", 0.3f, "1.0 of 3.4\u00A0GB".asUiText()))
             assertFalse("the footer says $stage; no phone repeats it", hasFileHere(deep, state))
         }
         // another row whose repo has a file here has the phone on line 2 (D251)
@@ -348,7 +350,7 @@ class ModelsPageListTest {
             val top = rule.onNode(hasTestTag(MODEL_ROW) and hasText("Qwen3.5 0.8B", substring = true)).getBoundsInRoot()
             facts.complete(DeviceFacts(budgetBytes = 8L shl 30, chip = DeviceKind.Gpu))
             rule.waitUntil(WAIT_MILLIS) {
-                rule.onAllNodesWithText(ADD_ONE).fetchSemanticsNodes().isNotEmpty()
+                rule.onAllNodesWithText(ADD_ONE.english).fetchSemanticsNodes().isNotEmpty()
             }
             val after =
                 rule
@@ -369,7 +371,7 @@ class ModelsPageListTest {
         val key = swiftEntry.key
         val downloading = ModelEntry.downloading(key, null)
         val landed = ModelEntry.of(LibraryModel(key, "Qwen3.5 0.8B", 700_000_000, null, isDefault = true))
-        val view = DownloadView(DownloadStage.Downloading, "Q4_K_M", 0.99f, "690 of 700\u00A0MB")
+        val view = DownloadLine(DownloadStage.Downloading, "Q4_K_M", 0.99f, "690 of 700\u00A0MB".asUiText())
         var state by mutableStateOf<RowState?>(RowState(RowBadge.Downloading(0.99f), view))
         // search lists a download as a row; browse has the strip in its place
         page = ModelsPage(browse, noSearch.copy(downloading = listOf(downloading)), searching = true, fetching = false)

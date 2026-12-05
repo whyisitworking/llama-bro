@@ -1,9 +1,12 @@
 package com.suhel.llamabro.demo.ui.models
 
 import androidx.compose.runtime.Immutable
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRemover
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,24 +17,22 @@ import kotlinx.coroutines.launch
 @Immutable
 sealed interface RemoveQuestion {
     val model: LibraryModel
-    val title: String
-    val text: String
-    val confirmLabel: String
+    val title: UiText
+    val text: UiText
+    val confirmLabel: UiText
 
     /** Names the model and what removing it frees; its size too ([oneOfSeveral]) when the phone has others of it. */
     data class Remove(override val model: LibraryModel, val oneOfSeveral: Boolean = false) : RemoveQuestion {
-        override val title get() = "Remove ${named(model, oneOfSeveral)}?"
-        override val text get() = "This frees ${Format.size(model.totalBytes)}. You can get it again from Hugging Face."
-        override val confirmLabel get() = "Remove"
+        override val title get() = uiText(R.string.models_remove_title, named(model, oneOfSeveral))
+        override val text get() = uiText(R.string.models_remove_frees, Format.sizeText(model.totalBytes))
+        override val confirmLabel get() = uiText(R.string.common_remove)
     }
 
     /** [model] is being served (docs/design/server.md §3): its removal would wait for serving to end. */
     data class StopServing(override val model: LibraryModel, val oneOfSeveral: Boolean = false) : RemoveQuestion {
-        override val title get() = "Stop serving ${named(model, oneOfSeveral)} to remove it?"
-        override val text get() =
-            "Computers on the Wi-Fi using it lose their connection. Removing it frees " +
-                "${Format.size(model.totalBytes)}."
-        override val confirmLabel get() = "Stop and remove"
+        override val title get() = uiText(R.string.models_stop_serving_title, named(model, oneOfSeveral))
+        override val text get() = uiText(R.string.models_stop_serving_frees, Format.sizeText(model.totalBytes))
+        override val confirmLabel get() = uiText(R.string.models_stop_and_remove)
     }
 }
 
@@ -39,7 +40,8 @@ private fun named(model: LibraryModel, oneOfSeveral: Boolean): String =
     keepSizeWithName(listOfNotNull(model.name, model.key.tag.takeIf { oneOfSeveral }).joinToString(" "))
 
 /** The line for a removal that failed. */
-internal fun LibraryModel.couldntRemove() = Problem("Couldn't remove $name.", "Try again.")
+internal fun LibraryModel.couldntRemove() =
+    Problem(uiText(R.string.models_could_not_remove, name), uiText(R.string.common_try_again_sentence))
 
 /**
  * The question before a removal, as the Models page's swipe and the card's Remove ask it: only the file it names is

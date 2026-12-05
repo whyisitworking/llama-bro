@@ -47,6 +47,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.SearchModel
+import com.suhel.llamabro.demo.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,7 +121,7 @@ class ModelsFiltersTest {
         show()
         filterAction().assertIsDisplayed()
         rule.onNode(hasTestTag(MODELS_FILTERS) and marked).assertDoesNotExist()
-        rule.onNodeWithText(FROM_HUB).assertIsDisplayed()
+        rule.onNodeWithText(FROM_HUB.english).assertIsDisplayed()
         rule.onNodeWithTag(HUB_FILTERS).assertDoesNotExist()
         rule.onNodeWithText("Reset").assertDoesNotExist()
     }
@@ -195,8 +196,8 @@ class ModelsFiltersTest {
     fun onAPhoneWhereNothingFitsTheSearchSaysWhyAndOffersAnySize() {
         page = page.copy(search = page.search.copy(hub = HubAnswer.NothingFits))
         show()
-        rule.onNodeWithText(NOTHING_FITS).assertIsDisplayed()
-        rule.onNodeWithText(NO_MATCHES).assertDoesNotExist()
+        rule.onNodeWithText(NOTHING_FITS.english).assertIsDisplayed()
+        rule.onNodeWithText(NO_MATCHES.english).assertDoesNotExist()
         rule.onNodeWithText("Any size").performClick()
         rule.waitForIdle()
         assertEquals(SizeFilter.Any, chosen.single().size)
@@ -214,7 +215,7 @@ class ModelsFiltersTest {
                 vm.setFocused(true)
                 vm.setQuery("qwen")
             }
-            rule.waitUntil(5_000) { rule.onAllNodesWithText(NOTHING_FITS).fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(5_000) { rule.onAllNodesWithText(NOTHING_FITS.english).fetchSemanticsNodes().isNotEmpty() }
             assertEquals("no ask under the smallest model", emptyList<Any>(), cache.asked)
         } finally {
             vm.viewModelScope.cancel()

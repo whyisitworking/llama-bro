@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.ReplyStats
+import com.suhel.llamabro.demo.text.englishOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -165,7 +166,7 @@ class ChatItemsTest {
                 ).filterIsInstance<ReplyItem>()
         assertEquals(4, a[0].thoughtSeconds)
         assertTrue(a[1].stopped)
-        assertEquals("Nope.", a[2].failure)
+        assertEquals("Nope.", a[2].failure.englishOrNull)
         assertNull(a[0].failure)
     }
 

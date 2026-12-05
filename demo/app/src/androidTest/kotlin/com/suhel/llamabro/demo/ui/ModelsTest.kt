@@ -35,6 +35,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.testing.asSnapshot
+import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
@@ -57,6 +58,7 @@ import com.suhel.llamabro.demo.testing.TestConfig
 import com.suhel.llamabro.demo.testing.demoRules
 import com.suhel.llamabro.demo.testing.settleWindow
 import com.suhel.llamabro.demo.testing.withAccessibilityChecks
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.EntryRow
 import com.suhel.llamabro.demo.ui.models.HubAnswer
 import com.suhel.llamabro.demo.ui.models.ModelCardStack
@@ -375,11 +377,11 @@ class ModelsTest {
         // a frame can clip the field's targets short of 48 dp. The checks come back for the settled screen.
         compose.disableAccessibilityChecks()
         compose.waitUntil(15_000) {
-            runCatching { compose.onNodeWithTag("model_list").performScrollToNode(hasText(OFFLINE_LINE)) }.isSuccess
+            runCatching { compose.onNodeWithTag("model_list").performScrollToNode(hasText(offlineLine)) }.isSuccess
         }
         compose.waitForIdle()
         compose.withAccessibilityChecks()
-        waitFor(OFFLINE_LINE)
+        waitFor(offlineLine)
         // the suggestions are kept: the rows above the keyboard are on screen (the rest are a scroll away)
         assertTrue(
             "suggestions are listed",
@@ -833,3 +835,7 @@ class ModelsTest {
         const val TICK_MILLIS = 600L
     }
 }
+
+/** [OFFLINE_LINE] as the app under test says it. */
+private val offlineLine: String
+    get() = OFFLINE_LINE.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

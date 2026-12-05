@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
@@ -107,6 +108,7 @@ class ChatEngineVoiceTest {
             assertTrue(
                 chat.limit.value
                     ?.line
+                    ?.english
                     ?.contains("can't hear voice messages") == true,
             )
             assertTrue(rows(chat).isEmpty())

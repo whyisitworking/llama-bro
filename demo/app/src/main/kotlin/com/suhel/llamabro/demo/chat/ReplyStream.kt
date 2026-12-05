@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.runtime.StoredFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -45,7 +46,7 @@ internal class ReplyStream(
             if (draft.filledContext) {
                 // no room to continue: it ends as a chat too long for the model, with its way out
                 val limit = Limits.contextExceeded(modelName())
-                replies.finish(replyId, user, draft.failed(limit.line))
+                replies.finish(replyId, user, draft.failed(StoredFailure.encode(limit.line)))
                 ReplyEnd.Failed(limit)
             } else {
                 replies.finish(replyId, user, draft.ended(MessageState.Done))
@@ -61,7 +62,7 @@ internal class ReplyStream(
             // any failure ends the reply as failed, with a limit line where one fits
             ticker.cancel()
             val limit = Limits.forLoadFailure(modelName(), e)
-            replies.finish(replyId, user, draft.failed(limit?.line ?: "That didn't work."))
+            replies.finish(replyId, user, draft.failed(limit?.line?.let(StoredFailure::encode)))
             ReplyEnd.Failed(limit)
         }
     }

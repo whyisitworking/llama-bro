@@ -1,5 +1,8 @@
 package com.suhel.llamabro.demo.models
 
+import com.suhel.llamabro.demo.R
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -86,6 +89,59 @@ object Format {
     /** A model's size wherever one shows: "3.4 GB", or "310 MB" under a gigabyte, so none reads "0.0 GB". */
     fun size(bytes: Long): String =
         if (bytes >= BYTES_PER_GB) sizeInGb(bytes) else "${(bytes / BYTES_PER_MB).toLong()}\u00A0MB"
+
+    /** [size], in the phone's language (D264): "3.4 GB", "3,4 GB", or "310 MB" under a gigabyte. */
+    fun sizeText(bytes: Long): UiText =
+        if (bytes >= BYTES_PER_GB) {
+            uiText(R.string.format_gb, bytes / BYTES_PER_GB)
+        } else {
+            uiText(R.string.format_mb, (bytes / BYTES_PER_MB).toLong())
+        }
+
+    /** [storage], in the phone's language. */
+    fun storageText(bytes: Long): UiText =
+        if (bytes >= WHOLE_GB_FROM_BYTES) uiText(R.string.format_gb_whole, bytes / BYTES_PER_GB) else sizeText(bytes)
+
+    /** [downloadTime], in the phone's language. */
+    fun downloadTimeText(bytes: Long): UiText {
+        val seconds = bytes / ASSUMED_BYTES_PER_SECOND
+        return if (seconds < SECONDS_PER_MINUTE) {
+            uiText(R.string.format_under_a_minute)
+        } else {
+            uiText(R.string.format_about_minutes, minutes(seconds))
+        }
+    }
+
+    /** [arrived], in the phone's language. */
+    fun arrivedText(bytesDone: Long, bytesTotal: Long): UiText =
+        if (bytesTotal < BYTES_PER_GB) {
+            uiText(
+                R.string.format_arrived_mb,
+                (bytesDone / BYTES_PER_MB).toLong(),
+                (bytesTotal / BYTES_PER_MB).toLong(),
+            )
+        } else {
+            uiText(R.string.format_arrived_gb, bytesDone / BYTES_PER_GB, bytesTotal / BYTES_PER_GB)
+        }
+
+    /** [timeLeftText], in the phone's language. */
+    fun timeLeftLine(etaSeconds: Long): UiText =
+        if (etaSeconds < SECONDS_PER_MINUTE) {
+            uiText(R.string.format_under_a_minute_left)
+        } else {
+            uiText(R.string.format_minutes_left, minutes(etaSeconds.toDouble()))
+        }
+
+    /** [timeLeft], in the phone's language. */
+    fun timeLeftAbout(etaSeconds: Long): UiText =
+        if (etaSeconds < SECONDS_PER_MINUTE) {
+            uiText(R.string.format_about_seconds, etaSeconds.coerceAtLeast(1))
+        } else {
+            uiText(R.string.format_about_minutes, minutes(etaSeconds.toDouble()))
+        }
+
+    /** [dotted], of lines in the phone's language: the parts that say something, the design's middle dot between. */
+    fun dottedText(vararg parts: UiText?): UiText = UiText.Dotted(parts.filterNotNull())
 
     /** [tenthsOfUnit] is a count of tenths: 12 gives "1.2", 10 gives "1". */
     private fun tenths(tenthsOfUnit: Long): String =

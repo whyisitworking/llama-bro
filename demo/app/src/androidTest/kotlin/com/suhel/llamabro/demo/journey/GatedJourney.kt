@@ -7,7 +7,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.MODELS_INTRO
 import org.junit.Test
 
@@ -18,7 +20,7 @@ class GatedJourney : Journey(seenFirstRun = false) {
 
     @Test fun gatedModelNeedsAToken() {
         world.downloads.gated += swift
-        see(MODELS_INTRO) // a fresh install starts on Models
+        see(modelsIntro) // a fresh install starts on Models
         getFromModels("Qwen3.5 0.8B")
 
         // the download is refused: the chat says so in one line, with a button for what to do
@@ -49,3 +51,7 @@ class GatedJourney : Journey(seenFirstRun = false) {
         shot("3-answered")
     }
 }
+
+/** [MODELS_INTRO] as the app under test says it. */
+private val modelsIntro: String
+    get() = MODELS_INTRO.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

@@ -1,7 +1,9 @@
 package com.suhel.llamabro.demo.journey
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.MODELS_INTRO
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,7 +19,7 @@ class FirstRunJourneys : Journey(seenFirstRun = false, asksForNotifications = tr
             content("Hello from Qwen3.5 0.8B")
             timings(promptTokens = 5, predictedTokens = 40)
         }
-        see(MODELS_INTRO)
+        see(modelsIntro)
         shot("1-models")
         tap("Qwen3.5 0.8B", substring = true)
         seeTag("get_button")
@@ -42,3 +44,7 @@ class FirstRunJourneys : Journey(seenFirstRun = false, asksForNotifications = tr
         shot("4-answered")
     }
 }
+
+/** [MODELS_INTRO] as the app under test says it. */
+private val modelsIntro: String
+    get() = MODELS_INTRO.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

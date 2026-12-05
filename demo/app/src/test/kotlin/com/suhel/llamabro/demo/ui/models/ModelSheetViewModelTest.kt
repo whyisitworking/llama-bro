@@ -16,6 +16,8 @@ import com.suhel.llamabro.demo.models.PageFacts
 import com.suhel.llamabro.demo.models.RepoFile
 import com.suhel.llamabro.demo.models.SearchModel
 import com.suhel.llamabro.demo.models.SizeTier
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.demo.ui.shutDown
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CompletableDeferred
@@ -125,7 +127,7 @@ class ModelSheetViewModelTest {
             val foot = first.foot as CardFoot.Download
             assertEquals("Q4_K_M", foot.view.quant)
             assertEquals(DownloadStage.Paused, foot.view.stage)
-            assertEquals("0.9 of 3.4\u00A0GB", foot.view.detail)
+            assertEquals("0.9 of 3.4\u00A0GB", foot.view.detail.english)
             // the ring panel alone describes a download (D119): a state line beside it would say the same twice
             assertNull(first.state.text)
             val all =
@@ -150,8 +152,8 @@ class ModelSheetViewModelTest {
             assertTrue(choice.quants.all { it.fit != null })
             assertEquals("Q4_K_M", choice.selected)
             assertEquals(Fits.quick(whole, q4.bytes, phone), view.header.fit)
-            assertEquals(CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"), view.foot)
-            assertEquals("Not on this phone", view.state.text)
+            assertEquals(get(true, "about 8\u00A0min"), view.foot.inEnglish)
+            assertEquals("Not on this phone", view.state.text.englishOrNull)
             // the heading that repeats the name is dropped; the page starts on its text
             val page = view.page as PageView.Markdown
             assertTrue(page.blocks.blocks.first() is MarkdownBlock.Paragraph)
@@ -200,7 +202,7 @@ class ModelSheetViewModelTest {
             hub.files.value = cached(repoFiles)
             val vm = viewModel()
             vm.select("Q3_K_M")
-            assertEquals(CardFoot.Get("Download", enabled = true, time = "about 6\u00A0min"), vm.now.foot)
+            assertEquals(get(true, "about 6\u00A0min"), vm.now.foot.inEnglish)
             val key = vm.get()
             assertEquals(HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q3_K_M"), key)
             assertEquals(
@@ -267,7 +269,7 @@ class ModelSheetViewModelTest {
             val view = viewModel(ModelsPreviewData.embedder).now
             assertNull(view.choice)
             assertEquals(CardFoot.CantChat, view.foot)
-            assertEquals("Not for chat: this is an embedding model", view.state.text)
+            assertEquals("Not for chat: this is an embedding model", view.state.text.englishOrNull)
             assertNull(viewModels.single().get())
         }
 
@@ -276,7 +278,7 @@ class ModelSheetViewModelTest {
             hub.files.value = cached(repoFiles)
             models.shelf.value = listOf(LibraryModel(deepQ4, "Qwen3.5 4B", whole, null, false))
             val vm = viewModel()
-            assertEquals("On this phone\u00A0· 3.4\u00A0GB", vm.now.state.text)
+            assertEquals("On this phone\u00A0· 3.4\u00A0GB", vm.now.state.text.englishOrNull)
             assertEquals(onPhoneFoot, vm.now.foot)
             assertNull(vm.now.choice)
             vm.getAnotherSize()
@@ -285,8 +287,8 @@ class ModelSheetViewModelTest {
             assertTrue(choice.quants.single { it.quant == "Q4_K_M" }.onPhone)
             assertEquals("Q3_K_M", choice.selected)
             assertEquals(
-                CardFoot.Get("Download", enabled = true, time = "about 6\u00A0min"),
-                vm.now.foot,
+                get(true, "about 6\u00A0min"),
+                vm.now.foot.inEnglish,
             )
         }
 
@@ -298,7 +300,7 @@ class ModelSheetViewModelTest {
             val here = LibraryModel(deepQ4, "Qwen3.5 4B", 2_740_937_888, null, false, readerBytes = 100_000_000)
             models.shelf.value = listOf(here)
             val vm = viewModel()
-            assertEquals("On this phone\u00A0· 2.8\u00A0GB", vm.now.state.text)
+            assertEquals("On this phone\u00A0· 2.8\u00A0GB", vm.now.state.text.englishOrNull)
             vm.getAnotherSize()
             val choice = checkNotNull(vm.now.choice)
             assertEquals(here.totalBytes, choice.quants.single { it.quant == "Q4_K_M" }.bytes)
@@ -323,7 +325,11 @@ class ModelSheetViewModelTest {
             val vm = viewModel()
             vm.getAnotherSize()
             // why another size is selected, and a quiet way back
-            assertEquals("Q4_K_M is already on this phone.", vm.now.choice?.alreadyHere)
+            assertEquals(
+                "Q4_K_M is already on this phone.",
+                vm.now.choice
+                    ?.alreadyHere.englishOrNull,
+            )
             assertTrue(
                 "the file here can't be picked",
                 vm.now.choice!!
@@ -388,8 +394,8 @@ class ModelSheetViewModelTest {
             assertTrue(first.page is PageView.Markdown)
             assertEquals("Alibaba Qwen", first.header.maker)
             assertEquals(
-                CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"),
-                first.foot,
+                get(true, "about 8\u00A0min"),
+                first.foot.inEnglish,
             )
             assertEquals(listOf(first), drawn)
         }
@@ -428,26 +434,26 @@ class ModelSheetViewModelTest {
             models.status(deepQ4).value = DownloadStatus.Downloading(1_000_000_000, 3_600_000_000, null, null)
             val view = viewModel().now
             assertNull(view.state.text)
-            assertEquals("1.0 of 3.4\u00A0GB", (view.foot as CardFoot.Download).view.detail)
+            assertEquals("1.0 of 3.4\u00A0GB", (view.foot as CardFoot.Download).view.detail.english)
         }
 
     @Test fun aCardOpenedOnSmallerOffersNoGetUntilTheListingNamesItsQuant() =
         runTest {
             val vm = viewModel(startTier = SizeTier.Smaller)
             // the catalog knows only Recommended's file: Get waits rather than name Q4_K_M and then change
-            assertEquals(CardFoot.Get("Download", enabled = false), vm.now.foot)
+            assertEquals(get(false), vm.now.foot.inEnglish)
             hub.files.value = cached(repoFiles)
             assertEquals(
-                CardFoot.Get("Download", enabled = true, time = "about 6\u00A0min"),
-                vm.now.foot,
+                get(true, "about 6\u00A0min"),
+                vm.now.foot.inEnglish,
             )
         }
 
     @Test fun aCatalogCardOffersItsOwnFileBeforeTheListing() =
         runTest {
             assertEquals(
-                CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"),
-                viewModel().now.foot,
+                get(true, "about 8\u00A0min"),
+                viewModel().now.foot.inEnglish,
             )
         }
 
@@ -472,8 +478,8 @@ class ModelSheetViewModelTest {
             assertEquals(whole, recommended.bytes)
             assertEquals("Q4_K_M", vm.now.choice!!.selected)
             assertEquals(
-                CardFoot.Get("Download", enabled = true, time = "about 8\u00A0min"),
-                vm.now.foot,
+                get(true, "about 8\u00A0min"),
+                vm.now.foot.inEnglish,
             )
             assertEquals(deepQ4, vm.get())
             assertEquals(deepQ4, models.got.single().first)
@@ -516,7 +522,7 @@ class ModelSheetViewModelTest {
             val vm = viewModel()
             val panel = (vm.now.foot as CardFoot.Download).view
             assertEquals(DownloadStage.Stopped, panel.stage)
-            assertEquals("The connection dropped.", panel.detail)
+            assertEquals("The connection dropped.", panel.detail.english)
             vm.toggle()
             assertEquals(deepQ4, models.got.single().first)
         }
@@ -542,7 +548,7 @@ class ModelSheetViewModelTest {
             models.running.value = gemma
             val panel = (viewModel().now.foot as CardFoot.Download).view
             assertEquals(DownloadStage.Waiting, panel.stage)
-            assertEquals("after Gemma 3 4B", panel.detail)
+            assertEquals("after Gemma 3 4B", panel.detail.english)
         }
 
     @Test fun aWaitingRowNamesTheRunningModelWhileItsOwnStatusIsAbsent() =
@@ -553,7 +559,7 @@ class ModelSheetViewModelTest {
             models.status(deepQ4).value = DownloadStatus.Absent
             models.running.value = gemma
             val panel = (viewModel().now.foot as CardFoot.Download).view
-            assertEquals("after Gemma 3 4B", panel.detail)
+            assertEquals("after Gemma 3 4B", panel.detail.english)
         }
 
     @Test fun aDownloadingStatusWithNothingRunningNamesNoOneAhead() =
@@ -562,7 +568,7 @@ class ModelSheetViewModelTest {
             models.status(deepQ4).value = DownloadStatus.Downloading(1, 3_000_000_000, null, null)
             models.running.value = null
             val panel = (viewModel().now.foot as CardFoot.Download).view
-            assertFalse(panel.detail.orEmpty().contains("after"))
+            assertFalse(panel.detail.english.contains("after"))
         }
 
     @Test fun theMakerComesFromTheRowElseTheOriginalsOwner() =

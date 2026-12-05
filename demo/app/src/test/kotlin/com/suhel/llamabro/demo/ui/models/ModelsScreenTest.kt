@@ -43,12 +43,13 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LightDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
-import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadView
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.DownloadRecord
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.SearchModel
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,7 +160,7 @@ class ModelsScreenTest {
     @Test
     fun aProblemIsALineUnderTheFieldNotARowInTheList() {
         var closed = false
-        page = page.copy(problem = Problem("Couldn't remove Qwen3.5 4B.", "Try again."))
+        page = page.copy(problem = Problem("Couldn't remove Qwen3.5 4B.".asUiText(), "Try again.".asUiText()))
         show(ModelsActions(onDismissProblem = { closed = true }))
         rule.onNodeWithTag("models_problem").assertIsDisplayed()
         rule.onNode(hasTestTag("models_problem") and hasAnyAncestor(hasTestTag("model_list"))).assertDoesNotExist()
@@ -258,7 +259,7 @@ class ModelsScreenTest {
     fun aFreshInstallShowsTheIntroAndWhatsAModelTeachesTheFiveSymbols() {
         page = page.copy(browse = browse(intro = true), intro = true)
         show()
-        rule.onNodeWithText(MODELS_INTRO).assertIsDisplayed()
+        rule.onNodeWithText(MODELS_INTRO.english).assertIsDisplayed()
         rule.onNodeWithText("What's a model?").performClick()
         rule.waitForIdle()
         for (words in listOf("Runs great", "Runs well", "Slow here", "Too big", "Can't chat")) {
@@ -269,7 +270,7 @@ class ModelsScreenTest {
     @Test
     fun noIntroOnceFirstRunIsSeen() {
         show()
-        rule.onNodeWithText(MODELS_INTRO).assertDoesNotExist()
+        rule.onNodeWithText(MODELS_INTRO.english).assertDoesNotExist()
     }
 
     @Test
@@ -370,12 +371,12 @@ class ModelsScreenTest {
                 }
             }
         }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText(MORE_FAILED).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(MORE_FAILED.english).fetchSemanticsNodes().isNotEmpty() }
         row("Hub One").assertExists()
         row("Hub Two").assertExists()
         rule.onNodeWithTag(HUB_MORE).assertExists()
         rule.onNodeWithText("Try again").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText(MORE_FAILED).fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(MORE_FAILED.english).fetchSemanticsNodes().isEmpty() }
         row("Hub Three").assertExists()
         assertEquals("the failed page was asked again", 2, source.secondAsked)
     }
@@ -505,7 +506,12 @@ class ModelsScreenTest {
                 searching = true,
                 search = noSearch.copy(query = "qwen", downloading = listOf(downloadingDeep, other)),
                 cancelQuestion =
-                    CancelQuestion(deepEntry.key, "The part that has arrived will be deleted.", stopped = true, asked),
+                    CancelQuestion(
+                        deepEntry.key,
+                        "The part that has arrived will be deleted.".asUiText(),
+                        stopped = true,
+                        asked,
+                    ),
             )
         show(ModelsActions(onConfirmCancel = { answers += "remove" }, onKeepDownload = { answers += "keep" }))
         rule.onAllNodesWithText("Remove this download?").assertCountEquals(1)
@@ -531,7 +537,7 @@ class ModelsScreenTest {
         // the intro is known from the settings on the first frame, before the library scan gives the list
         page = ModelsPage(null, noSearch, searching = false, fetching = false, intro = true)
         show()
-        rule.onNodeWithText(MODELS_INTRO).assertIsDisplayed()
+        rule.onNodeWithText(MODELS_INTRO.english).assertIsDisplayed()
         val field = rule.onNodeWithTag(MODELS_SEARCH).getBoundsInRoot()
         page = page.copy(browse = browse(intro = true))
         rule.waitForIdle()
@@ -587,8 +593,8 @@ class ModelsScreenTest {
                 DownloadStage.Waiting -> RowBadge.Queued
                 DownloadStage.Downloading -> RowBadge.Downloading(fraction)
                 DownloadStage.Paused -> RowBadge.Paused
-                DownloadStage.Stopped -> RowBadge.Failed("The connection dropped.")
+                DownloadStage.Stopped -> RowBadge.Failed("The connection dropped.".asUiText())
             },
-            DownloadView(stage, "Q4_K_M", fraction, "0.9 of 3.4\u00A0GB\u00A0· 4\u00A0min left"),
+            DownloadLine(stage, "Q4_K_M", fraction, "0.9 of 3.4\u00A0GB\u00A0· 4\u00A0min left".asUiText()),
         )
 }

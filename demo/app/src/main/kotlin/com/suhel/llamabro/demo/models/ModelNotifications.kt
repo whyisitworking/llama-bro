@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.work.DownloadNotifications
 import com.suhel.llamabro.hub.work.RunningDownload
@@ -18,7 +19,7 @@ class ModelNotifications(private val downloads: (Context) -> Intent) : DownloadN
 
     override fun downloading(context: Context, download: RunningDownload): Notification =
         downloadingBuilder(context, download)
-            .setContentTitle("Downloading ${Names.of(download.model)}")
+            .setContentTitle(context.getString(R.string.models_notification_downloading, Names.of(download.model)))
             .setContentIntent(openDownloads(context))
             .build()
 

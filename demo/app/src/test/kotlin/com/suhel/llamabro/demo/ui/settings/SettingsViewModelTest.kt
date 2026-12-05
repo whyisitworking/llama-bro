@@ -31,6 +31,7 @@ import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.demo.ui.shutDown
@@ -220,11 +221,11 @@ class SettingsViewModelTest {
             // loaded for the GPU on a phone with a CPU only (the fake): where it runs and why
             settings.setChip(ChipChoice.Gpu)
             host.use(swift, LoadConfig(ChipChoice.Gpu.policy))
-            eventually("the fallback") { line.value == "Running on the CPU: this phone has no GPU." }
+            eventually("the fallback") { line.value.englishOrNull == "Running on the CPU: this phone has no GPU." }
 
             // the choice changed, and the model loaded for the GPU is still in memory: when it moves
             settings.setChip(ChipChoice.Automatic)
-            eventually("the move") { line.value == "Moves to the fastest chip with the next message." }
+            eventually("the move") { line.value.englishOrNull == "Moves to the fastest chip with the next message." }
 
             host.release()
             eventually("nothing loaded") { line.value == null }
@@ -240,7 +241,7 @@ class SettingsViewModelTest {
 
             // loaded for that choice, the line says where it landed
             host.use(swift, LoadConfig(ChipChoice.Npu.policy))
-            eventually("where it landed") { line.value == "Running on the CPU: this phone has no NPU." }
+            eventually("where it landed") { line.value.englishOrNull == "Running on the CPU: this phone has no NPU." }
         }
 
     @Test fun nothingPromisesAMoveUntilTheChipsAreRead() =

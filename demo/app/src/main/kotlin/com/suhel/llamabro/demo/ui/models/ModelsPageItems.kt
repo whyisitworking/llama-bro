@@ -3,7 +3,10 @@ package com.suhel.llamabro.demo.ui.models
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.settings.SearchFilters
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 
 /** One item of the page's list, keyed so it keeps its place and motion across both modes. */
 @Immutable
@@ -18,7 +21,7 @@ internal sealed interface ModelsItem {
         override val key get() = "searches"
     }
 
-    data class Label(val text: String, val note: String? = null) : Single {
+    data class Label(val text: UiText, val note: UiText? = null) : Single {
         override val key get() = "label:$text"
     }
 
@@ -49,13 +52,13 @@ internal sealed interface ModelsItem {
     /** One plain line where content would be (§5, "Notices"), with its [action]'s words when it has one. */
     data class Line(
         override val key: String,
-        val text: String,
-        val action: String? = null,
+        val text: UiText,
+        val action: UiText? = null,
         val does: LineAction = LineAction.None,
     ) : Single
 
     /** The filters that aren't at their defaults, named under the Hub's label, with Reset (models-search design §5). */
-    data class Filters(val text: String) : Single {
+    data class Filters(val text: UiText) : Single {
         override val key get() = HUB_FILTERS
     }
 }
@@ -122,7 +125,7 @@ private fun MutableList<ModelsItem>.offered(browse: Browse, tooBigOpen: Boolean)
     }
 }
 
-private fun MutableList<ModelsItem>.group(label: String, note: String?, entries: List<ModelEntry>) {
+private fun MutableList<ModelsItem>.group(label: UiText, note: UiText?, entries: List<ModelEntry>) {
     if (entries.isEmpty()) return
     add(ModelsItem.Label(label, note))
     entries.forEach { add(ModelsItem.Row(it)) }
@@ -147,21 +150,21 @@ private fun MutableList<ModelsItem>.hubPart(answer: HubAnswer, filters: SearchFi
             }
 
             is HubAnswer.Failed -> {
-                ModelsItem.Line(HUB_NOTICE, SEARCH_FAILED, "Try again".takeIf { answer.retryable }, LineAction.Retry)
+                ModelsItem.Line(HUB_NOTICE, SEARCH_FAILED, tryAgain.takeIf { answer.retryable }, LineAction.Retry)
             }
 
             HubAnswer.Offline -> {
-                ModelsItem.Line(HUB_NOTICE, OFFLINE_LINE, "Try again", LineAction.Retry)
+                ModelsItem.Line(HUB_NOTICE, OFFLINE_LINE, tryAgain, LineAction.Retry)
             }
 
             // the phone's cap is under any model (F176, D128): "No models match" would blame the name; this says why
             HubAnswer.NothingFits -> {
-                ModelsItem.Line(HUB_NOTICE, NOTHING_FITS, "Any size", LineAction.AnySize)
+                ModelsItem.Line(HUB_NOTICE, NOTHING_FITS, uiText(R.string.common_any_size), LineAction.AnySize)
             }
 
             // a later page failed (offline or the Hub refused while scrolling): the rows stay, the line asks again
             is HubAnswer.Rows if answer.moreFailed -> {
-                ModelsItem.Line(HUB_MORE, MORE_FAILED, "Try again", LineAction.More)
+                ModelsItem.Line(HUB_MORE, MORE_FAILED, tryAgain, LineAction.More)
             }
 
             else -> {
@@ -175,6 +178,8 @@ private fun MutableList<ModelsItem>.hubPart(answer: HubAnswer, filters: SearchFi
     if (rows > 0) add(ModelsItem.HubRows)
     line?.let(::add)
 }
+
+private val tryAgain = uiText(R.string.common_try_again)
 
 /**
  * Searches that find good models on Hugging Face by name: the families the catalog draws on and two kinds a name says

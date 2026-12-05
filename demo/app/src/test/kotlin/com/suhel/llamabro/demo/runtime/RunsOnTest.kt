@@ -6,6 +6,8 @@ import com.suhel.llamabro.LoadReport
 import com.suhel.llamabro.Speculative
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -53,28 +55,31 @@ class RunsOnTest {
 
     @Test fun anNpuThatFailedOnAPhoneWithAGpuLandsOnTheGpu() {
         val r = report(DeviceKind.Gpu, attempt(DeviceKind.Npu, "HTP0", "llama_model_load: unsupported op"))
-        assertEquals(ChipFallback(DeviceKind.Gpu, DeviceKind.Npu, "the NPU couldn't load it"), r.fallbackFrom(npu))
-        assertEquals("Running on the GPU: the NPU couldn't load it.", r.fallbackFrom(npu)!!.line)
+        assertEquals(
+            ChipFallback(DeviceKind.Gpu, DeviceKind.Npu, "the NPU couldn't load it".asUiText()),
+            r.fallbackFrom(npu)?.let { it.copy(why = it.why.english.asUiText()) },
+        )
+        assertEquals("Running on the GPU: the NPU couldn't load it.", r.fallbackFrom(npu)!!.line.english)
     }
 
     @Test fun onlyAnotherKindsAttemptMeansThePhoneHasNone() {
         val r = report(DeviceKind.Cpu, attempt(DeviceKind.Gpu, "GPUOpenCL", "load failed"))
-        assertEquals("this phone has no NPU", r.fallbackFrom(npu)!!.why)
+        assertEquals("this phone has no NPU", r.fallbackFrom(npu)!!.why.english)
     }
 
     @Test fun aBackendThatDidNotLoadIsNotAvailable() {
         val r = report(DeviceKind.Cpu, attempt(DeviceKind.Npu, null, "hexagon didn't load: dlopen failed"))
-        assertEquals("the NPU isn't available here", r.fallbackFrom(npu)!!.why)
+        assertEquals("the NPU isn't available here", r.fallbackFrom(npu)!!.why.english)
     }
 
     @Test fun theModelsOwnAttemptWinsOverTheEncoderLineInEitherOrder() {
         val encoder = attempt(DeviceKind.Npu, "HTP0", "image encoder on HTP0 failed (x); it follows the model instead")
         val model = attempt(DeviceKind.Npu, null, "hexagon has no device")
         val expected = "the NPU isn't available here"
-        assertEquals(expected, report(DeviceKind.Cpu, encoder, model).fallbackFrom(npu)!!.why)
-        assertEquals(expected, report(DeviceKind.Cpu, model, encoder).fallbackFrom(npu)!!.why)
+        assertEquals(expected, report(DeviceKind.Cpu, encoder, model).fallbackFrom(npu)!!.why.english)
+        assertEquals(expected, report(DeviceKind.Cpu, model, encoder).fallbackFrom(npu)!!.why.english)
         // the encoder's line alone still says the chip was tried
-        assertEquals("the NPU couldn't load it", report(DeviceKind.Cpu, encoder).fallbackFrom(npu)!!.why)
+        assertEquals("the NPU couldn't load it", report(DeviceKind.Cpu, encoder).fallbackFrom(npu)!!.why.english)
     }
 
     @Test fun estimatesUseTheChosenChipWhenThePhoneHasIt() {

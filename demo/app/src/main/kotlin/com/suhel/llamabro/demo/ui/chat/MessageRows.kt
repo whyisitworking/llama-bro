@@ -43,6 +43,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ThoughtState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.UserBubble
 import com.suhel.llamabro.demo.designsystem.patterns.chat.VoiceClip
 import com.suhel.llamabro.demo.designsystem.testing.CountRecompositions
+import com.suhel.llamabro.demo.text.resolve
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -138,7 +139,11 @@ private fun ReplyRow(
     val view = ReplyView(item.id, item.blocks, item.reasoning, item.thoughtSeconds, note, item.time, typing = false)
     ReplyLayout(view, style, "reply_message", actions.copyCode, { actions.openMenu(item.position, true) }) {
         // a failed reply says so and offers the way out, like every limit in the app
-        if (item.failure != null) LimitLine(item.failure, TextAction("Try again") { actions.regenerate(item.position) })
+        if (item.failure !=
+            null
+        ) {
+            LimitLine(item.failure.resolve(), TextAction("Try again") { actions.regenerate(item.position) })
+        }
         if (item.canContinue) {
             LimitLine(
                 CUT_LINE,

@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.installed
 import com.suhel.llamabro.demo.models.query
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.hub.HfModel
@@ -550,7 +551,10 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             vm.clear()
             val next = viewModel(remover = remover)
             stopped.complete(Unit)
-            assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), next.problem.arrives { it != null })
+            assertEquals(
+                Problem("Couldn't remove ${model.name}.".asUiText(), "Try again.".asUiText()),
+                next.problem.arrives { it != null }?.inEnglish,
+            )
             next.dismissProblem()
             assertNull(next.problem.arrives { it == null })
         }
@@ -579,7 +583,10 @@ internal class ModelsViewModelTest : ModelsViewModelFixture() {
             scheduler.cancelFailure = IllegalStateException("WorkManager's database is gone")
             vm.removal.ask(model)
             vm.removal.confirm()
-            assertEquals(Problem("Couldn't remove ${model.name}.", "Try again."), vm.problem.arrives { it != null })
+            assertEquals(
+                Problem("Couldn't remove ${model.name}.".asUiText(), "Try again.".asUiText()),
+                vm.problem.arrives { it != null }?.inEnglish,
+            )
             assertTrue("nothing was deleted", testHub.onPhone(swift))
         }
 }

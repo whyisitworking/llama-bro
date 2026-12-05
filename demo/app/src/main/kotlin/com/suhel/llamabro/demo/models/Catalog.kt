@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.models
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knob.MinP
 import com.suhel.llamabro.demo.data.settings.Knob.PresencePenalty
@@ -7,6 +8,8 @@ import com.suhel.llamabro.demo.data.settings.Knob.Temperature
 import com.suhel.llamabro.demo.data.settings.Knob.TopK
 import com.suhel.llamabro.demo.data.settings.Knob.TopP
 import com.suhel.llamabro.demo.data.settings.Knobs
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 
 /**
@@ -20,9 +23,9 @@ data class CatalogEntry(
     val maker: String,
     /** The original the upload was quantized from (the Hub's `base_model`): its page is the model's page. */
     val baseModel: String,
-    val about: String,
+    val about: UiText,
     /** What it is best for, in a word or three: how the Models page offers it. */
-    val purpose: String,
+    val purpose: UiText,
     val thinks: Boolean,
     val sees: Boolean,
     /** The Hub's parameter count for the repo's GGUF (`gguf.total`, F175). */
@@ -64,12 +67,10 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"),
             realName = "Qwen3.5 0.8B",
-            purpose = "Quick answers",
+            purpose = uiText(R.string.models_purpose_quick),
             maker = "Alibaba Qwen",
             baseModel = "Qwen/Qwen3.5-0.8B",
-            about =
-                "Quick and light, it answers in a blink and can look at pictures. " +
-                    "Long or tricky questions can trip it up.",
+            about = uiText(R.string.models_about_quick),
             thinks = true,
             sees = true,
             parameters = 752_393_024,
@@ -85,12 +86,10 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/gemma-3-4b-it-qat-GGUF:Q4_K_M"),
             realName = "Gemma 3 4B",
-            purpose = "Writing",
+            purpose = uiText(R.string.models_purpose_writing),
             maker = "Google",
             baseModel = "google/gemma-3-4b-it-qat-q4_0-unquantized",
-            about =
-                "Writes with care and a good ear for tone, and can look at pictures. " +
-                    "It is a little slower, and very long chats can use up its memory.",
+            about = uiText(R.string.models_about_writing),
             thinks = false,
             sees = true,
             parameters = 3_880_263_168,
@@ -102,12 +101,10 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"),
             realName = "Qwen3.5 4B",
-            purpose = "Thinks it through",
+            purpose = uiText(R.string.common_thinks_it_through),
             maker = "Alibaba Qwen",
             baseModel = "Qwen/Qwen3.5-4B",
-            about =
-                "Works a problem through step by step before it answers, and can look at pictures. " +
-                    "It takes longer to start replying.",
+            about = uiText(R.string.models_about_thinks),
             thinks = true,
             sees = true,
             parameters = 4_205_751_296,
@@ -119,12 +116,10 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Llama-3.2-3B-Instruct-GGUF:Q4_K_M"),
             realName = "Llama 3.2 3B",
-            purpose = "Everyday chat",
+            purpose = uiText(R.string.models_purpose_everyday),
             maker = "Meta",
             baseModel = "meta-llama/Llama-3.2-3B-Instruct",
-            about =
-                "A friendly all-rounder for chat, writing and quick help. " +
-                    "It can't look at pictures and doesn't think out loud.",
+            about = uiText(R.string.models_about_everyday),
             thinks = false,
             sees = false,
             parameters = 3_212_749_888,
@@ -136,12 +131,10 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("unsloth/Qwen3.5-9B-GGUF:Q4_K_M"),
             realName = "Qwen3.5 9B",
-            purpose = "Deepest answers",
+            purpose = uiText(R.string.models_purpose_deepest),
             maker = "Alibaba Qwen",
             baseModel = "Qwen/Qwen3.5-9B",
-            about =
-                "Gives the most thoughtful answers of the suggestions, and can look at pictures. " +
-                    "It is heavy for this phone, so it replies slowly and keeps less of a long chat in mind.",
+            about = uiText(R.string.models_about_deepest),
             thinks = true,
             sees = true,
             parameters = 8_953_803_264,
@@ -154,12 +147,10 @@ object Catalog {
         CatalogEntry(
             key = HfModel.parse("ggml-org/LFM3-Omni-2B-GGUF:Q4_K_M"),
             realName = "LFM3 Omni 2B",
-            purpose = "Talk out loud",
+            purpose = uiText(R.string.models_purpose_talk),
             maker = "Liquid AI",
             baseModel = "LiquidAI/LFM3-Omni-2B",
-            about =
-                "Listens and answers out loud, with captions, and can chat by text too. " +
-                    "It is small, so its answers are short and simple.",
+            about = uiText(R.string.models_about_talk),
             thinks = false,
             sees = false,
             parameters = 1_728_801_600,

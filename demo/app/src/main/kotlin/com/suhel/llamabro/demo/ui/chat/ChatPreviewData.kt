@@ -1,9 +1,12 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 
 /** Fixed values the previews of the chat screen share: one believable conversation, in each state a chat can be in. */
 internal object ChatPreviewData {
@@ -31,7 +34,7 @@ internal object ChatPreviewData {
         reasoning: String? = null,
         speed: String? = "38 words/s",
         stopped: Boolean = false,
-        failure: String? = null,
+        failure: UiText? = null,
         cut: Boolean = false,
         canContinue: Boolean = false,
         sources: List<Source> = emptyList(),
@@ -126,7 +129,7 @@ internal object ChatPreviewData {
     val failed: List<ChatItem> =
         listOf(
             user(1, 0, "Summarise this for me"),
-            reply(2, 1, "", failure = "That didn't work.", speed = null),
+            reply(2, 1, "", failure = uiText(R.string.common_that_did_not_work), speed = null),
         )
 
     val stopped: List<ChatItem> =

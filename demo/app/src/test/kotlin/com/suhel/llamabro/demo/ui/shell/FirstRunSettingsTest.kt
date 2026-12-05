@@ -29,6 +29,7 @@ import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.ChatSamplingViewModel
 import com.suhel.llamabro.demo.ui.chat.ChatViewModel
@@ -100,7 +101,7 @@ class FirstRunSettingsTest {
         rule.onNodeWithTag(MODELS_SETTINGS).performClick()
         waitFor("Appearance")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        waitFor(MODELS_INTRO)
+        waitFor(MODELS_INTRO.english)
         rule.onNodeWithTag(MODELS_SETTINGS).assertExists()
     }
 
@@ -114,7 +115,7 @@ class FirstRunSettingsTest {
     private fun firstRun(layout: AppLayout) {
         runBlocking { settings.setLayout(layout) }
         rule.setContent { AppShell(FirstRunScreens()) }
-        waitFor(MODELS_INTRO)
+        waitFor(MODELS_INTRO.english)
         rule.onNode(hasContentDescription("Back")).assertDoesNotExist()
     }
 
