@@ -25,6 +25,7 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.forChat
+import com.suhel.llamabro.demo.runtime.OrderedWrites
 import com.suhel.llamabro.demo.runtime.contextLine
 import com.suhel.llamabro.demo.runtime.runsOnLine
 import com.suhel.llamabro.demo.ui.WhileOnScreen
@@ -61,6 +62,9 @@ class SettingsViewModel(
     /** The phone's chips, for Settings › Processor's choice (D72); the SDK is asked once, by the container. */
     private val facts: suspend () -> DeviceFacts = { DeviceFacts.Fallback },
 ) : ViewModel() {
+    /** Every choice, saved in the order it was made (F228). */
+    private val writes = OrderedWrites(background)
+
     val state: StateFlow<AppSettings> =
         settings.settings.stateIn(
             viewModelScope,
@@ -136,15 +140,15 @@ class SettingsViewModel(
 
     /** Sets [key]'s own value of [knob]; null gives it back its default. */
     fun setSampling(key: HfModel, knob: Knob, value: Float?) {
-        background.launch { sampling.setModel(key, knob, value) }
+        writes.launch { sampling.setModel(key, knob, value) }
     }
 
     fun resetSampling(key: HfModel) {
-        background.launch { sampling.resetModel(key) }
+        writes.launch { sampling.resetModel(key) }
     }
 
     fun setKeepLoaded(keep: KeepLoaded) {
-        background.launch { settings.setKeepLoaded(keep) }
+        writes.launch { settings.setKeepLoaded(keep) }
     }
 
     fun unload() {
@@ -166,7 +170,7 @@ class SettingsViewModel(
      * choice: the save runs in its own job, so a chip changed just before a context change is never lost.
      */
     private fun changeLoad(save: suspend () -> Unit) {
-        val saved = background.launch { save() }
+        val saved = writes.launch { save() }
         loadChange?.cancel()
         loadChange =
             background.launch {
@@ -182,7 +186,7 @@ class SettingsViewModel(
     }
 
     fun setReplyLength(length: ReplyLength) {
-        background.launch { settings.setReplyLength(length) }
+        writes.launch { settings.setReplyLength(length) }
     }
 
     /**
@@ -195,11 +199,11 @@ class SettingsViewModel(
             .stateIn(viewModelScope, WhileOnScreen, emptyList())
 
     fun setVoice(voice: String) {
-        background.launch { settings.voice.setVoice(voice) }
+        writes.launch { settings.voice.setVoice(voice) }
     }
 
     fun setCaptionYou(caption: Boolean) {
-        background.launch { settings.voice.setCaptionYou(caption) }
+        writes.launch { settings.voice.setCaptionYou(caption) }
     }
 
     /** The phone's language, offered for dictation (D140); read once, as the app's locale stands when it opens. */
@@ -207,7 +211,7 @@ class SettingsViewModel(
         PhoneLanguage.of(Locale.getDefault().language)
 
     fun setDictationLanguage(language: String?) {
-        background.launch { settings.voice.setDictationLanguage(language) }
+        writes.launch { settings.voice.setDictationLanguage(language) }
     }
 
     // a counter, not a value: every write asks the store again, so what is shown is what is stored
@@ -239,24 +243,24 @@ class SettingsViewModel(
     private fun <T : Any> Flow<T>.unreadFirst(): Flow<T?> = onStart<T?> { emit(null) }
 
     fun setLayout(layout: AppLayout) {
-        background.launch { settings.setLayout(layout) }
+        writes.launch { settings.setLayout(layout) }
     }
 
     fun setTheme(theme: ThemeMode) {
-        background.launch { settings.setTheme(theme.theme()) }
+        writes.launch { settings.setTheme(theme.theme()) }
     }
 
     /** Saves [glass] as the app's (D152); null goes back to the default. */
     fun setGlass(glass: GlassTheme?) {
-        background.launch { settings.setGlass(glass?.let(SavedGlass::encode)) }
+        writes.launch { settings.setGlass(glass?.let(SavedGlass::encode)) }
     }
 
     fun pinDefault(modelKey: String?) {
-        background.launch { settings.pinDefault(modelKey) }
+        writes.launch { settings.pinDefault(modelKey) }
     }
 
     fun saveInstructions(about: String, style: String) {
-        background.launch { settings.setInstructions(about, style) }
+        writes.launch { settings.setInstructions(about, style) }
     }
 
     private val _tokenFailure = MutableStateFlow<TokenFailure?>(null)

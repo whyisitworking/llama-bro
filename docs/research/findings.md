@@ -5165,10 +5165,28 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** an open flaky test. The next step is the full stack (keep the server module's test reports as a CI
   artifact on failure) and a stress of the server suite under load; no retry goes into the test.
 
+<a id="f228"></a>
+### F228. Settings' choices saved on the app's scope could land out of order; two quick taps could keep the first
+
+- **Finding:** Since `6cd41810` (2026-12-02), Settings, the model switcher's sampling and "Use for new chats" launch
+  each save as its own job on the app's scope (`Dispatchers.IO` in the app, `Dispatchers.Default` in the tests), so
+  that leaving the screen can't cancel it. Jobs on a scope with several threads start in any order, so two quick
+  choices of one setting could be saved in the wrong order: NPU then Automatic could end saved as NPU while the screen
+  showed Automatic, and the model reloaded. `SettingsViewModelTest.choosingAChipAndBackDuringAReplyKeepsTheModel` was
+  the symptom: it failed in 2 of 5 runs at the upgrade's close (F226) and stopped the 2.2.0-alpha release run at its
+  CI gate. A new test that sets the reply length 50 times in a row failed in 4 of 10 runs.
+- **Fix:** `OrderedWrites` runs a screen's saves one after another in the order they were asked for, still on the app's
+  scope; a failed save doesn't stop the next. Settings, the switcher, its sampling sheet and the model card use it.
+- **Evidence:** `OrderedWritesTest` (a write waits for the one before it, deterministically);
+  `SettingsViewModelTest.quickChoicesAreSavedInTheOrderTheyWereMade` and `choosingAChipAndBackDuringAReplyKeepsTheModel`
+  in 20 of 20 rounds after the fix; `demo/scripts/check.sh` passes.
+- **Means:** 2.2.0-alpha was tagged but not released; 2.2.1-alpha carries the fix.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F228 | Settings saves on the app scope could land out of order; ordered now (2.2.1-alpha) | F226, F227 |
 | F227 | `AudioRoutesTest.speechErrorPassesStatus` failed once in CI; does not reproduce alone | F226 |
 | F226 | Upgrade stage close: host gates pass; device contract holds; perf and real-model runs show nothing the upgrade caused | F212, F218-F225 |
 | F225 | Benchmark at b12979: NPU prefill +82%, DFlash JSON gain back, GPU loads halved | F178, F219, F224 |

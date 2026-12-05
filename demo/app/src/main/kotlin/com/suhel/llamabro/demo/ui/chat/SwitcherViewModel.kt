@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.forChat
+import com.suhel.llamabro.demo.runtime.OrderedWrites
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +40,9 @@ class SwitcherViewModel(
     private val unloadModel: suspend () -> Unit,
     private val background: CoroutineScope,
 ) : ViewModel() {
+    /** "Use for new chats", in the order it was tapped (F228). */
+    private val writes = OrderedWrites(background)
+
     /** The chat models on the phone ([forChat]); null until read (the model card waits for it). */
     val library: StateFlow<List<LibraryModel>?> =
         library.map { it.forChat() }.stateIn(
@@ -61,7 +65,7 @@ class SwitcherViewModel(
 
     /** "Use for new chats" on [key] (a model's key as text). */
     fun pinDefault(key: String) {
-        background.launch { pinDefault.invoke(key) }
+        writes.launch { pinDefault.invoke(key) }
     }
 
     /** Frees the model now unless a reply holds it. */
@@ -78,8 +82,11 @@ class ChatSamplingViewModel(
     layers: Flow<SamplingLayers>,
     private val setKnob: suspend (Knob, Float?) -> Unit,
     private val resetAll: suspend () -> Unit,
-    private val background: CoroutineScope,
+    background: CoroutineScope,
 ) : ViewModel() {
+    /** The edits, saved in the order they were made (F228): a slider sends many. */
+    private val writes = OrderedWrites(background)
+
     val layers: StateFlow<SamplingLayers?> =
         layers.stateIn(
             viewModelScope,
@@ -88,10 +95,10 @@ class ChatSamplingViewModel(
         )
 
     fun change(knob: Knob, value: Float?) {
-        background.launch { setKnob(knob, value) }
+        writes.launch { setKnob(knob, value) }
     }
 
     fun reset() {
-        background.launch { resetAll() }
+        writes.launch { resetAll() }
     }
 }

@@ -15,6 +15,7 @@ import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.ModelRemover
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.models.Sizes
+import com.suhel.llamabro.demo.runtime.OrderedWrites
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,8 +71,11 @@ class ModelSheetViewModel(
     /** "Use for new chats" on a model's key as text, as the switcher's. */
     private val pinDefault: suspend (String) -> Unit = {},
     /** Runs "Use for new chats", which must finish though the card closes. */
-    private val background: CoroutineScope,
+    background: CoroutineScope,
 ) : ViewModel() {
+    /** "Use for new chats", in the order it was tapped (F228). */
+    private val writes = OrderedWrites(background)
+
     private val repo = row.repo.lowercase()
     private val cards = CardViews(row, startTier)
 
@@ -244,7 +248,7 @@ class ModelSheetViewModel(
     /** New chats use the model on the phone from now on. */
     fun useForNewChats() {
         val key = shownOnPhone()?.key ?: return
-        background.launch { pinDefault(key.toString()) }
+        writes.launch { pinDefault(key.toString()) }
     }
 
     /** Asks to remove the file the foot stands for ([removing]). */

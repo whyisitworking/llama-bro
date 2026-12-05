@@ -15,10 +15,12 @@ import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.data.ImageStore
 import com.suhel.llamabro.demo.data.MessageState
+import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.data.TokenStore
 import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.eventually
+import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FakeScheduler
@@ -309,6 +311,16 @@ class SettingsViewModelTest {
             vm.awaitLoadChange()
             // the model loaded for Automatic, what is chosen now, stays
             assertSame(model, (host.state.value as? HostState.Ready)?.model)
+        }
+
+    @Test fun quickChoicesAreSavedInTheOrderTheyWereMade() =
+        runBlocking {
+            // each save runs on the app's scope, off the main thread: taps in a row must still land in order (F228)
+            val vm = viewModel { DeviceFacts.Fallback }
+            repeat(50) { vm.setReplyLength(if (it % 2 == 0) ReplyLength.Short else ReplyLength.Long) }
+            eventually("the last choice saved") { settings.settings.first().replyLength == ReplyLength.Long }
+            letAWrongActionLand()
+            assertEquals(ReplyLength.Long, settings.settings.first().replyLength)
         }
 
     private suspend fun streamingChat(): ChatEngine.ChatHandle {
