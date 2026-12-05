@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.suhel.llamabro.demo.chat.ChatModelState
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.UiText
 import kotlin.math.roundToInt
 
 /**
@@ -15,7 +16,7 @@ data class ChatHeader(
     val name: String,
     val downloadFraction: Float?,
     val share: String? = null,
-    val timeLeft: String? = null,
+    val timeLeft: UiText? = null,
 ) {
     companion object {
         /** The top bar for model [name] in [model]'s state: a ring and its label while the model downloads. */
@@ -27,7 +28,7 @@ data class ChatHeader(
                         name,
                         fraction,
                         "${(fraction * 100).roundToInt()}%",
-                        downloading.etaSeconds?.let(Format::timeLeft),
+                        downloading.etaSeconds?.let(Format::timeLeftAbout),
                     )
                 }
 

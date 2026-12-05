@@ -8,6 +8,7 @@ import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.Library
 import com.suhel.llamabro.rag.search
@@ -209,5 +210,6 @@ class ChatDocuments(private val store: DocumentStore, private val indexes: Docum
 internal fun List<Hit>.numbered(): List<Hit> = mapIndexed { index, hit -> hit.copy(rank = index + 1) }
 
 /** [text] as a message carries it, after its words: upstream's format (`formatAttachmentText`, b12979). */
+@Untranslated("the model reads it, in upstream's format")
 internal fun attachment(document: MessageDocument, text: String): String =
     "\n\n--- ${if (document.pages == null) "File" else "PDF File"}: ${document.name} ---\n$text"

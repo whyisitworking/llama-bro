@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.ui.shell
 
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,8 +12,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.designsystem.components.BottomTab
 import com.suhel.llamabro.demo.designsystem.components.DemoFab
@@ -23,23 +27,39 @@ import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.components.TopBarTitle
 import com.suhel.llamabro.demo.designsystem.layout.ListHomeScreen
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ChatRow
+import com.suhel.llamabro.demo.text.resolve
 import java.time.ZoneId
 
 /** Where each of [ChatListTabs] goes, in their order. */
 val chatListRoutes = listOf(Routes.CHATS, Routes.models(), Routes.LIBRARY, Routes.SERVER, Routes.SETTINGS)
 
+/** A bottom tab of the Chat list layout: its name's string and its icon. */
+data class ChatListTab(
+    @param:StringRes val label: Int,
+    val icon: ImageVector,
+)
+
 /** The Chat list layout's Server tab, which has a dot while the server runs (D247). */
-val ServerTab = BottomTab("Server", DemoIcons.Serve)
+val ServerTab = ChatListTab(R.string.common_server, DemoIcons.Serve)
 
 /** The Chat list layout's bottom tabs. */
 val ChatListTabs =
     listOf(
-        BottomTab("Chats", DemoIcons.Chats),
-        BottomTab("Models", DemoIcons.Models),
-        BottomTab("Library", DemoIcons.Library),
+        ChatListTab(R.string.common_chats, DemoIcons.Chats),
+        ChatListTab(R.string.common_models, DemoIcons.Models),
+        ChatListTab(R.string.common_library, DemoIcons.Library),
         ServerTab,
-        BottomTab("Settings", DemoIcons.Settings),
+        ChatListTab(R.string.common_settings, DemoIcons.Settings),
     )
+
+/** The tabs in the phone's language; the Server tab has a dot while [serving] (D247). */
+@Composable
+fun chatListTabs(serving: Boolean): List<BottomTab> {
+    val running = stringResource(R.string.shell_server_running)
+    return ChatListTabs.map { tab ->
+        BottomTab(stringResource(tab.label), tab.icon, mark = running.takeIf { serving && tab == ServerTab })
+    }
+}
 
 /**
  * The Chat list layout's home, stateful: the chats and the search text come from [viewModel], and the long-press
@@ -90,23 +110,27 @@ fun ChatListContent(
     modifier: Modifier = Modifier,
 ) {
     ListHomeScreen(
-        topBar = { TopBar(title = { TopBarTitle("Chats") }) },
+        topBar = { TopBar(title = { TopBarTitle(stringResource(R.string.common_chats)) }) },
         header = {
-            SearchField(search, onSearch, "Search chats", Modifier.fillMaxWidth())
+            SearchField(search, onSearch, stringResource(R.string.common_search_chats), Modifier.fillMaxWidth())
             if (chats.isEmpty()) {
-                Notice(if (search.isBlank()) "No chats yet. Start one." else "No chats match.")
+                Notice(
+                    stringResource(
+                        if (search.isBlank()) R.string.common_no_chats_yet else R.string.common_no_chats_match,
+                    ),
+                )
             }
         },
         modifier = modifier,
-        fab = { DemoFab("New chat", DemoIcons.NewChat, onNewChat) },
+        fab = { DemoFab(stringResource(R.string.common_new_chat), DemoIcons.NewChat, onNewChat) },
     ) { bars ->
         LazyColumn(Modifier.fillMaxSize().testTag("chat_list"), contentPadding = bars) {
             items(chats, key = { it.id }, contentType = { "chat" }) { chat ->
                 ChatRow(
-                    avatar = ChatListFormat.avatarLetter(chat.modelKey),
+                    avatar = ChatListFormat.avatarLetter(chat.modelKey, stringResource(R.string.common_model)),
                     title = chat.title,
                     time = ChatListFormat.rowTime(chat.updatedAt, now, zone),
-                    preview = ChatListFormat.preview(chat),
+                    preview = ChatListFormat.preview(chat).resolve(),
                     fromUser = chat.lastFromUser,
                     onClick = { onOpenChat(chat.id) },
                     onLongClick = { onLongPress(chat) },

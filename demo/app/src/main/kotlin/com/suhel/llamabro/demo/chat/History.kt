@@ -8,6 +8,7 @@ import com.suhel.llamabro.chat.Message
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.StoredMessage
+import com.suhel.llamabro.demo.text.Untranslated
 import java.io.File
 
 /** The chat history as the model sees it, rebuilt from stored messages. */
@@ -157,6 +158,7 @@ object History {
 
 /** The system prompt from Settings > Instructions (demo design §4.5). */
 object Instructions {
+    @Untranslated("the system prompt the model reads")
     fun system(about: String, style: String): String? {
         val parts =
             buildList {

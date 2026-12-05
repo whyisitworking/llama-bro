@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
@@ -23,7 +25,7 @@ fun AttachMenu(
     onDismiss: () -> Unit,
 ) {
     val items = attachItems(useLibrary, onPhoto, onDocument, onUseLibrary, onDismiss)
-    MenuSheet(ATTACH_TITLE, items, onDismiss, Modifier.testTag("attach_menu"))
+    MenuSheet(stringResource(R.string.chat_attach_title), items, onDismiss, Modifier.testTag("attach_menu"))
 }
 
 /** The sheet's contents, without the window: a pick closes it, and the library's switch doesn't. */
@@ -35,11 +37,12 @@ fun ColumnScope.AttachMenuContent(
     onUseLibrary: (Boolean) -> Unit,
     onDone: () -> Unit,
 ) = MenuBody(
-    ATTACH_TITLE,
+    stringResource(R.string.chat_attach_title),
     attachItems(useLibrary, onPhoto, onDocument, onUseLibrary, onDone),
     Modifier.testTag("attach_menu"),
 )
 
+@Composable
 private fun attachItems(
     useLibrary: Boolean?,
     onPhoto: (() -> Unit)?,
@@ -49,25 +52,23 @@ private fun attachItems(
 ): List<MenuItem> =
     listOfNotNull(
         onPhoto?.let { photo ->
-            MenuItem.Action("Photo", DemoIcons.Image, {
+            MenuItem.Action(stringResource(R.string.chat_photo), DemoIcons.Image, {
                 onDone()
                 photo()
             })
         },
-        MenuItem.Action("Document", DemoIcons.Document, {
+        MenuItem.Action(stringResource(R.string.chat_document), DemoIcons.Document, {
             onDone()
             onDocument()
-        }, subtitle = "PDF, text or Markdown"),
+        }, subtitle = stringResource(R.string.chat_document_kinds)),
         useLibrary?.let {
             MenuItem.Switch(
-                "Use my library",
+                stringResource(R.string.common_use_my_library),
                 DemoIcons.Library,
                 it,
                 onUseLibrary,
-                subtitle = "Answers from your documents, with their sources",
+                subtitle = stringResource(R.string.chat_use_library_detail),
                 tag = "use_library",
             )
         },
     )
-
-private const val ATTACH_TITLE = "Add to your message"

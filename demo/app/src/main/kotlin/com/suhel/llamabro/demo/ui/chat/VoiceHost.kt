@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoiceDialog
 import com.suhel.llamabro.demo.designsystem.patterns.voice.VoicePhase
@@ -51,7 +53,8 @@ fun VoiceHost(
             ui.level,
             ui.userWords,
             ui.caption,
-            FRESH_NOTE.takeIf { startsFresh },
+            // upstream's conversation starts without the chat's earlier messages (D100): said once, quietly
+            stringResource(R.string.chat_voice_starts_fresh).takeIf { startsFresh },
             ui.mutedBy?.view(),
             ui.hearing,
             HandsFreeEar.IDLE_MS / MILLIS_PER_MINUTE,
@@ -80,9 +83,6 @@ fun VoiceOverlay(vm: ChatViewModel, model: String, onLimitAction: (LimitAction) 
 }
 
 private const val MILLIS_PER_MINUTE = 60_000
-
-/** Upstream's conversation starts without the chat's earlier messages (D100): said once, quietly. */
-private const val FRESH_NOTE = "Voice starts fresh: it doesn't see the messages above."
 
 private fun VoiceStage.view(): VoicePhase =
     when (this) {

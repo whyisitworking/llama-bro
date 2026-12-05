@@ -5,6 +5,7 @@ import com.suhel.llamabro.LlamaBro
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.SettingsRepository
 import com.suhel.llamabro.demo.models.DeviceFacts
+import com.suhel.llamabro.demo.text.Untranslated
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
  * `Stopped`, then the files no row names are swept. Run any later and it would mark a reply this process has just
  * started as stopped. A step that fails is logged by its type and leaves the next to run.
  */
+@Untranslated("the steps' names go to the log")
 internal class LaunchRecovery(private val chats: ChatRepository, scope: CoroutineScope) {
     private val work =
         scope.async(start = CoroutineStart.LAZY) {

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.audio.VoicePlayer
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatEngine
@@ -28,6 +29,7 @@ import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.library.EmbedderControl
 import com.suhel.llamabro.demo.ui.library.EmbedderDownload
 import com.suhel.llamabro.demo.ui.library.EmbedderRowActions
@@ -344,7 +346,7 @@ class ChatViewModel(
         askingStopEmbedder.value = false
         val control = embedder ?: return
         background.launch {
-            if (!control.stop()) problem.show("Couldn't cancel the download of ${Catalog.embedder.realName}.")
+            if (!control.stop()) problem.show(uiText(R.string.chat_download_not_cancelled, Catalog.embedder.realName))
         }
     }
 
@@ -462,7 +464,7 @@ class ChatViewModel(
                 throw e
             } catch (ignored: Exception) {
                 // the database refused the message (its chat went meanwhile): the draft stays, and the bar says so
-                problem.show("That message couldn't be sent.")
+                problem.show(uiText(R.string.common_message_not_sent))
             } finally {
                 carried?.ended(taken)
             }
@@ -549,10 +551,11 @@ class ChatViewModel(
             }?.modelKey
             ?.let(ChatListFormat::modelName)
 
-    fun shareSpeed(position: Int): String? =
+    /** The whole words a second of the reply at [position], for its share card; null when it has no speed. */
+    fun shareSpeed(position: Int): Int? =
         handle.messages.value
             .firstOrNull { it.position == position }
-            ?.let { ChatItems.speed(it.wordsPerSecond) }
+            ?.let { ChatItems.wordsPerSecondOf(it.wordsPerSecond) }
 
     override fun onCleared() {
         // the chat is gone: its engine handle ends, and pictures attached to a draft nobody sent are deleted, with a

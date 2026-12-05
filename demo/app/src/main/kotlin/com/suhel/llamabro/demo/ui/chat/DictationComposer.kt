@@ -2,9 +2,12 @@ package com.suhel.llamabro.demo.ui.chat
 
 import android.util.Log
 import com.suhel.llamabro.Model
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.audio.RecordingFailure
 import com.suhel.llamabro.demo.runtime.ModelHold
 import com.suhel.llamabro.demo.runtime.holdUncancelled
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.demo.voice.DictationResult
 import com.suhel.llamabro.demo.voice.DictationState
@@ -46,7 +49,7 @@ class DictationComposer(
     /** Dictation started. */
     private val onUsed: () -> Unit,
     /** A plain line when the microphone can't be opened or nothing could be written down. */
-    private val problem: (String) -> Unit,
+    private val problem: (UiText) -> Unit,
 ) {
     /** Where the bar's dictation is. Written only on the main thread. */
     private sealed interface Stage {
@@ -124,7 +127,7 @@ class DictationComposer(
                 // whatever stopped it starting, the held model is let go
                 Log.w("DictationComposer", "dictation couldn't start: ${e.javaClass.simpleName}")
                 held.release()
-                if (endIf(preparing)) problem(COULDNT_START)
+                if (endIf(preparing)) problem(uiText(R.string.chat_dictation_not_started))
                 return
             }
         // discarded meanwhile, by a tap or by leaving
@@ -154,10 +157,10 @@ class DictationComposer(
         if (preparing.finishAsked) finish()
     }
 
-    private fun line(failure: RecordingFailure): String =
+    private fun line(failure: RecordingFailure): UiText =
         when (failure) {
-            RecordingFailure.Microphone -> "The microphone couldn't be opened."
-            RecordingFailure.Storage -> "There's no room to listen. Free some space and try again."
+            RecordingFailure.Microphone -> uiText(R.string.common_microphone_not_opened)
+            RecordingFailure.Storage -> uiText(R.string.chat_no_room_to_listen)
         }
 
     /** On the main thread, [act] on what [source] said, unless it has been let go and another may be under way. */
@@ -201,7 +204,7 @@ class DictationComposer(
         when (result) {
             is DictationResult.Heard -> if (result.text.isNotBlank()) onText(result.text)
 
-            DictationResult.TranscriptionFailed -> problem("That couldn't be written down. Try again.")
+            DictationResult.TranscriptionFailed -> problem(uiText(R.string.chat_not_written_down))
 
             // the microphone or the recording failed: its own line said so already
             // or it was thrown away, which says nothing
@@ -248,9 +251,5 @@ class DictationComposer(
         if (stage.value !== from) return false
         stage.value = Stage.Idle
         return true
-    }
-
-    private companion object {
-        const val COULDNT_START = "Dictation couldn't start. Try again."
     }
 }

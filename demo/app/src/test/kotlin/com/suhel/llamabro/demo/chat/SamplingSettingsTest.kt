@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.data.settings.CardSampling
 import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -64,25 +65,25 @@ class SamplingSettingsTest {
         assertEquals(0.75f, Knob.Temperature.snap(0.76f), 1e-6f)
         assertEquals(2f, Knob.Temperature.snap(9f), 1e-6f)
         assertEquals(37f, Knob.TopK.snap(36.6f), 1e-6f)
-        assertEquals("0.7", Knob.Temperature.format(Knob.Temperature.snap(0.7f)))
-        assertEquals("20", Knob.TopK.format(20f))
-        assertEquals("0", Knob.MinP.format(0f))
+        assertEquals("0.7", Knob.Temperature.format(Knob.Temperature.snap(0.7f)).english)
+        assertEquals("20", Knob.TopK.format(20f).english)
+        assertEquals("0", Knob.MinP.format(0f).english)
     }
 
     @Test fun aValueReadsAsTheNumberItIs() {
-        assertEquals("0.001", Knob.Temperature.format(0.001f))
-        assertEquals("0.995", Knob.TopP.format(0.995f))
-        assertEquals("0.0000001", Knob.MinP.format(1e-7f))
-        assertEquals("-0.5", Knob.PresencePenalty.format(-0.5f))
-        assertEquals("0.93", Knob.Temperature.format(0.93f))
-        assertEquals("1", Knob.TopP.format(1f))
-        assertEquals("-1", Knob.TopK.format(-1f))
-        assertEquals("200", Knob.TopK.format(200f))
+        assertEquals("0.001", Knob.Temperature.format(0.001f).english)
+        assertEquals("0.995", Knob.TopP.format(0.995f).english)
+        assertEquals("0.0000001", Knob.MinP.format(1e-7f).english)
+        assertEquals("-0.5", Knob.PresencePenalty.format(-0.5f).english)
+        assertEquals("0.93", Knob.Temperature.format(0.93f).english)
+        assertEquals("1", Knob.TopP.format(1f).english)
+        assertEquals("-1", Knob.TopK.format(-1f).english)
+        assertEquals("200", Knob.TopK.format(200f).english)
     }
 
     @Test fun topKCanBeOffAndOffIsSentAsZero() {
-        assertEquals("Off", Knob.TopK.format(0f))
-        assertEquals("0", Knob.PresencePenalty.format(0f))
+        assertEquals("Off", Knob.TopK.format(0f).english)
+        assertEquals("0", Knob.PresencePenalty.format(0f).english)
         assertEquals(0f, Knob.TopK.snap(0.4f))
         val own = Knobs.decode(Knobs.None.with(Knob.TopK, 0f).encode())
         assertEquals(0f, own[Knob.TopK])
@@ -113,7 +114,7 @@ class SamplingSettingsTest {
             val layers = SamplingLayers(CardSampling(Knobs.of(Knob.Temperature to 0.7f)), stored)
             assertEquals(
                 listOf("0.7", "0.9", "40", "0.05", "0"),
-                layers.resolve(thinks = false).map { (knob, shown) -> knob.format(shown.value) },
+                layers.resolve(thinks = false).map { (knob, shown) -> knob.format(shown.value).english },
             )
             val sent = layers.sampling(thinks = false, maxTokens = null)
             assertEquals(

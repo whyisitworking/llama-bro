@@ -9,14 +9,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.designsystem.patterns.chat.CodeMarker
-import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LocalCodeMarker
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.text.uiPlural
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.Shots
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +52,7 @@ class DocumentScreenshotsTest : Shots() {
                     // a voice message, which the media line is about
                     data.user(3, 2, "").copy(voice = VoiceItem(File("clip.wav"), "0:12", List(LEVELS) { 0.4f }))
                 } else {
-                    data.user(3, 2, "").copy(document = DocumentLabel(long, "167\u00A0pages"))
+                    data.user(3, 2, "").copy(document = DocumentLine(long, uiPlural(R.plurals.chat_pages, 167)))
                 },
             )
         Box(Modifier.height(height)) {
@@ -82,7 +84,7 @@ class DocumentScreenshotsTest : Shots() {
         }
     }
 
-    private val reading = DraftDocument(DocumentLabel(long, "Reading page 123 of 167"))
+    private val reading = DraftDocument(DocumentLine(long, uiText(R.string.chat_reading_page, 123, 167)))
     private val ready = DraftDocument(labelOf(lease), lease)
 
     @Test fun reading() = capture("Chat-Document-Reading") { Chat(reading, "Ask about it") }

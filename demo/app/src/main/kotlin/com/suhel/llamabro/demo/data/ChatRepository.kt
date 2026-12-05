@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.data.db.NEW_CHAT_TITLE
 import com.suhel.llamabro.demo.data.db.ReplyStats
 import com.suhel.llamabro.demo.data.db.RowFiles
 import com.suhel.llamabro.demo.data.settings.Knobs
+import com.suhel.llamabro.demo.text.Untranslated
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.File
@@ -399,6 +400,7 @@ private const val VOICE_TITLE = "Voice message"
  * cut at [TITLE_MAX_CHARS] characters on a word boundary with an ellipsis; a message without words takes its
  * [document]'s name, a voice message is "Voice message" and a message of only images "Image".
  */
+@Untranslated("the stored title's placeholders are the question's words the model titles the chat from (D220)")
 internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = false, document: String? = null): String {
     val line =
         text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }

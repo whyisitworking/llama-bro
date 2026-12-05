@@ -5,6 +5,7 @@ import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.ReplyStats
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,17 +45,17 @@ class ChatItemsTest {
         val details = (builder(MessageStyle.Open).build(listOf(reply), null).single() as ReplyItem).details
         assertEquals(
             listOf(
-                ReplyDetail("Ran on", "NPU"),
-                ReplyDetail("Speed", "38 words/s\u00A0· 14.2 tokens/s"),
-                ReplyDetail("Reply", "212 tokens"),
-                ReplyDetail("Prompt", "1,024 tokens\u00A0· 980 from the cache"),
-                ReplyDetail("Prompt read at", "310.0 tokens/s"),
-                ReplyDetail("Thought for", "4 s"),
-                ReplyDetail("Drafts kept", "180 of 240"),
+                "Ran on" to "NPU",
+                "Speed" to "38 words/s\u00A0· 14.2 tokens/s",
+                "Reply" to "212 tokens",
+                "Prompt" to "1,024 tokens\u00A0· 980 from the cache",
+                "Prompt read at" to "310.0 tokens/s",
+                "Thought for" to "4 s",
+                "Drafts kept" to "180 of 240",
             ),
-            details.drop(1), // the first line is the model's name, from the catalog
+            details.drop(1).map { it.label.english to it.value.english }, // the first is the model's, from the catalog
         )
-        assertEquals("Model", details.first().label)
+        assertEquals("Model", details.first().label.english)
     }
 
     @Test fun aReplyThatUsedTheLibraryListsTheSourcesItCites() {
@@ -72,7 +73,7 @@ class ChatItemsTest {
     @Test fun aReplyFromBeforeStatsShowsWhatItHas() {
         val reply = msg(2, MessageKind.Assistant, "yo", now, wps = 38.4)
         val details = (builder(MessageStyle.Open).build(listOf(reply), null).single() as ReplyItem).details
-        assertEquals(listOf(ReplyDetail("Speed", "38 words/s")), details)
+        assertEquals(listOf("Speed" to "38 words/s"), details.map { it.label.english to it.value.english })
     }
 
     @Test fun aFailedReplyHasNoDetails() {
@@ -91,7 +92,7 @@ class ChatItemsTest {
         assertEquals(listOf("user", "reply"), items.map { it.type })
         assertNull((items[0] as UserItem).time)
         assertNull((items[1] as ReplyItem).time)
-        assertEquals("38 words/s", (items[1] as ReplyItem).speed)
+        assertEquals("38 words/s", (items[1] as ReplyItem).speed.englishOrNull)
     }
 
     @Test fun bubbleStyleShowsTimesAndTodayOnce() {
@@ -109,7 +110,7 @@ class ChatItemsTest {
                 null,
             )
         assertEquals(listOf("day", "user", "reply"), items.map { it.type })
-        assertEquals("Today", (items[0] as DayItem).label)
+        assertEquals("Today", (items[0] as DayItem).label.english)
         assertEquals("12:00 PM", (items[1] as UserItem).time?.plain())
         assertEquals("1:00 PM", (items[2] as ReplyItem).time?.plain())
     }
@@ -125,8 +126,8 @@ class ChatItemsTest {
                 null,
             )
         assertEquals(listOf("day", "user", "day", "user", "day", "user"), items.map { it.type })
-        assertEquals(listOf("Yesterday", "Today"), items.filterIsInstance<DayItem>().drop(1).map { it.label })
-        assertTrue((items[0] as DayItem).label.matches(Regex("\\d{1,2} [A-Z][a-z]{2}")))
+        assertEquals(listOf("Yesterday", "Today"), items.filterIsInstance<DayItem>().drop(1).map { it.label.english })
+        assertTrue((items[0] as DayItem).label.english.matches(Regex("\\d{1,2} [A-Z][a-z]{2}")))
     }
 
     @Test fun switchDividerHasNoDayLabelOrTime() {
@@ -141,7 +142,11 @@ class ChatItemsTest {
         val held = msg(1, MessageKind.User, "hi", now, state = MessageState.Held)
         assertEquals(
             "Qwen3.5 0.8B will answer the moment it's here",
-            (builder(MessageStyle.Open).build(listOf(held), "Qwen3.5 0.8B").single() as UserItem).heldNote,
+            (
+                builder(
+                    MessageStyle.Open,
+                ).build(listOf(held), "Qwen3.5 0.8B").single() as UserItem
+            ).heldNote.englishOrNull,
         )
         assertNull((builder(MessageStyle.Open).build(listOf(held), null).single() as UserItem).heldNote)
         assertNull(
@@ -185,7 +190,7 @@ class ChatItemsTest {
     @Test fun speedIsAbsentWhenNotMeasured() {
         assertNull(ChatItems.speed(null))
         assertNull(ChatItems.speed(0.0))
-        assertEquals("12 words/s", ChatItems.speed(11.6))
+        assertEquals("12 words/s", ChatItems.speed(11.6).englishOrNull)
     }
 
     @Test fun shareTextIsUntouchedUnder600AndCutAfter() {

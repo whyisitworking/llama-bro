@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.audio.SampleSource
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.voice.Dictation
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -119,7 +120,7 @@ class DictationComposerTest {
         canDictate = { true },
         onText = { texts += it },
         onUsed = {},
-        problem = { problems += it },
+        problem = { problems += it.english },
     )
 
     /** Calls [block] on the main thread, as the screen does. */

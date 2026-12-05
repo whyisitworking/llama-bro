@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.runtime.DocumentLimits
+import com.suhel.llamabro.demo.text.asUiText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +28,7 @@ class LiveLinesTest {
     private val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
     @Test fun theLimitLineAndTheProblemLineAreReadOutAsTheyAppear() {
-        val problem = ProblemLine().apply { show("That photo couldn't be opened.") }
+        val problem = ProblemLine().apply { show("That photo couldn't be opened.".asUiText()) }
         val bar = ChatBar(ChatPreviewData.header("Qwen3.5 0.8B"), "", waking = false)
         val bottom = ChatBottom(false, problem.shown.value, DocumentLimits.notSearched())
         rule.setContent {

@@ -139,7 +139,11 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             val send = heldBeforeTheRow("p.jpg") { error("disk full") }
             send.fail()
             eventually("the line") { send.vm.problem.shown.value != null }
-            assertEquals(ChatProblem("That message couldn't be sent."), send.vm.problem.shown.value)
+            assertEquals(
+                "That message couldn't be sent." to false,
+                send.vm.problem.shown.value
+                    ?.let { it.line.english to it.dismissible },
+            )
             assertEquals(ComposerDraft("what is this?", listOf("p.jpg")), send.vm.composer.value)
             letAWrongActionLand()
             assertTrue("in the draft", images.draftFile("p.jpg").exists() && !images.file("p.jpg").exists())
@@ -210,7 +214,8 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             assertEquals(
                 "That photo couldn't be opened.",
                 vm.problem.shown.value
-                    ?.line,
+                    ?.line
+                    ?.english,
             )
             assertTrue(
                 vm.composer.value.attachments
@@ -288,7 +293,8 @@ class ChatViewModelPicturesTest : ChatViewModelFixture() {
             assertEquals(
                 "A photo in your draft is gone.",
                 vm.problem.shown.value
-                    ?.line,
+                    ?.line
+                    ?.english,
             )
             // the saved state is cleaned too, so the next restore doesn't say it again
             assertEquals(arrayListOf("kept.jpg"), saved.get<ArrayList<String>>("draft.images"))

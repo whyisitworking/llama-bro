@@ -14,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -52,9 +54,11 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.Thumbnail
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.library.EmbedderArrivingRow
-import com.suhel.llamabro.demo.ui.shell.SERVER_RUNNING
 
 /**
  * The conversation, stateless: the top bar with the model's name, the messages, the limit line and the message bar
@@ -81,7 +85,7 @@ fun ChatContent(
                 Reveal(strip) {
                     // the switcher opens, as the title opens it
                     val tag = Modifier.testTag("download_strip")
-                    ChatDownloadStrip(it.fraction, it.words, it.label, actions.onSwitcher, tag)
+                    ChatDownloadStrip(it.fraction, it.words?.resolve(), it.label.resolve(), actions.onSwitcher, tag)
                 }
                 WakeHairline(state.bar.waking, progress = state.bar.wakeProgress)
             }
@@ -116,7 +120,7 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
         // a problem or a note unfolds above the bar when it arrives and folds away when it is fixed or closed
         Reveal(state.bottom.problem) { problem ->
             LimitLine(
-                problem.line,
+                problem.line.resolve(),
                 null,
                 // it answers what the person just did, and nothing else on the bar says it
                 Modifier
@@ -175,9 +179,9 @@ private fun ChatTopBar(
             if (sidebar) {
                 IconAction(
                     DemoIcons.Menu,
-                    "Chats",
+                    stringResource(R.string.common_chats),
                     actions.onMenu,
-                    mark = SERVER_RUNNING.takeIf { serving },
+                    mark = stringResource(R.string.shell_server_running).takeIf { serving },
                 )
             } else {
                 BackAction(actions.onBack)
@@ -185,8 +189,10 @@ private fun ChatTopBar(
         },
         end = {
             Inline(DemoSpacing.block) {
-                if (sidebar) IconAction(DemoIcons.NewChat, "New chat", actions.onNewChat)
-                if (bar.title.isNotEmpty()) IconAction(DemoIcons.More, "Chat options", actions.onChatActions)
+                if (sidebar) IconAction(DemoIcons.NewChat, stringResource(R.string.common_new_chat), actions.onNewChat)
+                if (bar.title.isNotEmpty()) {
+                    IconAction(DemoIcons.More, stringResource(R.string.chat_options), actions.onChatActions)
+                }
             }
         },
     )
@@ -234,8 +240,8 @@ private fun downloadIndicator(header: ChatHeader): (@Composable () -> Unit)? =
 
 /** The download's ring and percentage. Inside the title it stays a stop of its own, read apart from the names. */
 @Composable
-private fun DownloadIndicator(fraction: Float, share: String?, timeLeft: String?) {
-    val label = Format.dotted("Arriving", share, timeLeft)
+private fun DownloadIndicator(fraction: Float, share: String?, timeLeft: UiText?) {
+    val label = Format.dottedText(uiText(R.string.common_arriving), share?.asUiText(), timeLeft).resolve()
     Inline(DemoSpacing.inline, Modifier.testTag("download_ring").semantics(mergeDescendants = true) {}) {
         DownloadRing(fraction, label = label, size = DemoSize.rowRing)
         // the ring already says it, with the time left, to a screen reader; the bar shows the percentage alone
@@ -288,10 +294,20 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
     val library = live.library()
     val document = live.document()
     Stack(DemoSpacing.block) {
-        Reveal(draft.editing) { LimitLine("Editing your message", TextAction("Cancel", actions.onCancelEdit)) }
+        Reveal(draft.editing) {
+            LimitLine(
+                stringResource(R.string.chat_editing),
+                TextAction(stringResource(R.string.chat_cancel), actions.onCancelEdit),
+            )
+        }
         Composer(
             state = live.composer(),
-            placeholder = if (modelName.isEmpty()) "Message" else "Message $modelName",
+            placeholder =
+                if (modelName.isEmpty()) {
+                    stringResource(R.string.common_message)
+                } else {
+                    stringResource(R.string.chat_message_model, modelName)
+                },
             onTextChange = actions.onText,
             onSend = actions.onSend,
             onStop = actions.onStop,
@@ -307,7 +323,7 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
                 },
             document =
                 document?.let {
-                    { DocumentChip(it.label, Modifier.testTag("draft_document"), actions.onRemoveDocument) }
+                    { DocumentChip(it.label.view(), Modifier.testTag("draft_document"), actions.onRemoveDocument) }
                 },
         )
     }
@@ -325,7 +341,7 @@ private fun AttachedRow(
     onRemove: (String) -> Unit,
 ) {
     Inline(DemoSpacing.block, Modifier.testTag("attachments")) {
-        if (library) EdgeChip("Library", Modifier.testTag("library_on"))
+        if (library) EdgeChip(stringResource(R.string.common_library), Modifier.testTag("library_on"))
         for (name in names) PhotoThumb(name, thumbnail, onRemove)
     }
 }
@@ -333,7 +349,12 @@ private fun AttachedRow(
 @Composable
 private fun PhotoThumb(name: String, thumbnail: suspend (String) -> ImageBitmap?, onRemove: (String) -> Unit) {
     val picture by produceState<ImageBitmap?>(null, name) { value = thumbnail(name) }
-    Thumbnail(picture, "Attached photo", "Remove photo", { onRemove(name) })
+    Thumbnail(
+        picture,
+        stringResource(R.string.chat_attached_photo),
+        stringResource(R.string.chat_remove_photo),
+        { onRemove(name) },
+    )
 }
 
 /** The streaming row's content type, and its key until the reply's message id is known. */

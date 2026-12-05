@@ -1,9 +1,12 @@
 package com.suhel.llamabro.demo.voice
 
 import com.suhel.llamabro.LlamaBroException
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.audio.SpeechOutput
 import com.suhel.llamabro.demo.runtime.ModelHold
 import com.suhel.llamabro.demo.runtime.holdUncancelled
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.speak
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -38,7 +41,7 @@ class ReadAloud(
     /** Where speech at a rate plays. */
     private val output: (rate: Int) -> SpeechOutput,
     /** A plain line when the reply couldn't be read. */
-    private val problem: (String) -> Unit,
+    private val problem: (UiText) -> Unit,
     /** Where the speech is written: `AudioTrack.write` blocks while its buffer is full, which paces it. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -98,7 +101,7 @@ class ReadAloud(
             out?.stop()
             throw e
         } catch (expected: LlamaBroException) {
-            problem("That reply couldn't be read aloud.")
+            problem(uiText(R.string.chat_not_read_aloud))
         } finally {
             out?.close()
             held?.release()

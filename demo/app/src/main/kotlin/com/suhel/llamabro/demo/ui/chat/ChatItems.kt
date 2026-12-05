@@ -1,17 +1,21 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.runtime.Immutable
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
 import com.suhel.llamabro.demo.data.MessageKind
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.data.StoredMessage
-import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownBlocks
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.runtime.StoredFailure
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiPlural
+import com.suhel.llamabro.demo.text.uiText
+import com.suhel.llamabro.demo.ui.shell.ChatListFormat
 import com.suhel.llamabro.hub.HfModel
 import java.io.File
 import java.text.NumberFormat
@@ -34,7 +38,7 @@ sealed interface ChatItem {
     val type: String
 }
 
-@Immutable data class DayItem(val label: String, val epochDay: Long) : ChatItem {
+@Immutable data class DayItem(val label: UiText, val epochDay: Long) : ChatItem {
     override val key get() = "day-$epochDay"
     override val type get() = "day"
 }
@@ -62,9 +66,9 @@ private const val SECONDS_PER_MINUTE = 60
     val text: String,
     val images: List<File>,
     val time: String?,
-    val heldNote: String?,
+    val heldNote: UiText?,
     val voice: VoiceItem? = null,
-    val document: DocumentLabel? = null,
+    val document: DocumentLine? = null,
 ) : ChatItem {
     override val key get() = "m-$id"
     override val type get() = "user"
@@ -80,7 +84,7 @@ private const val SECONDS_PER_MINUTE = 60
     val blocks: MarkdownBlocks,
     val reasoning: String?,
     val thoughtSeconds: Int?,
-    val speed: String?,
+    val speed: UiText?,
     val time: String?,
     val stopped: Boolean,
     val failure: UiText?,
@@ -100,9 +104,10 @@ private const val SECONDS_PER_MINUTE = 60
 }
 
 /** One line of a reply's details: "Speed", "38 words/s · 14.2 tokens/s". */
-@Immutable data class ReplyDetail(val label: String, val value: String)
+@Immutable data class ReplyDetail(val label: UiText, val value: UiText)
 
-@Immutable data class SwitchItem(val id: Long, val text: String) : ChatItem {
+/** The divider where the chat moved to another model: "Switched to Gemma 3 4B". */
+@Immutable data class SwitchItem(val id: Long, val text: UiText) : ChatItem {
     override val key get() = "m-$id"
     override val type get() = "switch"
 }
@@ -145,12 +150,12 @@ class ChatItems(
         when (m.kind) {
             MessageKind.User -> userItem(m, time, waitingFor)
             MessageKind.Assistant -> replyItem(m, time, isLast)
-            MessageKind.Switch -> SwitchItem(m.id, m.text)
+            MessageKind.Switch -> SwitchItem(m.id, switchLine(m))
         }
 
     private fun userItem(m: StoredMessage, time: String?, waitingFor: String?): UserItem {
         val held = m.state == MessageState.Held && waitingFor != null
-        val heldNote = if (held) "$waitingFor will answer the moment it's here" else null
+        val heldNote = if (held) uiText(R.string.chat_held_note, waitingFor) else null
         val voice = m.voice?.let { VoiceItem(it.file, clipLength(it.millis), it.levels) }
         return UserItem(m.id, m.position, m.text, m.images, time, heldNote, voice, m.document?.let(::labelOf))
     }
@@ -174,42 +179,60 @@ class ChatItems(
             sources = Passages.cited(m.text, m.sources),
         )
 
+    /**
+     * The divider's line, said from the model it moved to; a row whose key doesn't parse shows the text it was stored
+     * with.
+     */
+    private fun switchLine(m: StoredMessage): UiText =
+        m.modelKey
+            ?.let { key -> runCatching { Names.of(HfModel.parse(key)) }.getOrNull() }
+            ?.let { uiText(R.string.chat_switched_to, it) }
+            ?: m.text.asUiText()
+
     /** The details sheet's lines, each only when it's known: replies stored before version 2 have fewer. */
     private fun details(m: StoredMessage): List<ReplyDetail> {
         val s = m.stats
         val count = NumberFormat.getIntegerInstance(locale)
 
-        fun rate(perSecond: Double) = String.format(locale, "%.1f tokens/s", perSecond)
+        fun tokens(n: Int) = uiPlural(R.plurals.chat_tokens, n, count.format(n))
+
+        fun rate(perSecond: Double) = uiText(R.string.chat_tokens_per_second, perSecond)
         return buildList {
             m.modelKey
                 ?.let { key -> runCatching { Names.of(HfModel.parse(key)) }.getOrNull() }
-                ?.let { add(ReplyDetail("Model", it)) }
-            s?.device?.let { add(ReplyDetail("Ran on", it)) }
+                ?.let { add(ReplyDetail(uiText(R.string.common_model), it.asUiText())) }
+            s?.device?.let { add(ReplyDetail(uiText(R.string.chat_detail_ran_on), it.asUiText())) }
             val words = speed(m.wordsPerSecond)
-            val tokens = s?.tokensPerSecond?.takeIf { it > 0 }?.let(::rate)
-            Format.dotted(words, tokens).takeIf { it.isNotEmpty() }?.let { add(ReplyDetail("Speed", it)) }
-            s?.replyTokens?.let { add(ReplyDetail("Reply", "${count.format(it)} tokens")) }
+            val perSecond = s?.tokensPerSecond?.takeIf { it > 0 }?.let(::rate)
+            if (words != null || perSecond != null) {
+                add(ReplyDetail(uiText(R.string.chat_detail_speed), Format.dottedText(words, perSecond)))
+            }
+            s?.replyTokens?.let { add(ReplyDetail(uiText(R.string.common_reply), tokens(it))) }
             s?.promptTokens?.let { prompt ->
                 val cached = s.cachedTokens?.takeIf { it > 0 }
                 val line =
-                    Format.dotted(
-                        "${count.format(prompt)} tokens",
-                        cached?.let { "${count.format(it)} from the cache" },
+                    Format.dottedText(
+                        tokens(prompt),
+                        cached?.let { uiText(R.string.chat_from_cache, count.format(it)) },
                     )
-                add(ReplyDetail("Prompt", line))
+                add(ReplyDetail(uiText(R.string.chat_detail_prompt), line))
             }
-            s?.promptPerSecond?.takeIf { it > 0 }?.let { add(ReplyDetail("Prompt read at", rate(it))) }
+            s?.promptPerSecond?.takeIf { it > 0 }?.let {
+                add(ReplyDetail(uiText(R.string.chat_detail_prompt_read_at), rate(it)))
+            }
             m.reasoningMillis?.let {
-                add(ReplyDetail("Thought for", "${(it.toDouble() / MILLIS_PER_SECOND).roundToInt()} s"))
+                val seconds = (it.toDouble() / MILLIS_PER_SECOND).roundToInt()
+                add(ReplyDetail(uiText(R.string.chat_detail_thought_for), uiText(R.string.chat_seconds, seconds)))
             }
             val drafted = s?.draftTokens?.takeIf { it > 0 }
             if (drafted != null) {
-                add(ReplyDetail("Drafts kept", "${count.format(s.draftAccepted ?: 0)} of ${count.format(drafted)}"))
+                val kept = uiText(R.string.chat_of, count.format(s.draftAccepted ?: 0), count.format(drafted))
+                add(ReplyDetail(uiText(R.string.chat_detail_drafts_kept), kept))
             }
         }
     }
 
-    private fun dayLabel(epochDay: Long): String {
+    private fun dayLabel(epochDay: Long): UiText {
         val today =
             Instant
                 .ofEpochMilli(now())
@@ -217,9 +240,9 @@ class ChatItems(
                 .toLocalDate()
                 .toEpochDay()
         return when (epochDay) {
-            today -> "Today"
-            today - 1 -> "Yesterday"
-            else -> DateTimeFormatter.ofPattern("d MMM", locale).format(LocalDate.ofEpochDay(epochDay))
+            today -> uiText(R.string.common_today)
+            today - 1 -> uiText(R.string.chat_yesterday)
+            else -> ChatListFormat.dayMonth(locale).format(LocalDate.ofEpochDay(epochDay)).asUiText()
         }
     }
 
@@ -228,8 +251,13 @@ class ChatItems(
         private const val MIN_SPEED = 0.5
 
         /** "38 words/s", or null when the reply has no speed (stopped, failed, or too short to measure). */
-        fun speed(wordsPerSecond: Double?): String? =
-            wordsPerSecond?.takeIf { it >= MIN_SPEED }?.let { "${it.roundToInt()} words/s" }
+        fun speed(wordsPerSecond: Double?): UiText? = wordsPerSecondOf(wordsPerSecond)?.let(::speedText)
+
+        /** The reply's whole words a second, or null when it has no speed worth showing. */
+        fun wordsPerSecondOf(wordsPerSecond: Double?): Int? = wordsPerSecond?.takeIf { it >= MIN_SPEED }?.roundToInt()
+
+        /** "38 words/s". */
+        fun speedText(wordsPerSecond: Int): UiText = uiText(R.string.chat_words_per_second, wordsPerSecond)
     }
 }
 

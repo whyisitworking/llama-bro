@@ -11,6 +11,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -59,7 +61,7 @@ class ProblemLineTest {
     }
 
     @Test fun anotherProblemHasNoCloseButton() {
-        problem.show(OTHER)
+        problem.show(OTHER.asUiText())
         show()
         rule.onNodeWithText(OTHER).assertIsDisplayed()
         rule.onNodeWithContentDescription("Dismiss").assertDoesNotExist()
@@ -67,9 +69,14 @@ class ProblemLineTest {
 
     @Test fun closingLeavesALineThatTookItsPlace() {
         problem.photoPickerMissing()
-        problem.show(OTHER)
+        problem.show(OTHER.asUiText())
         problem.dismiss()
-        assertEquals(OTHER, problem.shown.value?.line)
+        assertEquals(
+            OTHER,
+            problem.shown.value
+                ?.line
+                ?.english,
+        )
     }
 
     private companion object {

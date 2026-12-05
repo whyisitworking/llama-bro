@@ -1,6 +1,9 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.runtime.Immutable
+import com.suhel.llamabro.demo.R
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -8,7 +11,7 @@ import kotlinx.coroutines.flow.update
 
 /** What went wrong with something the person just did, in one plain [line]. A [dismissible] one has a ✕. */
 @Immutable
-data class ChatProblem(val line: String, val dismissible: Boolean = false)
+data class ChatProblem(val line: UiText, val dismissible: Boolean = false)
 
 /**
  * The plain line above the message bar: a picked photo can't be used, a message couldn't be stored, or a voice message
@@ -19,18 +22,18 @@ class ProblemLine {
     private val _shown = MutableStateFlow<ChatProblem?>(null)
     val shown: StateFlow<ChatProblem?> = _shown.asStateFlow()
 
-    fun show(line: String) {
+    fun show(line: UiText) {
         _shown.value = ChatProblem(line)
     }
 
     /** The system has no photo picker to open. No pick can clear this line, so it has its own way out. */
     fun photoPickerMissing() {
-        _shown.value = ChatProblem("This phone has no photo picker.", dismissible = true)
+        _shown.value = ChatProblem(uiText(R.string.common_no_photo_picker), dismissible = true)
     }
 
     /** As [photoPickerMissing], for the system's file picker. */
     fun filePickerMissing() {
-        _shown.value = ChatProblem("This phone has no file picker.", dismissible = true)
+        _shown.value = ChatProblem(uiText(R.string.common_no_file_picker), dismissible = true)
     }
 
     fun clear() {

@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.voice.DictationRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -159,7 +160,8 @@ class ChatViewModelVoiceTest : ChatViewModelFixture() {
             voice.release()
             eventually("the line") {
                 vm.problem.shown.value
-                    ?.line == "Nothing was heard, so nothing was sent."
+                    ?.line
+                    ?.english == "Nothing was heard, so nothing was sent."
             }
             assertNull(voice.take.value)
             assertTrue(vm.rows.value.isEmpty())

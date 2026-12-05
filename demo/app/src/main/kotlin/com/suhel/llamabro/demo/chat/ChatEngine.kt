@@ -204,6 +204,8 @@ class ChatEngine(
     askTitle: TitleAsker? = null,
     /** Whether a model is asked for titles at all, by what its load says of it (F206). */
     writesTitles: (ModelInfo) -> Boolean = ChatTitle::isWrittenBy,
+    /** What a line calls a model whose name isn't known, in the phone's language ("This model"). */
+    private val unnamedModel: () -> String = { "" },
 ) {
     private val leases =
         ModelLeases(host, settings, served = { served.value }) { key, info -> rememberSenses(settings, key, info) }
@@ -932,7 +934,7 @@ class ChatEngine(
                 )
             }
 
-        private fun currentName(): String = choice.value.key?.let(Names::of) ?: "This model"
+        private fun currentName(): String = choice.value.key?.let(Names::of) ?: unnamedModel()
 
         /** Starts the model's download again after a failure; what had arrived is kept. */
         fun retryDownload() {

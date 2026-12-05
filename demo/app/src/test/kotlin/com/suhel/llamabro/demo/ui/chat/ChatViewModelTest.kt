@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -50,7 +51,8 @@ class ChatViewModelTest : ChatViewModelFixture() {
             assertEquals(
                 "That message couldn't be sent.",
                 vm.problem.shown.value
-                    ?.line,
+                    ?.line
+                    ?.english,
             )
             assertEquals("Hi there", vm.composer.value.text)
         }

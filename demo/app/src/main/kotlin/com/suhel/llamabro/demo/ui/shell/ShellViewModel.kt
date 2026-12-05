@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.shell
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.ChatRepository
 import com.suhel.llamabro.demo.data.ChatSummary
@@ -14,6 +15,8 @@ import com.suhel.llamabro.demo.models.ModelLibrary
 import com.suhel.llamabro.demo.models.forChat
 import com.suhel.llamabro.demo.models.isLibraryEmbedder
 import com.suhel.llamabro.demo.models.withoutEmbedder
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiPlural
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.mode
 import com.suhel.llamabro.demo.ui.models.DownloadsGlance
@@ -34,15 +37,15 @@ import java.time.ZoneId
 
 /** What the drawer's Models row says beside its name. */
 sealed interface ModelCount {
-    val note: String
+    val note: UiText
 
     data class OnPhone(val models: Int) : ModelCount {
-        override val note get() = "$models on this phone"
+        override val note get() = uiPlural(R.plurals.shell_models_on_phone, models)
     }
 
     /** Nothing on the phone yet, and [models] arriving now; a paused, stopped or waiting download isn't. */
     data class Downloading(val models: Int) : ModelCount {
-        override val note get() = "$models downloading"
+        override val note get() = uiPlural(R.plurals.shell_models_downloading, models)
     }
 }
 

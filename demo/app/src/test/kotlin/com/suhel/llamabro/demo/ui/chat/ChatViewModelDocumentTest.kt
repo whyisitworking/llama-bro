@@ -18,6 +18,8 @@ import com.suhel.llamabro.demo.library.ReadFile
 import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.library.EmbedderControl
 import com.suhel.llamabro.demo.ui.library.EmbedderDownload
@@ -58,6 +60,7 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
         vm.document!!
             .shown.value
             ?.label
+            ?.let { DocumentLabel(it.name, it.detail.englishOrNull) }
 
     private suspend fun attached(
         saved: SavedStateHandle = SavedStateHandle(),
@@ -105,7 +108,8 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
                 vm.rows.value
                     .filterIsInstance<UserItem>()
                     .singleOrNull()
-                    ?.document ==
+                    ?.document
+                    ?.let { DocumentLabel(it.name, it.detail.englishOrNull) } ==
                     DocumentLabel("Lease.pdf", "12\u00A0pages")
             }
         }
@@ -170,7 +174,11 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             val vm = viewModel()
             vm.attachDocument(lease)
             val line = "Couldn't add the document. It has no text. It may be a scan."
-            eventually("the line") { vm.problem.shown.value == ChatProblem(line) }
+            eventually("the line") {
+                vm.problem.shown.value
+                    ?.let { it.line.english to it.dismissible } ==
+                    (line to false)
+            }
             assertNull(label(vm))
         }
 
@@ -182,7 +190,11 @@ class ChatViewModelDocumentTest : ChatViewModelFixture() {
             documents.draftFile(staged().single()).delete()
             val later = viewModel(saved = saved)
             assertNull(label(later))
-            assertEquals(ChatProblem("The document in your draft is gone."), later.problem.shown.value)
+            assertEquals(
+                "The document in your draft is gone." to false,
+                later.problem.shown.value
+                    ?.let { it.line.english to it.dismissible },
+            )
         }
 
     @Test fun aDraftThatWasntTakenIsSentByTryAgainAndTheLastReplyStays() =

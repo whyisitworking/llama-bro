@@ -4,7 +4,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.ChatEngine
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -48,7 +50,7 @@ internal class MessageDraft(
         val kept = saved.filter(pictureExists)
         if (kept.size != saved.size) {
             savedState[IMAGES_KEY] = ArrayList(kept)
-            problem.show("A photo in your draft is gone.")
+            problem.show(uiText(R.string.chat_photo_gone))
         }
         return ComposerDraft(
             text = savedState.get<String>(TEXT_KEY).orEmpty(),
@@ -99,7 +101,7 @@ internal class MessageDraft(
             val name =
                 saved.getOrElse {
                     if (it is CancellationException) throw it
-                    problem.show("That photo couldn't be opened.")
+                    problem.show(uiText(R.string.chat_photo_not_opened))
                     return@launch
                 }
             // two picks can race past the limit: the draft decides, atomically, whether this one fits

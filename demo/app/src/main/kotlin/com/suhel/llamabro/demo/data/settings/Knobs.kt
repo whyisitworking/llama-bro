@@ -1,5 +1,10 @@
 package com.suhel.llamabro.demo.data.settings
 
+import androidx.annotation.StringRes
+import com.suhel.llamabro.demo.R
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlin.math.roundToInt
 
 /**
@@ -7,7 +12,7 @@ import kotlin.math.roundToInt
  * slider, and llama-server's own default, which applies when nothing else sets it.
  */
 enum class Knob(
-    val label: String,
+    @param:StringRes val label: Int,
     /** The key in the stored form; llama-server's own name. */
     val key: String,
     val min: Float,
@@ -15,11 +20,11 @@ enum class Knob(
     val step: Float,
     val serverDefault: Float,
 ) {
-    Temperature("Temperature", "temperature", 0f, 2f, 0.05f, 0.8f),
-    TopP("Top P", "top_p", 0f, 1f, 0.05f, 0.95f),
-    TopK("Top K", "top_k", 0f, 100f, 1f, 40f),
-    MinP("Min P", "min_p", 0f, 1f, 0.01f, 0.05f),
-    PresencePenalty("Presence penalty", "presence_penalty", 0f, 2f, 0.1f, 0f),
+    Temperature(R.string.chat_knob_temperature, "temperature", 0f, 2f, 0.05f, 0.8f),
+    TopP(R.string.chat_knob_top_p, "top_p", 0f, 1f, 0.05f, 0.95f),
+    TopK(R.string.chat_knob_top_k, "top_k", 0f, 100f, 1f, 40f),
+    MinP(R.string.chat_knob_min_p, "min_p", 0f, 1f, 0.01f, 0.05f),
+    PresencePenalty(R.string.chat_knob_presence_penalty, "presence_penalty", 0f, 2f, 0.1f, 0f),
     ;
 
     private companion object {
@@ -27,7 +32,8 @@ enum class Knob(
     }
 
     /** How the value reads: [number], except that a Top K of 0 is "Off", as llama.cpp then keeps every word. */
-    fun format(value: Float): String = if (this == TopK && value == 0f) "Off" else number(value)
+    fun format(value: Float): UiText =
+        if (this == TopK && value == 0f) uiText(R.string.common_off) else number(value).asUiText()
 
     /** The number itself, whole for Top K. A recommended value can have many decimals. */
     fun number(value: Float): String =

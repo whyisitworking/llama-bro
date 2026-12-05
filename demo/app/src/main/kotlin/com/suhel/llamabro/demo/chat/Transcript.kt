@@ -6,9 +6,11 @@ import com.suhel.llamabro.demo.data.NewMessage
 import com.suhel.llamabro.demo.data.NewVoice
 import com.suhel.llamabro.demo.data.StoredMessage
 import com.suhel.llamabro.demo.data.db.MessageDocument
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.hub.HfModel
 
 /** The divider line for a switch to [key]. */
+@Untranslated("the stored row's text; the divider says it from the row's model key in the phone's language")
 internal fun switchNotice(key: HfModel, name: String, now: Long) =
     NewMessage(MessageKind.Switch, "Switched to $name", modelKey = key.toString(), sentAt = now)
 

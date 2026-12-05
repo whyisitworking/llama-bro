@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.audio.RecordingFailure
 import com.suhel.llamabro.demo.audio.Take
 import com.suhel.llamabro.demo.audio.VoiceRecorder
@@ -7,6 +8,8 @@ import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +51,7 @@ class VoiceComposer(
     /** A recording started. */
     private val onStart: () -> Unit,
     /** A plain line when the microphone can't be opened, or a voice message holds no speech or can't be sent. */
-    private val problem: (String) -> Unit,
+    private val problem: (UiText) -> Unit,
 ) {
     /** The recording under way or waiting. */
     val take: StateFlow<Take?> get() = recorder.take
@@ -82,8 +85,8 @@ class VoiceComposer(
             onFailure = { failure ->
                 problem(
                     when (failure) {
-                        RecordingFailure.Microphone -> "The microphone couldn't be opened."
-                        RecordingFailure.Storage -> "The recording couldn't be saved. Free some space and try again."
+                        RecordingFailure.Microphone -> uiText(R.string.common_microphone_not_opened)
+                        RecordingFailure.Storage -> uiText(R.string.chat_recording_not_saved)
                     },
                 )
             },
@@ -168,7 +171,7 @@ class VoiceComposer(
 
             false -> {
                 recorder.discard()
-                problem("Nothing was heard, so nothing was sent.")
+                problem(uiText(R.string.chat_nothing_heard))
                 false
             }
         }
@@ -198,7 +201,7 @@ class VoiceComposer(
         } catch (ignored: Exception) {
             // as the typed send: the database refused the message (its chat went meanwhile), so the recording
             // stays in the bar and the bar says so, rather than the app crashing
-            problem("That message couldn't be sent.")
+            problem(uiText(R.string.common_message_not_sent))
             false
         }
 }

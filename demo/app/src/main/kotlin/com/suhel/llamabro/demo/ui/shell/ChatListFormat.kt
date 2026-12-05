@@ -1,7 +1,13 @@
 package com.suhel.llamabro.demo.ui.shell
 
+import android.text.format.DateFormat
+import androidx.annotation.StringRes
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 import java.time.Instant
 import java.time.ZoneId
@@ -10,7 +16,13 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /** The drawer's groups (demo design §4.2). */
-enum class DayGroup(val label: String) { Today("Today"), ThisWeek("This week"), Earlier("Earlier") }
+enum class DayGroup(
+    @param:StringRes val label: Int,
+) {
+    Today(R.string.common_today),
+    ThisWeek(R.string.shell_this_week),
+    Earlier(R.string.shell_earlier),
+}
 
 /** A group of chats, newest first inside. */
 data class ChatGroup(val group: DayGroup, val chats: List<ChatSummary>)
@@ -42,24 +54,43 @@ object ChatListFormat {
         return when (dayGroup(updatedAt, now, zone)) {
             DayGroup.Today -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at)
             DayGroup.ThisWeek -> DateTimeFormatter.ofPattern("EEE", locale).format(at)
-            DayGroup.Earlier -> DateTimeFormatter.ofPattern("d MMM", locale).format(at)
+            DayGroup.Earlier -> dayMonth(locale).format(at)
         }
     }
 
+    /**
+     * A day and its month as [locale] writes them, "5 Dec" or "Dec 5" (D264). A plain JVM test's Android stub gives no
+     * pattern, so it falls back to the design's "5 Dec".
+     */
+    fun dayMonth(locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM") ?: "d MMM", locale)
+
     /** "Gemma 3 4B: Here's a tighter…" for a reply, "You: what about…" for the user's last message. */
-    fun preview(chat: ChatSummary): String {
-        if (chat.isEmpty) return ""
+    fun preview(chat: ChatSummary): UiText {
+        if (chat.isEmpty) return "".asUiText()
         // a reply with no answer text that the user stopped (while it was still thinking) says so, not a blank
-        val last =
+        val text =
             chat.lastText
                 .replace('\n', ' ')
                 .trim()
-                .ifEmpty { if (chat.lastStopped) "Stopped" else "" }
-        return if (chat.lastFromUser) "You: $last" else "${modelName(chat.modelKey)}: $last"
+        val last =
+            when {
+                text.isNotEmpty() -> text.asUiText()
+                chat.lastStopped -> uiText(R.string.common_stopped)
+                else -> "".asUiText()
+            }
+        val who =
+            when {
+                chat.lastFromUser -> uiText(R.string.common_you)
+                else -> modelName(chat.modelKey)?.asUiText() ?: uiText(R.string.common_model)
+            }
+        return uiText(R.string.shell_preview, who, last)
     }
 
-    fun modelName(modelKey: String): String = runCatching { Names.of(HfModel.parse(modelKey)) }.getOrDefault("Model")
+    /** The model's name for [modelKey]; null for a key that doesn't parse. */
+    fun modelName(modelKey: String): String? = runCatching { Names.of(HfModel.parse(modelKey)) }.getOrNull()
 
-    fun avatarLetter(modelKey: String): String =
-        modelName(modelKey).firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+    /** The first letter of the model's name, or of [unnamed] for a key that doesn't parse. */
+    fun avatarLetter(modelKey: String, unnamed: String = "?"): String =
+        (modelName(modelKey) ?: unnamed).firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
 }

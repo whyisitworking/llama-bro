@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.chat
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,7 +49,7 @@ class ChatViewModelServingTest : ChatViewModelFixture() {
             assertEquals("Qwen3.5 0.8B", vm.serving.switchStopsServing(plain))
             assertEquals(
                 "Stop serving Qwen3.5 0.8B to use Llama 3.2 3B?",
-                stopServingTitle("Qwen3.5 0.8B", "Llama 3.2 3B"),
+                stopServingTitle("Qwen3.5 0.8B", "Llama 3.2 3B").english,
             )
             // the served model itself is shared, not replaced: no question
             assertNull(vm.serving.switchStopsServing(swift))

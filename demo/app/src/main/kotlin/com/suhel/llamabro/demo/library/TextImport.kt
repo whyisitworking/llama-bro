@@ -52,9 +52,14 @@ class ReadFile(val name: String, val text: String, val pages: Int? = null)
  * provider gives or, when that says nothing useful (`application/octet-stream`), by its name. A PDF's pages come as
  * Markdown, each under its "Page N" heading.
  */
-class TextImport internal constructor(private val resolver: ContentResolver, private val pdf: PdfText) {
-    constructor(resolver: ContentResolver, path: PdfReadPath = currentPdfReadPath()) :
-        this(resolver, PdfText(path) { uri -> openPdf(resolver, path, uri) })
+class TextImport internal constructor(
+    private val resolver: ContentResolver,
+    private val pdf: PdfText,
+    /** The name of a file whose provider gives none, in the phone's language. */
+    private val unnamed: String,
+) {
+    constructor(resolver: ContentResolver, unnamed: String, path: PdfReadPath = currentPdfReadPath()) :
+        this(resolver, PdfText(path) { uri -> openPdf(resolver, path, uri) }, unnamed)
 
     /**
      * Reads [uri], telling [onPage] after each page of a PDF.
@@ -104,7 +109,7 @@ class TextImport internal constructor(private val resolver: ContentResolver, pri
 
     internal enum class Kind { Text, Pdf }
 
-    /** The file's own name, as its provider gives it; its URI's last part, or "The file", when it gives none. */
+    /** The file's own name, as its provider gives it; its URI's last part, or [unnamed], when it gives none. */
     suspend fun nameOf(uri: Uri): String =
         withContext(Dispatchers.IO) {
             val displayed =
@@ -115,7 +120,7 @@ class TextImport internal constructor(private val resolver: ContentResolver, pri
                 } catch (_: SecurityException) {
                     null
                 }
-            displayed ?: uri.lastPathSegment ?: "The file"
+            displayed ?: uri.lastPathSegment ?: unnamed
         }
 
     companion object {

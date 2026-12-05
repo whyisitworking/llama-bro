@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.chat
 import com.suhel.llamabro.demo.data.MessageState
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.letAWrongActionLand
+import com.suhel.llamabro.demo.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -58,7 +59,8 @@ class ChatViewModelEditTest : ChatViewModelFixture() {
             vm.send()
             eventually("the bar says so") {
                 vm.problem.shown.value
-                    ?.line == "That message couldn't be sent."
+                    ?.line
+                    ?.english == "That message couldn't be sent."
             }
             assertEquals(ComposerDraft("changed", editing = 0), vm.composer.value)
             assertEquals(

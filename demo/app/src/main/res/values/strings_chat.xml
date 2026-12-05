@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A chat: its top bar, the message bar, the rows, the sheets and menus, and its problem lines (D264). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- the top bar -->
+    <string name="chat_options">Chat options</string>
+    <!-- the message bar's placeholder; %1$s is the chat's model, "Message Qwen3.5 4B" -->
+    <string name="chat_message_model">Message %1$s</string>
+    <string name="chat_editing">Editing your message</string>
+    <string name="chat_cancel">Cancel</string>
+    <!-- what a screen reader says of a photo attached to the message being written -->
+    <string name="chat_attached_photo">Attached photo</string>
+    <string name="chat_remove_photo">Remove photo</string>
+    <!-- a model named in a line when its name isn't known yet: "This model can't hear voice messages…" -->
+    <string name="chat_this_model">This model</string>
+
+    <!-- the rows -->
+    <string name="chat_yesterday">Yesterday</string>
+    <!-- under a message held for a model that is still downloading; %1$s is the model's name -->
+    <string name="chat_held_note">%1$s will answer the moment it\'s here</string>
+    <!-- the divider where the chat moved to another model; %1$s is the model's name -->
+    <string name="chat_switched_to">Switched to %1$s</string>
+    <string name="chat_cut_line">Stopped at the length limit.</string>
+    <!-- goes on with a reply that stopped at the length limit -->
+    <string name="chat_continue">Continue</string>
+    <string name="chat_copy_reply">Copy reply</string>
+    <string name="chat_share_reply">Share reply</string>
+    <string name="chat_regenerate_reply">Regenerate reply</string>
+    <string name="chat_reply_details">Reply details</string>
+    <!-- the speaker under a spoken reply, which plays it again -->
+    <string name="chat_play_reply">Play the reply</string>
+    <string name="chat_stop_playing_reply">Stop playing the reply</string>
+    <!-- the speaker under a typed reply, which reads it aloud -->
+    <string name="chat_read_reply_aloud">Read the reply aloud</string>
+    <string name="chat_stop_reading_reply">Stop reading the reply</string>
+
+    <!-- a reply's details sheet: a label, then its value -->
+    <string name="chat_detail_ran_on">Ran on</string>
+    <string name="chat_detail_speed">Speed</string>
+    <string name="chat_detail_prompt">Prompt</string>
+    <string name="chat_detail_prompt_read_at">Prompt read at</string>
+    <string name="chat_detail_thought_for">Thought for</string>
+    <!-- how many of the tokens a draft model proposed the model kept -->
+    <string name="chat_detail_drafts_kept">Drafts kept</string>
+    <!-- a reply's speed; %1$d is the words a second -->
+    <string name="chat_words_per_second" tools:ignore="PluralsCandidate">%1$d words/s</string>
+    <!-- a speed in tokens a second, %1$.1f -->
+    <string name="chat_tokens_per_second">%1$.1f tokens/s</string>
+    <!-- a count of tokens, %1$s already formatted ("1,024") -->
+    <plurals name="chat_tokens">
+        <item quantity="one">%1$s token</item>
+        <item quantity="other">%1$s tokens</item>
+    </plurals>
+    <!-- how many of the prompt's tokens came from the cache, %1$s already formatted -->
+    <string name="chat_from_cache">%1$s from the cache</string>
+    <!-- how long the model thought, in seconds -->
+    <string name="chat_seconds">%1$d s</string>
+    <!-- drafts kept: "180 of 240", both already formatted -->
+    <string name="chat_of">%1$s of %2$s</string>
+
+    <!-- the share card's last line, after the reply's speed: "38 words/s · on this phone" -->
+    <string name="chat_on_this_phone">on this phone</string>
+
+    <!-- the long-press menu of a message -->
+    <string name="chat_copy">Copy</string>
+    <string name="chat_share">Share</string>
+    <string name="chat_regenerate">Regenerate</string>
+    <string name="chat_edit">Edit</string>
+
+    <!-- the model switcher -->
+    <string name="chat_this_chat">This chat</string>
+    <!-- the row that opens the chat's own sampling values -->
+    <string name="chat_inference">Inference</string>
+    <string name="chat_model_values">The model\'s values</string>
+    <plurals name="chat_values_changed">
+        <item quantity="one">%1$d value changed for this chat</item>
+        <item quantity="other">%1$d values changed for this chat</item>
+    </plurals>
+    <!-- the switcher's section with the model loaded in memory -->
+    <string name="chat_in_memory">In memory</string>
+    <string name="chat_get_more_models">Get more models</string>
+    <!-- asked before a switch would stop serving a model to the Wi-Fi; %1$s is the served model, %2$s the other -->
+    <string name="chat_stop_serving_title">Stop serving %1$s to use %2$s?</string>
+    <string name="chat_stop_serving_text">Computers on the Wi-Fi using it lose their connection.</string>
+
+    <!-- the chat's own sampling values -->
+    <string name="chat_sampling_title">Inference for this chat</string>
+    <string name="chat_changed_for_this_chat">Changed for this chat</string>
+    <string name="chat_model_setting">The model\'s setting</string>
+    <!-- the sampling values' names, as llama.cpp's own settings name them -->
+    <string name="chat_knob_temperature">Temperature</string>
+    <string name="chat_knob_top_p">Top P</string>
+    <string name="chat_knob_top_k">Top K</string>
+    <string name="chat_knob_min_p">Min P</string>
+    <string name="chat_knob_presence_penalty">Presence penalty</string>
+
+    <!-- the Think sheet: how long the model thinks before it answers -->
+    <string name="chat_think_title">Think before answering</string>
+    <string name="chat_think_quick">Quick</string>
+    <string name="chat_think_balanced">Balanced</string>
+    <string name="chat_think_deep">Deep</string>
+    <string name="chat_think_off_hint">Answers straight away</string>
+    <string name="chat_think_quick_hint">A short think first</string>
+    <string name="chat_think_deep_hint">Takes as long as it needs</string>
+
+    <!-- the + menu -->
+    <string name="chat_attach_title">Add to your message</string>
+    <string name="chat_photo">Photo</string>
+    <string name="chat_document">Document</string>
+    <string name="chat_document_kinds">PDF, text or Markdown</string>
+    <string name="chat_use_library_detail">Answers from your documents, with their sources</string>
+
+    <!-- an empty chat's starter prompts: a tap sends them as the person's message -->
+    <string name="chat_starter_plan_week">Plan my week</string>
+    <string name="chat_starter_explain">Explain something simply</string>
+    <string name="chat_starter_write_message">Help me write a message</string>
+
+    <!-- voice mode's note when it doesn't carry on the chat above -->
+    <string name="chat_voice_starts_fresh">Voice starts fresh: it doesn\'t see the messages above.</string>
+
+    <!-- a document in the message bar -->
+    <!-- the name of a file whose app gives it none -->
+    <string name="chat_unnamed_file">The file</string>
+    <!-- while a PDF is read, page by page -->
+    <string name="chat_reading_page">Reading page %1$d of %2$d</string>
+    <plurals name="chat_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+
+    <!-- the problem line above the message bar -->
+    <string name="chat_document_gone">The document in your draft is gone.</string>
+    <!-- %1$s is why, a sentence of its own: "It has no text." -->
+    <string name="chat_document_not_added">Couldn\'t add the document. %1$s</string>
+    <string name="chat_photo_gone">A photo in your draft is gone.</string>
+    <string name="chat_photo_not_opened">That photo couldn\'t be opened.</string>
+    <!-- %1$s is the search model's name -->
+    <string name="chat_download_not_cancelled">Couldn\'t cancel the download of %1$s.</string>
+    <string name="chat_recording_not_saved">The recording couldn\'t be saved. Free some space and try again.</string>
+    <string name="chat_nothing_heard">Nothing was heard, so nothing was sent.</string>
+    <string name="chat_no_room_to_listen">There\'s no room to listen. Free some space and try again.</string>
+    <string name="chat_not_written_down">That couldn\'t be written down. Try again.</string>
+    <string name="chat_dictation_not_started">Dictation couldn\'t start. Try again.</string>
+    <string name="chat_not_read_aloud">That reply couldn\'t be read aloud.</string>
+</resources>

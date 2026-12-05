@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.audio.PlayingClip
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -86,8 +88,8 @@ fun MessageRow(
     easeIn: Boolean = false,
 ) {
     when (item) {
-        is DayItem -> DayLabel(item.label)
-        is SwitchItem -> SwitchDivider(item.text)
+        is DayItem -> DayLabel(item.label.resolve())
+        is SwitchItem -> SwitchDivider(item.text.resolve())
         is UserItem -> UserRow(item, actions)
         is ReplyItem -> ReplyRow(item, style, actions, showActions, easeIn)
     }
@@ -114,9 +116,9 @@ private fun UserRow(item: UserItem, actions: MessageActions) {
             voice = voice,
             onVoiceToggle = { item.voice?.let { actions.toggleVoice(item.id, it.file) } },
             caption = item.text.takeIf { item.voice != null },
-            document = item.document,
+            document = item.document?.view(),
         )
-        if (item.heldNote != null) HeldNote(item.heldNote)
+        if (item.heldNote != null) HeldNote(item.heldNote.resolve())
     }
 }
 
@@ -132,8 +134,8 @@ private fun ReplyRow(
     // a cut reply that can go on says so with its way out below; one that can't any more is marked like a stopped one
     val note =
         when {
-            item.stopped -> "Stopped"
-            item.cut && !item.canContinue -> CUT_LINE
+            item.stopped -> stringResource(R.string.common_stopped)
+            item.cut && !item.canContinue -> stringResource(R.string.chat_cut_line)
             else -> null
         }
     val view = ReplyView(item.id, item.blocks, item.reasoning, item.thoughtSeconds, note, item.time, typing = false)
@@ -142,12 +144,15 @@ private fun ReplyRow(
         if (item.failure !=
             null
         ) {
-            LimitLine(item.failure.resolve(), TextAction("Try again") { actions.regenerate(item.position) })
+            LimitLine(
+                item.failure.resolve(),
+                TextAction(stringResource(R.string.common_try_again)) { actions.regenerate(item.position) },
+            )
         }
         if (item.canContinue) {
             LimitLine(
-                CUT_LINE,
-                TextAction("Continue") { actions.continueReply(item.position) },
+                stringResource(R.string.chat_cut_line),
+                TextAction(stringResource(R.string.chat_continue)) { actions.continueReply(item.position) },
                 Modifier.testTag("cut_line"),
             )
         }
@@ -156,11 +161,23 @@ private fun ReplyRow(
         if (showActions && item.failure == null) {
             ReplyActions(easeIn = easeIn) {
                 SpeakerAction(item, actions)
-                ReplyAction(DemoIcons.Copy, "Copy reply", { actions.copy(item.text) })
-                ReplyAction(DemoIcons.Share, "Share reply", { actions.share(item.position) })
-                ReplyAction(DemoIcons.Regenerate, "Regenerate reply", { actions.regenerate(item.position) })
+                ReplyAction(DemoIcons.Copy, stringResource(R.string.chat_copy_reply), { actions.copy(item.text) })
+                ReplyAction(
+                    DemoIcons.Share,
+                    stringResource(R.string.chat_share_reply),
+                    { actions.share(item.position) },
+                )
+                ReplyAction(
+                    DemoIcons.Regenerate,
+                    stringResource(R.string.chat_regenerate_reply),
+                    { actions.regenerate(item.position) },
+                )
                 if (item.details.isNotEmpty()) {
-                    ReplyAction(DemoIcons.Info, "Reply details", { actions.details(item.position) })
+                    ReplyAction(
+                        DemoIcons.Info,
+                        stringResource(R.string.chat_reply_details),
+                        { actions.details(item.position) },
+                    )
                 }
             }
         }
@@ -229,7 +246,7 @@ private fun SpeakerAction(item: ReplyItem, actions: MessageActions) {
         val playing = actions.playing()?.let { it.messageId == item.id && it.playing } == true
         IconAction(
             DemoIcons.Speaker,
-            if (playing) "Stop playing the reply" else "Play the reply",
+            stringResource(if (playing) R.string.chat_stop_playing_reply else R.string.chat_play_reply),
             { actions.toggleVoice(item.id, speech) },
             style = if (playing) IconActionStyle.Small else IconActionStyle.Quiet,
         )
@@ -237,7 +254,7 @@ private fun SpeakerAction(item: ReplyItem, actions: MessageActions) {
         val reading = actions.reading() == item.id
         IconAction(
             DemoIcons.Speaker,
-            if (reading) "Stop reading the reply" else "Read the reply aloud",
+            stringResource(if (reading) R.string.chat_stop_reading_reply else R.string.chat_read_reply_aloud),
             { actions.readAloud(item.id, item.text) },
             style = if (reading) IconActionStyle.Small else IconActionStyle.Quiet,
         )
@@ -258,9 +275,6 @@ private fun SourceChips(sources: List<Source>, onOpen: (Source) -> Unit) {
         centered = false,
     )
 }
-
-/** A reply that reached its length limit (D60). */
-private const val CUT_LINE = "Stopped at the length limit."
 
 /** The reply being written: its own row, so a token redraws this and nothing above it. */
 @Composable

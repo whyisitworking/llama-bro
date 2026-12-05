@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
 import com.suhel.llamabro.demo.designsystem.components.TextAction
@@ -58,6 +60,7 @@ fun ColumnScope.ActionsContent(
     onDelete: () -> Unit,
 ) = MenuBody(title, chatActions(title, asking, onRename, onAskDelete, onDelete))
 
+@Composable
 private fun chatActions(
     title: String,
     asking: Boolean,
@@ -67,15 +70,15 @@ private fun chatActions(
 ): List<MenuItem> {
     val question =
         RowQuestion(
-            "Delete “$title”?",
-            TextAction("Delete", onDelete),
+            stringResource(R.string.shell_delete_question, title),
+            TextAction(stringResource(R.string.shell_delete), onDelete),
             onCancel = { onAskDelete(false) },
-            detail = "Its messages go, with any photos and recordings in them.",
+            detail = stringResource(R.string.shell_delete_detail),
         )
     return listOf(
-        MenuItem.Action("Rename", DemoIcons.Edit, onRename),
+        MenuItem.Action(stringResource(R.string.shell_rename), DemoIcons.Edit, onRename),
         MenuItem.Action(
-            "Delete",
+            stringResource(R.string.shell_delete),
             DemoIcons.Delete,
             { onAskDelete(true) },
             danger = true,
@@ -89,5 +92,12 @@ private fun chatActions(
 fun ColumnScope.RenameContent(title: String, name: String, onName: (String) -> Unit, onSave: () -> Unit) =
     MenuBody(title, emptyList(), field = renameField(name, onName, onSave))
 
+@Composable
 private fun renameField(name: String, onName: (String) -> Unit, onSave: () -> Unit) =
-    MenuField(name, onName, "Chat name", TextAction("Save", onSave), canSave = name.isNotBlank())
+    MenuField(
+        name,
+        onName,
+        stringResource(R.string.shell_chat_name),
+        TextAction(stringResource(R.string.common_save), onSave),
+        canSave = name.isNotBlank(),
+    )

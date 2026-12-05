@@ -7,6 +7,7 @@ import com.suhel.llamabro.Model
 import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.models.ModelInUse
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -153,7 +154,9 @@ class ModelHost(
             // replaced while it waited, and no turn holds it (none can now): loading it would only close it again
             if (current !== this && holders.value == 0) {
                 failed = true
-                return Result.failure(CancellationException("replaced before it loaded"))
+                @Untranslated("an exception's message, for the log")
+                val replaced = CancellationException("replaced before it loaded")
+                return Result.failure(replaced)
             }
             return try {
                 val loaded =

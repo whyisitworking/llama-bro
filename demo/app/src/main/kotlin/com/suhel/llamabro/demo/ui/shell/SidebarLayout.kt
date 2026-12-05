@@ -11,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChatSummary
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DrawerFoot
@@ -115,16 +117,16 @@ fun DrawerContent(
         top = {
             Column {
                 DrawerHead(
-                    "Llama Bro",
+                    stringResource(R.string.app_name),
                     DemoIcons.NewChat,
-                    "New chat",
+                    stringResource(R.string.common_new_chat),
                     onNewChat,
                     Modifier.semantics { traversalIndex = -1f },
                 )
                 SearchField(
                     searchText,
                     onSearch,
-                    "Search chats",
+                    stringResource(R.string.common_search_chats),
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = DemoSpacing.gutter)
@@ -136,11 +138,26 @@ fun DrawerContent(
             DrawerFoot(Modifier.semantics { traversalIndex = -1f }) {
                 // before the library is read the count is unknown: "Models" alone, not a "0" that a frame later
                 // corrects
-                NavRow(DemoIcons.Models, "Models", onModels, note = modelCount?.note)
-                NavRow(DemoIcons.Download, "Downloads", onDownloads, note = downloads?.note?.resolve())
-                NavRow(DemoIcons.Library, "Library", onLibrary)
-                NavRow(DemoIcons.Serve, "Server", onServer, note = if (serving) "Running" else null)
-                NavRow(DemoIcons.Settings, "Settings", onSettings)
+                NavRow(
+                    DemoIcons.Models,
+                    stringResource(R.string.common_models),
+                    onModels,
+                    note = modelCount?.note?.resolve(),
+                )
+                NavRow(
+                    DemoIcons.Download,
+                    stringResource(R.string.common_downloads),
+                    onDownloads,
+                    note = downloads?.note?.resolve(),
+                )
+                NavRow(DemoIcons.Library, stringResource(R.string.common_library), onLibrary)
+                NavRow(
+                    DemoIcons.Serve,
+                    stringResource(R.string.common_server),
+                    onServer,
+                    note = if (serving) stringResource(R.string.shell_running) else null,
+                )
+                NavRow(DemoIcons.Settings, stringResource(R.string.common_settings), onSettings)
             }
         },
         // the drawer's page is drawn on its panel, which the bars blur with it
@@ -161,14 +178,16 @@ fun DrawerContent(
             // a plain line at the top of where the chats would be, never centred in empty space (D117), on the rows'
             // 24 dp text line
             Notice(
-                if (searchText.isBlank()) "No chats yet. Start one." else "No chats match.",
+                stringResource(
+                    if (searchText.isBlank()) R.string.common_no_chats_yet else R.string.common_no_chats_match,
+                ),
                 Modifier.padding(bars.topOnly()).padding(start = DemoSpacing.block),
             )
         } else {
             ChatHistoryList(
                 groups.map { group ->
                     ChatHistoryGroup(
-                        group.group.label,
+                        stringResource(group.group.label),
                         group.chats.map {
                             ChatHistoryEntry(
                                 it.id,

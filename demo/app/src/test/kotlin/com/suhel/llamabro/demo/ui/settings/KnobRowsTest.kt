@@ -44,6 +44,8 @@ import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.designsystem.components.TypedValue
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.chat.ChatSamplingContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -176,7 +178,7 @@ class KnobRowsTest {
             assertEquals(TypedValue.Number(knob.min), knob.typed(least))
             assertEquals(TypedValue.Number(knob.max), knob.typed(" $most "))
             for (text in listOf("", "x", "-1", "101", "1e9", "NaN", "1.2.3")) {
-                assertTrue("${knob.label}: \"$text\"", knob.typed(text) is TypedValue.Refused)
+                assertTrue("${uiText(knob.label).english}: \"$text\"", knob.typed(text) is TypedValue.Refused)
             }
         }
         assertEquals(TypedValue.Number(0.95f), Knob.TopP.typed("0,95"))
@@ -285,7 +287,7 @@ class KnobRowsTest {
         showModel(fontScale = 2f)
         type("Presence penalty, 1.5", "9")
         val texts =
-            Knob.entries.flatMap { listOf(it.label, it.meaning) } +
+            Knob.entries.flatMap { listOf(uiText(it.label).english, it.meaning) } +
                 listOf("1.5", "Changed", "Reset", "Cancel", "Set", "Type a number from 0 to 2.") +
                 "Reset to the model's defaults"
         for (text in texts) {

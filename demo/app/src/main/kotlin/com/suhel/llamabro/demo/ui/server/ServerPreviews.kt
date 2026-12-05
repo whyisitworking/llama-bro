@@ -3,15 +3,17 @@ package com.suhel.llamabro.demo.ui.server
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.Thermal
-import com.suhel.llamabro.demo.ui.chat.STOP_SERVING_TEXT
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.chat.stopServingTitle
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
@@ -113,9 +115,9 @@ internal fun ServerContentPreview(
 internal fun StopServingDialogPreview() {
     PreviewFrame {
         DialogCard(
-            stopServingTitle("Qwen3.5 4B", "Gemma 3 4B"),
-            STOP_SERVING_TEXT,
-            "Stop serving",
+            stopServingTitle("Qwen3.5 4B", "Gemma 3 4B").resolve(),
+            stringResource(R.string.chat_stop_serving_text),
+            stringResource(R.string.common_stop_serving),
             {},
             {},
             Modifier.gutterPadding(),

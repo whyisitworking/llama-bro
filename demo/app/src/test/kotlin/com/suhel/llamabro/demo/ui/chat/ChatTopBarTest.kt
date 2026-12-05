@@ -43,6 +43,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -294,11 +296,11 @@ class ChatTopBarTest {
     @Test fun theStripSaysHowFarTheDownloadIsAndAStillOneHasItsRingAlone() {
         val arriving = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f, "42%", "about 2 min")
         assertEquals(
-            StripDownload(0.42f, "Downloading\u00A0· 42%", "Downloading\u00A0· 42%\u00A0· about 2 min"),
-            StripDownload.of(arriving),
+            Triple(0.42f, "Downloading\u00A0· 42%", "Downloading\u00A0· 42%\u00A0· about 2 min"),
+            StripDownload.of(arriving)?.inEnglish(),
         )
         val still = ChatPreviewData.header("Qwen3.5 0.8B", 0.42f)
-        assertEquals(StripDownload(0.42f, null, "Arriving"), StripDownload.of(still))
+        assertEquals(Triple(0.42f, null, "Arriving"), StripDownload.of(still)?.inEnglish())
         assertNull(StripDownload.of(ChatPreviewData.header("Qwen3.5 0.8B")))
     }
 
@@ -358,3 +360,5 @@ class ChatTopBarTest {
         val LARGE = listOf(1.3f, 2f)
     }
 }
+
+private fun StripDownload.inEnglish() = Triple(fraction, words.englishOrNull, label.english)

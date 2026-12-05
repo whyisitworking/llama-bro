@@ -1,7 +1,9 @@
 package com.suhel.llamabro.demo.ui.settings
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import com.suhel.llamabro.demo.chat.KnobSource
 import com.suhel.llamabro.demo.chat.KnobValue
 import com.suhel.llamabro.demo.data.settings.Knob
@@ -9,6 +11,7 @@ import com.suhel.llamabro.demo.designsystem.components.GroupScope
 import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.components.TypedValue
 import com.suhel.llamabro.demo.designsystem.components.ValueEntry
+import com.suhel.llamabro.demo.text.resolve
 import kotlin.math.roundToInt
 
 /**
@@ -24,10 +27,11 @@ fun GroupScope.knobRows(
 ) {
     for ((knob, v) in values) {
         row(key = knob) {
+            val resources = LocalResources.current
             SliderRow(
-                knob.label,
+                stringResource(knob.label),
                 v.value,
-                knob::format,
+                { knob.format(it).resolve(resources) },
                 knob.min..knob.max,
                 steps = ((knob.max - knob.min) / knob.step).roundToInt() - 1,
                 onValueChange = { onChange(knob, it) },

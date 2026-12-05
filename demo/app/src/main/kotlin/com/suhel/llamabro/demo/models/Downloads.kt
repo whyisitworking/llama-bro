@@ -4,6 +4,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import com.suhel.llamabro.ModelSource
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.hub.CachedModel
 import com.suhel.llamabro.hub.DownloadState
 import com.suhel.llamabro.hub.HfModel
@@ -177,6 +178,7 @@ internal fun workEnds(infos: Flow<List<WorkInfo>>, seenRunning: Boolean = false)
 private data class WorkWatch(val live: Boolean = false, val ended: Boolean = false)
 
 /** A load was asked for a model that is not on the phone; the app downloads only when the person says Get (D64). */
+@Untranslated("an exception's message, for the log")
 class NotOnPhone(val model: HfModel) : Exception("$model is not on the phone")
 
 /**

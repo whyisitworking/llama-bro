@@ -6,6 +6,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.runtime.Limits
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.uiText
 
 /** Fixed values the previews of the chat screen share: one believable conversation, in each state a chat can be in. */
@@ -22,8 +23,16 @@ internal object ChatPreviewData {
         position: Int,
         text: String,
         time: String? = null,
+        /** The model the message waits for. */
         held: String? = null,
-    ) = UserItem(id, position, text, images = emptyList(), time = time, heldNote = held)
+    ) = UserItem(
+        id,
+        position,
+        text,
+        images = emptyList(),
+        time = time,
+        heldNote = held?.let { uiText(R.string.chat_held_note, it) },
+    )
 
     fun reply(
         id: Long,
@@ -32,7 +41,7 @@ internal object ChatPreviewData {
         time: String? = null,
         thoughtSeconds: Int? = null,
         reasoning: String? = null,
-        speed: String? = "38 words/s",
+        speed: UiText? = ChatItems.speedText(38),
         stopped: Boolean = false,
         failure: UiText? = null,
         cut: Boolean = false,
@@ -112,7 +121,7 @@ internal object ChatPreviewData {
 
     /** The same, as the chat list layout draws it: a day label, and a time in each message's corner. */
     val bubbles: List<ChatItem> =
-        listOf(DayItem("Today", 1)) +
+        listOf(DayItem(uiText(R.string.common_today), 1)) +
             conversation.map {
                 when (it) {
                     is UserItem -> it.copy(time = "9:38")
@@ -121,10 +130,10 @@ internal object ChatPreviewData {
                 }
             }
 
-    val withSwitch: List<ChatItem> = conversation + SwitchItem(5, "Switched to Qwen3.5 4B")
+    val withSwitch: List<ChatItem> = conversation + SwitchItem(5, uiText(R.string.chat_switched_to, "Qwen3.5 4B"))
 
     val held: List<ChatItem> =
-        listOf(user(1, 0, "Hello when you're ready", held = "Qwen3.5 0.8B will answer the moment it's here"))
+        listOf(user(1, 0, "Hello when you're ready", held = "Qwen3.5 0.8B"))
 
     val failed: List<ChatItem> =
         listOf(
@@ -175,5 +184,5 @@ internal object ChatPreviewData {
     val visionLimit = Limits.noVision("Qwen3.5 0.8B")
 
     fun header(name: String, fraction: Float? = null, share: String? = null, timeLeft: String? = null) =
-        ChatHeader(name, fraction, share, timeLeft)
+        ChatHeader(name, fraction, share, timeLeft?.asUiText())
 }

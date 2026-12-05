@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.BottomTabs
@@ -88,9 +90,6 @@ class ChatChrome(
     /** The server runs: the menu that leads to it has a dot (D247). */
     val serving: Boolean = false,
 )
-
-/** What a screen reader says of the dot on the way to the server while it runs (D247). */
-internal const val SERVER_RUNNING = "Server running"
 
 internal val settingsRoutes =
     SettingsRoutes(
@@ -235,9 +234,9 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
                     if (chrome.layout == AppLayout.Sidebar) {
                         IconAction(
                             DemoIcons.Menu,
-                            "Chats",
+                            stringResource(R.string.common_chats),
                             onClick = chrome.onMenu,
-                            mark = SERVER_RUNNING.takeIf { chrome.serving },
+                            mark = stringResource(R.string.shell_server_running).takeIf { chrome.serving },
                         )
                     } else {
                         BackAction(chrome.onBack)
@@ -248,7 +247,7 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
         modifier = Modifier.fillMaxSize(),
     ) { bars ->
         Box(Modifier.fillMaxSize().padding(bars), contentAlignment = Alignment.Center) {
-            EmptyLine("What's on your mind?")
+            EmptyLine(stringResource(R.string.common_whats_on_your_mind))
         }
     }
 }
@@ -348,7 +347,7 @@ internal fun ChatListShell(nav: NavHostController, route: String?, serving: Bool
         if (tab != null) {
             BottomTabs(
                 // the Server tab has a dot while the server runs (D247)
-                ChatListTabs.map { if (serving && it == ServerTab) it.copy(mark = SERVER_RUNNING) else it },
+                chatListTabs(serving),
                 tab,
                 { if (it != tab) nav.openTab(chatListRoutes[it]) },
                 Modifier

@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.suhel.llamabro.DeviceKind
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.data.settings.Knob
@@ -24,6 +25,7 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
@@ -115,7 +117,7 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                 screen(
                     swift,
                     ChatPreviewData.conversation,
-                    bottom = ChatBottom(false, ChatProblem("That photo couldn't be opened."), null),
+                    bottom = ChatBottom(false, ChatProblem(uiText(R.string.chat_photo_not_opened)), null),
                 ),
                 draft =
                     ComposerDraft(
@@ -137,7 +139,7 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                 screen(
                     writer,
                     ChatPreviewData.conversation,
-                    bottom = ChatBottom(false, ChatProblem("This phone has no photo picker.", true), null),
+                    bottom = ChatBottom(false, ChatProblem(uiText(R.string.common_no_photo_picker), true), null),
                 ),
             ),
             ChatPreview(
@@ -146,7 +148,7 @@ internal class ChatScreenStates : PreviewParameterProvider<ChatPreview> {
                 screen(
                     writer,
                     ChatPreviewData.conversation,
-                    bottom = ChatBottom(false, ChatProblem("Dictation couldn't start. Try again."), null),
+                    bottom = ChatBottom(false, ChatProblem(uiText(R.string.chat_dictation_not_started)), null),
                 ),
             ),
             ChatPreview("Stored chat, downloading", AppLayout.Sidebar, screen(arriving, ChatPreviewData.held)),
@@ -405,7 +407,7 @@ internal fun ShareCardPreview() {
     PreviewFrame {
         Column(Modifier.gutterPadding()) {
             ShareCard(
-                ShareCardContent("Here's a tighter version that leads with what you do.", "Gemma 3 4B", "38 words/s"),
+                ShareCardContent("Here's a tighter version that leads with what you do.", "Gemma 3 4B", 38),
             )
         }
     }

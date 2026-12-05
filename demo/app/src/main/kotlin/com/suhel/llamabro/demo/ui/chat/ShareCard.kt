@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
@@ -40,13 +41,15 @@ import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.models.ModelName
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /** What a share card holds (demo design §4.4): the reply's text, already cut at 600 characters, and who said it. */
-data class ShareCardContent(val text: String, val modelName: String, val speed: String?)
+data class ShareCardContent(val text: String, val modelName: String, val wordsPerSecond: Int?)
 
 /** The card: canvas background, 16 dp padding; the model's name in serif; "<n> words/s · on this phone". */
 @Composable
@@ -56,7 +59,9 @@ fun ShareCard(content: ShareCardContent, modifier: Modifier = Modifier) {
         Text(content.text, color = colors.ink, style = DemoType.body)
         ModelName(content.modelName)
         Text(
-            Format.dotted(content.speed, "on this phone"),
+            Format
+                .dottedText(content.wordsPerSecond?.let(ChatItems::speedText), uiText(R.string.chat_on_this_phone))
+                .resolve(),
             color = colors.muted,
             style = DemoType.bodySmall,
         )

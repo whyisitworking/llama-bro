@@ -1,17 +1,22 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.db.MessageDocument
 import com.suhel.llamabro.demo.designsystem.patterns.chat.DocumentLabel
 import com.suhel.llamabro.demo.library.ImportRefused
 import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.ReadFile
-import com.suhel.llamabro.demo.ui.library.count
-import com.suhel.llamabro.demo.ui.library.reading
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiPlural
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.library.refusal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,11 +43,23 @@ interface DraftFiles {
 
 /** The document in the message bar: what its chip says, and the document once it is read (null while it is). */
 @Immutable
-data class DraftDocument(val label: DocumentLabel, val document: MessageDocument? = null)
+data class DraftDocument(val label: DocumentLine, val document: MessageDocument? = null)
+
+/** A document's chip, with its [detail] in the app's words, which [view] says in the phone's language (D264). */
+@Immutable
+data class DocumentLine(val name: String, val detail: UiText? = null)
+
+/** The design system's chip for this line, in the phone's language. */
+@Composable
+@ReadOnlyComposable
+fun DocumentLine.view(): DocumentLabel = DocumentLabel(name, detail?.resolve())
 
 /** A document as its chip says it: "Lease agreement.pdf · 12 pages"; text and Markdown are their name alone. */
 internal fun labelOf(document: MessageDocument) =
-    DocumentLabel(document.name, document.pages?.let { count(it, "page") })
+    DocumentLine(document.name, document.pages?.let { uiPlural(R.plurals.chat_pages, it) })
+
+/** "Reading page 3 of 12" while a PDF is read; "Reading" before its first page. */
+private fun readingPage(pages: PagesRead) = uiText(R.string.chat_reading_page, pages.done, pages.of)
 
 /**
  * The message bar's one document: read in [scope], the screen's, staged, then taken by a send. It follows the draft's
@@ -80,7 +97,7 @@ class DocumentDraft(
             _shown.value = DraftDocument(labelOf(document), document)
         } else if (file != null) {
             save(null)
-            problem.show("The document in your draft is gone.")
+            problem.show(uiText(R.string.chat_document_gone))
         }
     }
 
@@ -91,10 +108,10 @@ class DocumentDraft(
             scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     val name = files.nameOf(uri)
-                    update(job) { DraftDocument(DocumentLabel(name, "Reading")) }
+                    update(job) { DraftDocument(DocumentLine(name, uiText(R.string.common_reading))) }
                     val file =
                         files.read(uri) { pages ->
-                            update(job) { DraftDocument(DocumentLabel(name, reading(pages).first)) }
+                            update(job) { DraftDocument(DocumentLine(name, readingPage(pages))) }
                         }
                     // a text once staged is always either the bar's or deleted, whatever is cancelled meanwhile
                     withContext(NonCancellable) { keep(job, file) }
@@ -136,7 +153,7 @@ class DocumentDraft(
                 read = null
                 null
             }
-        if (mine) problem.show("Couldn't add the document. ${refusal(reason)}")
+        if (mine) problem.show(uiText(R.string.chat_document_not_added, refusal(reason)))
     }
 
     /** Shows what [change] gives if [job]'s is still the bar's read; false when it was taken away or replaced. */

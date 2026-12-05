@@ -5,6 +5,7 @@ import com.suhel.llamabro.ModelSource
 import com.suhel.llamabro.demo.audio.SpeechOutput
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.runtime.ModelHold
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,7 @@ class ReadAloudTest {
                     hold = { ModelHold(model) { released.set(true) } },
                     voice = { "male" },
                     output = { rate -> Speaker(rate).also(speakers::add) },
-                    problem = { problem.set(it) },
+                    problem = { problem.set(it.english) },
                 )
             withTimeout(TIMEOUT) { reader.toggle(7L, "Hello **there**.").join() }
             eventually("the model let go") { released.get() }
@@ -180,7 +181,7 @@ class ReadAloudTest {
                     { ModelHold(model) {} },
                     { null },
                     { Speaker(it, blocking = true).also(speakers::add) },
-                    problem = { problem.set(it) },
+                    problem = { problem.set(it.english) },
                 )
             reader.toggle(1L, "Hi.")
             eventually("the line") { problem.get() != null }

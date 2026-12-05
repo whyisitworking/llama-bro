@@ -1,11 +1,16 @@
 package com.suhel.llamabro.demo.ui.chat
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -19,7 +24,9 @@ import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.FitLabel
 import com.suhel.llamabro.demo.models.Fits
 import com.suhel.llamabro.demo.models.LibraryModel
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.models.ModelEntry
 import com.suhel.llamabro.demo.ui.models.capabilities
 import com.suhel.llamabro.demo.ui.models.level
@@ -46,13 +53,12 @@ fun ModelSwitcherSheet(
     sampling: SheetSampling? = null,
 ) {
     var pressed by remember { mutableStateOf<HfModel?>(null) }
-    ChoiceSheet(SWITCHER_TITLE, onDismiss) {
+    val resources = LocalResources.current
+    ChoiceSheet(stringResource(R.string.common_models), onDismiss) {
         val choosing = Choosing(library, current, facts, pressed) { pressed = it }
-        switcher(choosing, onSwitch, onUseForNewChats, onInfo, onGetMore, onDismiss, memory, sampling)
+        switcher(resources, choosing, onSwitch, onUseForNewChats, onInfo, onGetMore, onDismiss, memory, sampling)
     }
 }
-
-private const val SWITCHER_TITLE = "Models"
 
 /**
  * The chat's sampling row (D60): how many values the chat changed, opening its sheet. A chat with no message yet has
@@ -78,9 +84,10 @@ fun ColumnScope.ModelSwitcherContent(
     sampling: SheetSampling? = null,
 ) {
     var pressed by remember { mutableStateOf<HfModel?>(null) }
-    ChoiceBody(SWITCHER_TITLE) {
+    val resources = LocalResources.current
+    ChoiceBody(stringResource(R.string.common_models)) {
         val choosing = Choosing(library, current, facts, pressed) { pressed = it }
-        switcher(choosing, onSwitch, onUseForNewChats, onInfo, onGetMore, onDone, memory, sampling)
+        switcher(resources, choosing, onSwitch, onUseForNewChats, onInfo, onGetMore, onDone, memory, sampling)
     }
 }
 
@@ -95,6 +102,7 @@ private class Choosing(
 
 @Suppress("LongParameterList") // the sheet's own, passed on
 private fun SheetSections.switcher(
+    resources: Resources,
     choosing: Choosing,
     onSwitch: (HfModel) -> Unit,
     onUseForNewChats: (HfModel) -> Unit,
@@ -108,14 +116,14 @@ private fun SheetSections.switcher(
         // a long-press offers what it does, in words, before it does it
         list(key = "use_for_new_chats") {
             row {
-                ListRow("Use for new chats", onClick = {
+                ListRow(stringResource(R.string.common_use_for_new_chats), onClick = {
                     onUseForNewChats(key)
                     choosing.onPressed(null)
                 })
             }
         }
     }
-    list("On this phone", DividerInset.Choice, tag = "switcher") {
+    list(resources.getString(R.string.common_on_this_phone), DividerInset.Choice, tag = "switcher") {
         for (model in choosing.library) {
             row(model.key) {
                 SwitcherRow(
@@ -134,15 +142,15 @@ private fun SheetSections.switcher(
         }
     }
     sampling?.let { own ->
-        list("This chat", tag = "chat_sampling_row") {
+        list(resources.getString(R.string.chat_this_chat), tag = "chat_sampling_row") {
             row {
                 ListRow(
-                    "Inference",
+                    stringResource(R.string.chat_inference),
                     subtitle =
-                        when (own.changed) {
-                            0 -> "The model's values"
-                            1 -> "1 value changed for this chat"
-                            else -> "${own.changed} values changed for this chat"
+                        if (own.changed == 0) {
+                            stringResource(R.string.chat_model_values)
+                        } else {
+                            pluralStringResource(R.plurals.chat_values_changed, own.changed, own.changed)
                         },
                     chevron = true,
                     onClick = own.onOpen,
@@ -151,11 +159,13 @@ private fun SheetSections.switcher(
         }
     }
     memory.inMemory?.let { loaded ->
-        list("In memory", tag = "in_memory") { row { InMemoryRow(loaded, memory.replying, memory.onUnload) } }
+        list(resources.getString(R.string.chat_in_memory), tag = "in_memory") {
+            row { InMemoryRow(loaded, memory.replying, memory.onUnload) }
+        }
     }
     list(key = "get_more") {
         row {
-            ListRow("Get more models", leading = DemoIcons.Plus, chevron = true, onClick = {
+            ListRow(stringResource(R.string.chat_get_more_models), leading = DemoIcons.Plus, chevron = true, onClick = {
                 onGetMore()
                 onDone()
             })
@@ -184,7 +194,7 @@ private fun SwitcherRow(
         maker = entry.maker,
         size = entry.size?.text()?.resolve(),
         // the mark before the name says which is the chat's
-        state = "Default".takeIf { model.isDefault },
+        state = stringResource(R.string.common_default).takeIf { model.isDefault },
         capabilities = capabilities(entry).map { (icon, words) -> icon to words.resolve() },
         // no "Used today" (D123): the less text, the better
         downloads = null,
@@ -203,15 +213,14 @@ private fun SwitcherRow(
 @Composable
 fun StopServingDialog(served: String, other: String, onStop: () -> Unit, onCancel: () -> Unit) {
     DemoDialog(
-        stopServingTitle(served, other),
-        STOP_SERVING_TEXT,
-        confirmLabel = "Stop serving",
+        stopServingTitle(served, other).resolve(),
+        stringResource(R.string.chat_stop_serving_text),
+        confirmLabel = stringResource(R.string.common_stop_serving),
         onConfirm = onStop,
         onDismiss = onCancel,
         cancellable = true,
     )
 }
 
-internal fun stopServingTitle(served: String, other: String) = "Stop serving $served to use $other?"
-
-internal const val STOP_SERVING_TEXT = "Computers on the Wi-Fi using it lose their connection."
+internal fun stopServingTitle(served: String, other: String): UiText =
+    uiText(R.string.chat_stop_serving_title, served, other)

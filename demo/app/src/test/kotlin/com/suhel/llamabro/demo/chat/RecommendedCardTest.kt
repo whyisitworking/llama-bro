@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.data.settings.Knob
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.eventually
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.hub.testing.FakeLlamaBroHub
 import kotlinx.coroutines.CoroutineScope
@@ -130,7 +131,7 @@ class RecommendedCardTest {
                 val layers = SamplingLayers(card, Knobs.None)
                 assertEquals(
                     listOf("0.8", "0.995", "40", "0.05", "0"),
-                    layers.resolve(thinks = true).map { (knob, shown) -> knob.format(shown.value) },
+                    layers.resolve(thinks = true).map { (knob, shown) -> knob.format(shown.value).english },
                 )
                 assertEquals(Sampling { topP = 0.995f }, layers.sampling(thinks = true, maxTokens = null))
             }

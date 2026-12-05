@@ -105,7 +105,11 @@ class ReplyService : Service() {
 
         private fun notification(context: Context): Notification {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Replies", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(
+                    CHANNEL,
+                    context.getString(R.string.replies_channel),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
             )
             val open =
                 PendingIntent.getActivity(
@@ -124,10 +128,10 @@ class ReplyService : Service() {
             return NotificationCompat
                 .Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setContentTitle("Writing a reply…")
-                .setContentText("It stops if it runs for more than a few minutes in the background")
+                .setContentTitle(context.getString(R.string.replies_title))
+                .setContentText(context.getString(R.string.replies_text))
                 .setContentIntent(open)
-                .addAction(0, "Stop", stop)
+                .addAction(0, context.getString(R.string.serving_stop), stop)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .build()

@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresExtension
+import com.suhel.llamabro.demo.text.Untranslated
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import okio.utf8Size
@@ -29,6 +30,7 @@ sealed interface PdfReadPath {
  * The reader for a phone running [sdkInt] with S extension [sExtension] (0 when the phone has none). Both inputs are
  * parameters so each branch can be tested on the host; [currentPdfReadPath] supplies the phone's.
  */
+@Untranslated("a diagnostic for the log and tests; the person reads ImportRefused's line")
 fun pdfReadPath(sdkInt: Int, sExtension: Int): PdfReadPath =
     when {
         sdkInt >= Build.VERSION_CODES.VANILLA_ICE_CREAM -> {

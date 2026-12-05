@@ -18,6 +18,8 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.demo.ui.models.FakeModelLibrary
 import com.suhel.llamabro.demo.ui.shutDown
@@ -221,7 +223,7 @@ class ShellViewModelTest {
                 }
 
             suspend fun says(what: String) =
-                assertEquals(what, awaitValue({ vm.modelCount.value }) { it?.note == what }?.note)
+                assertEquals(what, awaitValue({ vm.modelCount.value }) { it?.note?.english == what }?.note?.english)
             val first = HfModel.parse(swift)
             val second = HfModel.parse("someone/other-GGUF:Q4_K_M")
             val arriving = DownloadStatus.Downloading(1, 10, null, null)
@@ -260,7 +262,7 @@ class ShellViewModelTest {
             chatAt("earlier", 20 * day)
             val vm = viewModel()
             val groups = awaitValue({ vm.groups.value }) { it.size == 3 }
-            assertEquals(listOf("Today", "This week", "Earlier"), groups.map { it.group.label })
+            assertEquals(listOf("Today", "This week", "Earlier"), groups.map { uiText(it.group.label).english })
             assertEquals(listOf("today"), groups[0].chats.map { it.title })
             assertEquals(listOf("earlier"), groups[2].chats.map { it.title })
         }
@@ -282,20 +284,23 @@ class ShellViewModelTest {
             ChatSummary(1, "t", now, model, last, fromUser)
         assertEquals(
             "Qwen3.5 0.8B: Here's a tighter version",
-            ChatListFormat.preview(summary("Here's a tighter version", false)),
+            ChatListFormat.preview(summary("Here's a tighter version", false)).english,
         )
-        assertEquals("You: what about the intro?", ChatListFormat.preview(summary("what about the intro?", true)))
-        assertEquals("You: Image", ChatListFormat.preview(summary("Image", true)))
+        assertEquals(
+            "You: what about the intro?",
+            ChatListFormat.preview(summary("what about the intro?", true)).english,
+        )
+        assertEquals("You: Image", ChatListFormat.preview(summary("Image", true)).english)
         assertEquals("Q", ChatListFormat.avatarLetter(swift))
     }
 
     @Test fun aReplyWithNoTextSaysStoppedOnlyWhenItWasStopped() {
         fun summary(stopped: Boolean, empty: Boolean = false) =
             ChatSummary(1, "t", now, swift, "", false, lastStopped = stopped, isEmpty = empty)
-        assertEquals("Qwen3.5 0.8B: Stopped", ChatListFormat.preview(summary(stopped = true)))
+        assertEquals("Qwen3.5 0.8B: Stopped", ChatListFormat.preview(summary(stopped = true)).english)
         // still streaming or failed with no text: no claim; an empty chat has no preview at all
-        assertEquals("Qwen3.5 0.8B: ", ChatListFormat.preview(summary(stopped = false)))
-        assertEquals("", ChatListFormat.preview(summary(stopped = false, empty = true)))
+        assertEquals("Qwen3.5 0.8B: ", ChatListFormat.preview(summary(stopped = false)).english)
+        assertEquals("", ChatListFormat.preview(summary(stopped = false, empty = true)).english)
     }
 
     @Test fun rowTimeIsTimeTodayWeekdayThisWeekElseDate() {

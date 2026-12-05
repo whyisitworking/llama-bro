@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import com.suhel.llamabro.Model
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.rag.Chunker
 import com.suhel.llamabro.rag.Document
@@ -274,6 +275,7 @@ class LibraryRepository(
         leftovers.start()
     }
 
+    @Untranslated("what the log says failed")
     private suspend fun deleteTextsOfNoDocument() =
         changingTexts("looked up") { folder ->
             // [documents] is also empty for a library that can't be read, whose texts must stay. One that isn't there

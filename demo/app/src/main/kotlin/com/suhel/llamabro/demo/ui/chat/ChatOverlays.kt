@@ -21,11 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.Thinking
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
@@ -38,6 +40,7 @@ import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Names
 import com.suhel.llamabro.demo.models.SizeTier
 import com.suhel.llamabro.demo.runtime.LimitAction
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.launchOr
 import com.suhel.llamabro.demo.ui.models.ModelCardStack
@@ -430,10 +433,13 @@ private fun ReplyDetailsSheet(position: Int, rows: List<ChatItem>, onDismiss: ()
         CloseWhenGone(position, onDismiss)
         return
     }
-    DetailsSheet(REPLY_DETAILS, reply.details.map { it.label to it.value }, onDismiss, "reply_details")
+    DetailsSheet(
+        stringResource(R.string.chat_reply_details),
+        reply.details.map { it.label.resolve() to it.value.resolve() },
+        onDismiss,
+        "reply_details",
+    )
 }
-
-private const val REPLY_DETAILS = "Reply details"
 
 private fun messageText(item: ChatItem, target: MenuTarget): String? =
     when {
@@ -456,8 +462,11 @@ fun ColumnScope.MessageMenuContent(
     Modifier.testTag("message_menu"),
 )
 
-private fun messageTitle(isReply: Boolean) = if (isReply) "Reply" else "Message"
+@Composable
+private fun messageTitle(isReply: Boolean) =
+    stringResource(if (isReply) R.string.common_reply else R.string.common_message)
 
+@Composable
 private fun messageActions(
     text: String,
     position: Int,
@@ -465,15 +474,31 @@ private fun messageActions(
     actions: MessageActions,
     onDone: () -> Unit,
 ): List<MenuItem> {
-    val copy = MenuItem.Action("Copy", DemoIcons.Copy, { actions.copy(text).also { onDone() } })
+    val copy =
+        MenuItem.Action(stringResource(R.string.chat_copy), DemoIcons.Copy, { actions.copy(text).also { onDone() } })
     return if (isReply) {
         listOf(
             copy,
-            MenuItem.Action("Share", DemoIcons.Share, { actions.share(position).also { onDone() } }),
-            MenuItem.Action("Regenerate", DemoIcons.Regenerate, { actions.regenerate(position).also { onDone() } }),
+            MenuItem.Action(
+                stringResource(R.string.chat_share),
+                DemoIcons.Share,
+                { actions.share(position).also { onDone() } },
+            ),
+            MenuItem.Action(
+                stringResource(R.string.chat_regenerate),
+                DemoIcons.Regenerate,
+                { actions.regenerate(position).also { onDone() } },
+            ),
         )
     } else {
-        listOf(copy, MenuItem.Action("Edit", DemoIcons.Edit, { actions.edit(position).also { onDone() } }))
+        listOf(
+            copy,
+            MenuItem.Action(
+                stringResource(R.string.chat_edit),
+                DemoIcons.Edit,
+                { actions.edit(position).also { onDone() } },
+            ),
+        )
     }
 }
 

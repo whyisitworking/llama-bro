@@ -8,6 +8,10 @@
     <string name="serving_charging">Charging</string>
     <string name="serving_not_charging">Not charging</string>
     <string name="serving_stop">Stop</string>
+    <!-- the notification while a reply is written with the app in the background -->
+    <string name="replies_channel">Replies</string>
+    <string name="replies_title">Writing a reply…</string>
+    <string name="replies_text">It stops if it runs for more than a few minutes in the background</string>
     <string name="pairing_channel">Pairing requests</string>
     <string name="pairing_title">Pair a computer? Code %1$s</string>
     <string name="pairing_text">%1$s asks for the key</string>

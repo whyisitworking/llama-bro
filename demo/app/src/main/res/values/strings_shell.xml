@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shell: the drawer, the chat list, the bottom tabs and a chat's actions (D264). -->
+<resources>
+    <!-- what a screen reader says of the dot on the menu or the Server tab while the server runs (D247) -->
+    <string name="shell_server_running">Server running</string>
+    <!-- the drawer's Server row, beside its name, while the server runs -->
+    <string name="shell_running">Running</string>
+
+    <!-- the drawer's groups of chats, by when each was last used -->
+    <string name="shell_this_week">This week</string>
+    <string name="shell_earlier">Earlier</string>
+
+    <!-- a chat's preview line in the list, "You: what about…" or "Gemma 3 4B: Here's a tighter…"; %1$s is who said
+         it (the word "You" or the model's name), %2$s the last message -->
+    <string name="shell_preview">%1$s: %2$s</string>
+
+    <!-- beside "Models" in the drawer: how many models are on the phone -->
+    <plurals name="shell_models_on_phone">
+        <item quantity="one">%1$d on this phone</item>
+        <item quantity="other">%1$d on this phone</item>
+    </plurals>
+    <!-- beside "Models" in the drawer, while none is on the phone yet: how many are downloading -->
+    <plurals name="shell_models_downloading">
+        <item quantity="one">%1$d downloading</item>
+        <item quantity="other">%1$d downloading</item>
+    </plurals>
+
+    <!-- a chat's actions -->
+    <string name="shell_rename">Rename</string>
+    <string name="shell_delete">Delete</string>
+    <!-- asks before a chat is deleted; %1$s is the chat's name -->
+    <string name="shell_delete_question">Delete “%1$s”?</string>
+    <string name="shell_delete_detail">Its messages go, with any photos and recordings in them.</string>
+    <!-- the field's label when renaming a chat -->
+    <string name="shell_chat_name">Chat name</string>
+</resources>

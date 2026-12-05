@@ -39,8 +39,8 @@ private val MenuTargetSaver: Saver<MenuTarget?, Any> =
 
 private val ShareRequestSaver: Saver<ShareCardContent?, Any> =
     listSaver(
-        save = { if (it == null) emptyList() else listOf(it.text, it.modelName, it.speed) },
-        restore = { if (it.isEmpty()) null else ShareCardContent(it[0] as String, it[1] as String, it[2]) },
+        save = { if (it == null) emptyList() else listOf(it.text, it.modelName, it.wordsPerSecond) },
+        restore = { if (it.isEmpty()) null else ShareCardContent(it[0] as String, it[1] as String, it[2] as Int?) },
     )
 
 /**

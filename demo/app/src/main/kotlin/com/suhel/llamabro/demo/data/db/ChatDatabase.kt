@@ -6,6 +6,7 @@ import androidx.room.DeleteTable
 import androidx.room.RoomDatabase
 import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.suhel.llamabro.demo.text.Untranslated
 
 /**
  * `chats.db`; each version's schema is exported to `demo/app/schemas/`. Version 2 adds a reply's measurements
@@ -53,6 +54,7 @@ abstract class ChatDatabase : RoomDatabase() {
      * dividers) goes only when nothing in it is the person's own: still called [NEW_CHAT_TITLE], with no sampling of
      * its own. One kept under that name takes its first message's words, as it would have.
      */
+    @Untranslated("database SQL")
     class EmptyChats : AutoMigrationSpec {
         override fun onPostMigrate(db: SupportSQLiteDatabase) {
             val untitledAndEmpty =

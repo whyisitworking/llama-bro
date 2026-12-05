@@ -158,7 +158,7 @@ class AppContainer(
             settings,
             serverKey,
             scope,
-            advertise = Advertise("Llama Bro", app),
+            advertise = Advertise(app.getString(R.string.app_name), app),
             clock = clock,
             // engine is built below; the hook runs only after a stop, long after construction
             onStopped = { engine.releaseModelIfIdle() },
@@ -186,7 +186,7 @@ class AppContainer(
             scope = scope,
         )
 
-    internal val importer = TextImport(app.contentResolver)
+    internal val importer = TextImport(app.contentResolver, app.getString(R.string.chat_unnamed_file))
 
     /** The person's documents, under `noBackupFilesDir`: the vectors can be rebuilt, so backups don't carry them. */
     val library: LibraryRepository =
@@ -229,6 +229,7 @@ class AppContainer(
             chatLibrary = chatLibrary,
             documents = chatDocuments,
             askTitle = askTitle,
+            unnamedModel = { app.getString(R.string.chat_this_model) },
         )
 
     /** The loaded model as Settings › Memory and the model sheet show it, with Unload (D59). */

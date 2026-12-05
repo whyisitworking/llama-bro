@@ -44,6 +44,7 @@ class TextImportTest {
                     }
                 }
             },
+            "The file",
         )
 
     private val import = importOn(PdfReadPath.Renderer)
