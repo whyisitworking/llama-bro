@@ -51,11 +51,12 @@
 
 <!-- the last two releases; older ones live in the release notes -->
 
+- **2.3.0-alpha** (December 6, 2026): the demo app in eight more languages (Hindi, Indonesian, Portuguese,
+  Spanish, German, French, Japanese and Korean), and a reply can be reported from inside the app. The SDK is
+  unchanged.
 - **2.2.1-alpha** (December 5, 2026): llama.cpp b12979 with Hexagon 2.0, so the NPU reads prompts about 70%
   faster; count a prompt's tokens before sending; typed output fixed on Gemma 4; breaking changes in
   `llamabro-server`. The demo attaches documents, records voice messages, titles chats, and has a new Models page.
-- **2.1.1-alpha** (November 26, 2026): the demo's APK is 39 MB, down from 248 MB, and two fixes to its glass and
-  drawer. The SDK is unchanged.
 
 Every change is in the [release notes](docs/release-notes.md).
 
@@ -281,7 +282,7 @@ native libraries built alongside the core's.
 ```toml
 # gradle/libs.versions.toml
 [versions]
-llamabro = "2.2.1-alpha"
+llamabro = "2.3.0-alpha"
 
 [libraries]
 llamabro-bom        = { module = "io.github.whyisitworking:llamabro-bom", version.ref = "llamabro" }
@@ -320,7 +321,7 @@ dependencies {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(platform("io.github.whyisitworking:llamabro-bom:2.2.1-alpha"))
+    implementation(platform("io.github.whyisitworking:llamabro-bom:2.3.0-alpha"))
     implementation("io.github.whyisitworking:llamabro")
     implementation("io.github.whyisitworking:llamabro-hexagon")
     implementation("io.github.whyisitworking:llamabro-opencl")
@@ -328,7 +329,7 @@ dependencies {
 ```
 
 Or give every module the same version and leave out the BOM:
-`implementation("io.github.whyisitworking:llamabro:2.2.1-alpha")`.
+`implementation("io.github.whyisitworking:llamabro:2.3.0-alpha")`.
 
 </details>
 

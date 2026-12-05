@@ -6,6 +6,19 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+## 2.3.0-alpha
+
+No change to the SDK's API or behaviour; the modules are republished at the new version.
+
+- **Demo: the app speaks Hindi, Indonesian, Brazilian Portuguese, Latin American Spanish, German, French, Japanese
+  and Korean** (D264), following the phone's language or the one chosen for the app in Android's settings. Model
+  names, sizes and technical terms stay as they are. Every word the app shows now comes from string resources, and a
+  lint rule keeps it so.
+- **Demo: report a reply** (D265). A reply's menu has "Report this reply": an optional note, then Send report, all
+  inside the app. The report holds the reply, the message before it, the model's name and quantization, the app's
+  version and the note, and goes to the developer's form. Nothing is sent unless you tap Send report; the privacy
+  policy says what a report contains.
+
 ## 2.2.1-alpha
 
 2.2.0-alpha was tagged but not released: its release run stopped at a test that showed the first fix below.
