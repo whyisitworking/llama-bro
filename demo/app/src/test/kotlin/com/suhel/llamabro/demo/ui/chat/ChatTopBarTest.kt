@@ -43,6 +43,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.DOT
 import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull
 import org.junit.Assert.assertEquals
@@ -259,7 +260,7 @@ class ChatTopBarTest {
                 assertTrue("$at is a whole target", at.height >= DemoSize.target && at.width >= DemoSize.target)
                 assertTrue("$at is under the pill", at.top >= bounds("model_title").bottom)
                 strip
-                    .assert(hasContentDescriptionExactly(Format.dotted("Downloading", "41%", "about 2 min")))
+                    .assert(hasContentDescriptionExactly(listOf("Downloading", "41%", "about 2 min").joinToString(DOT)))
                     .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
                     .assert(
                         SemanticsMatcher.expectValue(
@@ -339,7 +340,7 @@ class ChatTopBarTest {
         // its own stop in the merged tree, the one a screen reader walks: the title's button doesn't swallow it
         rule
             .onNodeWithTag("download_ring")
-            .assert(hasContentDescriptionExactly(Format.dotted("Arriving", "41%", "about 2 min")))
+            .assert(hasContentDescriptionExactly(listOf("Arriving", "41%", "about 2 min").joinToString(DOT)))
             .assert(
                 SemanticsMatcher.expectValue(
                     SemanticsProperties.ProgressBarRangeInfo,

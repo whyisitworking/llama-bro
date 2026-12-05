@@ -32,6 +32,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.chat.ChatSamplingContent
 import com.suhel.llamabro.demo.ui.server.Docked
 import com.suhel.llamabro.demo.ui.server.DockedContent
@@ -65,8 +66,8 @@ class SettingsScreenshotsTest {
         Docked.Showing(
             true,
             "16.5",
-            "1 of 2",
-            "None",
+            "1 of 2".asUiText(),
+            "None".asUiText(),
             "POST /v1/messages · 200 · 12:04:51",
             "http://192.168.1.20:8080",
         )
@@ -251,20 +252,25 @@ class SettingsScreenshotsTest {
     fun dockedNoRequests() =
         capture(
             "Docked-NoRequests",
-        ) { DockedContent(showing.copy(asked = false, speed = null, busy = "0 of 2", last = null), onBack = {}) }
+        ) {
+            DockedContent(
+                showing.copy(asked = false, speed = null, busy = "0 of 2".asUiText(), last = null),
+                onBack = {},
+            )
+        }
 
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h780dp-port-xhdpi")
     fun dockedLargeFont() =
         capture("Docked-LargeFont", fontScale = 2f) {
-            DockedContent(showing.copy(speed = "1024.5", heat = "Emergency"), onBack = {})
+            DockedContent(showing.copy(speed = "1024.5", heat = "Emergency".asUiText()), onBack = {})
         }
 
     @Test
     @Config(sdk = [35], qualifiers = "w780dp-h360dp-land-xhdpi")
     fun dockedWideLargeFont() =
         capture("Docked-LargeFont-Wide", fontScale = 2f) {
-            DockedContent(showing.copy(speed = "1024.5", heat = "Emergency"), onBack = {})
+            DockedContent(showing.copy(speed = "1024.5", heat = "Emergency".asUiText()), onBack = {})
         }
 
     /** Draws [content] in light and dark; with [typed], Temperature's field is open with that in it. */

@@ -24,6 +24,7 @@ import com.suhel.llamabro.demo.runtime.StoredFailure
 import com.suhel.llamabro.demo.runtime.contextLine
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
@@ -158,7 +159,8 @@ class ChatEngineLengthTest {
                 "0\u00A0MB\u00A0· CPU\u00A0· 8k context",
                 host.state.value
                     .inMemory()
-                    ?.detail,
+                    ?.detail
+                    ?.english,
             )
         }
 

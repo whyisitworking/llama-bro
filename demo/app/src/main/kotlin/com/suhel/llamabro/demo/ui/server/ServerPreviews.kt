@@ -13,6 +13,7 @@ import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.server.LogLine
 import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.Thermal
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.chat.stopServingTitle
 import com.suhel.llamabro.demo.ui.preview.DemoPreviews
@@ -33,8 +34,8 @@ private const val NOON = 1_795_000_000_000L
 
 private val models =
     listOf(
-        ServeChoice(qwen, "Qwen3.5 4B", "Q4_K_M · 2.7 GB"),
-        ServeChoice(gemma, "Gemma 3 4B", "Q4_K_M · 3.3 GB"),
+        ServeChoice(qwen, "Qwen3.5 4B", "Q4_K_M · 2.7 GB".asUiText()),
+        ServeChoice(gemma, "Gemma 3 4B", "Q4_K_M · 3.3 GB".asUiText()),
     )
 
 private val log =
@@ -134,7 +135,14 @@ internal fun PairingDialogPreview() {
 }
 
 private val docked =
-    Docked.Showing(true, "16.5", "1 of 2", "Light", "POST /v1/messages · 200 · 12:04:51", URL)
+    Docked.Showing(
+        true,
+        "16.5",
+        ServerFormat.slots(1, 2),
+        ServerFormat.heat(Thermal(1)),
+        "POST /v1/messages · 200 · 12:04:51",
+        URL,
+    )
 
 // The docked view (docs/design/server.md §3). It follows the app's theme rather than forcing a dark look: the window's
 // brightness is what dims it, and the status bar's icons follow the theme, so a forced dark would hide them.
@@ -148,7 +156,8 @@ internal fun DockedPreview() {
 @Composable
 internal fun DockedNoRequestsPreview() {
     PreviewFrame {
-        DockedContent(Docked.Showing(false, null, "0 of 2", "None", null, URL), onBack = {})
+        val showing = Docked.Showing(false, null, ServerFormat.slots(0, 2), ServerFormat.heat(Thermal(0)), null, URL)
+        DockedContent(showing, onBack = {})
     }
 }
 

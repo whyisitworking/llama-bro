@@ -1,6 +1,9 @@
 package com.suhel.llamabro.demo.ui.server
 
+import com.suhel.llamabro.demo.text.Untranslated
+
 /** The tools the Server page shows how to connect, in its tabs' order (docs/design/server.md §3). */
+@Untranslated("the tools' own names")
 enum class ConnectTool(val label: String) {
     Curl("curl"),
     OpenAiPython("OpenAI Python"),
@@ -15,6 +18,7 @@ data class Snippet(val tool: ConnectTool, val code: String)
  * The connect snippets with the server's URL and key filled in. Each is the tool's own
  * plain form, so a person who knows it recognises it; the key goes where that tool takes it.
  */
+@Untranslated("code to paste, in each tool's own form")
 object ConnectSnippets {
     /** One [Snippet] per [ConnectTool] for the server at [url] (`http://ip:port`), its [key] and the [model] served. */
     fun of(url: String, key: String, model: String): List<Snippet> =

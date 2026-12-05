@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and its pages (ui/settings). -->
+<resources>
+    <!-- the Settings page: its sections, its rows, and what each row says under its title before anything is read -->
+    <string name="settings_general">General</string>
+    <string name="settings_app">App</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_custom_instructions">Custom instructions</string>
+    <string name="settings_default_model">Default model</string>
+    <string name="settings_hugging_face_token">Hugging Face token</string>
+    <string name="settings_inference">Inference</string>
+    <string name="settings_processor">Processor</string>
+    <string name="settings_memory">Memory</string>
+    <string name="settings_voice">Voice</string>
+    <string name="settings_about">About</string>
+    <string name="settings_appearance_about">Layout, theme and glass</string>
+    <string name="settings_instructions_about">Tell every chat about you</string>
+    <string name="settings_default_model_about">Which model new chats start with</string>
+    <string name="settings_token_about">For models that need one</string>
+    <string name="settings_processor_about">Where models run: NPU, GPU or CPU</string>
+    <string name="settings_memory_about">The model in memory, and when it\'s freed</string>
+    <string name="settings_inference_about">Context, reply length and each model\'s values</string>
+    <string name="settings_voice_about">Voice mode and dictation</string>
+    <string name="settings_about_about">Versions and licences</string>
+    <!-- under a row, once read: whether custom instructions are written, whether a token is saved -->
+    <string name="settings_set">Set</string>
+    <string name="settings_not_set">Not set</string>
+    <string name="settings_no_token_saved">No token saved</string>
+    <!-- a model or a chip that is chosen but isn't on the phone -->
+    <string name="settings_not_on_this_phone">Not on this phone</string>
+    <!-- how long a model stays in memory once the app is left, under the Memory row -->
+    <string name="settings_freed_after_a_minute">Freed a minute after you leave</string>
+    <string name="settings_freed_after_five_minutes">Freed 5 minutes after you leave</string>
+    <string name="settings_kept_until_needed">Kept until Android needs the memory</string>
+
+    <!-- Appearance -->
+    <string name="settings_layout">Layout</string>
+    <string name="settings_layout_sidebar">Sidebar</string>
+    <string name="settings_layout_chat_list">Chat list</string>
+    <string name="settings_layout_sidebar_about">Chats open from the side</string>
+    <string name="settings_layout_chat_list_about">A chats page, with tabs</string>
+    <string name="settings_theme">Theme</string>
+    <!-- the theme follows the phone's own setting -->
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_glass_about">How buttons, bars and sheets look</string>
+
+    <!-- Custom instructions -->
+    <string name="settings_about_me">About me</string>
+    <string name="settings_about_me_hint">What should every chat know about you?</string>
+    <string name="settings_how_to_answer">How to answer</string>
+    <string name="settings_how_to_answer_hint">How should replies sound?</string>
+
+    <!-- Default model: no model pinned, a new chat starts with the one used last -->
+    <string name="settings_last_used">Last used</string>
+    <string name="settings_last_used_about">New chats start with the model you used last</string>
+
+    <!-- Hugging Face token -->
+    <string name="settings_token_intro">Some models on Hugging Face need you to sign in. Paste a read token here. It\'s saved privately on this phone and sent only to Hugging Face.</string>
+    <string name="settings_paste_your_token">Paste your token</string>
+    <string name="settings_token_not_saved">Couldn\'t save the token.</string>
+    <string name="settings_token_not_removed">Couldn\'t remove the token.</string>
+    <string name="settings_get_a_token">Get a token on Hugging Face</string>
+    <string name="settings_remove_token_question">Remove your Hugging Face token?</string>
+    <string name="settings_remove_token_detail">You\'ll need to add one again to download models that need you to sign in.</string>
+    <string name="settings_saved_privately">Saved privately on this phone</string>
+    <!-- the bin's label, for a screen reader -->
+    <string name="settings_remove_token">Remove your Hugging Face token</string>
+
+    <!-- Inference -->
+    <string name="settings_context_length">Context length</string>
+    <string name="settings_reply_length">Reply length</string>
+    <string name="settings_models_on_this_phone">Models on this phone</string>
+    <string name="settings_context_note">How much of the chat the model sees at once. Each size is the most it gets: with less memory free, it gets less, down to 4k.</string>
+    <!-- 4k, 16k: thousands of tokens -->
+    <string name="settings_context_automatic_about">The most that fits in memory, up to 16k</string>
+    <string name="settings_context_4k_about">About 3,000 words; the least memory</string>
+    <string name="settings_context_8k_about">About 6,000 words</string>
+    <string name="settings_context_16k_about">About 12,000 words</string>
+    <string name="settings_context_32k_about">About 24,000 words, for long documents; the most memory</string>
+    <!-- said under a choice whose change reloads the model: the context length, the chip -->
+    <string name="settings_reload_note">Changing it reloads the model.</string>
+    <!-- Continue: the action that goes on with a reply that stopped at its length -->
+    <string name="settings_length_note">For every model and chat. A reply that reaches its length stops, and Continue goes on, unless the chat has filled the context.</string>
+    <string name="settings_reply_short">Short</string>
+    <string name="settings_reply_long">Long</string>
+    <string name="settings_reply_no_limit">No limit</string>
+    <!-- Think: the chat's thinking level -->
+    <string name="settings_reply_automatic_about">Set by the Think level: longer when it thinks more</string>
+    <string name="settings_reply_short_about">About 750 words, thinking included</string>
+    <string name="settings_reply_long_about">About 6,000 words, thinking included</string>
+    <string name="settings_reply_no_limit_about">Until the model stops or the context is full</string>
+    <!-- under a model's row: none of its values changed -->
+    <string name="settings_model_defaults">Model defaults</string>
+    <plurals name="settings_values_changed">
+        <item quantity="one">%1$d value changed</item>
+        <item quantity="other">%1$d values changed</item>
+    </plurals>
+    <!-- a model's values page: which of the card's two sets is shown, with thinking on or off -->
+    <string name="settings_showing_values_for">Showing the values for</string>
+    <string name="settings_thinking">Thinking</string>
+    <string name="settings_not_thinking">Not thinking</string>
+    <string name="settings_values">Values</string>
+
+    <!-- a sampling value's row -->
+    <string name="settings_changed">Changed</string>
+    <string name="settings_unchanged_card_and_server">Values you haven\'t changed are the model\'s defaults, or llama.cpp\'s where it has none.</string>
+    <string name="settings_unchanged_card">Values you haven\'t changed are the model\'s defaults.</string>
+    <string name="settings_unchanged_server">Values you haven\'t changed are llama.cpp\'s defaults.</string>
+    <string name="settings_knob_temperature_meaning">Higher is more random and creative; lower is more focused.</string>
+    <string name="settings_knob_top_p_meaning">Picks from the likeliest words that together reach this share of the odds.</string>
+    <string name="settings_knob_top_k_meaning">Picks from this many of the likeliest words.</string>
+    <string name="settings_knob_min_p_meaning">Leaves out words less likely than this share of the likeliest word\'s odds.</string>
+    <string name="settings_knob_presence_penalty_meaning">Higher makes words used recently less likely to come up again.</string>
+    <!-- a slider's limits, as numbers to type: "0 to 2" -->
+    <string name="settings_knob_limits">%1$s to %2$s</string>
+    <!-- a typed value outside the limits; %1$s is settings_knob_limits: "Type a number from 0 to 2." -->
+    <string name="settings_knob_type_number">Type a number from %1$s.</string>
+    <string name="settings_knob_type_whole_number">Type a whole number from %1$s.</string>
+    <plurals name="settings_knob_most_decimals">
+        <item quantity="one">Use %1$d decimal at most.</item>
+        <item quantity="other">Use %1$d decimals at most.</item>
+    </plurals>
+
+    <!-- Processor -->
+    <string name="settings_runs_on">Runs on</string>
+    <string name="settings_chip_automatic_about">The fastest chip that can run the model</string>
+    <string name="settings_chip_npu_about">The neural processor, built for this kind of work</string>
+    <string name="settings_chip_gpu_about">The graphics processor</string>
+    <string name="settings_chip_cpu_about">The main processor: slower, but every phone has one</string>
+
+    <!-- Memory -->
+    <string name="settings_in_memory_now">In memory now</string>
+    <string name="settings_after_you_leave">After you leave the app</string>
+    <string name="settings_nothing_loaded">Nothing loaded. A model loads when you send a message.</string>
+    <!-- after the model's size, chip and context: "2.8 GB · NPU · 16k context · writing a reply" -->
+    <string name="settings_writing_a_reply">writing a reply</string>
+    <string name="settings_unload">Unload</string>
+    <!-- the context the model was loaded with: "16k context" (thousands of tokens) -->
+    <string name="settings_context_size">%1$s context</string>
+    <string name="settings_keep_one_minute">Free it after a minute</string>
+    <string name="settings_keep_five_minutes">Free it after 5 minutes</string>
+    <string name="settings_keep_until_needed">Keep it until Android needs the memory</string>
+    <string name="settings_keep_one_minute_about">A quick look at another app keeps it ready</string>
+    <string name="settings_keep_five_minutes_about">Ready for longer; other apps have less room</string>
+    <string name="settings_keep_until_needed_about">Ready when you\'re back, unless Android closed the app</string>
+
+    <!-- Voice -->
+    <string name="settings_voice_intro">In voice mode, a pause of about a second sends what you said, and talking over a reply stops it.</string>
+    <string name="settings_voice_intro_detail">On the speaker a loud reply can stop itself; headphones avoid that.</string>
+    <string name="settings_reply_voice">Reply voice</string>
+    <string name="settings_captions">Captions</string>
+    <string name="settings_caption_you">Caption what you say</string>
+    <string name="settings_caption_you_about">Your words show as you talk and stay in the chat</string>
+    <string name="settings_caption_note">Off, it uses less memory, and your turns stay as voice messages. Changing it reloads the model.</string>
+    <string name="settings_dictation">Dictation</string>
+    <string name="settings_dictation_automatic_about">The model tells which language you speak</string>
+    <string name="settings_phone_language">Your phone\'s language</string>
+    <string name="settings_dictation_note">With a model that hears, tap the mic in a chat to dictate; it stops when you pause. Hold it for a voice message: let go to send, slide to cancel, or slide up to record hands-free.</string>
+    <string name="settings_no_voices">No voices yet. Talk with a model that speaks once, and its voices show here.</string>
+    <string name="settings_voice_fallback">A model without this voice speaks with its own first one.</string>
+
+    <!-- About -->
+    <string name="settings_versions">Versions</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_licences">Licences</string>
+
+    <!-- Glass -->
+    <string name="settings_glass_intro">Each change applies across the app when you let go, and is kept. Scroll to see it in the glass below.</string>
+    <string name="settings_glass_lighter">This phone draws lighter glass, to keep scrolling smooth: the blur under the bars is coarser, and glass that isn\'t drawn by a bar has no blur inside.</string>
+    <string name="settings_behind_the_glass">Behind the glass</string>
+    <!-- the tabs, one per kind of glass, and the title over each kind's sliders -->
+    <string name="settings_glass_buttons">Buttons</string>
+    <string name="settings_glass_fields">Fields</string>
+    <string name="settings_glass_sheets">Sheets</string>
+    <string name="settings_glass_bars">Bars</string>
+    <string name="settings_glass_buttons_title">Buttons and the title</string>
+    <string name="settings_glass_fields_title">Message bar, fields and tabs</string>
+    <string name="settings_glass_sheets_title">Sheets that rise from the bottom</string>
+    <string name="settings_glass_bars_title">Behind the top and bottom bars</string>
+    <string name="settings_glass_refraction">Refraction</string>
+    <string name="settings_glass_refraction_about">How much its edges bend what\'s behind</string>
+    <string name="settings_glass_blur">Blur</string>
+    <string name="settings_glass_blur_about">How soft the page behind it looks</string>
+    <string name="settings_glass_tint">Tint amount</string>
+    <string name="settings_glass_tint_about">How much it covers what\'s behind</string>
+    <string name="settings_glass_split">Colour split</string>
+    <string name="settings_glass_split_about">How far apart it pulls colours</string>
+</resources>

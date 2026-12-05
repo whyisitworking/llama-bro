@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChatSummary
+import com.suhel.llamabro.demo.data.shownTitle
 import com.suhel.llamabro.demo.designsystem.components.BottomTab
 import com.suhel.llamabro.demo.designsystem.components.DemoFab
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
@@ -55,7 +56,7 @@ val ChatListTabs =
 /** The tabs in the phone's language; the Server tab has a dot while [serving] (D247). */
 @Composable
 fun chatListTabs(serving: Boolean): List<BottomTab> {
-    val running = stringResource(R.string.shell_server_running)
+    val running = stringResource(R.string.common_server_running)
     return ChatListTabs.map { tab ->
         BottomTab(stringResource(tab.label), tab.icon, mark = running.takeIf { serving && tab == ServerTab })
     }
@@ -89,7 +90,9 @@ fun ChatListHome(
         onNewChat,
         onLongPress = { pressed = it },
     )
-    pressed?.let { ChatActionsSheet(it.id, it.title, { pressed = null }, viewModel::rename, onDelete) }
+    pressed?.let {
+        ChatActionsSheet(it.id, shownTitle(it.title).resolve(), { pressed = null }, viewModel::rename, onDelete)
+    }
 }
 
 /**
@@ -128,7 +131,7 @@ fun ChatListContent(
             items(chats, key = { it.id }, contentType = { "chat" }) { chat ->
                 ChatRow(
                     avatar = ChatListFormat.avatarLetter(chat.modelKey, stringResource(R.string.common_model)),
-                    title = chat.title,
+                    title = shownTitle(chat.title).resolve(),
                     time = ChatListFormat.rowTime(chat.updatedAt, now, zone),
                     preview = ChatListFormat.preview(chat).resolve(),
                     fromUser = chat.lastFromUser,

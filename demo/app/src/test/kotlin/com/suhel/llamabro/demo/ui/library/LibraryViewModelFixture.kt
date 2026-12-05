@@ -8,8 +8,10 @@ import com.suhel.llamabro.demo.library.LibraryActivity
 import com.suhel.llamabro.demo.library.LibraryWork
 import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.demo.library.QueuedFile
-import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.DOT
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.demo.ui.models.DownloadLine
 import com.suhel.llamabro.demo.ui.shutDown
@@ -169,7 +171,8 @@ abstract class LibraryViewModelFixture {
     fun viewModel() =
         LibraryViewModel(library, embedder, EMBEDDER, EMBEDDER_BYTES, background, main).also(viewModels::add)
 
-    fun LibraryViewModel.page(): LibraryPage = page.keepAlive(background).value ?: error("no page yet")
+    /** The page, its words in English (D264), so a test compares it with what it expects the person to read. */
+    fun LibraryViewModel.page(): LibraryPage = (page.keepAlive(background).value ?: error("no page yet")).inEnglish()
 
     /** The library is importing notes.md, at [step]. */
     fun importing(step: IngestProgress? = null, stop: LibraryWork.Import.Stop = LibraryWork.Import.Stop.Possible) {
@@ -180,9 +183,12 @@ abstract class LibraryViewModelFixture {
     fun arriving(stage: DownloadStage, fraction: Float, detail: String) =
         EmbedderDownload.Arriving(DownloadLine(stage, "Q8_0", fraction, detail.asUiText()))
 
-    fun dotted(vararg parts: String) = Format.dotted(*parts)
+    /** Words as the page holds them once in English: [inEnglish]'s form. */
+    val String.said: UiText get() = asUiText()
 
-    val onPhone = dotted("On this phone", "36\u00A0MB")
+    fun dotted(vararg parts: String) = parts.filter(String::isNotBlank).joinToString(DOT)
+
+    val onPhone = dotted("On this phone", "36\u00A0MB").said
     val ready = EmbedderCard.Ready(EMBEDDER, onPhone, removable = true)
 
     protected companion object {
@@ -190,3 +196,42 @@ abstract class LibraryViewModelFixture {
         const val EMBEDDER_BYTES = 36_685_152L
     }
 }
+
+/** [this] page with each of its lines as the English build says it, so it equals one written out in English. */
+internal fun LibraryPage.inEnglish(): LibraryPage =
+    copy(
+        embedder = embedder.inEnglish(),
+        items = items.map { it.inEnglish() },
+        passages = passages.inEnglish(),
+        bar = bar.copy(label = bar.label.inEnglish(), blockedBy = bar.blockedBy?.inEnglish()),
+        notice = notice?.inEnglish(),
+        search = search?.inEnglish(),
+    )
+
+internal fun UiText.inEnglish(): UiText = english.asUiText()
+
+internal fun PageNotice.inEnglish() = PageNotice(lead?.inEnglish(), text.inEnglish())
+
+internal fun EmbedderCard.inEnglish(): EmbedderCard =
+    when (this) {
+        is EmbedderCard.Missing -> copy(detail = detail.inEnglish())
+        is EmbedderCard.Arriving -> this
+        is EmbedderCard.Ready -> copy(detail = detail.inEnglish())
+        is EmbedderCard.Mismatch -> copy(detail = detail.inEnglish(), note = note.inEnglish())
+        is EmbedderCard.Rebuilding -> copy(detail = detail.inEnglish())
+    }
+
+internal fun LibraryItem.inEnglish(): LibraryItem =
+    when (this) {
+        is LibraryItem.Document -> copy(detail = detail.inEnglish())
+        is LibraryItem.Adding -> copy(detail = detail.inEnglish())
+        is LibraryItem.Failed -> copy(lead = lead.inEnglish(), reason = reason.inEnglish())
+    }
+
+internal fun SearchOutcome.inEnglish(): SearchOutcome =
+    when (this) {
+        is SearchOutcome.Found -> copy(label = label.inEnglish())
+        is SearchOutcome.NothingFound -> copy(text = text.inEnglish())
+        is SearchOutcome.Failed -> copy(notice = notice.inEnglish())
+        SearchOutcome.Idle, SearchOutcome.Searching -> this
+    }

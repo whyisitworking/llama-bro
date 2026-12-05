@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.chat
 import com.suhel.llamabro.demo.chat.ChatModelState
 import com.suhel.llamabro.demo.models.DownloadStatus
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,8 +18,8 @@ class ChatHeaderTest {
 
     @Test fun theTimeLeftRoundsAsTheRowsDoes() {
         // 61 s rounds to 1 min to the nearest minute, and up to 2 on the row
-        assertEquals(Format.timeLeft(61), header(61).timeLeft.englishOrNull)
-        assertEquals(Format.timeLeft(20), header(20).timeLeft.englishOrNull)
+        assertEquals(Format.timeLeftAbout(61).english, header(61).timeLeft.englishOrNull)
+        assertEquals(Format.timeLeftAbout(20).english, header(20).timeLeft.englishOrNull)
     }
 
     @Test fun theShareIsWholePercentAndNoTimeLeftIsNone() {

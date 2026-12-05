@@ -225,7 +225,7 @@ object Limits {
 /** The lines of a chat's attached documents (D225). */
 object DocumentLimits {
     /** The document is too long to send whole, and nothing on the phone can search it yet: the draft stays. */
-    fun needsEmbedder(embedder: String, size: String) =
+    fun needsEmbedder(embedder: String, size: UiText) =
         Limit(
             uiText(R.string.limit_document_needs_embedder, embedder),
             LimitAction.GetEmbedder,
@@ -246,7 +246,7 @@ object DocumentLimits {
     fun unreadableMedia() = retry(R.string.limit_unreadable_media)
 
     /** [needsEmbedder], for the catalog's. */
-    fun needsEmbedder() = Catalog.embedder.run { needsEmbedder(realName, Format.size(modelBytes)) }
+    fun needsEmbedder() = Catalog.embedder.run { needsEmbedder(realName, Format.sizeText(modelBytes)) }
 }
 
 /** The lines of voice mode (D100), apart from a load's, which [Limits] has. */

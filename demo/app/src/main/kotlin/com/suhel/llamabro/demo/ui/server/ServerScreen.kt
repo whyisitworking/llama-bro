@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,8 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
@@ -121,7 +124,7 @@ fun ServerContent(
 ) {
     Screen(
         topBar = {
-            TopBar("Server", actions.onBack)
+            TopBar(stringResource(R.string.common_server), actions.onBack)
         },
         modifier = modifier.testTag("server_page"),
         bottomBar = { page?.let { Foot(it, actions) } },
@@ -142,7 +145,7 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
     when (page) {
         is ServerPage.Off -> {
             PageActionBar(
-                "Start serving",
+                stringResource(R.string.server_start_serving),
                 actions.onStart,
                 // an empty key field makes plain why it can't (rule 12)
                 enabled = page.canStart,
@@ -151,7 +154,7 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
         }
 
         is ServerPage.Starting, is ServerPage.Serving -> {
-            PageActionBar("Stop serving", actions.onStop, tag = "server_stop")
+            PageActionBar(stringResource(R.string.common_stop_serving), actions.onStop, tag = "server_stop")
         }
 
         is ServerPage.Failed -> {
@@ -163,49 +166,57 @@ private fun Foot(page: ServerPage, actions: ServerActions) {
 @Composable
 private fun OffPage(page: ServerPage.Off, actions: ServerActions) {
     Stack(DemoSpacing.block) {
-        PageIntro("Serve a model to the computers on this Wi-Fi.", detail = OFF_EXPLAINER)
+        PageIntro(stringResource(R.string.server_intro), detail = stringResource(R.string.server_intro_detail))
     }
-    Section("Model") {
+    Section(stringResource(R.string.server_model)) {
         if (page.models.isEmpty()) {
-            Notice(NO_CHAT_MODELS.resolve(), action = TextAction("Get a model", actions.onGetModels))
+            Notice(
+                NO_CHAT_MODELS.resolve(),
+                action = TextAction(stringResource(R.string.common_get_a_model), actions.onGetModels),
+            )
         } else {
             ChoiceList(
-                page.models.map { Choice(it.key, it.name, it.detail) },
+                page.models.map { Choice(it.key, it.name, it.detail.resolve()) },
                 selected = page.chosen,
                 onSelect = actions.onChoose,
                 modifier = Modifier.testTag("server_models"),
             )
         }
     }
-    Section("Key") {
-        SecretField(page.key, actions.onKey, "Type a key", Modifier.fillMaxWidth().testTag("server_key_field"))
+    Section(stringResource(R.string.server_key)) {
+        SecretField(
+            page.key,
+            actions.onKey,
+            stringResource(R.string.server_type_a_key),
+            Modifier.fillMaxWidth().testTag("server_key_field"),
+        )
         // under the field, which keeps what was typed (rule 22)
         if (page.keyNotSaved) {
-            Notice("Try again.", Modifier.testTag("server_key_not_saved"), lead = "Couldn't save the key.")
+            Notice(
+                stringResource(R.string.common_try_again_sentence),
+                Modifier.testTag("server_key_not_saved"),
+                lead = stringResource(R.string.server_key_not_saved),
+            )
         }
-        SectionNote("Computers send this key with each request.")
+        SectionNote(stringResource(R.string.server_key_note))
     }
-    Section("Requests at once") {
+    Section(stringResource(R.string.server_requests_at_once)) {
         SegmentedButton(
             page.slotChoices.map(Int::toString),
             page.slotChoices.indexOf(page.slots),
             { actions.onSlots(page.slotChoices[it]) },
             Modifier.fillMaxWidth(),
         )
-        SectionNote("More at once split the model's context: each request can hold a shorter chat.")
+        SectionNote(stringResource(R.string.server_requests_at_once_note))
     }
 }
 
-private const val OFF_EXPLAINER =
-    "They talk to it as they would to llama-server: plain HTTP on this Wi-Fi, with your key. " +
-        "Keep the phone on a charger while it serves."
-
 @Composable
 private fun StartingPage(page: ServerPage.Starting) {
-    Section("Model", Modifier.testTag("server_starting")) {
+    Section(stringResource(R.string.server_model), Modifier.testTag("server_starting")) {
         GroupedList {
             row {
-                ListRow("Loading ${page.name}")
+                ListRow(stringResource(R.string.server_loading, page.name))
                 WakeHairline(active = true, progress = page.progress)
             }
         }
@@ -216,49 +227,33 @@ private fun StartingPage(page: ServerPage.Starting) {
 private fun FailedPage(page: ServerPage.Failed, actions: ServerActions) {
     Stack(DemoSpacing.block, Modifier.testTag("server_failed")) {
         Notice(
-            page.cause.text,
-            action = TextAction("Try again", actions.onRetry),
-            lead = "Couldn't start serving.",
+            stringResource(page.cause.text),
+            action = TextAction(stringResource(R.string.common_try_again), actions.onRetry),
+            lead = stringResource(R.string.server_not_started),
         )
-        LinkUnder(TextAction("Choose another model", actions.onStop))
+        LinkUnder(TextAction(stringResource(R.string.server_choose_another_model), actions.onStop))
     }
 }
 
 /** Why serving didn't start; the links under it say what to do, so this doesn't. */
-private val ServingFailure.text: String
+@get:StringRes
+private val ServingFailure.text: Int
     get() =
         when (this) {
-            ServingFailure.NotEnoughMemory -> {
-                "This model needs more memory than is free. Close other apps, or choose a smaller model."
-            }
-
-            ServingFailure.NotOnPhone -> {
-                "This model is no longer on this phone."
-            }
-
-            ServingFailure.LoadFailed -> {
-                "The model couldn't be loaded."
-            }
-
-            ServingFailure.NoPort -> {
-                "The phone couldn't open a connection for the server. Check its Wi-Fi."
-            }
-
-            ServingFailure.Other -> {
-                "Something went wrong. Restarting Llama Bro may help."
-            }
+            ServingFailure.NotEnoughMemory -> R.string.server_failed_memory
+            ServingFailure.NotOnPhone -> R.string.server_failed_not_on_phone
+            ServingFailure.LoadFailed -> R.string.server_failed_load
+            ServingFailure.NoPort -> R.string.server_failed_port
+            ServingFailure.Other -> R.string.server_failed_other
         }
 
 @Composable
 private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: Int, onTab: (Int) -> Unit) {
     if (page.urls.isEmpty()) {
-        Notice(
-            "No Wi-Fi address found. Guest networks often block devices from reaching each other.",
-            Modifier.testTag("server_no_address"),
-        )
+        Notice(stringResource(R.string.server_no_address), Modifier.testTag("server_no_address"))
     }
     if (!page.charging) {
-        Notice("Put the phone on a charger to serve for long.", Modifier.testTag("server_not_charging"))
+        Notice(stringResource(R.string.server_not_charging), Modifier.testTag("server_not_charging"))
     }
     if (page.urls.isNotEmpty()) Address(page, actions)
     Key(page.key, actions)
@@ -270,14 +265,19 @@ private fun ServingPage(page: ServerPage.Serving, actions: ServerActions, tab: I
 /** Each address the server answers on, with Copy. */
 @Composable
 private fun Address(page: ServerPage.Serving, actions: ServerActions) {
-    Section("Address") {
+    Section(stringResource(R.string.server_address)) {
         GroupedList(Modifier.testTag("server_urls")) {
             for (url in page.urls) {
                 row(url) {
                     ListRow(
                         url,
                         titleKind = ListRowTitle.Code,
-                        control = { RowCopyAction("Copy $url", { actions.onCopy(url) }) },
+                        control = {
+                            RowCopyAction(
+                                stringResource(R.string.server_copy_address, url),
+                                { actions.onCopy(url) },
+                            )
+                        },
                     )
                 }
             }
@@ -288,7 +288,7 @@ private fun Address(page: ServerPage.Serving, actions: ServerActions) {
 /** The key the server answers to, hidden until Show, with Copy; another is typed before serving starts (D249). */
 @Composable
 private fun Key(key: KeyView, actions: ServerActions) {
-    Section("Key") {
+    Section(stringResource(R.string.server_key)) {
         GroupedList(Modifier.testTag("server_key")) {
             row {
                 ListRow(
@@ -297,11 +297,11 @@ private fun Key(key: KeyView, actions: ServerActions) {
                     control = {
                         Inline(DemoSpacing.inline) {
                             QuietButton(
-                                if (key.revealed) "Hide" else "Show",
+                                stringResource(if (key.revealed) R.string.server_hide else R.string.server_show),
                                 { actions.onReveal(!key.revealed) },
                                 align = QuietButtonAlign.End,
                             )
-                            RowCopyAction("Copy key", { actions.onCopy(key.copy) })
+                            RowCopyAction(stringResource(R.string.server_copy_key), { actions.onCopy(key.copy) })
                         }
                     },
                 )
@@ -313,22 +313,32 @@ private fun Key(key: KeyView, actions: ServerActions) {
 /** Live status: the model, its slots, the last request's speed and the phone's heat. */
 @Composable
 private fun Now(page: ServerPage.Serving, actions: ServerActions) {
-    Section("Now") {
+    Section(stringResource(R.string.server_now)) {
         GroupedList(Modifier.testTag("server_now")) {
-            row { ListRow("Serving", end = { RowValue(page.name) }) }
-            row { ListRow("Active requests", end = { RowValue(ServerFormat.busy(page.busy, page.slots)) }) }
+            row { ListRow(stringResource(R.string.server_serving), end = { RowValue(page.name) }) }
+            row {
+                val busy = ServerFormat.busy(page.busy, page.slots).resolve()
+                ListRow(stringResource(R.string.server_active_requests), end = { RowValue(busy) })
+            }
             row {
                 if (page.asked) {
-                    ListRow("Last reply speed", end = { RowValue(page.speed ?: ServerFormat.NO_SPEED) })
+                    val speed = page.speed ?: stringResource(R.string.server_no_speed)
+                    ListRow(stringResource(R.string.server_last_reply_speed), end = { RowValue(speed) })
                 } else {
-                    ListRow(ServerFormat.STATUS, end = { RowValue(ServerFormat.NO_REQUESTS) })
+                    val none = stringResource(R.string.server_no_requests)
+                    ListRow(stringResource(R.string.server_status), end = { RowValue(none) })
                 }
             }
-            page.heat?.let { heat -> row { ListRow("Throttling", end = { RowValue(heat) }) } }
+            page.heat?.let { heat ->
+                row {
+                    val said = heat.resolve()
+                    ListRow(stringResource(R.string.common_throttling), end = { RowValue(said) })
+                }
+            }
             row {
                 ListRow(
-                    "Docked view",
-                    subtitle = "Full screen and dim, for a phone on a charger",
+                    stringResource(R.string.server_docked_view),
+                    subtitle = stringResource(R.string.server_docked_view_about),
                     chevron = true,
                     onClick = actions.onDock,
                     modifier = Modifier.testTag("server_dock"),
@@ -342,7 +352,7 @@ private fun Now(page: ServerPage.Serving, actions: ServerActions) {
 @Composable
 private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit, actions: ServerActions) {
     val shown = snippets[tab.coerceIn(snippets.indices)]
-    Section("Connect") {
+    Section(stringResource(R.string.server_connect)) {
         ChoiceChips(snippets.map { it.tool.label }, snippets.indexOf(shown), onTab)
         CodeBlock(
             shown.shown,
@@ -357,13 +367,13 @@ private fun Connect(snippets: List<SnippetView>, tab: Int, onTab: (Int) -> Unit,
 @Composable
 private fun Log(page: ServerPage.Serving) {
     if (page.asked && page.log.isEmpty()) return
-    Section("Requests") {
+    Section(stringResource(R.string.server_requests)) {
         if (page.log.isEmpty()) {
-            Notice("${ServerFormat.NO_REQUESTS}.", Modifier.testTag("server_log"))
+            Notice(stringResource(R.string.server_no_requests_sentence), Modifier.testTag("server_log"))
         } else {
             GroupedList(Modifier.testTag("server_log")) {
                 for (line in page.log) {
-                    row { ListRow(line.title, subtitle = line.line, end = { RowValue(line.status) }) }
+                    row { ListRow(line.title, subtitle = line.line.resolve(), end = { RowValue(line.status) }) }
                 }
             }
         }
@@ -372,7 +382,7 @@ private fun Log(page: ServerPage.Serving) {
 
 /** On the clipboard, marked sensitive (Android 13 and up) so the system's preview doesn't show the key. */
 private fun copySecret(context: Context, text: String) {
-    val clip = ClipData.newPlainText("Llama Bro", text)
+    val clip = ClipData.newPlainText(context.getString(R.string.app_name), text)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     }

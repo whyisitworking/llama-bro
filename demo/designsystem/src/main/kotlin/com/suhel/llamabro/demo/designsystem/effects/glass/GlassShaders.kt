@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.designsystem.effects.glass
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.suhel.llamabro.demo.designsystem.foundation.BarGlass
+import com.suhel.llamabro.demo.designsystem.foundation.Untranslated
 
 /**
  * What the inside of a piece of glass does to the page (D177), shared by a lens ([LENS]) and the glass a bar draws in
@@ -13,6 +14,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.BarGlass
  * darks pulled toward the tint. The prelude of every glass shader: one copy of each function (the shaders had
  * their own `overlay`).
  */
+@Untranslated("shader source")
 internal const val GLASS_INSIDE = """
 const float DOME_REACH = 0.3;
 const float VIVID_SATURATION = 0.8;

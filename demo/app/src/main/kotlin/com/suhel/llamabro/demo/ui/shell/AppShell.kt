@@ -236,7 +236,7 @@ private fun EmptyChatScreen(chrome: ChatChrome) {
                             DemoIcons.Menu,
                             stringResource(R.string.common_chats),
                             onClick = chrome.onMenu,
-                            mark = stringResource(R.string.shell_server_running).takeIf { chrome.serving },
+                            mark = stringResource(R.string.common_server_running).takeIf { chrome.serving },
                         )
                     } else {
                         BackAction(chrome.onBack)

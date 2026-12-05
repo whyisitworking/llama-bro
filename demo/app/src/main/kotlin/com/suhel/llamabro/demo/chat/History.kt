@@ -29,6 +29,7 @@ object History {
      * What stands for a voice message the model can't hear (D76): the conversation stays readable, and the model knows
      * something was said.
      */
+    @Untranslated("the model reads it (D76)")
     const val VOICE_PLACEHOLDER = "(A voice message was sent here; this model can't hear it.)"
 
     /**
@@ -36,6 +37,7 @@ object History {
      * model given a recording alone may describe it instead (LFM3 Omni does). Unseen: the bubble stays a voice message,
      * and a voice-mode caption is still never sent beside its audio. Plain words, for a small model.
      */
+    @Untranslated("the model reads it")
     const val VOICE_REPLY = "Reply to this voice message."
 
     /** What a model reads to answer a question: the [history], then the [question] itself. */

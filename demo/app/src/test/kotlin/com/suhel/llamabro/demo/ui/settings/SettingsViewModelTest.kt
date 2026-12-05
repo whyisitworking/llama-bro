@@ -31,6 +31,7 @@ import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.runtime.use
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.demo.ui.clear
 import com.suhel.llamabro.demo.ui.keepAlive
@@ -252,11 +253,11 @@ class SettingsViewModelTest {
             val vm = viewModel { read.await() }
             val line = vm.runsOn.keepAlive(collectors)
             val home = vm.home.keepAlive(collectors)
-            eventually("the choice") { home.value.processor == "NPU" }
+            eventually("the choice") { home.value.processor.english == "NPU" }
             assertNull(line.value)
             read.complete(DeviceFacts(8L shl 30, DeviceKind.Cpu, setOf(DeviceKind.Cpu)))
             eventually("the missing chip") { line.value == missingChipLine(DeviceKind.Npu) }
-            eventually("the row") { home.value.processor == "NPU\u00A0· Not on this phone" }
+            eventually("the row") { home.value.processor.english == "NPU\u00A0· Not on this phone" }
         }
 
     @Test fun theSettingsPageFollowsWhatIsSaved() =
@@ -266,11 +267,11 @@ class SettingsViewModelTest {
             val home = vm.home.keepAlive(collectors)
             eventually(
                 "the defaults",
-            ) { home.value.defaultModel == "Last used" && home.value.token == "No token saved" }
+            ) { home.value.defaultModel.english == "Last used" && home.value.token.english == "No token saved" }
             vm.pinDefault(swift.toString())
             vm.saveInstructions("private", "")
             eventually("what is chosen") {
-                home.value.defaultModel == "Qwen3.5 0.8B" && home.value.instructions == "Set"
+                home.value.defaultModel.english == "Qwen3.5 0.8B" && home.value.instructions.english == "Set"
             }
         }
 

@@ -45,6 +45,7 @@ import com.suhel.llamabro.demo.designsystem.components.TypedValue
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.englishOrNull
 import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.chat.ChatSamplingContent
 import org.junit.Assert.assertEquals
@@ -107,7 +108,7 @@ class KnobRowsTest {
 
     @Test fun everyValueSaysWhatItDoes() {
         showModel()
-        for (knob in Knob.entries) rule.onNodeWithText(knob.meaning).assertExists()
+        for (knob in Knob.entries) rule.onNodeWithText(uiText(knob.meaning).english).assertExists()
     }
 
     @Test fun whoseTheDefaultsAreIsSaidOnce() {
@@ -122,9 +123,12 @@ class KnobRowsTest {
     @Test fun theNoteUnderTheValuesIsTrueOfThem() {
         assertEquals(
             "Values you haven't changed are the model's defaults.",
-            unchangedNote(setOf(KnobSource.Card, KnobSource.Model)),
+            unchangedNote(setOf(KnobSource.Card, KnobSource.Model)).englishOrNull,
         )
-        assertEquals("Values you haven't changed are llama.cpp's defaults.", unchangedNote(setOf(KnobSource.Server)))
+        assertEquals(
+            "Values you haven't changed are llama.cpp's defaults.",
+            unchangedNote(setOf(KnobSource.Server)).englishOrNull,
+        )
         assertNull(unchangedNote(setOf(KnobSource.Model, KnobSource.Chat)))
     }
 
@@ -174,7 +178,7 @@ class KnobRowsTest {
 
     @Test fun typedTextKeepsTheSlidersLimits() {
         for (knob in Knob.entries) {
-            val (least, most) = knob.limits.split(" to ")
+            val (least, most) = knob.limits.english.split(" to ")
             assertEquals(TypedValue.Number(knob.min), knob.typed(least))
             assertEquals(TypedValue.Number(knob.max), knob.typed(" $most "))
             for (text in listOf("", "x", "-1", "101", "1e9", "NaN", "1.2.3")) {
@@ -287,7 +291,7 @@ class KnobRowsTest {
         showModel(fontScale = 2f)
         type("Presence penalty, 1.5", "9")
         val texts =
-            Knob.entries.flatMap { listOf(uiText(it.label).english, it.meaning) } +
+            Knob.entries.flatMap { listOf(uiText(it.label).english, uiText(it.meaning).english) } +
                 listOf("1.5", "Changed", "Reset", "Cancel", "Set", "Type a number from 0 to 2.") +
                 "Reset to the model's defaults"
         for (text in texts) {
@@ -317,3 +321,6 @@ class KnobRowsTest {
                 getLineBottom(line) > size.height + 1
         }
 }
+
+/** [text] as this knob's value, a refusal's reason in English. */
+private fun Knob.typed(text: String): TypedValue = typed(text) { it.english }

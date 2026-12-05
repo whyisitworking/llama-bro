@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The shell: the drawer, the chat list, the bottom tabs and a chat's actions (D264). -->
 <resources>
-    <!-- what a screen reader says of the dot on the menu or the Server tab while the server runs (D247) -->
-    <string name="shell_server_running">Server running</string>
     <!-- the drawer's Server row, beside its name, while the server runs -->
     <string name="shell_running">Running</string>
 

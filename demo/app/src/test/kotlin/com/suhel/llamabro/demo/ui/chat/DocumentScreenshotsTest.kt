@@ -17,6 +17,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.chat.LocalCodeMarker
 import com.suhel.llamabro.demo.designsystem.patterns.chat.MarkdownText
 import com.suhel.llamabro.demo.runtime.DocumentLimits
 import com.suhel.llamabro.demo.runtime.Limit
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.uiPlural
 import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.Shots
@@ -94,7 +95,7 @@ class DocumentScreenshotsTest : Shots() {
 
     @Test fun tooLongWithoutTheEmbedder() =
         capture("Chat-Document-NeedsEmbedder") {
-            Chat(ready, "Ask about it", DocumentLimits.needsEmbedder("BGE Small", "36\u00A0MB"))
+            Chat(ready, "Ask about it", DocumentLimits.needsEmbedder("BGE Small", "36\u00A0MB".asUiText()))
         }
 
     @Test fun unreadableMedia() =

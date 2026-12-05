@@ -7,11 +7,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.Untranslated
 
 /**
  * The few icons the app shows, as 24 dp vectors (Material Icons' paths, Apache 2.0), so the module needs no icon
  * library. Tinted by the component that draws them.
  */
+@Untranslated("the vectors' own names, which nobody reads or hears; a screen says what an icon means")
 object DemoIcons {
     val Menu = icon("Menu", "M3,18h18v-2H3v2zM3,13h18v-2H3v2zM3,6v2h18V6H3z")
     val Back = icon("Back", "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z", autoMirror = true)

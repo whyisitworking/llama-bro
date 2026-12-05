@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.data
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.db.ChatDao
 import com.suhel.llamabro.demo.data.db.ChatEntity
 import com.suhel.llamabro.demo.data.db.FirstRow
@@ -9,7 +10,10 @@ import com.suhel.llamabro.demo.data.db.NEW_CHAT_TITLE
 import com.suhel.llamabro.demo.data.db.ReplyStats
 import com.suhel.llamabro.demo.data.db.RowFiles
 import com.suhel.llamabro.demo.data.settings.Knobs
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.text.Untranslated
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.File
@@ -393,7 +397,25 @@ private suspend fun RowFiles.delete(
 }
 
 private const val TITLE_MAX_CHARS = 40
+
+@Untranslated("stored as a chat's title and read by the model that titles it (D220); shown through shownTitle")
 private const val VOICE_TITLE = "Voice message"
+
+@Untranslated("stored as a chat's title and read by the model that titles it (D220); shown through shownTitle")
+private const val IMAGE_TITLE = "Image"
+
+/**
+ * A chat's stored [title] as the person reads it: a placeholder that stands until the model writes one (D220), or a
+ * chat from before version 9 still called [NEW_CHAT_TITLE], in the phone's language; any other title as it is. What is
+ * stored, and what the model reads, stays as it is, so the database and the title prompt don't change with the language.
+ */
+fun shownTitle(title: String): UiText =
+    when (title) {
+        NEW_CHAT_TITLE -> uiText(R.string.common_new_chat)
+        VOICE_TITLE -> uiText(R.string.common_voice_message)
+        IMAGE_TITLE -> uiText(R.string.common_image)
+        else -> title.asUiText()
+    }
 
 /**
  * A chat's title until the model writes one, and for good when it can't (D220): the first line of its first message,
@@ -407,7 +429,7 @@ internal fun titleFrom(text: String, hasImages: Boolean, isVoice: Boolean = fals
             ?: document?.takeUnless { isVoice }
             ?: return when {
                 isVoice -> VOICE_TITLE
-                hasImages -> "Image"
+                hasImages -> IMAGE_TITLE
                 else -> NEW_CHAT_TITLE
             }
     if (line.length <= TITLE_MAX_CHARS) return line

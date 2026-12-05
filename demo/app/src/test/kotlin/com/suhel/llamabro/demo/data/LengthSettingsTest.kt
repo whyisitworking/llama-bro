@@ -10,6 +10,7 @@ import com.suhel.llamabro.demo.chat.Thinking
 import com.suhel.llamabro.demo.chat.contextLabel
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.data.settings.LoadConfig
+import com.suhel.llamabro.demo.text.english
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,9 +86,9 @@ class LengthSettingsTest {
     }
 
     @Test fun theContextReadsInWholeKRoundedDown() {
-        assertEquals("16k context", contextLabel(16_384))
-        assertEquals("4k context", contextLabel(4_096))
+        assertEquals("16k context", contextLabel(16_384).english)
+        assertEquals("4k context", contextLabel(4_096).english)
         // never more than there is
-        assertEquals("15k context", contextLabel(15_872))
+        assertEquals("15k context", contextLabel(15_872).english)
     }
 }

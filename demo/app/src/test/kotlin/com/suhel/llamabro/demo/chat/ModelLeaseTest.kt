@@ -24,6 +24,7 @@ import com.suhel.llamabro.demo.models.installedModel
 import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.tearDown
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CompletableDeferred
@@ -193,8 +194,22 @@ class ModelLeaseTest {
             val lease = host.hold(swift, LoadConfig())
             val weights = lease.model.info.sizeBytes
             val state = host.state.value
-            assertEquals(Format.size(weights), state.inMemory()?.detail?.substringBefore("\u00A0· "))
-            assertEquals("1.2\u00A0GB", state.inMemory(totalBytes = 1_200_000_000)?.detail?.substringBefore("\u00A0· "))
+            assertEquals(
+                Format.sizeText(weights).english,
+                state
+                    .inMemory()
+                    ?.detail
+                    ?.english
+                    ?.substringBefore("\u00A0· "),
+            )
+            assertEquals(
+                "1.2\u00A0GB",
+                state
+                    .inMemory(totalBytes = 1_200_000_000)
+                    ?.detail
+                    ?.english
+                    ?.substringBefore("\u00A0· "),
+            )
             lease.release()
         }
 

@@ -28,6 +28,8 @@ import com.suhel.llamabro.demo.designsystem.foundation.GlassTheme
 import com.suhel.llamabro.demo.designsystem.foundation.GlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlassTier
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.text.english
+import com.suhel.llamabro.demo.text.uiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -92,7 +94,7 @@ class GlassScreenTest {
     private fun place(name: String) = rule.onNodeWithText(name).getBoundsInRoot().let { it.left to it.top }
 
     private fun tab(kind: GlassKind) {
-        rule.onNodeWithText(kind.tab).performClick()
+        rule.onNodeWithText(uiText(kind.tab).english).performClick()
         rule.waitForIdle()
     }
 
@@ -107,7 +109,7 @@ class GlassScreenTest {
             )
         for ((kind, expected) in shares) {
             tab(kind)
-            rule.onNodeWithText(kind.title).assertExists()
+            rule.onNodeWithText(uiText(kind.title).english).assertExists()
             assertEquals(kind.name, expected, values())
         }
     }
@@ -199,7 +201,7 @@ class GlassScreenTest {
         assertEquals(listOf("bar-blur", "bar-veil"), keys(GlassKind.Bars, veils = false))
         assertEquals("before Android 12", listOf("bar-bare"), keys(GlassKind.Bars, veils = true))
         val solid = GlassKind.Bars.knobs(default, fills = true, veils = true).single()
-        assertEquals("Tint amount", solid.title)
+        assertEquals("Tint amount", uiText(solid.title).english)
         assertEquals(default.copy(bar = default.bar.copy(bareVeil = 0.5f)), solid.set(0.5f))
     }
 

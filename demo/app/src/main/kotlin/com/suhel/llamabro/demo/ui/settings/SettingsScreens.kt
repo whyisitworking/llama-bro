@@ -1,6 +1,7 @@
 package com.suhel.llamabro.demo.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectableGroup
@@ -13,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.AppLayout
 import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.ChoiceRow
@@ -42,6 +45,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.settings.LayoutPreviewCard
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.models.Names
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.mode
 import com.suhel.llamabro.hub.HfModel
 
@@ -83,31 +87,31 @@ fun AppearanceContent(
     onBack: () -> Unit,
     onGlass: () -> Unit,
 ) {
-    SettingsPage("Appearance", onBack) {
-        Section("Layout") {
+    SettingsPage(stringResource(R.string.settings_appearance), onBack) {
+        Section(stringResource(R.string.settings_layout)) {
             Inline(DemoSpacing.item, Modifier.fillMaxWidth()) {
                 LayoutPreviewCard(
                     LayoutKind.Sidebar,
-                    AppLayout.Sidebar.title,
-                    "Chats open from the side",
+                    stringResource(AppLayout.Sidebar.title),
+                    stringResource(R.string.settings_layout_sidebar_about),
                     layout == AppLayout.Sidebar,
                     onClick = { onLayout(AppLayout.Sidebar) },
                     modifier = Modifier.weight(1f).testTag("layout_sidebar"),
                 )
                 LayoutPreviewCard(
                     LayoutKind.ChatList,
-                    AppLayout.ChatList.title,
-                    "A chats page, with tabs",
+                    stringResource(AppLayout.ChatList.title),
+                    stringResource(R.string.settings_layout_chat_list_about),
                     layout == AppLayout.ChatList,
                     onClick = { onLayout(AppLayout.ChatList) },
                     modifier = Modifier.weight(1f).testTag("layout_chat_list"),
                 )
             }
         }
-        Section("Theme") {
+        Section(stringResource(R.string.settings_theme)) {
             val modes = ThemeMode.entries
             SegmentedButton(
-                modes.map { it.name },
+                modes.map { stringResource(it.title) },
                 modes.indexOf(theme),
                 { onTheme(modes[it]) },
                 Modifier.fillMaxWidth().testTag("theme_switch"),
@@ -117,8 +121,8 @@ fun AppearanceContent(
         GroupedList {
             row {
                 ListRow(
-                    "Glass",
-                    subtitle = "How buttons, bars and sheets look",
+                    stringResource(R.string.common_glass),
+                    subtitle = stringResource(R.string.settings_glass_about),
                     chevron = true,
                     onClick = onGlass,
                     modifier = Modifier.testTag("appearance_glass"),
@@ -128,11 +132,22 @@ fun AppearanceContent(
     }
 }
 
-internal val AppLayout.title: String
+@get:StringRes
+internal val AppLayout.title: Int
     get() =
         when (this) {
-            AppLayout.Sidebar -> "Sidebar"
-            AppLayout.ChatList -> "Chat list"
+            AppLayout.Sidebar -> R.string.settings_layout_sidebar
+            AppLayout.ChatList -> R.string.settings_layout_chat_list
+        }
+
+/** The theme as the switch names it; System follows the phone's own setting. */
+@get:StringRes
+internal val ThemeMode.title: Int
+    get() =
+        when (this) {
+            ThemeMode.System -> R.string.settings_theme_system
+            ThemeMode.Light -> R.string.settings_theme_light
+            ThemeMode.Dark -> R.string.settings_theme_dark
         }
 
 @Composable
@@ -166,20 +181,27 @@ fun InstructionsContent(
     onBack: () -> Unit,
 ) {
     SettingsPage(
-        "Custom instructions",
+        stringResource(R.string.settings_custom_instructions),
         onBack,
-        bottomBar = { PageActionBar("Save", onSave, enabled = changed, tag = "instructions_save") },
+        bottomBar = {
+            PageActionBar(stringResource(R.string.common_save), onSave, enabled = changed, tag = "instructions_save")
+        },
     ) {
-        Section("About me") {
+        Section(stringResource(R.string.settings_about_me)) {
             TextArea(
                 about,
                 onAbout,
-                "What should every chat know about you?",
+                stringResource(R.string.settings_about_me_hint),
                 Modifier.fillMaxWidth().testTag("instructions_about"),
             )
         }
-        Section("How to answer") {
-            TextArea(style, onStyle, "How should replies sound?", Modifier.fillMaxWidth().testTag("instructions_style"))
+        Section(stringResource(R.string.settings_how_to_answer)) {
+            TextArea(
+                style,
+                onStyle,
+                stringResource(R.string.settings_how_to_answer_hint),
+                Modifier.fillMaxWidth().testTag("instructions_style"),
+            )
         }
     }
 }
@@ -205,16 +227,16 @@ data class DefaultModelState(val pinned: String?, val onPhone: List<LibraryModel
  */
 @Composable
 fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onBack: () -> Unit) {
-    SettingsPage("Default model", onBack) {
+    SettingsPage(stringResource(R.string.settings_default_model), onBack) {
         if (state == null) return@SettingsPage
-        Section("Automatic") {
+        Section(stringResource(R.string.common_automatic)) {
             GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
                 row {
                     ChoiceRow(
-                        LAST_USED,
+                        stringResource(R.string.settings_last_used),
                         selected = state.pinned == null,
                         onClick = { onPin(null) },
-                        subtitle = "New chats start with the model you used last",
+                        subtitle = stringResource(R.string.settings_last_used_about),
                     )
                 }
             }
@@ -227,14 +249,14 @@ fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onB
                         Names.of(missing),
                         selected = true,
                         onClick = {},
-                        subtitle = NOT_ON_PHONE,
+                        subtitle = NOT_ON_PHONE.resolve(),
                         enabled = false,
                     )
                 }
             }
         }
         if (state.onPhone.isNotEmpty()) {
-            Section("On this phone") {
+            Section(stringResource(R.string.common_on_this_phone)) {
                 GroupedList(Modifier.selectableGroup(), DividerInset.Choice) {
                     for (model in state.onPhone) {
                         row {
@@ -243,7 +265,7 @@ fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onB
                                 selected = state.pinned == model.key.toString(),
                                 onClick = { onPin(model.key.toString()) },
                                 // the one size, the file and its image reader (models-page design §7)
-                                subtitle = Format.size(model.totalBytes),
+                                subtitle = Format.sizeText(model.totalBytes).resolve(),
                             )
                         }
                     }
@@ -252,9 +274,6 @@ fun DefaultModelContent(state: DefaultModelState?, onPin: (String?) -> Unit, onB
         }
     }
 }
-
-/** What stands for no model pinned: a new chat starts with the one used last. */
-internal const val LAST_USED = "Last used"
 
 @Composable
 fun TokenScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -315,33 +334,39 @@ fun TokenContent(
     onDismissFailure: () -> Unit = {},
 ) {
     SettingsPage(
-        "Hugging Face token",
+        stringResource(R.string.settings_hugging_face_token),
         onBack,
-        bottomBar = { PageActionBar("Save", onSave, enabled = text.isNotBlank(), tag = "token_save") },
+        bottomBar = {
+            PageActionBar(stringResource(R.string.common_save), onSave, enabled = text.isNotBlank(), tag = "token_save")
+        },
     ) {
         Stack(DemoSpacing.item) {
-            PageIntro(
-                "Some models on Hugging Face need you to sign in. Paste a read token here. It's saved privately on " +
-                    "this phone and sent only to Hugging Face.",
-            )
+            PageIntro(stringResource(R.string.settings_token_intro))
             SecretField(
                 text,
                 onText,
-                "Paste your token",
+                stringResource(R.string.settings_paste_your_token),
                 Modifier.fillMaxWidth().testTag("token_field"),
             )
             // under the field, which keeps what was typed (rule 22)
             failure?.let {
                 Notice(
-                    "Try again.",
+                    stringResource(R.string.common_try_again_sentence),
                     Modifier.testTag("token_failure"),
                     inset = false,
-                    lead = if (it == TokenFailure.Save) "Couldn't save the token." else "Couldn't remove the token.",
+                    lead =
+                        stringResource(
+                            if (it == TokenFailure.Save) {
+                                R.string.settings_token_not_saved
+                            } else {
+                                R.string.settings_token_not_removed
+                            },
+                        ),
                     onClose = onDismissFailure,
                 )
             }
             LinkUnder(
-                TextAction("Get a token on Hugging Face", onGetToken),
+                TextAction(stringResource(R.string.settings_get_a_token), onGetToken),
                 Modifier.testTag("token_get"),
                 inset = false,
             )
@@ -355,21 +380,21 @@ fun TokenContent(
 private fun SavedToken(removing: Boolean, onAskRemove: (Boolean) -> Unit, onRemove: () -> Unit) {
     val question =
         RowQuestion(
-            "Remove your Hugging Face token?",
-            TextAction("Remove", onRemove),
+            stringResource(R.string.settings_remove_token_question),
+            TextAction(stringResource(R.string.common_remove), onRemove),
             onCancel = { onAskRemove(false) },
-            detail = "You'll need to add one again to download models that need you to sign in.",
+            detail = stringResource(R.string.settings_remove_token_detail),
         )
     GroupedList {
         row {
             AskInPlace(question.takeIf { removing }) {
                 ListRow(
-                    "A token is saved",
+                    stringResource(R.string.common_a_token_is_saved),
                     Modifier.testTag("token_saved"),
-                    subtitle = "Saved privately on this phone",
+                    subtitle = stringResource(R.string.settings_saved_privately),
                     control = {
                         RowDeleteAction(
-                            "Remove your Hugging Face token",
+                            stringResource(R.string.settings_remove_token),
                             { onAskRemove(true) },
                             Modifier.testTag("token_remove"),
                         )

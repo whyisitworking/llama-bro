@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Library page: documents, their search, and the embedder that indexes them (ui/library). A passage is a short
+     piece of a document, the unit the search finds. -->
+<resources>
+    <!-- the page -->
+    <string name="library_search_documents">Search your documents</string>
+    <!-- the search field's hint at large text, where the whole one is cut -->
+    <string name="library_search">Search</string>
+    <string name="library_intro">Your documents, searchable on this phone.</string>
+    <string name="library_intro_detail">Add PDF, text and Markdown files, then ask about them in a chat. They\'re indexed here, and nothing leaves the phone.</string>
+    <string name="library_documents">Documents</string>
+    <string name="library_kept_on_phone">Documents and their index stay on this phone and aren\'t backed up.</string>
+    <string name="library_how_it_works">How it works</string>
+    <string name="library_add_a_file">Add a file</string>
+    <!-- %1$s is the largest file: "8 MB" -->
+    <string name="library_add_a_file_about">PDF, text or Markdown, up to %1$s</string>
+    <string name="library_indexed_here">Indexed on this phone</string>
+    <string name="library_indexed_here_about">Cut into passages, searchable by meaning</string>
+    <string name="library_ask_in_chat">Ask about it in a chat</string>
+    <!-- %1$s is the attach menu's switch, common_use_my_library: "Tap + and turn on Use my library" -->
+    <string name="library_ask_in_chat_about">Tap + and turn on %1$s</string>
+    <!-- %1$s is a document's title or the embedder's name -->
+    <string name="library_remove_question">Remove %1$s?</string>
+    <string name="library_remove_document_detail">Its passages leave the library. Your file stays where it is.</string>
+    <!-- %1$s is the embedder's name -->
+    <string name="library_remove_embedder_detail">Your documents stay, but you can\'t search or add to them until you get %1$s again.</string>
+    <!-- the bin's label, for a screen reader; %1$s is the embedder's name -->
+    <string name="library_remove_named">Remove %1$s</string>
+
+    <!-- the page's one primary, and why it is off -->
+    <string name="library_add_a_document">Add a document</string>
+    <string name="library_rebuild_the_index">Rebuild the index</string>
+    <!-- %1$s is the embedder's name, still downloading -->
+    <string name="library_add_once_embedder_here">You can add documents once %1$s is here.</string>
+    <string name="library_add_once_rebuilt">You can add documents once the rebuild is done.</string>
+
+    <!-- the embedder's card -->
+    <string name="library_needed_to_index">Needed to index and search</string>
+    <string name="library_built_by_another">Built by another embedder. Rebuild to search.</string>
+    <!-- %1$d documents, %2$s the embedder's name -->
+    <plurals name="library_rebuild_note">
+        <item quantity="one">Rebuilding indexes your %1$d document again with %2$s. Nothing is deleted.</item>
+        <item quantity="other">Rebuilding indexes your %1$d documents again with %2$s. Nothing is deleted.</item>
+    </plurals>
+
+    <!-- what a row is doing: "Indexing · 16 of 40 passages" -->
+    <string name="library_waiting">Waiting</string>
+    <string name="library_reading">Reading</string>
+    <!-- a PDF read page by page: "Reading page 3 of 12" -->
+    <string name="library_reading_page">Reading page %1$d of %2$d</string>
+    <string name="library_indexing">Indexing</string>
+    <string name="library_saving">Saving</string>
+    <string name="library_stopping">Stopping</string>
+    <string name="library_rebuilding">Rebuilding</string>
+    <!-- %1$d of %2$d passages done -->
+    <plurals name="library_passages_of">
+        <item quantity="one">%1$d of %2$d passage</item>
+        <item quantity="other">%1$d of %2$d passages</item>
+    </plurals>
+    <plurals name="library_passages">
+        <item quantity="one">%1$d passage</item>
+        <item quantity="other">%1$d passages</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <!-- a document's kind, by its file's extension -->
+    <string name="library_kind_markdown" translatable="false">Markdown</string>
+    <string name="library_kind_text">Text</string>
+    <string name="library_kind_pdf" translatable="false">PDF</string>
+
+    <!-- a file not added: the lead, then why -->
+    <string name="library_not_added">Couldn\'t add.</string>
+    <string name="library_refused_unsupported">Only text, Markdown and PDF.</string>
+    <!-- %1$s is the largest file: "8 MB" -->
+    <string name="library_refused_too_large">It\'s larger than %1$s.</string>
+    <string name="library_refused_no_text">It has no text.</string>
+    <string name="library_refused_unreadable">It couldn\'t be opened.</string>
+    <string name="library_refused_pdf_too_large">Its text is larger than %1$s.</string>
+    <string name="library_refused_pdf_no_text">It has no text. It may be a scan.</string>
+    <string name="library_refused_pdf_protected">It\'s password-protected or uses security this phone can\'t read.</string>
+    <string name="library_refused_no_pdf_reader">Reading PDFs needs Android 12 with a recent system update.</string>
+    <string name="library_rebuild_first">Rebuild the index first.</string>
+    <string name="library_failed_indexing">Something went wrong while indexing it.</string>
+    <!-- a picked file whose name can't be read is added under this title -->
+    <string name="library_the_file">The file</string>
+
+    <!-- what went wrong that no row says: the lead, then what is still so -->
+    <string name="library_rebuild_failed">Couldn\'t rebuild the index.</string>
+    <string name="library_adding_under_way">Adding is still under way.</string>
+    <string name="library_nothing_deleted">Nothing was deleted.</string>
+    <!-- %1$s is a document's title or the embedder's name -->
+    <string name="library_remove_failed">Couldn\'t remove %1$s.</string>
+    <string name="library_remove_document_failed">Couldn\'t remove the document.</string>
+    <string name="library_still_in_library">It is still in the library.</string>
+    <!-- %1$s is the embedder's name -->
+    <string name="library_cancel_failed">Couldn\'t cancel the download of %1$s.</string>
+    <string name="library_still_on_phone">It is still on the phone.</string>
+    <string name="library_search_failed">Couldn\'t search your documents.</string>
+    <string name="library_another_embedder">Another embedder built the index.</string>
+    <string name="library_documents_unchanged">Your documents are unchanged.</string>
+    <string name="library_nothing_found">Nothing in your documents matches that.</string>
+
+    <!-- a document's text, opened -->
+    <string name="library_only_the_start">Showing only the start of this document.</string>
+    <string name="library_text_not_kept">Its text isn\'t kept. Add the file again to read it here.</string>
+</resources>

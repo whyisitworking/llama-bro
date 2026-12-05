@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.Limits
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.hub.HfModel
 
 /** The state of a chat's model that isn't on the phone: still arriving, its download failed, or missing. */
@@ -104,5 +105,9 @@ sealed interface ChatModelState {
     data class DownloadFailed(val name: String, val failure: DownloadFailure) : ChatModelState
 }
 
-/** A new chat's header before any model is chosen: what the title's switcher is for. */
+/**
+ * A new chat's model name before any model is chosen: what the title's switcher is for. A marker the header says in the
+ * phone's language (`shownModelName`).
+ */
+@Untranslated("a marker in the model-name flow; the header shows chat_choose_a_model in its place")
 internal const val NO_MODEL_TITLE = "Choose a model"

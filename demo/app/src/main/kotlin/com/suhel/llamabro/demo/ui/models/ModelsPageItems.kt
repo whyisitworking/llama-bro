@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.demo.text.uiText
 
 /** One item of the page's list, keyed so it keeps its place and motion across both modes. */
@@ -185,6 +186,7 @@ private val tryAgain = uiText(R.string.common_try_again)
  * Searches that find good models on Hugging Face by name: the families the catalog draws on and two kinds a name says
  * ("Coder", "VL" for vision). Plain searches, tapped as a recent one is: the filters can only ask for vision (D250).
  */
+@Untranslated("model families' and kinds' names, searched for on Hugging Face as written")
 internal val SuggestedSearches =
     listOf("Qwen", "Gemma", "Llama", "Phi", "SmolLM", "LFM", "Mistral", "Granite", "Coder", "VL")
 

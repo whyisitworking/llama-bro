@@ -58,6 +58,7 @@ import com.suhel.llamabro.demo.testing.TestConfig
 import com.suhel.llamabro.demo.testing.demoRules
 import com.suhel.llamabro.demo.testing.settleWindow
 import com.suhel.llamabro.demo.testing.withAccessibilityChecks
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.models.EntryRow
 import com.suhel.llamabro.demo.ui.models.HubAnswer
@@ -613,7 +614,7 @@ class ModelsTest {
         val used = sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M") + sizeOf("unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
         showModels()
         // On this phone's note: "6.1\u00A0GB · 120\u00A0GB free"
-        waitFor("${Format.storage(used)}\u00A0· ", substring = true)
+        waitFor("${said(Format.storageText(used))}\u00A0· ", substring = true)
         compose.onNodeWithText(" free", substring = true).assertIsDisplayed()
         shots.capture("storage")
     }
@@ -624,7 +625,7 @@ class ModelsTest {
         waitFor("Qwen3.5 0.8B")
         // line 2 of the row, "maker · capabilities · size" (On this phone's note says what all of them take, so the row
         // is asked); the size is a fact read by its spoken label, not its text (D251)
-        val size = Format.size(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M"))
+        val size = said(Format.sizeText(sizeOf("unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M")))
         compose.onNode(hasTestTag("model_row") and hasContentDescription(size, substring = true)).assertIsDisplayed()
     }
 
@@ -786,7 +787,7 @@ class ModelsTest {
         waitFor("Qwen3.5 0.8B")
         compose.onNodeWithTag("library_model").performTouchInput { swipeLeft() }
         waitFor("Remove Qwen3.5 0.8B?")
-        val frees = "This frees ${Format.size(sizeOf(swift.toString()))}"
+        val frees = "This frees ${said(Format.sizeText(sizeOf(swift.toString())))}"
         compose.onNodeWithText(frees, substring = true).assertIsDisplayed()
         assertTrue("nothing is deleted until confirmed", hub.onPhone(swift))
         compose.onNodeWithText("Cancel").performClick()
@@ -839,3 +840,7 @@ class ModelsTest {
 /** [OFFLINE_LINE] as the app under test says it. */
 private val offlineLine: String
     get() = OFFLINE_LINE.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+
+/** [text] as the phone shows it, in its language (D264); these tests run in English. */
+private fun said(text: UiText): String =
+    text.resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)

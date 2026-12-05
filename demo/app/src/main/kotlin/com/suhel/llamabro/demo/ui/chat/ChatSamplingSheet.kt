@@ -66,7 +66,7 @@ private fun OptionSections.samplingValues(
     onChange: (Knob, Float?) -> Unit,
 ) {
     val values = layers.resolve(thinks)
-    val note = unchangedNote(values.values.map { it.source }.toSet())
+    val note = unchangedNote(values.values.map { it.source }.toSet())?.resolve(resources)
     list(note = note, tag = "chat_sampling") {
         knobRows(values, KnobSource.Chat, { source -> chatNote(source)?.let(resources::getString) }, onChange)
     }

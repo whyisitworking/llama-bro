@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.library
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.library.Mismatch
+import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.ui.keepAlive
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.Hit
@@ -43,7 +44,7 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         vm.open("a")
         val view = vm.document() ?: error("not open")
         assertNull(view.blocks)
-        assertEquals("Its text isn't kept. Add the file again to read it here.", view.note)
+        assertEquals("Its text isn't kept. Add the file again to read it here.", view.note?.english)
     }
 
     @Test fun aLongTextIsReadOnlyAsFarAsItIsShownAndCutAtALinesEndWhenThatKeepsMostOfIt() {
@@ -51,7 +52,7 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         library.texts["a"] = "A line of text.\n".repeat(5_000)
         val vm = viewModel()
         vm.open("a")
-        assertEquals("Showing only the start of this document.", vm.document()?.note)
+        assertEquals("Showing only the start of this document.", vm.document()?.note?.english)
         assertEquals("only the start is asked for, one character past what is shown", listOf(20_001), library.limits)
     }
 
@@ -138,7 +139,7 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         assertEquals(listOf("how often to water"), library.searched)
         assertEquals("  how often to water  ", vm.query.value)
         val found = vm.page().search as SearchOutcome.Found
-        assertEquals("2\u00A0passages", found.label)
+        assertEquals("2\u00A0passages", found.label.english)
         assertEquals(listOf(dotted("Fern care guide", "Watering"), "Fern care guide"), found.hits.map { it.title })
         assertEquals("Water the fern.\nOnce a week.", found.hits[0].snippet)
     }
@@ -163,7 +164,7 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         withDocuments()
         val vm = viewModel()
         type(vm, "zebra")
-        assertEquals(SearchOutcome.NothingFound("Nothing in your documents matches that."), vm.page().search)
+        assertEquals(SearchOutcome.NothingFound("Nothing in your documents matches that.".said), vm.page().search)
     }
 
     @Test fun resultsAreSearchedAgainWhenTheLibraryChanges() {
@@ -242,7 +243,10 @@ class LibrarySearchViewModelTest : LibraryViewModelFixture() {
         library.searchFails = java.io.IOException("secret path /data")
         type(vm, "c")
         val failed = vm.page().search as SearchOutcome.Failed
-        assertEquals(PageNotice("Couldn't search your documents.", "Your documents are unchanged."), failed.notice)
+        assertEquals(
+            PageNotice("Couldn't search your documents.".said, "Your documents are unchanged.".said),
+            failed.notice,
+        )
         assertTrue(failed.retryable)
 
         library.searchFails = null

@@ -1,10 +1,13 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.InMemory
 import com.suhel.llamabro.demo.data.KeepLoaded
 import com.suhel.llamabro.demo.designsystem.components.Choice
@@ -16,6 +19,8 @@ import com.suhel.llamabro.demo.designsystem.components.RowAction
 import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 
 @Composable
 fun MemoryScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -39,11 +44,13 @@ data class MemoryState(val inMemory: InMemory?, val replying: Boolean, val keep:
  */
 @Composable
 fun MemoryContent(state: MemoryState, onUnload: () -> Unit, onKeep: (KeepLoaded) -> Unit, onBack: () -> Unit) {
-    SettingsPage("Memory", onBack, Modifier.testTag("memory_settings")) {
-        Section("In memory now") { InMemoryList(state.inMemory, state.replying, onUnload) }
-        Section("After you leave the app") {
+    SettingsPage(stringResource(R.string.settings_memory), onBack, Modifier.testTag("memory_settings")) {
+        Section(stringResource(R.string.settings_in_memory_now)) {
+            InMemoryList(state.inMemory, state.replying, onUnload)
+        }
+        Section(stringResource(R.string.settings_after_you_leave)) {
             ChoiceList(
-                KeepLoaded.entries.map { Choice(it, it.title, it.subtitle) },
+                KeepLoaded.entries.map { Choice(it, stringResource(it.title), stringResource(it.subtitle)) },
                 selected = state.keep,
                 onSelect = onKeep,
             )
@@ -58,7 +65,7 @@ fun MemoryContent(state: MemoryState, onUnload: () -> Unit, onKeep: (KeepLoaded)
 @Composable
 fun InMemoryList(inMemory: InMemory?, replying: Boolean, onUnload: () -> Unit) {
     if (inMemory == null) {
-        Notice("Nothing loaded. A model loads when you send a message.", Modifier.testTag("in_memory"))
+        Notice(stringResource(R.string.settings_nothing_loaded), Modifier.testTag("in_memory"))
     } else {
         GroupedList(Modifier.testTag("in_memory")) { row { InMemoryRow(inMemory, replying, onUnload) } }
     }
@@ -68,24 +75,31 @@ fun InMemoryList(inMemory: InMemory?, replying: Boolean, onUnload: () -> Unit) {
 @Composable
 internal fun InMemoryRow(inMemory: InMemory, replying: Boolean, onUnload: () -> Unit) {
     if (replying) {
-        ListRow(inMemory.name, subtitle = Format.dotted(inMemory.detail, "writing a reply"))
+        val subtitle = Format.dottedText(inMemory.detail, uiText(R.string.settings_writing_a_reply))
+        ListRow(inMemory.name, subtitle = subtitle.resolve())
     } else {
-        ListRow(inMemory.name, subtitle = inMemory.detail, end = { RowAction(TextAction("Unload", onUnload)) })
+        ListRow(
+            inMemory.name,
+            subtitle = inMemory.detail.resolve(),
+            end = { RowAction(TextAction(stringResource(R.string.settings_unload), onUnload)) },
+        )
     }
 }
 
-private val KeepLoaded.title: String
+@get:StringRes
+private val KeepLoaded.title: Int
     get() =
         when (this) {
-            KeepLoaded.OneMinute -> "Free it after a minute"
-            KeepLoaded.FiveMinutes -> "Free it after 5 minutes"
-            KeepLoaded.UntilNeeded -> "Keep it until Android needs the memory"
+            KeepLoaded.OneMinute -> R.string.settings_keep_one_minute
+            KeepLoaded.FiveMinutes -> R.string.settings_keep_five_minutes
+            KeepLoaded.UntilNeeded -> R.string.settings_keep_until_needed
         }
 
-private val KeepLoaded.subtitle: String
+@get:StringRes
+private val KeepLoaded.subtitle: Int
     get() =
         when (this) {
-            KeepLoaded.OneMinute -> "A quick look at another app keeps it ready"
-            KeepLoaded.FiveMinutes -> "Ready for longer; other apps have less room"
-            KeepLoaded.UntilNeeded -> "Ready when you're back, unless Android closed the app"
+            KeepLoaded.OneMinute -> R.string.settings_keep_one_minute_about
+            KeepLoaded.FiveMinutes -> R.string.settings_keep_five_minutes_about
+            KeepLoaded.UntilNeeded -> R.string.settings_keep_until_needed_about
         }

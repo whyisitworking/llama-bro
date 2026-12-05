@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChatSummary
+import com.suhel.llamabro.demo.data.shownTitle
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DrawerFoot
 import com.suhel.llamabro.demo.designsystem.components.DrawerFootEase
@@ -82,7 +83,9 @@ fun SidebarDrawer(
         onLongPress = { pressed = it },
         serving = serving,
     )
-    pressed?.let { ChatActionsSheet(it.id, it.title, { pressed = null }, viewModel::rename, onDelete) }
+    pressed?.let {
+        ChatActionsSheet(it.id, shownTitle(it.title).resolve(), { pressed = null }, viewModel::rename, onDelete)
+    }
 }
 
 /**
@@ -191,7 +194,7 @@ fun DrawerContent(
                         group.chats.map {
                             ChatHistoryEntry(
                                 it.id,
-                                it.title,
+                                shownTitle(it.title).resolve(),
                                 it.id == currentChatId,
                                 ChatListFormat.rowTime(it.updatedAt, now, zone),
                             )

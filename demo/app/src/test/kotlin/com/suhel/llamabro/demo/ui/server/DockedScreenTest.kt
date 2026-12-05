@@ -31,6 +31,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.text.asUiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,8 +52,8 @@ class DockedScreenTest {
         Docked.Showing(
             true,
             "16.5",
-            "1 of 2",
-            "Light",
+            "1 of 2".asUiText(),
+            "Light".asUiText(),
             "POST /v1/messages · 200 · 12:04:51",
             "http://192.168.1.20:8080",
         )
@@ -187,7 +188,7 @@ class DockedScreenTest {
     fun sidewaysAtTwiceTheFontNothingIsCut() = assertNothingIsCut()
 
     private fun assertNothingIsCut() {
-        val fast = showing.copy(speed = "1024.5", busy = "4 of 4", heat = "Emergency")
+        val fast = showing.copy(speed = "1024.5", busy = "4 of 4".asUiText(), heat = "Emergency".asUiText())
         show(fast, fontScale = 2f)
         val foot = listOf(fast.last!!, fast.url!!)
         val figures = listOf("Tokens per second", "1024.5", "Active requests", "4 of 4", "Throttling", "Emergency")

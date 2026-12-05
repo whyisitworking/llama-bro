@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Server page, its docked view and the pairing dialog (ui/server). Endpoints, HTTP methods, tok/s, the connect
+     snippets and the request log's method and path stay as they are. -->
+<resources>
+    <string name="server_start_serving">Start serving</string>
+    <string name="server_intro">Serve a model to the computers on this Wi-Fi.</string>
+    <!-- llama-server: llama.cpp's own server, a name -->
+    <string name="server_intro_detail">They talk to it as they would to llama-server: plain HTTP on this Wi-Fi, with your key. Keep the phone on a charger while it serves.</string>
+    <!-- a section's label: the model served -->
+    <string name="server_model">Model</string>
+    <!-- a section's label: the key computers send with each request -->
+    <string name="server_key">Key</string>
+    <string name="server_type_a_key">Type a key</string>
+    <string name="server_key_not_saved">Couldn\'t save the key.</string>
+    <string name="server_key_note">Computers send this key with each request.</string>
+    <string name="server_requests_at_once">Requests at once</string>
+    <string name="server_requests_at_once_note">More at once split the model\'s context: each request can hold a shorter chat.</string>
+    <!-- %1$s is the model's name: "Loading Qwen3.5 4B" -->
+    <string name="server_loading">Loading %1$s</string>
+    <string name="server_not_started">Couldn\'t start serving.</string>
+    <string name="server_choose_another_model">Choose another model</string>
+    <string name="server_failed_memory">This model needs more memory than is free. Close other apps, or choose a smaller model.</string>
+    <string name="server_failed_not_on_phone">This model is no longer on this phone.</string>
+    <string name="server_failed_load">The model couldn\'t be loaded.</string>
+    <string name="server_failed_port">The phone couldn\'t open a connection for the server. Check its Wi-Fi.</string>
+    <string name="server_failed_other">Something went wrong. Restarting Llama Bro may help.</string>
+    <string name="server_no_address">No Wi-Fi address found. Guest networks often block devices from reaching each other.</string>
+    <string name="server_not_charging">Put the phone on a charger to serve for long.</string>
+    <string name="server_address">Address</string>
+    <!-- a screen reader's label for the Copy button beside an address: "Copy http://192.168.1.12:8080" -->
+    <string name="server_copy_address">Copy %1$s</string>
+    <!-- the key's row: show or hide the key -->
+    <string name="server_show">Show</string>
+    <string name="server_hide">Hide</string>
+    <string name="server_copy_key">Copy key</string>
+    <!-- a section's label: the server's state now -->
+    <string name="server_now">Now</string>
+    <!-- a row's label: the model being served, its name beside it -->
+    <string name="server_serving">Serving</string>
+    <string name="server_active_requests">Active requests</string>
+    <string name="server_last_reply_speed">Last reply speed</string>
+    <!-- before any request has come: "Status: No requests yet" -->
+    <string name="server_status">Status</string>
+    <string name="server_no_requests">No requests yet</string>
+    <string name="server_no_requests_sentence">No requests yet.</string>
+    <string name="server_no_speed">No speed yet</string>
+    <string name="server_docked_view">Docked view</string>
+    <string name="server_docked_view_about">Full screen and dim, for a phone on a charger</string>
+    <!-- a section's label: how a computer's tools connect -->
+    <string name="server_connect">Connect</string>
+    <string name="server_requests">Requests</string>
+    <!-- the requests being answered of the ones the model takes at once: "1 of 2" -->
+    <string name="server_slots">%1$d of %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="one">%1$d of %2$d busy</item>
+        <item quantity="other">%1$d of %2$d busy</item>
+    </plurals>
+    <!-- a request turned away before the model, in the log under its path -->
+    <string name="server_turned_away">turned away</string>
+    <!-- a request's tokens, read and written: "1,912 in / 233 out" -->
+    <string name="server_tokens_in_out">%1$s\u00A0in / %2$s\u00A0out</string>
+    <!-- how long a request took, in seconds: "14.1 s" -->
+    <string name="server_seconds">%1$.1f s</string>
+    <!-- Android's thermal states, from none to shutdown, after "Throttling" -->
+    <string name="server_heat_none">None</string>
+    <string name="server_heat_light">Light</string>
+    <string name="server_heat_moderate">Moderate</string>
+    <string name="server_heat_severe">Severe</string>
+    <string name="server_heat_critical">Critical</string>
+    <string name="server_heat_emergency">Emergency</string>
+    <string name="server_heat_shutdown">Shutdown</string>
+
+    <!-- the docked view: the figures read from across a room -->
+    <string name="server_docked">Docked</string>
+    <string name="server_tokens_per_second">Tokens per second</string>
+
+    <!-- a computer asks to pair; %1$s is the computer: its address, system and browser -->
+    <string name="server_pair_question">Pair a computer?</string>
+    <string name="server_pair_text">%1$s asks for this phone\'s key. Approve only if its page shows this code.</string>
+</resources>

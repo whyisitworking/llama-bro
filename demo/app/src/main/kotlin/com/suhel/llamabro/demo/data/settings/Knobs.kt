@@ -20,11 +20,11 @@ enum class Knob(
     val step: Float,
     val serverDefault: Float,
 ) {
-    Temperature(R.string.chat_knob_temperature, "temperature", 0f, 2f, 0.05f, 0.8f),
-    TopP(R.string.chat_knob_top_p, "top_p", 0f, 1f, 0.05f, 0.95f),
-    TopK(R.string.chat_knob_top_k, "top_k", 0f, 100f, 1f, 40f),
-    MinP(R.string.chat_knob_min_p, "min_p", 0f, 1f, 0.01f, 0.05f),
-    PresencePenalty(R.string.chat_knob_presence_penalty, "presence_penalty", 0f, 2f, 0.1f, 0f),
+    Temperature(R.string.common_knob_temperature, "temperature", 0f, 2f, 0.05f, 0.8f),
+    TopP(R.string.common_knob_top_p, "top_p", 0f, 1f, 0.05f, 0.95f),
+    TopK(R.string.common_knob_top_k, "top_k", 0f, 100f, 1f, 40f),
+    MinP(R.string.common_knob_min_p, "min_p", 0f, 1f, 0.01f, 0.05f),
+    PresencePenalty(R.string.common_knob_presence_penalty, "presence_penalty", 0f, 2f, 0.1f, 0f),
     ;
 
     private companion object {

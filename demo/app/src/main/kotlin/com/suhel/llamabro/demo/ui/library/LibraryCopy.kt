@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.library
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.library.ImportFailure
 import com.suhel.llamabro.demo.library.ImportRefused
@@ -9,6 +10,11 @@ import com.suhel.llamabro.demo.library.Mismatch
 import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Format
+import com.suhel.llamabro.demo.text.DOT
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiPlural
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.rag.DocumentInfo
 import com.suhel.llamabro.rag.Hit
 import com.suhel.llamabro.rag.IngestProgress
@@ -42,13 +48,15 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             documents.map { document(it, removable, snapshot.pages[it.id]) } +
                 listOfNotNull((work as? LibraryWork.Import)?.let(::adding)) +
                 activity.waiting.map {
-                    LibraryItem.Adding(it.id, title(it.name), "Waiting", 0f, waiting = true)
+                    LibraryItem.Adding(it.id, title(it.name), uiText(R.string.library_waiting), 0f, waiting = true)
                 } +
-                activity.failures.map { LibraryItem.Failed(it.id, it.name, FAILED_LEAD, reason(it.reason)) }
+                activity.failures.map {
+                    LibraryItem.Failed(it.id, it.name, uiText(R.string.library_not_added), reason(it.reason))
+                }
         return LibraryPage(
             card,
             items,
-            count(documents.sumOf { it.chunks }, "passage"),
+            passageCount(documents.sumOf { it.chunks }),
             bar(card),
             notice,
             search.takeIf { snapshot.searched != null },
@@ -56,11 +64,11 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
     }
 
     fun card(c: Conditions, documents: Int, mismatch: Mismatch?, work: LibraryWork?): EmbedderCard {
-        val size = Format.size(embedderBytes)
+        val size = Format.sizeText(embedderBytes)
         val download = c.download
         return when {
             download == EmbedderDownload.Absent -> {
-                EmbedderCard.Missing(embedderName, Format.dotted("Needed to index and search", size))
+                EmbedderCard.Missing(embedderName, Format.dottedText(uiText(R.string.library_needed_to_index), size))
             }
 
             download is EmbedderDownload.Arriving -> {
@@ -68,16 +76,15 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             }
 
             work is LibraryWork.Rebuild -> {
-                val (detail, progress) = passages("Rebuilding", work.step)
+                val (detail, progress) = passages(uiText(R.string.library_rebuilding), work.step)
                 EmbedderCard.Rebuilding(embedderName, detail, progress)
             }
 
             mismatch != null -> {
                 EmbedderCard.Mismatch(
                     embedderName,
-                    "Built by another embedder. Rebuild to search.",
-                    "Rebuilding indexes your ${count(documents, "document")} again with $embedderName. " +
-                        "Nothing is deleted.",
+                    uiText(R.string.library_built_by_another),
+                    uiPlural(R.plurals.library_rebuild_note, documents, documents, embedderName),
                 )
             }
 
@@ -85,7 +92,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             else -> {
                 EmbedderCard.Ready(
                     embedderName,
-                    Format.dotted("On this phone", size),
+                    Format.dottedText(uiText(R.string.common_on_this_phone), size),
                     removable = work == null && !c.inUse,
                 )
             }
@@ -95,19 +102,20 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
     private fun bar(card: EmbedderCard): LibraryBar =
         when (card) {
             is EmbedderCard.Missing -> {
-                LibraryBar(LibraryBar.Kind.Get, "Download ${Format.dotted(embedderName, Format.size(embedderBytes))}")
+                val named = Format.dottedText(embedderName.asUiText(), Format.sizeText(embedderBytes))
+                LibraryBar(LibraryBar.Kind.Get, uiText(R.string.common_download_named, named))
             }
 
             is EmbedderCard.Arriving -> {
-                LibraryBar(LibraryBar.Kind.Add, ADD, "You can add documents once $embedderName is here.")
+                LibraryBar(LibraryBar.Kind.Add, ADD, uiText(R.string.library_add_once_embedder_here, embedderName))
             }
 
             is EmbedderCard.Mismatch -> {
-                LibraryBar(LibraryBar.Kind.Rebuild, "Rebuild the index")
+                LibraryBar(LibraryBar.Kind.Rebuild, uiText(R.string.library_rebuild_the_index))
             }
 
             is EmbedderCard.Rebuilding -> {
-                LibraryBar(LibraryBar.Kind.Add, ADD, "You can add documents once the rebuild is done.")
+                LibraryBar(LibraryBar.Kind.Add, ADD, uiText(R.string.library_add_once_rebuilt))
             }
 
             // adding stays on while one is added: more files wait their turn
@@ -120,14 +128,14 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
         val (detail, progress) =
             when (val step = work.step) {
                 null -> reading(work.reading)
-                IngestProgress.Saved -> "Saving" to 1f
-                else -> passages("Indexing", step)
+                IngestProgress.Saved -> uiText(R.string.library_saving) to 1f
+                else -> passages(uiText(R.string.library_indexing), step)
             }
         return LibraryItem.Adding(
             work.file.id,
             title(work.file.name),
             // a stop that was accepted is on its way: the row says so and has no ✕ to press again
-            if (work.stop == LibraryWork.Import.Stop.Asked) "Stopping" else detail,
+            if (work.stop == LibraryWork.Import.Stop.Asked) uiText(R.string.library_stopping) else detail,
             progress,
             stoppable = work.stop == LibraryWork.Import.Stop.Possible,
         )
@@ -135,7 +143,7 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
 
     // fixed sentences: no exception's text reaches the screen
 
-    private fun reason(reason: ImportFailure.Reason): String =
+    private fun reason(reason: ImportFailure.Reason): UiText =
         when (reason) {
             ImportFailure.Reason.Unsupported -> refusal(ImportRefused.Reason.Unsupported)
             ImportFailure.Reason.TooLarge -> refusal(ImportRefused.Reason.TooLarge)
@@ -145,54 +153,56 @@ internal class LibraryCopy(private val embedderName: String, private val embedde
             ImportFailure.Reason.PdfNoText -> refusal(ImportRefused.Reason.PdfNoText)
             ImportFailure.Reason.PdfProtected -> refusal(ImportRefused.Reason.PdfProtected)
             ImportFailure.Reason.NoPdfReader -> refusal(ImportRefused.Reason.NoPdfReader)
-            ImportFailure.Reason.RebuildRunning -> "The library is being rebuilt."
-            ImportFailure.Reason.NeedsRebuild -> "Rebuild the index first."
-            ImportFailure.Reason.Other -> "Something went wrong while indexing it."
+            ImportFailure.Reason.RebuildRunning -> uiText(R.string.common_library_rebuilding)
+            ImportFailure.Reason.NeedsRebuild -> uiText(R.string.library_rebuild_first)
+            ImportFailure.Reason.Other -> uiText(R.string.library_failed_indexing)
         }
 }
 
 /** Why a picked file was refused, in the Library and in a chat. */
-internal fun refusal(reason: ImportRefused.Reason): String =
+internal fun refusal(reason: ImportRefused.Reason): UiText =
     when (reason) {
-        ImportRefused.Reason.Unsupported -> "Only text, Markdown and PDF."
-        ImportRefused.Reason.TooLarge -> "It's larger than $MAX_SIZE."
-        ImportRefused.Reason.NoText -> "It has no text."
-        ImportRefused.Reason.Unreadable -> "It couldn't be opened."
-        ImportRefused.Reason.PdfTooLarge -> "Its text is larger than $MAX_SIZE."
-        ImportRefused.Reason.PdfNoText -> "It has no text. It may be a scan."
-        ImportRefused.Reason.PdfProtected -> "It's password-protected or uses security this phone can't read."
-        ImportRefused.Reason.NoPdfReader -> "Reading PDFs needs Android 12 with a recent system update."
+        ImportRefused.Reason.Unsupported -> uiText(R.string.library_refused_unsupported)
+        ImportRefused.Reason.TooLarge -> uiText(R.string.library_refused_too_large, MAX_SIZE)
+        ImportRefused.Reason.NoText -> uiText(R.string.library_refused_no_text)
+        ImportRefused.Reason.Unreadable -> uiText(R.string.library_refused_unreadable)
+        ImportRefused.Reason.PdfTooLarge -> uiText(R.string.library_refused_pdf_too_large, MAX_SIZE)
+        ImportRefused.Reason.PdfNoText -> uiText(R.string.library_refused_pdf_no_text)
+        ImportRefused.Reason.PdfProtected -> uiText(R.string.library_refused_pdf_protected)
+        ImportRefused.Reason.NoPdfReader -> uiText(R.string.library_refused_no_pdf_reader)
     }
 
-private const val ADD = "Add a document"
+private val ADD = uiText(R.string.library_add_a_document)
 private const val SNIPPET_LINES = 2
-private const val FAILED_LEAD = "Couldn't add."
-private val MAX_SIZE = "${TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB}\u00A0MB"
+
+/** The largest file the library takes: "8 MB". */
+internal val MAX_SIZE: UiText = uiText(R.string.format_mb, TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB)
 
 // "Reading page 3 of 12" and its ring, for a PDF; any other file is read at once
-internal fun reading(pages: PagesRead?): Pair<String, Float> =
+internal fun reading(pages: PagesRead?): Pair<UiText, Float> =
     if (pages == null) {
-        "Reading" to 0f
+        uiText(R.string.library_reading) to 0f
     } else {
-        "Reading page ${pages.done} of ${pages.of}" to pages.done.toFloat() / pages.of
+        uiText(R.string.library_reading_page, pages.done, pages.of) to pages.done.toFloat() / pages.of
     }
 
 // "Indexing · 16 of 40 passages" and its ring; a step that isn't counting yet is the bare verb
-internal fun passages(verb: String, step: IngestProgress?): Pair<String, Float> =
+internal fun passages(verb: UiText, step: IngestProgress?): Pair<UiText, Float> =
     when (step) {
         is IngestProgress.Chunked -> counted(verb, 0, step.chunks)
         is IngestProgress.Embedded -> counted(verb, step.done, step.of)
         IngestProgress.Saved, null -> verb to 0f
     }
 
-private fun counted(verb: String, done: Int, of: Int) =
-    Format.dotted(verb, "$done of $of\u00A0passages") to if (of > 0) done.toFloat() / of else 0f
+private fun counted(verb: UiText, done: Int, of: Int) =
+    Format.dottedText(verb, uiPlural(R.plurals.library_passages_of, of, done, of)) to
+        if (of > 0) done.toFloat() / of else 0f
 
 // the document's title, with the heading the passage sits under; its first two lines
 internal fun searchHit(hit: Hit) =
     SearchHit(
         "${hit.documentId}:${hit.start}",
-        Format.dotted(hit.title, hit.headings.lastOrNull()),
+        listOfNotNull(hit.title, hit.headings.lastOrNull()).filter(String::isNotBlank).joinToString(DOT),
         hit.text
             .lineSequence()
             .map { it.trim() }
@@ -206,20 +216,25 @@ internal fun document(info: DocumentInfo, removable: Boolean, pages: Int? = null
     LibraryItem.Document(
         info.id,
         info.title,
-        Format.dotted(kind(info.source), pages?.let { count(it, "page") }, count(info.chunks, "passage")),
+        Format.dottedText(
+            kind(info.source),
+            pages?.let { uiPlural(R.plurals.library_pages, it) },
+            passageCount(info.chunks),
+        ),
         removable,
     )
 
 // by the extension the file came with; a source that says nothing of its type names none
-private fun kind(source: String?): String? =
+private fun kind(source: String?): UiText? =
     when (source?.substringAfterLast('.', "")?.lowercase()) {
-        "md", "markdown" -> "Markdown"
-        "txt", "text" -> "Text"
-        "pdf" -> "PDF"
+        "md", "markdown" -> R.string.library_kind_markdown
+        "txt", "text" -> R.string.library_kind_text
+        "pdf" -> R.string.library_kind_pdf
         else -> null
-    }
+    }?.let(::uiText)
 
 // an adding row names the file without its extension, as the document it will be does
 internal fun title(name: String) = name.substringBeforeLast('.').ifBlank { name }
 
-internal fun count(n: Int, noun: String): String = if (n == 1) "1\u00A0$noun" else "$n\u00A0${noun}s"
+/** "1 passage", "142 passages". */
+internal fun passageCount(n: Int): UiText = uiPlural(R.plurals.library_passages, n)

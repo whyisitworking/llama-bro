@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,8 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.KnobSource
 import com.suhel.llamabro.demo.chat.SamplingLayers
 import com.suhel.llamabro.demo.data.ContextChoice
@@ -27,7 +31,10 @@ import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.kTokens
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiPlural
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.models.NO_CHAT_MODELS
 import com.suhel.llamabro.hub.HfModel
 
@@ -83,16 +90,16 @@ fun InferenceContent(
     onBack: () -> Unit,
     onGetModels: () -> Unit,
 ) {
-    SettingsPage("Inference", onBack, Modifier.testTag("inference_settings")) {
-        Section("Context length") { ContextLength(state, onContext) }
-        Section("Reply length") { ReplyLengthList(state.length, onLength) }
-        Section("Models on this phone") {
+    SettingsPage(stringResource(R.string.settings_inference), onBack, Modifier.testTag("inference_settings")) {
+        Section(stringResource(R.string.settings_context_length)) { ContextLength(state, onContext) }
+        Section(stringResource(R.string.settings_reply_length)) { ReplyLengthList(state.length, onLength) }
+        Section(stringResource(R.string.settings_models_on_this_phone)) {
             // an empty section is one grey line with its way forward, never a card (rule 20)
             if (state.rows.isEmpty()) {
                 Notice(
                     NO_CHAT_MODELS.resolve(), // the Models and Server pages' words for the same state
                     Modifier.testTag("inference_no_models"),
-                    TextAction("Get a model", onGetModels),
+                    TextAction(stringResource(R.string.common_get_a_model), onGetModels),
                 )
             } else {
                 GroupedList {
@@ -100,7 +107,7 @@ fun InferenceContent(
                         row(key = r.key) {
                             ListRow(
                                 r.name,
-                                subtitle = changedLine(r.changed),
+                                subtitle = changedLine(r.changed).resolve(),
                                 chevron = true,
                                 onClick = { onOpen(r.key) },
                             )
@@ -120,14 +127,14 @@ fun InferenceContent(
 @Composable
 private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> Unit) {
     ChoiceList(
-        ContextChoice.entries.map { Choice(it, it.title, it.subtitle) },
+        ContextChoice.entries.map { Choice(it, it.title.resolve(), stringResource(it.subtitle)) },
         selected = state.context,
         onSelect = onContext,
         modifier = Modifier.testTag("context_length"),
     )
     state.contextLine?.let { SectionNote(it.resolve(), Modifier.testTag("context_line")) }
-    SectionNote(CONTEXT_NOTE)
-    SectionNote(RELOAD_NOTE)
+    SectionNote(stringResource(R.string.settings_context_note))
+    SectionNote(stringResource(R.string.settings_reload_note))
 }
 
 /**
@@ -137,54 +144,48 @@ private fun ContextLength(state: InferenceState, onContext: (ContextChoice) -> U
 @Composable
 private fun ReplyLengthList(chosen: ReplyLength, onLength: (ReplyLength) -> Unit) {
     ChoiceList(
-        ReplyLength.entries.map { Choice(it, it.title, it.subtitle) },
+        ReplyLength.entries.map { Choice(it, stringResource(it.title), stringResource(it.subtitle)) },
         selected = chosen,
         onSelect = onLength,
         modifier = Modifier.testTag("reply_length"),
     )
-    SectionNote(LENGTH_NOTE)
+    SectionNote(stringResource(R.string.settings_length_note))
 }
 
-private val ContextChoice.title: String get() = tokens?.let(::kTokens) ?: "Automatic"
+private val ContextChoice.title: UiText get() =
+    tokens?.let { kTokens(it).asUiText() }
+        ?: uiText(R.string.common_automatic)
 
-private const val CONTEXT_NOTE =
-    "How much of the chat the model sees at once. Each size is the most it gets: with less memory free, it gets " +
-        "less, down to 4k."
-
-private val ContextChoice.subtitle: String
+@get:StringRes
+private val ContextChoice.subtitle: Int
     get() =
         when (this) {
-            ContextChoice.Automatic -> "The most that fits in memory, up to 16k"
-            ContextChoice.UpTo4k -> "About 3,000 words; the least memory"
-            ContextChoice.UpTo8k -> "About 6,000 words"
-            ContextChoice.UpTo16k -> "About 12,000 words"
-            ContextChoice.UpTo32k -> "About 24,000 words, for long documents; the most memory"
+            ContextChoice.Automatic -> R.string.settings_context_automatic_about
+            ContextChoice.UpTo4k -> R.string.settings_context_4k_about
+            ContextChoice.UpTo8k -> R.string.settings_context_8k_about
+            ContextChoice.UpTo16k -> R.string.settings_context_16k_about
+            ContextChoice.UpTo32k -> R.string.settings_context_32k_about
         }
 
-/** Said under a choice whose change reloads the model: the context length, the chip. */
-internal const val RELOAD_NOTE = "Changing it reloads the model."
-
-private const val LENGTH_NOTE =
-    "For every model and chat. A reply that reaches its length stops, and Continue goes on, unless the chat has " +
-        "filled the context."
-
-private val ReplyLength.title: String
+@get:StringRes
+private val ReplyLength.title: Int
     get() =
         when (this) {
-            ReplyLength.Automatic -> "Automatic"
-            ReplyLength.Short -> "Short"
-            ReplyLength.Long -> "Long"
-            ReplyLength.NoLimit -> "No limit"
+            ReplyLength.Automatic -> R.string.common_automatic
+            ReplyLength.Short -> R.string.settings_reply_short
+            ReplyLength.Long -> R.string.settings_reply_long
+            ReplyLength.NoLimit -> R.string.settings_reply_no_limit
         }
 
 // in words like the context length (Fit.WORDS_PER_TOKEN): 1,024 and 8,192 tokens
-private val ReplyLength.subtitle: String
+@get:StringRes
+private val ReplyLength.subtitle: Int
     get() =
         when (this) {
-            ReplyLength.Automatic -> "Set by the Think level: longer when it thinks more"
-            ReplyLength.Short -> "About 750 words, thinking included"
-            ReplyLength.Long -> "About 6,000 words, thinking included"
-            ReplyLength.NoLimit -> "Until the model stops or the context is full"
+            ReplyLength.Automatic -> R.string.settings_reply_automatic_about
+            ReplyLength.Short -> R.string.settings_reply_short_about
+            ReplyLength.Long -> R.string.settings_reply_long_about
+            ReplyLength.NoLimit -> R.string.settings_reply_no_limit_about
         }
 
 @Composable
@@ -227,24 +228,27 @@ fun InferenceModelContent(
     val twoModes = card != null && card.thinking != card.answering
     SettingsPage(name, onBack, Modifier.testTag("inference_model")) {
         if (twoModes) {
-            Section("Showing the values for") {
-                SegmentedButton(listOf("Thinking", "Not thinking"), if (thinks) 0 else 1, { thinks = it == 0 })
+            Section(stringResource(R.string.settings_showing_values_for)) {
+                SegmentedButton(
+                    listOf(stringResource(R.string.settings_thinking), stringResource(R.string.settings_not_thinking)),
+                    if (thinks) 0 else 1,
+                    { thinks = it == 0 },
+                )
             }
         }
         val values = layers.resolve(thinks)
-        Section("Values") {
-            GroupedList { knobRows(values, KnobSource.Model, ::modelNote, onChange) }
-            unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it) }
+        val resources = LocalResources.current
+        Section(stringResource(R.string.settings_values)) {
+            GroupedList {
+                knobRows(values, KnobSource.Model, { source -> modelNote(source)?.let(resources::getString) }, onChange)
+            }
+            unchangedNote(values.values.map { it.source }.toSet())?.let { SectionNote(it.resolve()) }
         }
         if (!layers.model.isEmpty) {
-            LinkUnder(TextAction("Reset to the model's defaults", onReset))
+            LinkUnder(TextAction(stringResource(R.string.common_reset_to_model_defaults), onReset))
         }
     }
 }
 
-private fun changedLine(changed: Int): String =
-    when (changed) {
-        0 -> "Model defaults"
-        1 -> "1 value changed"
-        else -> "$changed values changed"
-    }
+private fun changedLine(changed: Int): UiText =
+    if (changed == 0) uiText(R.string.settings_model_defaults) else uiPlural(R.plurals.settings_values_changed, changed)

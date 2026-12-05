@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.Choice
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.ChoiceList
@@ -75,41 +77,46 @@ fun VoiceContent(
     onBack: () -> Unit,
     onDictationLanguage: (String?) -> Unit = {},
 ) {
-    SettingsPage("Voice", onBack, Modifier.testTag("voice_settings")) {
+    SettingsPage(stringResource(R.string.settings_voice), onBack, Modifier.testTag("voice_settings")) {
         PageIntro(
-            "In voice mode, a pause of about a second sends what you said, and talking over a reply stops it.",
-            detail = "On the speaker a loud reply can stop itself; headphones avoid that.",
+            stringResource(R.string.settings_voice_intro),
+            detail = stringResource(R.string.settings_voice_intro_detail),
         )
-        Section("Reply voice") { ReplyVoice(state, onVoice) }
-        Section("Captions") {
+        Section(stringResource(R.string.settings_reply_voice)) { ReplyVoice(state, onVoice) }
+        Section(stringResource(R.string.settings_captions)) {
             GroupedList {
                 row {
                     SwitchRow(
-                        "Caption what you say",
+                        stringResource(R.string.settings_caption_you),
                         checked = state.captionYou,
                         onCheckedChange = onCaption,
-                        subtitle = "Your words show as you talk and stay in the chat",
+                        subtitle = stringResource(R.string.settings_caption_you_about),
                     )
                 }
             }
-            SectionNote("Off, it uses less memory, and your turns stay as voice messages. $RELOAD_NOTE")
+            SectionNote(stringResource(R.string.settings_caption_note))
         }
-        Section("Dictation") {
+        Section(stringResource(R.string.settings_dictation)) {
             // one chosen before the phone's language changed stays, shown as chosen, until another is picked
             val other = state.dictationLanguage?.takeIf { it != state.phoneLanguage.code }
             ChoiceList(
                 listOfNotNull(
-                    Choice<String?>(null, "Automatic", "The model tells which language you speak"),
-                    Choice(state.phoneLanguage.code, state.phoneLanguage.name, "Your phone's language"),
+                    Choice<String?>(
+                        null,
+                        stringResource(R.string.common_automatic),
+                        stringResource(R.string.settings_dictation_automatic_about),
+                    ),
+                    Choice(
+                        state.phoneLanguage.code,
+                        state.phoneLanguage.name,
+                        stringResource(R.string.settings_phone_language),
+                    ),
                     other?.let { Choice(it, PhoneLanguage.of(it).name) },
                 ),
                 selected = state.dictationLanguage,
                 onSelect = onDictationLanguage,
             )
-            SectionNote(
-                "With a model that hears, tap the mic in a chat to dictate; it stops when you pause. Hold it for a " +
-                    "voice message: let go to send, slide to cancel, or slide up to record hands-free.",
-            )
+            SectionNote(stringResource(R.string.settings_dictation_note))
         }
     }
 }
@@ -118,7 +125,7 @@ fun VoiceContent(
 @Composable
 private fun ReplyVoice(state: VoiceSettingsState, onVoice: (String) -> Unit) {
     if (state.voices.isEmpty()) {
-        Notice("No voices yet. Talk with a model that speaks once, and its voices show here.")
+        Notice(stringResource(R.string.settings_no_voices))
         return
     }
     val names = state.voices.map { it.replaceFirstChar { first -> first.uppercase() } }
@@ -129,7 +136,7 @@ private fun ReplyVoice(state: VoiceSettingsState, onVoice: (String) -> Unit) {
     } else {
         ChoiceChips(names, chosen, choose)
     }
-    SectionNote("A model without this voice speaks with its own first one.")
+    SectionNote(stringResource(R.string.settings_voice_fallback))
 }
 
 /** How many short names one bar holds (docs/design/design-system.md, rule 9). */

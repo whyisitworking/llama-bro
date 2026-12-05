@@ -19,6 +19,7 @@ import com.suhel.llamabro.demo.data.KeepLoaded
 import com.suhel.llamabro.demo.data.ReplyLength
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
+import com.suhel.llamabro.demo.text.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,7 +48,8 @@ class SettingsLargeTextTest {
             state = preview.state
             rule.waitForIdle()
             val s = preview.state
-            val chosen = listOf(s.appearance, s.instructions, s.defaultModel, s.token, s.processor, s.memory)
+            val chosen =
+                listOf(s.appearance, s.instructions, s.defaultModel, s.token, s.processor, s.memory).map { it.english }
             for (subtitle in chosen + ABOUT_THE_PAGE) assertNotCut(subtitle)
         }
     }

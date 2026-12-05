@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.ChoiceChips
 import com.suhel.llamabro.demo.designsystem.components.DemoSheet
@@ -239,8 +241,8 @@ private fun Modifier.thenIfChoice(inset: DividerInset): Modifier =
 private fun RangeFields(range: NumberRange) {
     Stack(DemoSpacing.inline) {
         Inline(DemoSpacing.block, Modifier.fillMaxWidth()) {
-            NumberField(range.from, range.onFrom, "From", range.unit, Modifier.weight(1f))
-            NumberField(range.to, range.onTo, "To", range.unit, Modifier.weight(1f))
+            NumberField(range.from, range.onFrom, stringResource(R.string.ds_from), range.unit, Modifier.weight(1f))
+            NumberField(range.to, range.onTo, stringResource(R.string.ds_to), range.unit, Modifier.weight(1f))
         }
         Unfold(range.problem) { SectionNote(it, Modifier.testTag(range.problemTag), problem = true) }
     }

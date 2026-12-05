@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.chat
 
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.models.LibraryModel
@@ -8,6 +9,9 @@ import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.ModelHost
 import com.suhel.llamabro.demo.runtime.kTokens
 import com.suhel.llamabro.demo.runtime.label
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
+import com.suhel.llamabro.demo.text.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -20,10 +24,10 @@ import kotlinx.coroutines.flow.map
  * The size is the one size the Models page says (the model file and its image reader, models-page design §7), else
  * the weights the SDK loaded; its context and caches come on top. The context is the size the SDK picked.
  */
-data class InMemory(val name: String, val detail: String)
+data class InMemory(val name: String, val detail: UiText)
 
 /** The context the SDK picked, as the In memory now row reads it: "16k context". */
-internal fun contextLabel(tokens: Int): String = "${kTokens(tokens)} context"
+internal fun contextLabel(tokens: Int): UiText = uiText(R.string.settings_context_size, kTokens(tokens))
 
 /**
  * The loaded model [HostState] holds: the one that is ready, or the one a load waits to replace (it stays in memory
@@ -39,9 +43,10 @@ fun HostState.inMemory(totalBytes: Long? = null): InMemory? =
     loaded()?.let { ready ->
         InMemory(
             Names.of(ready.key),
-            Format.dotted(
-                Format.size(totalBytes?.takeIf { it > 0 } ?: ready.model.info.sizeBytes),
-                ready.model.loadReport.device.label,
+            Format.dottedText(
+                Format.sizeText(totalBytes?.takeIf { it > 0 } ?: ready.model.info.sizeBytes),
+                ready.model.loadReport.device.label
+                    .asUiText(),
                 contextLabel(ready.model.loadReport.contextSize),
             ),
         )

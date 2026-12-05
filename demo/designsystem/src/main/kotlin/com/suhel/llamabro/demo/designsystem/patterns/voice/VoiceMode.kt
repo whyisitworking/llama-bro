@@ -83,6 +83,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.Untranslated
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import kotlin.math.roundToInt
 
@@ -732,11 +733,15 @@ internal fun VoiceOrb(phase: VoicePhase, level: Float, onStop: (() -> Unit)?, mo
 internal fun MicToggle(on: Boolean, hearing: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalDemoColors.current
     val instant = animationsDisabled()
+
+    @Untranslated("an animation's label, for Android Studio's tools")
     val fill by animateColorAsState(
         if (on) colors.accent else colors.hairline,
         if (instant) snap() else tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard),
         label = "mic fill",
     )
+
+    @Untranslated("an animation's label, for Android Studio's tools")
     val halo by animateFloatAsState(
         if (hearing) HALO_ALPHA else 0f,
         if (instant) snap() else tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard),
@@ -769,7 +774,7 @@ internal fun MicToggle(on: Boolean, hearing: Boolean, onChange: (Boolean) -> Uni
         Crossfade(
             on,
             animationSpec = if (instant) snap() else tween(DemoMotion.SWAP_MILLIS),
-            label = "mic glyph",
+            label = MIC_GLYPH,
         ) { isOn ->
             Icon(
                 if (isOn) DemoIcons.Mic else DemoIcons.MicOff,
@@ -814,3 +819,6 @@ fun VoiceDialog(
         VoiceView(state, actions, modifier, notice)
     }
 }
+
+@Untranslated("an animation's label, for Android Studio's tools")
+private const val MIC_GLYPH = "mic glyph"

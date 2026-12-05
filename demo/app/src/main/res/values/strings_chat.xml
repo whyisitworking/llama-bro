@@ -3,10 +3,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- the top bar -->
     <string name="chat_options">Chat options</string>
+    <!-- the title of a new chat with no model chosen yet: what its switcher is for -->
+    <string name="chat_choose_a_model">Choose a model</string>
     <!-- the message bar's placeholder; %1$s is the chat's model, "Message Qwen3.5 4B" -->
     <string name="chat_message_model">Message %1$s</string>
     <string name="chat_editing">Editing your message</string>
-    <string name="chat_cancel">Cancel</string>
     <!-- what a screen reader says of a photo attached to the message being written -->
     <string name="chat_attached_photo">Attached photo</string>
     <string name="chat_remove_photo">Remove photo</string>
@@ -86,12 +87,6 @@
     <string name="chat_sampling_title">Inference for this chat</string>
     <string name="chat_changed_for_this_chat">Changed for this chat</string>
     <string name="chat_model_setting">The model\'s setting</string>
-    <!-- the sampling values' names, as llama.cpp's own settings name them -->
-    <string name="chat_knob_temperature">Temperature</string>
-    <string name="chat_knob_top_p">Top P</string>
-    <string name="chat_knob_top_k">Top K</string>
-    <string name="chat_knob_min_p">Min P</string>
-    <string name="chat_knob_presence_penalty">Presence penalty</string>
 
     <!-- the Think sheet: how long the model thinks before it answers -->
     <string name="chat_think_title">Think before answering</string>

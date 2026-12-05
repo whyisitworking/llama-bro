@@ -9,6 +9,7 @@ import com.suhel.llamabro.demo.data.settings.Knob.TopK
 import com.suhel.llamabro.demo.data.settings.Knob.TopP
 import com.suhel.llamabro.demo.data.settings.Knobs
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.hub.HfModel
 
@@ -54,6 +55,7 @@ data class EmbedderEntry(
     val modelBytes: Long,
 )
 
+@Untranslated("models' and makers' own names")
 object Catalog {
     /** Qwen3.5's card, thinking (every size). */
     private val qwenThinking =

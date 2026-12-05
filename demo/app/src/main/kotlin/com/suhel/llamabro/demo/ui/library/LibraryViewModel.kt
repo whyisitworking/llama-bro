@@ -1,10 +1,13 @@
 package com.suhel.llamabro.demo.ui.library
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.library.LibraryBusy
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.demo.ui.chat.Markdown
 import com.suhel.llamabro.demo.ui.chat.PassageView
@@ -128,9 +131,10 @@ class LibraryViewModel(
 
     /**
      * Adds the picked files, one after another: the library queues them in the order given, so each starts when the
-     * one before it has ended, and one that fails leaves the others to go on.
+     * one before it has ended, and one that fails leaves the others to go on. A file whose name can't be read is
+     * added as [unnamed].
      */
-    fun import(uris: List<Uri>) {
+    fun import(uris: List<Uri>, unnamed: String) {
         background.launch {
             for (uri in uris) {
                 // a name that can't be read doesn't stop the files after it: the file has no better title than this
@@ -142,7 +146,7 @@ class LibraryViewModel(
                     } catch (
                         @Suppress("TooGenericExceptionCaught") _: Exception,
                     ) {
-                        uri.lastPathSegment ?: "The file"
+                        uri.lastPathSegment ?: unnamed
                     }
                 library.import(uri, name)
             }
@@ -178,11 +182,13 @@ class LibraryViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: LibraryBusy) {
-                notice.value = PageNotice("Couldn't rebuild the index.", "Adding is still under way.")
+                notice.value =
+                    PageNotice(uiText(R.string.library_rebuild_failed), uiText(R.string.library_adding_under_way))
             } catch (
                 @Suppress("TooGenericExceptionCaught") _: Exception, // any other failure leaves the index as it was
             ) {
-                notice.value = PageNotice("Couldn't rebuild the index.", "Nothing was deleted.")
+                notice.value =
+                    PageNotice(uiText(R.string.library_rebuild_failed), uiText(R.string.library_nothing_deleted))
             }
         }
     }
@@ -199,12 +205,14 @@ class LibraryViewModel(
                 @Suppress("TooGenericExceptionCaught") _: Exception,
             ) {
                 // the document stays when removing it fails, whatever failed
-                val title =
+                val lead =
                     library.documents
                         .first()
                         ?.firstOrNull { it.id == id }
-                        ?.title ?: "the document"
-                notice.value = PageNotice("Couldn't remove $title.", "It is still in the library.")
+                        ?.title
+                        ?.let { uiText(R.string.library_remove_failed, it) }
+                        ?: uiText(R.string.library_remove_document_failed)
+                notice.value = PageNotice(lead, uiText(R.string.library_still_in_library))
             }
         }
     }
@@ -216,7 +224,11 @@ class LibraryViewModel(
     fun stopEmbedder() {
         background.launch {
             if (!embedder.stop()) {
-                notice.value = PageNotice("Couldn't cancel the download of $embedderName.", "Try again.")
+                notice.value =
+                    PageNotice(
+                        uiText(R.string.library_cancel_failed, embedderName),
+                        uiText(R.string.common_try_again_sentence),
+                    )
             }
         }
     }
@@ -225,14 +237,17 @@ class LibraryViewModel(
         background.launch {
             if (!embedder.remove()) {
                 notice.value =
-                    PageNotice("Couldn't remove $embedderName.", "It is still on the phone.")
+                    PageNotice(
+                        uiText(R.string.library_remove_failed, embedderName),
+                        uiText(R.string.library_still_on_phone),
+                    )
             }
         }
     }
 
     /** The phone has no file picker to open: said until closed, as the chat says it. */
     fun filePickerMissing() {
-        notice.value = PageNotice(null, "This phone has no file picker.")
+        notice.value = PageNotice(null, uiText(R.string.common_no_file_picker))
     }
 
     fun dismissNotice() {
@@ -246,7 +261,7 @@ class LibraryViewModel(
                 ?: return DocumentView(info.title, info.source, null, NOT_KEPT)
         val shown = if (text.length > SHOWN_CHARS) cutForReading(text.take(SHOWN_CHARS)) else text
         val blocks = withContext(parsing) { Markdown.parsePage(shown) }
-        val note = "Showing only the start of this document.".takeIf { shown.length < text.length }
+        val note = uiText(R.string.library_only_the_start).takeIf { shown.length < text.length }
         return DocumentView(info.title, info.source, blocks, note)
     }
 
@@ -261,34 +276,35 @@ class LibraryViewModel(
                 try {
                     val hits = library.search(words)
                     if (hits.isEmpty()) {
-                        SearchOutcome.NothingFound("Nothing in your documents matches that.")
+                        SearchOutcome.NothingFound(uiText(R.string.library_nothing_found))
                     } else {
-                        SearchOutcome.Found(count(hits.size, "passage"), hits.map(::searchHit))
+                        SearchOutcome.Found(passageCount(hits.size), hits.map(::searchHit))
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: LibraryBusy) {
-                    unavailable("The library is being rebuilt.")
+                    unavailable(R.string.common_library_rebuilding)
                 } catch (_: IndexMismatch) {
-                    unavailable("Another embedder built the index.")
+                    unavailable(R.string.library_another_embedder)
                 } catch (
                     @Suppress("TooGenericExceptionCaught") _: Exception,
                 ) {
                     // any other failure of the search leaves the documents as they are
-                    unavailable("Your documents are unchanged.")
+                    unavailable(R.string.library_documents_unchanged)
                 },
             )
         }
 
-    private fun unavailable(text: String) =
-        SearchOutcome.Failed(PageNotice("Couldn't search your documents.", text), retryable = true)
+    private fun unavailable(
+        @StringRes text: Int,
+    ) = SearchOutcome.Failed(PageNotice(uiText(R.string.library_search_failed), uiText(text)), retryable = true)
 
     private companion object {
         const val SEARCH_DEBOUNCE = 300L
 
         // a text this long reads as a page; past it the sheet shows the start, and says so
         const val SHOWN_CHARS = 20_000
-        const val NOT_KEPT = "Its text isn't kept. Add the file again to read it here."
+        val NOT_KEPT = uiText(R.string.library_text_not_kept)
     }
 }
 

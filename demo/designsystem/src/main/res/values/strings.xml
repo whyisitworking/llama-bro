@@ -99,4 +99,11 @@
     <string name="ds_download_stopped">Stopped</string>
     <!-- A download panel's first line: the stage, then the file's quant ("Downloading · Q4_K_M"). -->
     <string name="ds_download_line">%1$s\u00A0· %2$s</string>
+    <!-- the info action on a model's row, for a screen reader; %1$s is the model's name -->
+    <string name="ds_about_model">About %1$s</string>
+    <!-- the phone mark on a model's row, for a screen reader: a size of the model is on the phone -->
+    <string name="ds_on_phone">On phone</string>
+    <!-- a range's two fields, its lower and upper ends -->
+    <string name="ds_from">From</string>
+    <string name="ds_to">To</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -10,7 +11,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.PageIntro
 import com.suhel.llamabro.demo.designsystem.components.SegmentedButton
@@ -56,25 +59,28 @@ internal fun GlassContent(
 ) {
     val change = { changed: GlassTheme -> onChange(changed.takeIf { it != GlassTheme.Default }) }
     SettingsPage(
-        "Glass",
+        stringResource(R.string.common_glass),
         onBack,
         Modifier.testTag("glass_settings"),
         bottomBar = { BottomBar { GlassPreview() } },
     ) {
         PageIntro(
-            "Each change applies across the app when you let go, and is kept. Scroll to see it in the glass below.",
-            detail = LIGHTER_GLASS.takeIf { LocalGlassTier.current == GlassTier.Light },
+            stringResource(R.string.settings_glass_intro),
+            detail =
+                stringResource(
+                    R.string.settings_glass_lighter,
+                ).takeIf { LocalGlassTier.current == GlassTier.Light },
         )
         val kinds = glassKinds()
         SegmentedButton(
-            kinds.map { it.tab },
+            kinds.map { stringResource(it.tab) },
             kinds.indexOf(kind),
             { onKind(kinds[it]) },
             Modifier.fillMaxWidth().testTag("glass_kinds"),
         )
         Section(
-            kind.title,
-            action = TextAction("Reset") { change(kind.reset(glass)) },
+            stringResource(kind.title),
+            action = TextAction(stringResource(R.string.common_reset)) { change(kind.reset(glass)) },
             canAct = kind.reset(glass) != glass,
         ) {
             // each kind's sliders are its own: one held as it lands isn't carried to the next tab's
@@ -87,20 +93,19 @@ internal fun GlassContent(
             }
         }
         // the page is otherwise too short for anything to be under the sample
-        Section("Behind the glass") { GlassBackground() }
+        Section(stringResource(R.string.settings_behind_the_glass)) { GlassBackground() }
     }
 }
 
-private const val LIGHTER_GLASS =
-    "This phone draws lighter glass, to keep scrolling smooth: the blur under the bars is coarser, and glass that " +
-        "isn't drawn by a bar has no blur inside."
-
 /** A kind of the app's glass: its [tab], and the [title] of its sliders, which says where it is. */
-internal enum class GlassKind(val tab: String, val title: String) {
-    Buttons("Buttons", "Buttons and the title"),
-    Fields("Fields", "Message bar, fields and tabs"),
-    Sheets("Sheets", "Sheets that rise from the bottom"),
-    Bars("Bars", "Behind the top and bottom bars"),
+internal enum class GlassKind(
+    @param:StringRes val tab: Int,
+    @param:StringRes val title: Int,
+) {
+    Buttons(R.string.settings_glass_buttons, R.string.settings_glass_buttons_title),
+    Fields(R.string.settings_glass_fields, R.string.settings_glass_fields_title),
+    Sheets(R.string.settings_glass_sheets, R.string.settings_glass_sheets_title),
+    Bars(R.string.settings_glass_bars, R.string.settings_glass_bars_title),
     ;
 
     /** [glass] with this kind as the app has it. */
@@ -135,8 +140,8 @@ internal enum class GlassKind(val tab: String, val title: String) {
  */
 internal class GlassKnob(
     val key: String,
-    val title: String,
-    val detail: String,
+    @param:StringRes val title: Int,
+    @param:StringRes val detail: Int,
     val value: Float,
     val max: Float,
     val step: Float,
@@ -167,8 +172,8 @@ private fun styleKnobs(
             split("$kind-dispersion", style.dispersion, MAX_SPLIT, HUNDREDTH) { with(style.copy(dispersion = it)) },
             GlassKnob(
                 "$kind-refraction",
-                "Refraction",
-                "How much its edges bend what's behind",
+                R.string.settings_glass_refraction,
+                R.string.settings_glass_refraction_about,
                 style.refraction.value,
                 MAX_BEND,
                 step = 1f,
@@ -190,10 +195,18 @@ private fun barKnobs(bar: BarGlass, fills: Boolean, veils: Boolean, with: (BarGl
     }
 
 private fun blur(key: String, value: Float, max: Float, set: (Float) -> GlassTheme) =
-    GlassKnob(key, "Blur", "How soft the page behind it looks", value, max, step = 1f, set)
+    GlassKnob(key, R.string.settings_glass_blur, R.string.settings_glass_blur_about, value, max, step = 1f, set)
 
 private fun tint(key: String, value: Float, set: (Float) -> GlassTheme) =
-    GlassKnob(key, "Tint amount", "How much it covers what's behind", value, max = 1f, step = HUNDREDTH, set)
+    GlassKnob(
+        key,
+        R.string.settings_glass_tint,
+        R.string.settings_glass_tint_about,
+        value,
+        max = 1f,
+        step = HUNDREDTH,
+        set,
+    )
 
 private fun split(
     key: String,
@@ -201,19 +214,19 @@ private fun split(
     max: Float,
     step: Float,
     set: (Float) -> GlassTheme,
-) = GlassKnob(key, "Colour split", "How far apart it pulls colours", value, max, step, set)
+) = GlassKnob(key, R.string.settings_glass_split, R.string.settings_glass_split_about, value, max, step, set)
 
 @Composable
 private fun GlassSlider(knob: GlassKnob, onChange: (Float) -> Unit) {
     SliderRow(
-        knob.title,
+        stringResource(knob.title),
         knob.value.coerceIn(0f, knob.max),
         { "${(it / knob.max * PERCENT).roundToInt()}%" },
         0f..knob.max,
         steps = (knob.max / knob.step).roundToInt() - 1,
         onValueChange = { onChange((it / knob.step).roundToInt() * knob.step) },
         Modifier.testTag("glass_${knob.key}"),
-        detail = knob.detail,
+        detail = stringResource(knob.detail),
     )
 }
 

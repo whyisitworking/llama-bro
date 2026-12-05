@@ -3,6 +3,7 @@ package com.suhel.llamabro.demo.ui.library
 import androidx.compose.runtime.Immutable
 import com.suhel.llamabro.demo.data.Source
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
+import com.suhel.llamabro.demo.text.UiText
 import com.suhel.llamabro.demo.ui.models.DownloadLine
 
 /**
@@ -14,7 +15,7 @@ data class LibraryPage(
     val embedder: EmbedderCard,
     val items: List<LibraryItem>,
     /** The passages of all the documents, the note of the Documents label. */
-    val passages: String,
+    val passages: UiText,
     val bar: LibraryBar,
     /** What went wrong that no row says; dismissed by the person. */
     val notice: PageNotice? = null,
@@ -31,7 +32,7 @@ sealed interface EmbedderCard {
     val name: String
 
     /** Not on the phone: the bar gets it. */
-    data class Missing(override val name: String, val detail: String) : EmbedderCard
+    data class Missing(override val name: String, val detail: UiText) : EmbedderCard
 
     /** Being got, in any stage, as every screen shows a download: its [view] is its detail line. */
     data class Arriving(override val name: String, val view: DownloadLine) : EmbedderCard {
@@ -40,13 +41,13 @@ sealed interface EmbedderCard {
     }
 
     /** On the phone; [removable] while nothing is using it. */
-    data class Ready(override val name: String, val detail: String, val removable: Boolean) : EmbedderCard
+    data class Ready(override val name: String, val detail: UiText, val removable: Boolean) : EmbedderCard
 
     /** Another embedder built the library: the [detail] says so, the [note] says what the rebuild does. */
-    data class Mismatch(override val name: String, val detail: String, val note: String) : EmbedderCard
+    data class Mismatch(override val name: String, val detail: UiText, val note: UiText) : EmbedderCard
 
     /** Rebuilding the library: a ring at [progress]. */
-    data class Rebuilding(override val name: String, val detail: String, val progress: Float) : EmbedderCard
+    data class Rebuilding(override val name: String, val detail: UiText, val progress: Float) : EmbedderCard
 }
 
 /** A line of the documents area. [id] is stable, so a row keeps its place while its words change. */
@@ -59,7 +60,7 @@ sealed interface LibraryItem {
     data class Document(
         override val id: String,
         override val title: String,
-        val detail: String,
+        val detail: UiText,
         val removable: Boolean,
     ) : LibraryItem
 
@@ -70,14 +71,14 @@ sealed interface LibraryItem {
     data class Adding(
         override val id: String,
         override val title: String,
-        val detail: String,
+        val detail: UiText,
         val progress: Float,
         val waiting: Boolean = false,
         val stoppable: Boolean = true,
     ) : LibraryItem
 
     /** Not added: the [lead] in the danger ink, then the [reason]; dismissed by the person. */
-    data class Failed(override val id: String, override val title: String, val lead: String, val reason: String) :
+    data class Failed(override val id: String, override val title: String, val lead: UiText, val reason: UiText) :
         LibraryItem
 }
 
@@ -91,9 +92,9 @@ sealed interface SearchOutcome {
     data object Searching : SearchOutcome
 
     /** The best passages, under [label] ("3 passages"). */
-    data class Found(val label: String, val hits: List<SearchHit>) : SearchOutcome
+    data class Found(val label: UiText, val hits: List<SearchHit>) : SearchOutcome
 
-    data class NothingFound(val text: String) : SearchOutcome
+    data class NothingFound(val text: UiText) : SearchOutcome
 
     /** The search couldn't run: the [notice] says why; [retryable] when asking again could work. */
     data class Failed(val notice: PageNotice, val retryable: Boolean) : SearchOutcome
@@ -105,10 +106,10 @@ data class SearchHit(val key: String, val title: String, val snippet: String, va
 
 /** The page's one primary, always the next step; [blockedBy] says why it is off. */
 @Immutable
-data class LibraryBar(val kind: Kind, val label: String, val blockedBy: String? = null) {
+data class LibraryBar(val kind: Kind, val label: UiText, val blockedBy: UiText? = null) {
     enum class Kind { Get, Add, Rebuild }
 }
 
 /** What went wrong that has no row: a [lead], when something was lost, and the [text] after it. */
 @Immutable
-data class PageNotice(val lead: String?, val text: String)
+data class PageNotice(val lead: UiText?, val text: UiText)

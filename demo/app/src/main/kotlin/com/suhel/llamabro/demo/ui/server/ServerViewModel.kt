@@ -13,6 +13,9 @@ import com.suhel.llamabro.demo.server.ServerMode
 import com.suhel.llamabro.demo.server.ServingFailure
 import com.suhel.llamabro.demo.server.ServingState
 import com.suhel.llamabro.demo.server.Thermal
+import com.suhel.llamabro.demo.text.DOT
+import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.ui.WhileOnScreen
 import com.suhel.llamabro.hub.HfModel
 import com.suhel.llamabro.server.PairingRequest
@@ -89,7 +92,7 @@ sealed interface ServerPage {
         val busy: Int,
         val asked: Boolean,
         val speed: String?,
-        val heat: String?,
+        val heat: UiText?,
         val charging: Boolean,
         val log: List<LogRow>,
         val snippets: List<SnippetView>,
@@ -111,8 +114,8 @@ sealed interface Docked {
     data class Showing(
         val asked: Boolean,
         val speed: String?,
-        val busy: String,
-        val heat: String?,
+        val busy: UiText,
+        val heat: UiText?,
         val last: String?,
         val url: String?,
     ) : Docked
@@ -128,7 +131,7 @@ data class Approval(val code: String, val client: String, val request: PairingRe
  * A downloaded model the server can serve: its [name], and the quantisation telling its files apart with the one size
  * Models says (the file and its image reader).
  */
-data class ServeChoice(val key: HfModel, val name: String, val detail: String)
+data class ServeChoice(val key: HfModel, val name: String, val detail: UiText)
 
 /**
  * The key as its row shows it ([shown]: masked unless [revealed]) and as Copy puts it on the clipboard ([copy]).
@@ -329,7 +332,7 @@ class ServerViewModel(
     private fun approvalOf(request: PairingRequest) =
         Approval(
             request.code,
-            Format.dotted(request.client, ServerFormat.device(request.userAgent)),
+            listOfNotNull(request.client, ServerFormat.device(request.userAgent)).joinToString(DOT),
             request,
         )
 
@@ -337,7 +340,7 @@ class ServerViewModel(
         ServeChoice(
             model.key,
             model.name,
-            Format.dotted(model.key.tag, Format.size(model.totalBytes)),
+            Format.dottedText(model.key.tag?.asUiText(), Format.sizeText(model.totalBytes)),
         )
 
     /** The model for new chats, else the first on the phone. */

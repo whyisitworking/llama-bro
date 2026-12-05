@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.suhel.llamabro.demo.text.Untranslated
 import kotlinx.coroutines.flow.Flow
 
 /** One row of the Chat list: the chat plus its last spoken line. */
@@ -222,5 +223,9 @@ abstract class ChatDao {
     }
 }
 
-/** What a chat with no message was called before version 9; no chat is made without one since (D220). */
+/**
+ * What a chat with no message was called before version 9; no chat is made without one since (D220). A marker the
+ * database's cleanup looks for, so it stays as stored; it is shown through `shownTitle`.
+ */
+@Untranslated("a stored marker the database's cleanup matches; shown in the phone's language through shownTitle")
 const val NEW_CHAT_TITLE = "New chat"

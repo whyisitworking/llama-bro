@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -21,7 +22,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.suhel.llamabro.demo.R
+import com.suhel.llamabro.demo.chat.NO_MODEL_TITLE
 import com.suhel.llamabro.demo.data.AppLayout
+import com.suhel.llamabro.demo.data.shownTitle
 import com.suhel.llamabro.demo.designsystem.components.BackAction
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DownloadRing
@@ -81,7 +84,7 @@ fun ChatContent(
         top = {
             Column {
                 val strip = if (isLargeText()) StripDownload.of(state.bar.header) else null
-                ChatTopBar(state.bar, layout, actions, nameAlone = strip != null, serving = serving)
+                ChatTopBar(state.bar.shown(), layout, actions, nameAlone = strip != null, serving = serving)
                 Reveal(strip) {
                     // the switcher opens, as the title opens it
                     val tag = Modifier.testTag("download_strip")
@@ -138,9 +141,27 @@ private fun BottomArea(state: ChatScreenState, live: ChatLive, actions: ChatScre
         } else {
             Reveal(state.bottom.limit) { LimitRow(it, actions.onLimitAction, actions.onDismissLimit) }
         }
-        if (!state.bottom.readOnly) ComposerArea(state.bar.header.name, live, actions)
+        if (!state.bottom.readOnly) ComposerArea(shownModelName(state.bar.header.name), live, actions)
     }
 }
+
+/**
+ * [this] bar as the person reads it, in the phone's language: a new chat with no model yet says to choose one, and a
+ * title that is still a placeholder (D220) is said as such ([shownTitle]); what is stored stays as it is.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun ChatBar.shown(): ChatBar =
+    copy(
+        header = header.copy(name = shownModelName(header.name)),
+        title = title.takeIf { it.isNotEmpty() }?.let { shownTitle(it).resolve() }.orEmpty(),
+    )
+
+/** A model's [name] as the header says it: [NO_MODEL_TITLE] in the phone's language, any other name as it is. */
+@Composable
+@ReadOnlyComposable
+internal fun shownModelName(name: String): String =
+    if (name == NO_MODEL_TITLE) stringResource(R.string.chat_choose_a_model) else name
 
 /**
  * The model's name (a switcher on tap), the way back or to the chats, the download's ring, a new chat, and last the
@@ -181,7 +202,7 @@ private fun ChatTopBar(
                     DemoIcons.Menu,
                     stringResource(R.string.common_chats),
                     actions.onMenu,
-                    mark = stringResource(R.string.shell_server_running).takeIf { serving },
+                    mark = stringResource(R.string.common_server_running).takeIf { serving },
                 )
             } else {
                 BackAction(actions.onBack)
@@ -297,7 +318,7 @@ private fun ComposerArea(modelName: String, live: ChatLive, actions: ChatScreenA
         Reveal(draft.editing) {
             LimitLine(
                 stringResource(R.string.chat_editing),
-                TextAction(stringResource(R.string.chat_cancel), actions.onCancelEdit),
+                TextAction(stringResource(R.string.common_cancel), actions.onCancelEdit),
             )
         }
         Composer(

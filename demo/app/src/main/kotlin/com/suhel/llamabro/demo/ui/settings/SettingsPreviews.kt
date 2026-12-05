@@ -21,6 +21,7 @@ import com.suhel.llamabro.demo.models.LibraryModel
 import com.suhel.llamabro.demo.runtime.ChipFallback
 import com.suhel.llamabro.demo.runtime.fallbackWhy
 import com.suhel.llamabro.demo.runtime.label
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.preview.DemoScreenPreviews
 import com.suhel.llamabro.demo.ui.preview.PreviewFrame
@@ -188,7 +189,7 @@ internal data class MemoryPreview(val name: String, val state: MemoryState) {
 }
 
 internal class MemoryStates : PreviewParameterProvider<MemoryPreview> {
-    private val qwen = InMemory("Qwen3.5 4B", "2.8 GB · NPU · 16k context")
+    private val qwen = InMemory("Qwen3.5 4B", "2.8 GB · NPU · 16k context".asUiText())
     private val idle = MemoryState(qwen, false, KeepLoaded.OneMinute)
     override val values =
         sequenceOf(

@@ -89,7 +89,7 @@ class ChatDocumentsTest : ChatDocumentsFixture() {
             indexes.embedderHere = false
             val size =
                 com.suhel.llamabro.demo.models.Format
-                    .size(Catalog.embedder.modelBytes)
+                    .sizeText(Catalog.embedder.modelBytes)
             assertNotTaken(chat, DocumentLimits.needsEmbedder(Catalog.embedder.realName, size))
             chat.close()
         }

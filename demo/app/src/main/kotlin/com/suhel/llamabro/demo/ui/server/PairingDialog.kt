@@ -5,7 +5,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.DemoDialog
 import com.suhel.llamabro.demo.designsystem.components.DialogCard
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -19,9 +21,9 @@ import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 @Composable
 fun PairingDialog(approval: Approval, onApprove: () -> Unit, onDeny: () -> Unit) {
     DemoDialog(
-        PAIRING_TITLE,
-        pairingText(approval.client),
-        confirmLabel = "Approve",
+        stringResource(R.string.server_pair_question),
+        stringResource(R.string.server_pair_text, approval.client),
+        confirmLabel = stringResource(R.string.pairing_approve),
         onConfirm = onApprove,
         onDismiss = onDeny,
         cancellable = true,
@@ -32,9 +34,9 @@ fun PairingDialog(approval: Approval, onApprove: () -> Unit, onDeny: () -> Unit)
 @Composable
 fun PairingCard(approval: Approval, modifier: Modifier = Modifier) {
     DialogCard(
-        PAIRING_TITLE,
-        pairingText(approval.client),
-        confirmLabel = "Approve",
+        stringResource(R.string.server_pair_question),
+        stringResource(R.string.server_pair_text, approval.client),
+        confirmLabel = stringResource(R.string.pairing_approve),
         onConfirm = {},
         onDismiss = {},
         modifier = modifier,
@@ -53,8 +55,3 @@ private fun PairingCode(code: String) {
         modifier = Modifier.fillMaxWidth().testTag("pairing_code"),
     )
 }
-
-internal const val PAIRING_TITLE = "Pair a computer?"
-
-internal fun pairingText(client: String) =
-    "$client asks for this phone's key. Approve only if its page shows this code."

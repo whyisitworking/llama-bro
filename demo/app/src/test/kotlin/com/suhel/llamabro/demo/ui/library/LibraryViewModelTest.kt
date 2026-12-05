@@ -32,8 +32,11 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         embedder.download.value = EmbedderDownload.Absent
         val vm = viewModel()
         val page = vm.page()
-        assertEquals(EmbedderCard.Missing(EMBEDDER, dotted("Needed to index and search", "36\u00A0MB")), page.embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Get, "Download ${dotted("BGE Small", "36\u00A0MB")}"), page.bar)
+        assertEquals(
+            EmbedderCard.Missing(EMBEDDER, dotted("Needed to index and search", "36\u00A0MB").said),
+            page.embedder,
+        )
+        assertEquals(LibraryBar(LibraryBar.Kind.Get, "Download ${dotted("BGE Small", "36\u00A0MB")}".said), page.bar)
         assertTrue(page.empty)
         vm.getEmbedder()
         assertEquals(1, embedder.gets)
@@ -52,7 +55,11 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
             )
         assertEquals(EmbedderCard.Arriving(EMBEDDER, view), page.embedder)
         assertEquals(
-            LibraryBar(LibraryBar.Kind.Add, "Add a document", "You can add documents once BGE Small is here."),
+            LibraryBar(
+                LibraryBar.Kind.Add,
+                "Add a document".said,
+                "You can add documents once BGE Small is here.".said,
+            ),
             page.bar,
         )
     }
@@ -69,7 +76,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val page = vm.page()
         assertEquals(DownloadStage.Paused, (page.embedder as EmbedderCard.Arriving).view.stage)
         assertEquals(LibraryBar.Kind.Add, page.bar.kind)
-        assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy)
+        assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy?.english)
         vm.getEmbedder()
         assertEquals(1, embedder.gets)
 
@@ -87,7 +94,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val card = page.embedder as EmbedderCard.Arriving
         assertTrue(card.stopped)
         assertEquals(why, card.view.detail.english)
-        assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy)
+        assertEquals("You can add documents once BGE Small is here.", page.bar.blockedBy?.english)
     }
 
     @Test fun stoppingTheDownloadThatWontStopSaysSo() {
@@ -98,7 +105,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         embedder.stopped = false
         vm.stopEmbedder()
         assertEquals(
-            PageNotice("Couldn't cancel the download of BGE Small.", "Try again."),
+            PageNotice("Couldn't cancel the download of BGE Small.".said, "Try again.".said),
             vm.page().notice,
         )
     }
@@ -106,7 +113,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
     @Test fun aPhoneWithNoFilePickerSaysSoUntilClosed() {
         val vm = viewModel()
         vm.filePickerMissing()
-        assertEquals(PageNotice(null, "This phone has no file picker."), vm.page().notice)
+        assertEquals(PageNotice(null, "This phone has no file picker.".said), vm.page().notice)
         vm.dismissNotice()
         assertNull(vm.page().notice)
     }
@@ -114,7 +121,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
     @Test fun readyAndEmptyExplainsItself() {
         val page = viewModel().page()
         assertEquals(ready, page.embedder)
-        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document"), page.bar)
+        assertEquals(LibraryBar(LibraryBar.Kind.Add, "Add a document".said), page.bar)
         assertTrue(page.empty)
         assertNull(page.notice)
     }
@@ -128,12 +135,17 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
             )
         val page = viewModel().page()
         assertFalse(page.empty)
-        assertEquals("19\u00A0passages", page.passages)
+        assertEquals("19\u00A0passages", page.passages.english)
         assertEquals(
             listOf(
-                LibraryItem.Document("a", "Fern care guide", dotted("Markdown", "6\u00A0passages"), removable = true),
-                LibraryItem.Document("b", "Tax notes", dotted("Text", "1\u00A0passage"), removable = true),
-                LibraryItem.Document("c", "Pasted", "12\u00A0passages", removable = true),
+                LibraryItem.Document(
+                    "a",
+                    "Fern care guide",
+                    dotted("Markdown", "6\u00A0passages").said,
+                    removable = true,
+                ),
+                LibraryItem.Document("b", "Tax notes", dotted("Text", "1\u00A0passage").said, removable = true),
+                LibraryItem.Document("c", "Pasted", "12\u00A0passages".said, removable = true),
             ),
             page.items,
         )
@@ -149,7 +161,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         library.removeFails = true
         vm.remove("b")
         // no "Try again" in it: its one action is OK
-        assertEquals(PageNotice("Couldn't remove Notes.", "It is still in the library."), vm.page().notice)
+        assertEquals(PageNotice("Couldn't remove Notes.".said, "It is still in the library.".said), vm.page().notice)
         vm.dismissNotice()
         assertNull(vm.page().notice)
     }
@@ -160,7 +172,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         assertNull(vm.page().notice)
         embedder.removed = false
         vm.removeEmbedder()
-        assertEquals(PageNotice("Couldn't remove BGE Small.", "It is still on the phone."), vm.page().notice)
+        assertEquals(PageNotice("Couldn't remove BGE Small.".said, "It is still on the phone.".said), vm.page().notice)
     }
 
     @Test fun theEmbedderCanBeRemovedOnlyWhenNothingHoldsIt() {
@@ -181,14 +193,14 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
 
     @Test fun anImportShowsItsFileAndStep() {
         fun adding(detail: String, progress: Float, stoppable: Boolean = true) =
-            LibraryItem.Adding(notes.toString(), "notes", detail, progress, stoppable = stoppable)
+            LibraryItem.Adding(notes.toString(), "notes", detail.said, progress, stoppable = stoppable)
         val vm = viewModel()
         importing()
         // the file's name without its extension, and its own id
         assertEquals(adding("Reading", 0f), vm.page().items.single())
         assertEquals(
             "Add stays on: more files wait their turn",
-            LibraryBar(LibraryBar.Kind.Add, "Add a document"),
+            LibraryBar(LibraryBar.Kind.Add, "Add a document".said),
             vm.page().bar,
         )
         assertFalse("the import holds the embedder", vm.page().embedder.removable())
@@ -209,7 +221,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val vm = viewModel()
         importing(IngestProgress.Embedded(1, 4), LibraryWork.Import.Stop.Asked)
         assertEquals(
-            LibraryItem.Adding(notes.toString(), "notes", "Stopping", 0.25f, stoppable = false),
+            LibraryItem.Adding(notes.toString(), "notes", "Stopping".said, 0.25f, stoppable = false),
             vm.page().items.single(),
         )
     }
@@ -231,7 +243,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
     }
 
     @Test fun severalFilesAreHandedToTheLibraryInTheOrderPicked() {
-        viewModel().import(listOf("a.md", "b.md").map { Uri.parse("content://files/$it") })
+        viewModel().import(listOf("a.md", "b.md").map { Uri.parse("content://files/$it") }, "The file")
         assertEquals(listOf("a.md", "b.md"), library.imported.map { it.second })
     }
 
@@ -240,7 +252,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val broken = Uri.parse("content://files/broken.md")
         val fine = Uri.parse("content://files/fine.md")
         library.nameFails = true
-        vm.import(listOf(broken, fine))
+        vm.import(listOf(broken, fine), "The file")
         assertEquals(listOf("broken.md", "fine.md"), library.imported.map { it.second })
     }
 
@@ -265,7 +277,10 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val vm = viewModel()
         for ((reason, sentence) in sentences) {
             library.activity.value = LibraryActivity(failures = listOf(ImportFailure("id", "scan.pdf", reason)))
-            assertEquals(LibraryItem.Failed("id", "scan.pdf", "Couldn't add.", sentence), vm.page().items.single())
+            assertEquals(
+                LibraryItem.Failed("id", "scan.pdf", "Couldn't add.".said, sentence.said),
+                vm.page().items.single(),
+            )
         }
     }
 
@@ -309,12 +324,12 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         assertEquals(
             EmbedderCard.Mismatch(
                 EMBEDDER,
-                "Built by another embedder. Rebuild to search.",
-                "Rebuilding indexes your 2\u00A0documents again with BGE Small. Nothing is deleted.",
+                "Built by another embedder. Rebuild to search.".said,
+                "Rebuilding indexes your 2\u00A0documents again with BGE Small. Nothing is deleted.".said,
             ),
             page.embedder,
         )
-        assertEquals(LibraryBar(LibraryBar.Kind.Rebuild, "Rebuild the index"), page.bar)
+        assertEquals(LibraryBar(LibraryBar.Kind.Rebuild, "Rebuild the index".said), page.bar)
         assertEquals(listOf(false, false), page.items.map { (it as LibraryItem.Document).removable })
 
         val rebuilt = CompletableDeferred<Unit>()
@@ -324,11 +339,15 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         library.activity.value = LibraryActivity(LibraryWork.Rebuild(IngestProgress.Embedded(1, 3)))
         val rebuilding = vm.page()
         assertEquals(
-            EmbedderCard.Rebuilding(EMBEDDER, dotted("Rebuilding", "1 of 3\u00A0passages"), 1f / 3),
+            EmbedderCard.Rebuilding(EMBEDDER, dotted("Rebuilding", "1 of 3\u00A0passages").said, 1f / 3),
             rebuilding.embedder,
         )
         assertEquals(
-            LibraryBar(LibraryBar.Kind.Add, "Add a document", "You can add documents once the rebuild is done."),
+            LibraryBar(
+                LibraryBar.Kind.Add,
+                "Add a document".said,
+                "You can add documents once the rebuild is done.".said,
+            ),
             rebuilding.bar,
         )
         assertEquals(emptyList<LibraryItem>(), rebuilding.items.filter { it !is LibraryItem.Document })
@@ -345,7 +364,7 @@ class LibraryViewModelTest : LibraryViewModelFixture() {
         val vm = viewModel()
         vm.rebuild()
         val page = vm.page()
-        assertEquals(PageNotice("Couldn't rebuild the index.", "Nothing was deleted."), page.notice)
+        assertEquals(PageNotice("Couldn't rebuild the index.".said, "Nothing was deleted.".said), page.notice)
         assertEquals(LibraryBar.Kind.Rebuild, page.bar.kind)
     }
 }

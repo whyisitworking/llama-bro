@@ -61,6 +61,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.LocalGlass
+import com.suhel.llamabro.demo.designsystem.foundation.Untranslated
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /** How hard the model thinks before it answers (demo design §4.4). */
@@ -536,18 +537,21 @@ private fun SendButton(state: ComposerState, onSend: () -> Unit, onStop: () -> U
         // filled with the accent when it can act; the hairline's tonal circle with muted ink when there
         // is nothing to send. The fill eases between the two, and send cross-fades into stop, so it changes
         // in place
+        @Untranslated("an animation's label, for Android Studio's tools")
         val fill by animateColorAsState(
             if (state.canAct) colors.accent else colors.hairline,
             tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard),
             label = "send fill",
         )
+
+        @Untranslated("an animation's label, for Android Studio's tools")
         val tint by animateColorAsState(
             if (state.canAct) colors.onAccent else colors.muted,
             tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard),
             label = "send tint",
         )
         BarCircle(fill) {
-            Crossfade(busy, animationSpec = tween(DemoMotion.SWAP_MILLIS), label = "send or stop") { stop ->
+            Crossfade(busy, animationSpec = tween(DemoMotion.SWAP_MILLIS), label = SEND_OR_STOP) { stop ->
                 Icon(
                     if (stop) DemoIcons.Stop else DemoIcons.Send,
                     contentDescription = stringResource(if (stop) R.string.ds_stop else R.string.ds_send),
@@ -628,3 +632,6 @@ private fun thinkLabel(level: ThinkLevel): String =
         ThinkLevel.Balanced -> stringResource(R.string.ds_think_with_level, stringResource(R.string.ds_think_balanced))
         ThinkLevel.Deep -> stringResource(R.string.ds_think_with_level, stringResource(R.string.ds_think_deep))
     }
+
+@Untranslated("an animation's label, for Android Studio's tools")
+private const val SEND_OR_STOP = "send or stop"

@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.server.ServingFailure
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.server.PairingRequest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -100,7 +101,7 @@ class ServerScreenTest {
     }
 
     @Test fun theHeatIsItsWord() {
-        showServing(serving.copy(heat = "None"))
+        showServing(serving.copy(heat = "None".asUiText()))
         inNow("Throttling", "None")
         rule.onAllNodesWithText("Heat", useUnmergedTree = true).assertCountEquals(0)
     }

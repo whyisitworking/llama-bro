@@ -51,6 +51,7 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
+import com.suhel.llamabro.demo.designsystem.foundation.Untranslated
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
 
@@ -330,7 +331,7 @@ private fun RingControl(
             frozen = view.stage != DownloadStage.Downloading,
             eases = false,
         )
-        Crossfade(view.stage, animationSpec = fade, label = "download glyph") { stage ->
+        Crossfade(view.stage, animationSpec = fade, label = DOWNLOAD_GLYPH) { stage ->
             val glyph = stage.action()
             Icon(
                 glyph?.first ?: DemoIcons.Hourglass,
@@ -353,3 +354,6 @@ private fun DownloadStage.action(): Pair<ImageVector, Int>? =
         DownloadStage.Paused -> DemoIcons.Play to R.string.ds_resume
         DownloadStage.Stopped -> DemoIcons.Regenerate to R.string.ds_try_again
     }
+
+@Untranslated("an animation's label, for Android Studio's tools")
+private const val DOWNLOAD_GLYPH = "download glyph"

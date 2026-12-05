@@ -7,6 +7,7 @@ import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.data.ChipChoice
 import com.suhel.llamabro.demo.data.ContextChoice
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.Untranslated
 import com.suhel.llamabro.demo.text.uiText
 
 /**
@@ -49,6 +50,7 @@ internal fun fallbackWhy(wanted: DeviceKind, tried: Boolean, deviceName: String?
     }
 
 /** How the SDK starts the line for an image encoder that moved to follow the model (`LlamaBroRuntime`). */
+@Untranslated("matched against the SDK's own line, which is English")
 private const val ENCODER_LINE = "image encoder"
 
 /**

@@ -9,6 +9,7 @@ import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.uast.UAnnotated
 import org.jetbrains.uast.UAnnotation
 import org.jetbrains.uast.UCallExpression
@@ -106,13 +107,20 @@ class HardcodedTextDetector :
         return false
     }
 
-    /** Inside a declaration (or file) marked `@Untranslated`. */
+    /**
+     * Inside a declaration (or file) marked `@Untranslated`. A Kotlin property's annotation sits on the property, which
+     * UAST's field doesn't carry, so the property's own annotations are read too.
+     */
     private fun isUntranslated(node: UElement): Boolean {
         var at: UElement? = node
         while (at != null) {
             if (at is UAnnotated &&
                 at.uAnnotations.any { it.qualifiedName?.endsWith(UNTRANSLATED) == true }
             ) {
+                return true
+            }
+            val property = at.sourcePsi as? KtProperty
+            if (property != null && property.annotationEntries.any { it.shortName?.asString() == UNTRANSLATED }) {
                 return true
             }
             at = at.uastParent

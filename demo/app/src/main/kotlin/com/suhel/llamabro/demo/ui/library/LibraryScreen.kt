@@ -15,8 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.AskInPlace
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.DividerInset
@@ -42,6 +44,8 @@ import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadRow
 import com.suhel.llamabro.demo.designsystem.patterns.models.DownloadStage
 import com.suhel.llamabro.demo.library.TextImport
 import com.suhel.llamabro.demo.models.Catalog
+import com.suhel.llamabro.demo.text.resolve
+import com.suhel.llamabro.demo.text.uiText
 import com.suhel.llamabro.demo.ui.Screens
 import com.suhel.llamabro.demo.ui.chat.PassageSheet
 import com.suhel.llamabro.demo.ui.launchOr
@@ -135,8 +139,9 @@ internal fun rememberQuestions(page: LibraryPage?): LibraryQuestions {
 fun LibraryScreen(screens: Screens, onBack: (() -> Unit)?) {
     val vm = viewModel(key = "library") { screens.libraryViewModel() }
     val page by vm.page.collectAsStateWithLifecycle()
+    val unnamed = stringResource(R.string.library_the_file)
     val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), vm::import)
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.import(it, unnamed) }
     val questions = rememberQuestions(page)
     // a question is answered or withdrawn: Back withdraws it before it leaves the page
     BackHandler(enabled = questions.asking != Asking()) { questions.asking = Asking() }
@@ -194,7 +199,7 @@ fun LibraryContent(
     query: String = "",
 ) {
     Screen(
-        topBar = { TopBar("Library", actions.onBack) },
+        topBar = { TopBar(stringResource(R.string.common_library), actions.onBack) },
         modifier = modifier.testTag("library_page"),
         // the results take the page: no primary over them, the next step is reading
         bottomBar = { page?.takeIf { it.search !is SearchOutcome.Found }?.let { Bar(it.bar, actions) } },
@@ -211,13 +216,23 @@ private fun Bar(bar: LibraryBar, actions: LibraryActions) {
             LibraryBar.Kind.Add -> actions.onImport
             LibraryBar.Kind.Rebuild -> actions.onRebuild
         }
-    PageActionBar(bar.label, onClick, Modifier.testTag("library_bar"), blockedBy = bar.blockedBy)
+    PageActionBar(
+        bar.label.resolve(),
+        onClick,
+        Modifier.testTag("library_bar"),
+        blockedBy = bar.blockedBy?.resolve(),
+    )
 }
 
 @Composable
 private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Asking, query: String) {
     page.notice?.let {
-        Notice(it.text, Modifier.testTag("library_notice"), lead = it.lead, onClose = actions.onDismissNotice)
+        Notice(
+            it.text.resolve(),
+            Modifier.testTag("library_notice"),
+            lead = it.lead?.resolve(),
+            onClose = actions.onDismissNotice,
+        )
     }
     val search = page.search
     if (search != null) {
@@ -225,7 +240,7 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
             query,
             actions.onSearch,
             // the whole hint is cut at large text
-            if (isLargeText()) "Search" else "Search your documents",
+            stringResource(if (isLargeText()) R.string.library_search else R.string.library_search_documents),
             Modifier.testTag("library_search"),
             loading = search is SearchOutcome.Searching,
         )
@@ -236,37 +251,39 @@ private fun LibraryBody(page: LibraryPage, actions: LibraryActions, asking: Aski
         }
         if (search is SearchOutcome.Failed) {
             Notice(
-                listOfNotNull(search.notice.lead, search.notice.text).joinToString(" "),
+                listOfNotNull(search.notice.lead?.resolve(), search.notice.text.resolve()).joinToString(" "),
                 Modifier.testTag("library_search_failed"),
-                action = TextAction("Try again", actions.onRetrySearch).takeIf { search.retryable },
+                action =
+                    TextAction(stringResource(R.string.common_try_again), actions.onRetrySearch)
+                        .takeIf { search.retryable },
             )
         }
     }
     if (page.empty) {
-        PageIntro("Your documents, searchable on this phone.", detail = INTRO)
+        PageIntro(stringResource(R.string.library_intro), detail = stringResource(R.string.library_intro_detail))
     } else {
-        Section("Documents", note = page.passages) {
+        Section(stringResource(R.string.library_documents), note = page.passages.resolve()) {
             GroupedList(Modifier.testTag("library_documents"), DividerInset.Text) {
                 for (item in page.items) row(item.id) { Item(item, asking, actions) }
             }
         }
     }
-    Section("Search index") {
+    Section(stringResource(R.string.common_search_index)) {
         GroupedList(Modifier.testTag("library_embedder"), DividerInset.Text) {
             embedderRows(page.embedder, asking, actions)
         }
         // the page's one note, as far under its card as any other page's: what a rebuild does, or where it is all kept
         val note = (page.embedder as? EmbedderCard.Mismatch)?.note ?: KEPT_ON_PHONE.takeIf { !page.empty }
-        note?.let { SectionNote(it) }
+        note?.let { SectionNote(it.resolve()) }
     }
-    if (page.empty) Section("How it works") { HowItWorks() }
+    if (page.empty) Section(stringResource(R.string.library_how_it_works)) { HowItWorks() }
 }
 
 @Composable
 private fun Results(search: SearchOutcome, actions: LibraryActions) {
     when (search) {
         is SearchOutcome.Found -> {
-            Section(search.label) {
+            Section(search.label.resolve()) {
                 GroupedList(Modifier.testTag("library_results")) {
                     for (hit in search.hits) {
                         row(hit.key) {
@@ -278,7 +295,7 @@ private fun Results(search: SearchOutcome, actions: LibraryActions) {
         }
 
         is SearchOutcome.NothingFound -> {
-            Notice(search.text, Modifier.testTag("library_nothing"))
+            Notice(search.text.resolve(), Modifier.testTag("library_nothing"))
         }
 
         is SearchOutcome.Failed, SearchOutcome.Idle, SearchOutcome.Searching -> {
@@ -287,30 +304,35 @@ private fun Results(search: SearchOutcome, actions: LibraryActions) {
     }
 }
 
-private const val INTRO =
-    "Add PDF, text and Markdown files, then ask about them in a chat. They're indexed here, and nothing leaves " +
-        "the phone."
-private const val KEPT_ON_PHONE = "Documents and their index stay on this phone and aren't backed up."
+private val KEPT_ON_PHONE = uiText(R.string.library_kept_on_phone)
 
 @Composable
 private fun HowItWorks() {
     GroupedList(dividerInset = DividerInset.Text) {
         row {
             ListRow(
-                "Add a file",
-                subtitle = "PDF, text or Markdown, up to ${TextImport.MAX_BYTES / TextImport.BYTES_PER_MIB}\u00A0MB",
+                stringResource(R.string.library_add_a_file),
+                subtitle = stringResource(R.string.library_add_a_file_about, MAX_SIZE.resolve()),
                 leading = DemoIcons.Plus,
             )
         }
         row {
             ListRow(
-                "Indexed on this phone",
-                subtitle = "Cut into passages, searchable by meaning",
+                stringResource(R.string.library_indexed_here),
+                subtitle = stringResource(R.string.library_indexed_here_about),
                 leading = DemoIcons.Embeddings,
             )
         }
         row {
-            ListRow("Ask about it in a chat", subtitle = "Tap + and turn on Use my library", leading = DemoIcons.Chats)
+            ListRow(
+                stringResource(R.string.library_ask_in_chat),
+                subtitle =
+                    stringResource(
+                        R.string.library_ask_in_chat_about,
+                        stringResource(R.string.common_use_my_library),
+                    ),
+                leading = DemoIcons.Chats,
+            )
         }
     }
 }
@@ -321,7 +343,7 @@ private fun Item(item: LibraryItem, asking: Asking, actions: LibraryActions) {
         when (item) {
             is LibraryItem.Document -> {
                 DocumentState.Ready(
-                    item.detail,
+                    item.detail.resolve(),
                     removal = if (item.removable) removal(item, actions) else null,
                     asking = asking.document == item.id,
                 )
@@ -331,25 +353,30 @@ private fun Item(item: LibraryItem, asking: Asking, actions: LibraryActions) {
                 // no ✕ once its document is being committed: from there it can't be stopped
                 val stop = { actions.onCancelImport(item.id) }.takeIf { item.stoppable }
                 if (item.waiting) {
-                    DocumentState.Waiting(item.detail, stop)
+                    DocumentState.Waiting(item.detail.resolve(), stop)
                 } else {
-                    DocumentState.Adding(item.detail, item.progress, stop)
+                    DocumentState.Adding(item.detail.resolve(), item.progress, stop)
                 }
             }
 
             is LibraryItem.Failed -> {
-                DocumentState.Failed(item.lead, item.reason, onDismiss = { actions.onDismissFailure(item.id) })
+                DocumentState.Failed(
+                    item.lead.resolve(),
+                    item.reason.resolve(),
+                    onDismiss = { actions.onDismissFailure(item.id) },
+                )
             }
         }
     DocumentRow(item.title, state, onOpen = { actions.onOpen(item.id) }.takeIf { item is LibraryItem.Document })
 }
 
+@Composable
 private fun removal(item: LibraryItem.Document, actions: LibraryActions) =
     DocumentRemoval(
         ask = { actions.onAskRemove(item.id) },
-        question = "Remove ${item.title}?",
-        detail = "Its passages leave the library. Your file stays where it is.",
-        confirm = TextAction("Remove") { actions.onRemove(item.id) },
+        question = stringResource(R.string.library_remove_question, item.title),
+        detail = stringResource(R.string.library_remove_document_detail),
+        confirm = TextAction(stringResource(R.string.common_remove)) { actions.onRemove(item.id) },
         cancel = { actions.onAskRemove(null) },
     )
 
@@ -365,7 +392,7 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
         }
 
         is EmbedderCard.Rebuilding -> {
-            DocumentRow(card.name, DocumentState.Adding(card.detail, card.progress, onCancel = null))
+            DocumentRow(card.name, DocumentState.Adding(card.detail.resolve(), card.progress, onCancel = null))
         }
 
         is EmbedderCard.Ready -> {
@@ -373,11 +400,11 @@ private fun EmbedderCardRow(card: EmbedderCard, asking: Asking, actions: Library
         }
 
         is EmbedderCard.Missing -> {
-            EmbedderRow(card.name, card.detail)
+            EmbedderRow(card.name, card.detail.resolve())
         }
 
         is EmbedderCard.Mismatch -> {
-            EmbedderRow(card.name, card.detail)
+            EmbedderRow(card.name, card.detail.resolve())
         }
     }
 }
@@ -402,14 +429,15 @@ private fun ArrivingRow(card: EmbedderCard.Arriving, asking: Boolean, actions: L
 private fun ReadyRow(card: EmbedderCard.Ready, asking: Boolean, actions: LibraryActions) {
     val question =
         RowQuestion(
-            "Remove ${card.name}?",
-            TextAction("Remove", actions.onRemoveEmbedder),
+            stringResource(R.string.library_remove_question, card.name),
+            TextAction(stringResource(R.string.common_remove), actions.onRemoveEmbedder),
             onCancel = { actions.onAskRemoveEmbedder(false) },
-            detail = "Your documents stay, but you can't search or add to them until you get ${card.name} again.",
+            detail = stringResource(R.string.library_remove_embedder_detail, card.name),
         )
+    val removeLabel = stringResource(R.string.library_remove_named, card.name)
     AskInPlace(question.takeIf { asking }, inset = DividerInset.Text) {
-        val bin = @Composable { RowDeleteAction("Remove ${card.name}", { actions.onAskRemoveEmbedder(true) }) }
-        EmbedderRow(card.name, card.detail, control = bin.takeIf { card.removable })
+        val bin = @Composable { RowDeleteAction(removeLabel, { actions.onAskRemoveEmbedder(true) }) }
+        EmbedderRow(card.name, card.detail.resolve(), control = bin.takeIf { card.removable })
     }
 }
 

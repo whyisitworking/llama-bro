@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import com.suhel.llamabro.demo.designsystem.R
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
 import com.suhel.llamabro.demo.designsystem.components.IconAction
 import com.suhel.llamabro.demo.designsystem.components.IconActionStyle
@@ -155,7 +157,12 @@ fun ModelRow(
                 lines()
             } else {
                 InfoOverLines(lines) {
-                    IconAction(DemoIcons.Info, "About $name", onInfo, style = IconActionStyle.Quiet)
+                    IconAction(
+                        DemoIcons.Info,
+                        stringResource(R.string.ds_about_model, name),
+                        onInfo,
+                        style = IconActionStyle.Quiet,
+                    )
                 }
             }
         }
@@ -174,8 +181,6 @@ private class RowContent(
     val downloads: String?,
     val onPhone: Boolean,
 )
-
-private const val ON_PHONE = "On phone"
 
 /** The row's inner inset, every row's: its text starts where its list's dividers do. */
 private val RowInset = DemoSpacing.item
@@ -349,7 +354,7 @@ private fun PhoneMark() {
     val size = scaledWithText(DemoSize.capabilityIcon, DemoSize.capabilityIconMax)
     Icon(
         DemoIcons.OnPhone,
-        contentDescription = ON_PHONE,
+        contentDescription = stringResource(R.string.ds_on_phone),
         tint = LocalDemoColors.current.soft,
         modifier = Modifier.size(size),
     )

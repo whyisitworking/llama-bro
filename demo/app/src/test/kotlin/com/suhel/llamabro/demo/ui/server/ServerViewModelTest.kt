@@ -146,7 +146,10 @@ class ServerViewModelTest {
     @Test fun offShowsDownloadedModels() {
         val off = viewModel().page() as ServerPage.Off
         assertEquals(listOf("Qwen3.5 4B", "Gemma 3 4B"), off.models.map { it.name })
-        assertEquals(listOf("Q4_K_M\u00A0· 2.7\u00A0GB", "Q4_K_M\u00A0· 3.3\u00A0GB"), off.models.map { it.detail })
+        assertEquals(
+            listOf("Q4_K_M\u00A0· 2.7\u00A0GB", "Q4_K_M\u00A0· 3.3\u00A0GB"),
+            off.models.map { it.detail.english },
+        )
         // the model for new chats is chosen until the person picks another
         assertEquals(gemma, off.chosen)
         assertEquals(1, off.slots)
@@ -204,16 +207,16 @@ class ServerViewModelTest {
         assertEquals("16.5 tok/s", page.speed)
         assertEquals(
             listOf(
-                LogRow(
+                Triple(
                     "POST /v1/messages",
                     "12:04:51\u00A0· 192.168.1.12\u00A0· 1,912\u00A0in / 233\u00A0out\u00A0· 14.1 s",
                     "200",
                 ),
-                LogRow("/v1/models", "12:04:50\u00A0· 192.168.1.12\u00A0· turned away", "401"),
+                Triple("/v1/models", "12:04:50\u00A0· 192.168.1.12\u00A0· turned away", "401"),
             ),
-            page.log,
+            page.log.map { Triple(it.title, it.line.english, it.status) },
         )
-        assertEquals("Light", page.heat)
+        assertEquals("Light", page.heat?.english)
         assertTrue(page.charging)
         assertEquals(ConnectTool.entries, page.snippets.map { it.tool })
     }
@@ -249,8 +252,8 @@ class ServerViewModelTest {
         val words = listOf("None", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
         words.forEachIndexed { status, word ->
             thermal.value = Thermal(status)
-            assertEquals(word, (vm.page() as ServerPage.Serving).heat)
-            assertEquals(word, (docked.value as Docked.Showing).heat)
+            assertEquals(word, (vm.page() as ServerPage.Serving).heat?.english)
+            assertEquals(word, (docked.value as Docked.Showing).heat?.english)
         }
         thermal.value = null
         assertNull((vm.page() as ServerPage.Serving).heat)
@@ -268,12 +271,14 @@ class ServerViewModelTest {
                 .text()
                 .english
         assertEquals("3.3\u00A0GB", shown)
-        assertEquals("Q4_K_M\u00A0· $shown", (viewModel().page() as ServerPage.Off).models.single().detail)
+        val detail = (viewModel().page() as ServerPage.Off).models.single().detail
+        assertEquals("Q4_K_M\u00A0· $shown", detail.english)
     }
 
     @Test fun aModelUnderAGigabyteIsSizedInMegabytes() {
         library.value = listOf(LibraryModel(qwen, "Small", 532_000_000, null, true, readerBytes = 207_000_000))
-        assertEquals("Q4_K_M\u00A0· 739\u00A0MB", (viewModel().page() as ServerPage.Off).models.single().detail)
+        val detail = (viewModel().page() as ServerPage.Off).models.single().detail
+        assertEquals("Q4_K_M\u00A0· 739\u00A0MB", detail.english)
     }
 
     @Test fun keyIsMaskedUntilRevealed() {
@@ -359,7 +364,7 @@ class ServerViewModelTest {
         server.log.update { it.copy(busy = 1) }
         val page = vm.page() as ServerPage.Serving
         assertEquals(1, page.busy)
-        assertEquals("1 of 2 busy", ServerFormat.busy(page.busy, page.slots))
+        assertEquals("1 of 2 busy", ServerFormat.busy(page.busy, page.slots).english)
     }
 
     @Test fun revealResetsWhenServingStops() {
@@ -396,8 +401,8 @@ class ServerViewModelTest {
         server.log.value = answered.copy(busy = 1)
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertEquals("16.5", docked.speed)
-        assertEquals("1 of 2", docked.busy)
-        assertEquals("Light", docked.heat)
+        assertEquals("1 of 2", docked.busy.english)
+        assertEquals("Light", docked.heat?.english)
         assertEquals("POST /v1/messages\u00A0· 200\u00A0· 12:04:51", docked.last)
         assertEquals("http://192.168.1.20:8080", docked.url)
     }
@@ -409,7 +414,7 @@ class ServerViewModelTest {
         addresses.value = emptyList()
         val docked = vm.docked.keepAlive(background).value as Docked.Showing
         assertNull(docked.speed)
-        assertEquals("0 of 2", docked.busy)
+        assertEquals("0 of 2", docked.busy.english)
         assertNull(docked.heat)
         assertNull(docked.last)
         assertNull(docked.url)

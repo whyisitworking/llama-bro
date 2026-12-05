@@ -16,11 +16,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.TopBar
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoType
@@ -30,6 +32,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Inline
 import com.suhel.llamabro.demo.designsystem.layout.Screen
 import com.suhel.llamabro.demo.designsystem.layout.Stack
 import com.suhel.llamabro.demo.designsystem.layout.isLargeText
+import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.ui.Screens
 
 /** The window's brightness while docked: low enough for a bedside table, still readable across a desk. */
@@ -85,7 +88,7 @@ private fun DockedWindow() {
 fun DockedContent(docked: Docked.Showing?, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Screen(
         topBar = {
-            TopBar("Docked", onBack)
+            TopBar(stringResource(R.string.server_docked), onBack)
         },
         modifier = modifier.testTag("docked_page"),
         centred = true,
@@ -142,11 +145,11 @@ internal fun dockedLayoutFor(width: Dp, height: Dp): DockedLayout =
 /** The last request's speed, or in words that there is none yet; before any request, only that there has been none. */
 @Composable
 private fun Speed(docked: Docked.Showing, modifier: Modifier) {
-    val label = if (docked.asked) "Tokens per second" else ServerFormat.STATUS
+    val label = stringResource(if (docked.asked) R.string.server_tokens_per_second else R.string.server_status)
     Figure(label, modifier.testTag("docked_speed")) { color ->
         val speed = docked.speed
         if (speed == null) {
-            Value(if (docked.asked) ServerFormat.NO_SPEED else ServerFormat.NO_REQUESTS, color)
+            Value(stringResource(if (docked.asked) R.string.server_no_speed else R.string.server_no_requests), color)
         } else {
             // a figure never breaks or loses a digit: one too wide for its place (a large font) is drawn smaller
             Text(
@@ -173,14 +176,23 @@ private fun Speed(docked: Docked.Showing, modifier: Modifier) {
 @Composable
 private fun States(docked: Docked.Showing, modifier: Modifier) {
     val figures: @Composable (Modifier) -> Unit = { each ->
-        Figure("Active requests", each.testTag("docked_requests")) { color -> Value(docked.busy, color) }
+        Figure(stringResource(R.string.server_active_requests), each.testTag("docked_requests")) { color ->
+            Value(docked.busy.resolve(), color)
+        }
         docked.heat?.let { heat ->
-            Figure("Throttling", each.testTag("docked_throttling")) { color -> Value(heat, color) }
+            Figure(stringResource(R.string.common_throttling), each.testTag("docked_throttling")) { color ->
+                Value(heat.resolve(), color)
+            }
         }
     }
     Stack(DemoSpacing.item, modifier) {
         docked.url?.let { url ->
-            Figure("Address", Modifier.fillMaxWidth().testTag("docked_address")) { color -> Value(url, color) }
+            Figure(
+                stringResource(R.string.server_address),
+                Modifier.fillMaxWidth().testTag("docked_address"),
+            ) { color ->
+                Value(url, color)
+            }
         }
         if (isLargeText()) {
             Stack(DemoSpacing.item, Modifier.fillMaxWidth()) { figures(Modifier.fillMaxWidth()) }

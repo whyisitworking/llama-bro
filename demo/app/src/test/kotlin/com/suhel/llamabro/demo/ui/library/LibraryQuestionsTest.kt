@@ -28,7 +28,7 @@ class LibraryQuestionsTest {
     val rule = createComposeRule()
 
     private val stopped = arriving(DownloadStage.Stopped)
-    private val ready = EmbedderCard.Ready("BGE Small", "On this phone · 36 MB", removable = true)
+    private val ready = EmbedderCard.Ready("BGE Small", "On this phone · 36 MB".asUiText(), removable = true)
     private var embedder by mutableStateOf<EmbedderCard?>(stopped)
     private lateinit var questions: LibraryQuestions
     private val did = mutableListOf<String>()
@@ -37,7 +37,12 @@ class LibraryQuestionsTest {
         EmbedderCard.Arriving("BGE Small", DownloadLine(stage, "Q8_0", fraction, "12 of 36 MB".asUiText()))
 
     private fun pageOf(card: EmbedderCard) =
-        LibraryPage(card, emptyList(), passages = "", LibraryBar(LibraryBar.Kind.Add, "Add a document"))
+        LibraryPage(
+            card,
+            emptyList(),
+            passages = "".asUiText(),
+            LibraryBar(LibraryBar.Kind.Add, "Add a document".asUiText()),
+        )
 
     private fun show() {
         rule.setContent {

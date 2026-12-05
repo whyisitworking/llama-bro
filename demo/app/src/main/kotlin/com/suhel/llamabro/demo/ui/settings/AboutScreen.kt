@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.ListRow
@@ -22,6 +23,7 @@ import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.ReadingBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.ReadingPart
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.ReadingSheet
+import com.suhel.llamabro.demo.text.Untranslated
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.suhel.llamabro.demo.designsystem.R as DesignR
@@ -43,6 +45,7 @@ fun AboutScreen(onBack: () -> Unit) {
  * the release build must show (NOTICE lists where each part is). First the native code, then the Kotlin and Java
  * libraries, then the fonts.
  */
+@Untranslated("the parts' and licences' own names, as the licence texts name them")
 enum class Licence(
     val of: String,
     val kind: String,
@@ -104,14 +107,14 @@ private const val LICENCE = "licence"
 /** The app's version, the llama.cpp build it carries, and what it is made of, each row opening its licence. */
 @Composable
 fun AboutContent(version: String, onLicence: (Licence) -> Unit, onBack: () -> Unit) {
-    SettingsPage("About", onBack, Modifier.testTag("about")) {
-        Section("Versions") {
+    SettingsPage(stringResource(R.string.settings_about), onBack, Modifier.testTag("about")) {
+        Section(stringResource(R.string.settings_versions)) {
             GroupedList {
-                row { ListRow("Version", trailing = version) }
+                row { ListRow(stringResource(R.string.settings_version), trailing = version) }
                 row { ListRow("llama.cpp", trailing = LLAMA_CPP_BUILD) }
             }
         }
-        Section("Licences") {
+        Section(stringResource(R.string.settings_licences)) {
             GroupedList {
                 for (licence in Licence.entries) {
                     row {

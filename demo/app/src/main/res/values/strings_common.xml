@@ -24,6 +24,7 @@
     <string name="common_another_size">Another size</string>
     <string name="common_reset_to_model_defaults">Reset to the model\'s defaults</string>
     <string name="common_search_chats">Search chats</string>
+    <string name="common_cancel">Cancel</string>
     <!-- the one word for starting a download, everywhere (D252): "Download Qwen3.5 4B · 2.7 GB" -->
     <string name="common_download_named">Download %1$s</string>
 
@@ -54,11 +55,23 @@
     <string name="common_a_token_is_saved">A token is saved</string>
     <string name="common_search_index">Search index</string>
     <string name="common_today">Today</string>
+    <!-- the server, on the menu's or the Server tab's dot for a screen reader (D247), and on its own page -->
+    <string name="common_server_running">Server running</string>
+
+    <!-- the sampling values' names, as llama.cpp's own settings name them -->
+    <string name="common_knob_temperature">Temperature</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">Presence penalty</string>
 
     <!-- who said it, in a chat's preview line: "You: what about…", "Model: …" -->
     <string name="common_you">You</string>
     <string name="common_model">Model</string>
     <string name="common_message">Message</string>
+    <!-- a chat's title until the model names it (D220), for a chat that began with a voice message or only images -->
+    <string name="common_voice_message">Voice message</string>
+    <string name="common_image">Image</string>
 
     <!-- the shell's empty states -->
     <string name="common_whats_on_your_mind">What\'s on your mind?</string>

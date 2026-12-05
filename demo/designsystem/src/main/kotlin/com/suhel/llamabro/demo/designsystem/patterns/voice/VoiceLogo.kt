@@ -20,6 +20,7 @@ import com.suhel.llamabro.demo.designsystem.components.Logo
 import com.suhel.llamabro.demo.designsystem.foundation.DemoBrand
 import com.suhel.llamabro.demo.designsystem.foundation.DemoMotion
 import com.suhel.llamabro.demo.designsystem.foundation.DemoSize
+import com.suhel.llamabro.demo.designsystem.foundation.Untranslated
 import com.suhel.llamabro.demo.designsystem.foundation.animationsDisabled
 
 /**
@@ -45,7 +46,9 @@ internal fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Mod
         tween(DemoMotion.SWAP_MILLIS, easing = DemoMotion.standard),
         label = "logo",
     )
+
     // listening, the glow follows the voice, eased so it swells and fades rather than flickering with each sample
+    @Untranslated("an animation's label, for Android Studio's tools")
     val heard by animateFloatAsState(
         if (phase == VoicePhase.Listening && !still) LISTEN_GLOW_FLOOR + (1f - LISTEN_GLOW_FLOOR) * clamped else 0f,
         tween(DemoMotion.STANDARD_MILLIS, easing = DemoMotion.standard),
@@ -54,7 +57,7 @@ internal fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Mod
     val breathing = (phase == VoicePhase.Thinking || phase == VoicePhase.Opening) && !still
     val breath =
         if (breathing) {
-            rememberInfiniteTransition(label = "logo glow")
+            rememberInfiniteTransition(label = LOGO_GLOW)
                 .animateFloat(
                     0f,
                     1f,
@@ -62,7 +65,7 @@ internal fun VoiceLogo(phase: VoicePhase, level: Float, modifier: Modifier = Mod
                         tween(DemoMotion.LOGO_BREATH_MILLIS / 2, easing = DemoMotion.standard),
                         RepeatMode.Reverse,
                     ),
-                    label = "logo glow strength",
+                    label = LOGO_GLOW_STRENGTH,
                 ).value
         } else {
             0f
@@ -95,3 +98,9 @@ private const val LISTEN_GLOW_FLOOR = 0.3f
 
 /** How bright the glow behind the logo, listening or thinking, is at its fullest. */
 private const val GLOW_ALPHA = 0.35f
+
+@Untranslated("an animation's label, for Android Studio's tools")
+private const val LOGO_GLOW = "logo glow"
+
+@Untranslated("an animation's label, for Android Studio's tools")
+private const val LOGO_GLOW_STRENGTH = "logo glow strength"

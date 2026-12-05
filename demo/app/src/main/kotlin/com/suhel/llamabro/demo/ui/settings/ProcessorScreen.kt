@@ -1,9 +1,11 @@
 package com.suhel.llamabro.demo.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhel.llamabro.DeviceKind
 import com.suhel.llamabro.demo.R
@@ -14,6 +16,7 @@ import com.suhel.llamabro.demo.designsystem.components.SectionNote
 import com.suhel.llamabro.demo.designsystem.layout.Section
 import com.suhel.llamabro.demo.runtime.label
 import com.suhel.llamabro.demo.text.UiText
+import com.suhel.llamabro.demo.text.asUiText
 import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.text.uiText
 
@@ -35,8 +38,8 @@ data class ProcessorState(val chip: ChipChoice, val chips: Set<DeviceKind>, val 
 /** Settings › Processor (D157, amending D72): where the models run, NPU, GPU or CPU, for every chat. */
 @Composable
 fun ProcessorContent(state: ProcessorState, onChip: (ChipChoice) -> Unit, onBack: () -> Unit) {
-    SettingsPage("Processor", onBack, Modifier.testTag("processor_settings")) {
-        Section("Runs on") { RunsOn(state, onChip) }
+    SettingsPage(stringResource(R.string.settings_processor), onBack, Modifier.testTag("processor_settings")) {
+        Section(stringResource(R.string.settings_runs_on)) { RunsOn(state, onChip) }
     }
 }
 
@@ -50,26 +53,28 @@ private fun RunsOn(state: ProcessorState, onChip: (ChipChoice) -> Unit) {
     ChoiceList(
         ChipChoice.entries.map { choice ->
             val here = choice.kind == null || choice.kind in state.chips
-            Choice(choice, choice.title, if (here) choice.subtitle else NOT_ON_PHONE, enabled = here)
+            val subtitle = if (here) uiText(choice.subtitle) else NOT_ON_PHONE
+            Choice(choice, choice.title.resolve(), subtitle.resolve(), enabled = here)
         },
         selected = state.chip,
         onSelect = onChip,
         modifier = Modifier.testTag("runs_on"),
     )
     state.runsOn?.let { SectionNote(it.resolve(), Modifier.testTag("runs_on_line")) }
-    SectionNote(RELOAD_NOTE)
+    SectionNote(stringResource(R.string.settings_reload_note))
 }
 
 /** Said under the choice while the chip chosen is one this phone lacks, unless a model loaded for it says more. */
 internal fun missingChipLine(chosen: DeviceKind): UiText = uiText(R.string.runs_on_missing_chip, chosen.label)
 
-internal val ChipChoice.title: String get() = kind?.label ?: "Automatic"
+internal val ChipChoice.title: UiText get() = kind?.label?.asUiText() ?: uiText(R.string.common_automatic)
 
-private val ChipChoice.subtitle: String
+@get:StringRes
+private val ChipChoice.subtitle: Int
     get() =
         when (this) {
-            ChipChoice.Automatic -> "The fastest chip that can run the model"
-            ChipChoice.Npu -> "The neural processor, built for this kind of work"
-            ChipChoice.Gpu -> "The graphics processor"
-            ChipChoice.Cpu -> "The main processor: slower, but every phone has one"
+            ChipChoice.Automatic -> R.string.settings_chip_automatic_about
+            ChipChoice.Npu -> R.string.settings_chip_npu_about
+            ChipChoice.Gpu -> R.string.settings_chip_gpu_about
+            ChipChoice.Cpu -> R.string.settings_chip_cpu_about
         }

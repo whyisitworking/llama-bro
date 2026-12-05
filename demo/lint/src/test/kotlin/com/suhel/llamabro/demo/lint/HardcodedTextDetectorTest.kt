@@ -91,6 +91,24 @@ class HardcodedTextDetectorTest {
         ).run().expectClean()
     }
 
+    @Test fun anUntranslatedPropertyIsNot() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/chat/Markers.kt",
+            """
+            package com.suhel.llamabro.demo.chat
+            import com.suhel.llamabro.demo.text.Untranslated
+            @Untranslated("a stored marker the database matches")
+            const val NEW_CHAT_TITLE = "New chat"
+            @Untranslated("searched for as written")
+            internal val searches = listOf("Qwen", "Gemma")
+            object History {
+                @Untranslated("the model reads it")
+                const val VOICE_REPLY = "Reply to this voice message."
+            }
+            """,
+        ).run().expectClean()
+    }
+
     @Test fun previewsTestsAndTheGalleryAreNot() {
         check(
             "src/main/kotlin/com/suhel/llamabro/demo/ui/ChatPreviews.kt",
