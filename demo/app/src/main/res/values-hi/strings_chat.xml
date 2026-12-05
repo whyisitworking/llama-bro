@@ -44,6 +44,12 @@
     <string name="chat_share">शेयर करें</string>
     <string name="chat_regenerate">फिर से बनाएँ</string>
     <string name="chat_edit">एडिट करें</string>
+    <string name="chat_report_reply">इस जवाब की रिपोर्ट करें</string>
+    <string name="chat_report_reply_detail">यह जवाब, आपका संदेश और मॉडल का नाम डेवलपर को भेजता है</string>
+    <string name="chat_report_note_hint">क्या गड़बड़ है? (वैकल्पिक)</string>
+    <string name="chat_report_send">रिपोर्ट भेजें</string>
+    <string name="chat_report_sent">रिपोर्ट भेज दी गई। धन्यवाद।</string>
+    <string name="chat_report_not_sent">रिपोर्ट भेजी नहीं जा सकी।</string>
 
     <string name="chat_this_chat">यह चैट</string>
     <string name="chat_inference">इन्फ़रेंस</string>

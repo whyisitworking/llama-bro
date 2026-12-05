@@ -62,6 +62,8 @@ class MessageActions(
     val details: (position: Int) -> Unit = {},
     /** Continues a reply cut at its length limit (D60). */
     val continueReply: (position: Int) -> Unit = {},
+    /** Starts reporting the reply at [position] to the developer, in its menu's own step (D265). */
+    val report: (position: Int) -> Unit = {},
     /** Opens a user message's [index]th photo full-screen. */
     val openPhoto: (position: Int, index: Int) -> Unit = { _, _ -> },
     /** Plays or pauses a voice message (D76). */

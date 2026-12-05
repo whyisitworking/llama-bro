@@ -310,6 +310,7 @@ its amendments to know what holds now.
 | [D242](#d242) A violation raised inside the phone maker's code is the phone's, even under a call of ours | 2026-12-03 | |
 | [D263](#d263) The README's two screens are taken on the phone, dark, with real replies | 2026-12-05 | |
 | [D264](#d264) The demo speaks eight languages besides English; its words are string resources | 2026-12-06 | |
+| [D265](#d265) Replies can be reported from inside the app, to the developer's Google Form | 2026-12-06 | |
 
 ---
 
@@ -4786,3 +4787,34 @@ Guards: the lint rule `DemoHardcodedText` (demo/lint) fails a word-like literal 
 Consequences: a new screen adds its words to its area's file and to the eight languages in the same change, or the
 host gates fail. Dictation's language is unchanged: automatic, the phone's, or the one chosen (D140).
 
+
+<a id="d265"></a>
+### D265. Replies can be reported from inside the app, to the developer's Google Form
+
+Status: Decided (2026-12-06, the owner approved the design from pictures), built 2026-12-06.
+
+Context: Google Play's AI-Generated Content policy says: "Apps that generate content using AI must contain in-app user
+reporting or flagging features that allow users to report or flag offensive content to developers without needing to
+exit the app." (support.google.com/googleplay/android-developer/answer/13985936). The demo generates replies with
+models the person chose, and had no way to report one. The app has no account, no backend and no HTTP library; the
+privacy policy said the developer receives nothing.
+Decision:
+- A reply's long-press menu has a fourth row after Regenerate, "Report this reply", with a line saying what is sent.
+  It turns the same sheet into a step, as a chat's Rename does (D224): a note field ("What's wrong? (optional)") and
+  Send report. The note is optional.
+- Send report posts one form-encoded request (`FormReplyReporter`, `java.net.HttpURLConnection` off the main thread,
+  15 s timeouts, its socket tagged for StrictMode, D240) to the developer's Google Form: the reply, the message just
+  before it, the model's repository and quant, the app's version and the note, each cut at 8,000 characters. Nothing
+  else is sent: no device or account identifier. The form's address and entry IDs are public, not secrets.
+- A 200 is sent: the step closes and the chat's limit line says "Report sent. Thank you." with its ✕. Anything else, a
+  redirect included, or a failure to connect, keeps the step and the typed note and says "Couldn't send the report.
+  Try again." in red under the field (rule 22). While a report is on its way Send report is off, so a second tap sends
+  nothing more.
+- `MenuField` gained an optional `error` for that line; it is rule 22's "a wrong value: red under its field, which
+  keeps it", in the Menu sheet's field.
+Tests: `ReplyReportTest`, `FormReplyReporterTest`, `ReplyReportMenuTest`; goldens `ChatReport-*` in English and in
+`lang/de` and `lang/ja`.
+Consequences: the privacy policy has a Reports section and no longer says nothing is collected; Play's Data safety form
+declares user-generated content collected, optional, for app functionality and moderation, and not shared. A report is
+the only thing the app ever sends the developer, and only when the person taps Send report. The form's owner reads the
+responses; the app cannot answer them.

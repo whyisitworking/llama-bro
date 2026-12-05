@@ -132,6 +132,9 @@ object Limits {
     /** A model that failed to load for a reason with no line of its own ([forLoadFailure] gave none). */
     fun didNotStart(name: String) = Limit(uiText(R.string.limit_did_not_start, name), LimitAction.Retry, tryAgain)
 
+    /** A reported reply reached the developer (D265): the note says so, and its ✕ closes it. */
+    fun reportSent() = Limit.note(uiText(R.string.chat_report_sent))
+
     /**
      * The microphone permission was refused, for a voice message, dictation or voice mode (D76, D192): Android's own
      * page for the app is where it is given.

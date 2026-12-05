@@ -11,6 +11,7 @@ import com.suhel.llamabro.demo.chat.ChatLibrary
 import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.DocumentIndexes
 import com.suhel.llamabro.demo.chat.FakeChatDao
+import com.suhel.llamabro.demo.chat.ReplyReporter
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.data.AudioStore
 import com.suhel.llamabro.demo.data.ChatRepository
@@ -180,6 +181,7 @@ abstract class ChatViewModelFixture {
         dictating: Int? = null,
         draftPictureExists: (String) -> Boolean = { true },
         embedder: EmbedderControl? = null,
+        reporter: ReplyReporter? = null,
     ): ChatViewModel {
         testHub.install(model)
         models.changed()
@@ -199,6 +201,7 @@ abstract class ChatViewModelFixture {
             documentText = { chatLibrary?.documentText(it) },
             draftFiles = draftFiles,
             embedder = embedder,
+            reporter = reporter,
             audio =
                 ChatAudio(
                     recorder = recorder,

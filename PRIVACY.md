@@ -1,14 +1,14 @@
 # Privacy policy: Llama Bro
 
-Last updated: December 5, 2026
+Last updated: December 6, 2026
 
 Llama Bro is an app that runs language models on your phone. This policy covers the Llama Bro app on Google Play and
 the APK on GitHub.
 
 ## What we collect
 
-Nothing. The app has no account, no analytics, no advertising and no crash reporting, and the developer receives no
-data from it.
+Nothing, except a report you choose to send (see Reports below). The app has no account, no analytics, no advertising
+and no crash reporting, and the developer receives no other data from it.
 
 ## What stays on your phone
 
@@ -25,6 +25,14 @@ cloud backups and device transfers, so none of this is copied off the phone that
   only to huggingface.co with your requests.
 - **The local server.** If you turn on serving, the app answers requests from devices on your Wi-Fi network that have
   your key. What they send and receive goes between your devices only, and stops when you stop serving.
+
+## Reports
+
+A reply's menu has "Report this reply". A report is sent only when you tap Send report. It contains the reply, the
+message you sent just before it, the model's name and quantization, the app's version and the note you may add, and
+nothing else: the app adds nothing that identifies you. It goes to a Google Form owned by the developer, so Google's
+privacy policy applies to that request: <https://policies.google.com/privacy>. The developer uses reports to improve
+the app and to moderate what models say.
 
 ## Permissions
 

@@ -45,6 +45,12 @@
     <string name="chat_share">Compartilhar</string>
     <string name="chat_regenerate">Gerar de novo</string>
     <string name="chat_edit">Editar</string>
+    <string name="chat_report_reply">Denunciar esta resposta</string>
+    <string name="chat_report_reply_detail">Envia esta resposta, sua mensagem e o nome do modelo ao desenvolvedor</string>
+    <string name="chat_report_note_hint">O que há de errado? (opcional)</string>
+    <string name="chat_report_send">Enviar denúncia</string>
+    <string name="chat_report_sent">Denúncia enviada. Obrigado.</string>
+    <string name="chat_report_not_sent">Não foi possível enviar a denúncia.</string>
 
     <string name="chat_this_chat">Esta conversa</string>
     <string name="chat_inference">Inferência</string>

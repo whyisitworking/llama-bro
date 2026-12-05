@@ -190,6 +190,7 @@ private fun rememberMessageActions(vm: ChatViewModel, open: ChatPassing): Messag
             regenerate = vm::regenerate,
             edit = vm::startEdit,
             openMenu = { position, isReply -> open.menu.value = MenuTarget(position, isReply) },
+            report = vm.reports::start,
             details = { position -> open.details.value = position },
             continueReply = vm.handle::continueReply,
             openPhoto = { position, index -> open.photo.value = OpenPhoto(position, index) },

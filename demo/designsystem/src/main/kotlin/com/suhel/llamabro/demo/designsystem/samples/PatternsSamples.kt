@@ -44,6 +44,7 @@ import com.suhel.llamabro.demo.designsystem.patterns.sheets.ChoiceBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.DetailsBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuField
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuFieldError
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.NumberRange
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.OptionsBody
@@ -150,6 +151,11 @@ internal fun SheetKindSamples() {
         SheetFrame {
             val field = MenuField("Portfolio bio", {}, "Chat name", TextAction("Save") {}, canSave = true)
             MenuBody("Menu with its field", emptyList(), field = field)
+        }
+        SheetFrame {
+            val failed = MenuFieldError("Couldn't send the report.", "Try again.")
+            val field = MenuField("", {}, "What's wrong?", TextAction("Send report") {}, canSave = true, error = failed)
+            MenuBody("Menu with its field, failed", emptyList(), field = field)
         }
         SheetFrame {
             ChoiceBody("Choice") {

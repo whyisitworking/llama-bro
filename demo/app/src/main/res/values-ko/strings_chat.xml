@@ -43,6 +43,12 @@
     <string name="chat_share">공유</string>
     <string name="chat_regenerate">다시 생성</string>
     <string name="chat_edit">수정</string>
+    <string name="chat_report_reply">이 답변 신고</string>
+    <string name="chat_report_reply_detail">이 답변, 내 메시지, 모델 이름을 개발자에게 보내요</string>
+    <string name="chat_report_note_hint">무엇이 문제인가요? (선택사항)</string>
+    <string name="chat_report_send">신고 보내기</string>
+    <string name="chat_report_sent">신고를 보냈어요. 감사합니다.</string>
+    <string name="chat_report_not_sent">신고를 보내지 못했어요.</string>
 
     <string name="chat_this_chat">이 채팅</string>
     <string name="chat_inference">추론</string>

@@ -43,6 +43,12 @@
     <string name="chat_share">共有</string>
     <string name="chat_regenerate">再生成</string>
     <string name="chat_edit">編集</string>
+    <string name="chat_report_reply">この返信を報告</string>
+    <string name="chat_report_reply_detail">この返信、あなたのメッセージ、モデルの名前を開発者に送信します</string>
+    <string name="chat_report_note_hint">問題点を教えてください(任意)</string>
+    <string name="chat_report_send">報告を送信</string>
+    <string name="chat_report_sent">報告を送信しました。ありがとうございます。</string>
+    <string name="chat_report_not_sent">報告を送信できませんでした。</string>
 
     <string name="chat_this_chat">このチャット</string>
     <string name="chat_inference">推論</string>

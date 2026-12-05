@@ -14,6 +14,7 @@ import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatModelState
 import com.suhel.llamabro.demo.chat.ChatServing
 import com.suhel.llamabro.demo.chat.NewChatChoices
+import com.suhel.llamabro.demo.chat.ReplyReporter
 import com.suhel.llamabro.demo.chat.RetryTarget
 import com.suhel.llamabro.demo.chat.StreamingReply
 import com.suhel.llamabro.demo.data.MILLIS_PER_SECOND
@@ -121,6 +122,8 @@ class ChatViewModel(
     draftFiles: DraftFiles? = null,
     /** The embedder's download, which a long document's line starts and then shows; null in most tests. */
     private val embedder: EmbedderControl? = null,
+    /** Sends a reported reply to the developer (D265); null where there is no network to send on (most tests). */
+    reporter: ReplyReporter? = null,
 ) : ViewModel() {
     private val recorder: VoiceRecorder? = audio?.recorder
 
@@ -231,6 +234,16 @@ class ChatViewModel(
     /** The note the person closed; the line leaves it out (the engine's own limit is left as it is). */
     val notes = ClosedNotes()
 
+    // the note that a report was sent: shown under every other line until it is closed or the next message
+    private val reportNote = MutableStateFlow<Limit?>(null)
+
+    /** Reporting a reply to the developer, from its menu (D265). */
+    val reports =
+        ReplyReports(viewModelScope, reporter, { handle.messages.value }) {
+            notes.close(null) // this report is news, even when the person closed the same note before
+            reportNote.value = Limits.reportSent()
+        }
+
     /** The plain line above the bar, for what the person just did that came to nothing. */
     val problem = ProblemLine()
 
@@ -289,7 +302,7 @@ class ChatViewModel(
                     BarAttachments(
                         photos = { draft.value.attachments },
                         document = document,
-                        onSend = { notes.close(null) },
+                        onSend = ::clearNotes,
                         onSent = { sent ->
                             draft.update { it.copy(attachments = it.attachments - sent) }
                             problem.clear()
@@ -309,9 +322,9 @@ class ChatViewModel(
             handle.limit,
             handle.model,
             handle.name,
-            notes.closed,
+            combine(notes.closed, reportNote, ::Pair),
             voice?.limit ?: flowOf(null),
-        ) { limit, model, name, closed, mic ->
+        ) { limit, model, name, (closed, reported), mic ->
             mic?.takeUnless { it == closed }
                 ?: limit?.takeUnless { it == closed }
                 ?: when (model) {
@@ -319,6 +332,7 @@ class ChatViewModel(
                     is ChatModelState.DownloadFailed -> Limits.forDownload(model.failure)
                     else -> null
                 }
+                ?: reported?.takeUnless { it == closed }
         }.stateIn(viewModelScope, eager, null)
 
     // user input: the ✕ of a stopped embedder download is asking whether to remove it
@@ -439,7 +453,7 @@ class ChatViewModel(
         if (document?.reading == true || handle.draftNeedsEmbedder.value) return
         if (d.text.isBlank() && d.attachments.isEmpty() && document?.shown?.value == null) return
         // what this send says is new, even when the person closed the same note before
-        notes.close(null)
+        clearNotes()
         // an edit keeps its message's own document
         val carried = document.takeIf { d.editing == null }
         draft.sending.start(viewModelScope, d.attachments) {
@@ -485,6 +499,12 @@ class ChatViewModel(
         val m = handle.messages.value.firstOrNull { it.position == position && it.kind == MessageKind.User } ?: return
         draft.replace { ComposerDraft(text = m.text, editing = position) }
         document?.remove()
+    }
+
+    // a message sent ends the notes: the closed one, and the report's
+    private fun clearNotes() {
+        notes.close(null)
+        reportNote.value = null
     }
 
     fun cancelEdit() {

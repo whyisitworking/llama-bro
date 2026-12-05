@@ -28,6 +28,7 @@ import com.suhel.llamabro.demo.designsystem.components.GroupedList
 import com.suhel.llamabro.demo.designsystem.components.LinkUnder
 import com.suhel.llamabro.demo.designsystem.components.ListRow
 import com.suhel.llamabro.demo.designsystem.components.ListRowTitle
+import com.suhel.llamabro.demo.designsystem.components.Notice
 import com.suhel.llamabro.demo.designsystem.components.NumberField
 import com.suhel.llamabro.demo.designsystem.components.PrimaryButton
 import com.suhel.llamabro.demo.designsystem.components.RowQuestion
@@ -83,7 +84,10 @@ sealed interface MenuItem {
     ) : MenuItem
 }
 
-/** A name edited in its menu, in the rows' place: what it is now, its [placeholder], and Save ([canSave]). */
+/**
+ * A name or a note edited in its menu, in the rows' place: what it is now, its [placeholder], and Save ([canSave]). A
+ * save that failed shows its [error] under the field, which keeps its text (rule 22).
+ */
 @Immutable
 data class MenuField(
     val value: String,
@@ -91,7 +95,12 @@ data class MenuField(
     val placeholder: String,
     val save: TextAction,
     val canSave: Boolean,
+    val error: MenuFieldError? = null,
 )
+
+/** What a save that failed says: [lead], in the danger ink, then [text] in the muted one ("Try again."). */
+@Immutable
+data class MenuFieldError(val lead: String, val text: String)
 
 /**
  * Things to do, and switches, under their [title]. While there is a [field], it and its Save are in the rows' place.
@@ -118,6 +127,7 @@ fun ColumnScope.MenuBody(
     SheetHeader(title)
     if (field != null) {
         TextArea(field.value, field.onValue, field.placeholder, Modifier.fillMaxWidth(), minLines = 1)
+        field.error?.let { Notice(it.text, inset = false, lead = it.lead) }
         PrimaryButton(field.save.label, field.save.onClick, Modifier.fillMaxWidth(), enabled = field.canSave)
         return
     }

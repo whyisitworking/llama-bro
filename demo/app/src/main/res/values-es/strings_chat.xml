@@ -45,6 +45,12 @@
     <string name="chat_share">Compartir</string>
     <string name="chat_regenerate">Regenerar</string>
     <string name="chat_edit">Editar</string>
+    <string name="chat_report_reply">Reportar esta respuesta</string>
+    <string name="chat_report_reply_detail">Envía esta respuesta, tu mensaje y el nombre del modelo al desarrollador</string>
+    <string name="chat_report_note_hint">¿Qué está mal? (opcional)</string>
+    <string name="chat_report_send">Enviar reporte</string>
+    <string name="chat_report_sent">Reporte enviado. Gracias.</string>
+    <string name="chat_report_not_sent">No se pudo enviar el reporte.</string>
 
     <string name="chat_this_chat">Este chat</string>
     <string name="chat_inference">Inferencia</string>

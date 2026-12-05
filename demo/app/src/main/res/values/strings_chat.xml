@@ -67,6 +67,17 @@
     <string name="chat_share">Share</string>
     <string name="chat_regenerate">Regenerate</string>
     <string name="chat_edit">Edit</string>
+    <!-- reporting a reply to the developer, from its menu (D265): the Report row, then its step -->
+    <string name="chat_report_reply">Report this reply</string>
+    <!-- the Report row's line under its title: what is sent -->
+    <string name="chat_report_reply_detail">Sends this reply, your message and the model\'s name to the developer</string>
+    <!-- the note field's placeholder; the note is optional -->
+    <string name="chat_report_note_hint">What\'s wrong? (optional)</string>
+    <string name="chat_report_send">Send report</string>
+    <!-- the note on the chat's limit line once the report is sent -->
+    <string name="chat_report_sent">Report sent. Thank you.</string>
+    <!-- red, under the note field; "Try again." (common_try_again_sentence) follows it -->
+    <string name="chat_report_not_sent">Couldn\'t send the report.</string>
 
     <!-- the model switcher -->
     <string name="chat_this_chat">This chat</string>

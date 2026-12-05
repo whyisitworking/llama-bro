@@ -12,6 +12,7 @@ import com.suhel.llamabro.demo.audio.MediaVoicePlayer
 import com.suhel.llamabro.demo.audio.VoiceRecorder
 import com.suhel.llamabro.demo.chat.ChatEngine
 import com.suhel.llamabro.demo.chat.ChatServing
+import com.suhel.llamabro.demo.chat.FormReplyReporter
 import com.suhel.llamabro.demo.chat.VoiceChat
 import com.suhel.llamabro.demo.library.PagesRead
 import com.suhel.llamabro.demo.models.Catalog
@@ -200,7 +201,16 @@ internal class AppScreens(private val c: AppContainer) : Screens {
         documentText = { id -> chatDocumentText(id) ?: c.chatLibrary.documentText(id) },
         draftFiles = draftFiles,
         embedder = embedderControl,
+        reporter = FormReplyReporter(appVersion()),
     )
+
+    // the version the About screen shows: what a report says it came from
+    private fun appVersion(): String =
+        runCatching {
+            c.app.packageManager
+                .getPackageInfo(c.app.packageName, 0)
+                .versionName
+        }.getOrNull() ?: "dev"
 
     private suspend fun chatDocumentText(id: String): String? =
         withContext(Dispatchers.IO) {

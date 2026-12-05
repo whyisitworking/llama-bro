@@ -17,11 +17,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.suhel.llamabro.demo.designsystem.components.SheetFrame
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.LocalDemoColors
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.ui.chat.ChatPreviewScreen
 import com.suhel.llamabro.demo.ui.chat.ChatScreenStates
+import com.suhel.llamabro.demo.ui.chat.ReportContent
+import com.suhel.llamabro.demo.ui.chat.ReportPictures
 import com.suhel.llamabro.demo.ui.library.LibraryActions
 import com.suhel.llamabro.demo.ui.library.LibraryContent
 import com.suhel.llamabro.demo.ui.library.libraryStates
@@ -42,10 +45,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The main screens in two of the languages the demo speaks (D264), light and dark: German, the longest of them, and
- * Japanese, the one CJK script with its own line breaking, so text that grows or wraps differently can't move a
- * layout unseen (D228). Goldens in `src/test/snapshots/lang/<language>/`, drawn from the same preview states as the
- * English goldens.
+ * The main screens, and a reply's Report row and step (D265), in two of the languages the demo speaks (D264), light and
+ * dark: German, the longest of them, and Japanese, the one CJK script with its own line breaking, so text that grows
+ * or wraps differently can't move a layout unseen (D228). Goldens in `src/test/snapshots/lang/<language>/`, drawn from
+ * the same preview states as the English goldens.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -101,6 +104,9 @@ class LanguageScreenshotsTest {
                 SettingsHome(home, onBack = {}, onOpen = {}, routes = PreviewRoutes)
             },
         ) +
+            ReportPictures().values.map { picture ->
+                Screen("ChatReport-${picture.name}", 420.dp) { SheetFrame { ReportContent(picture) } }
+            } +
             listOf("ReadyEmpty", "Importing", "FailedImport", "AnotherEmbedderBuiltIt").map { name ->
                 val state = libraryStates.first { it.name == name }
                 Screen("Library-$name", 1000.dp) {

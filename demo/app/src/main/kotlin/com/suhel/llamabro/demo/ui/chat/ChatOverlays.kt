@@ -30,10 +30,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhel.llamabro.demo.R
 import com.suhel.llamabro.demo.chat.Thinking
 import com.suhel.llamabro.demo.designsystem.components.DemoIcons
+import com.suhel.llamabro.demo.designsystem.components.TextAction
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerVoiceActions
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.DetailsSheet
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuField
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuFieldError
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuItem
 import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuSheet
 import com.suhel.llamabro.demo.library.TextImport
@@ -95,7 +98,9 @@ internal fun ChatOverlays(
     open.stopServingFor.value?.let { key ->
         StopServingQuestion(vm, HfModel.parse(key)) { open.stopServingFor.value = null }
     }
-    open.menu.value?.let { target -> MessageMenu(target, rows, messageActions, onDismiss = { open.menu.value = null }) }
+    open.menu.value?.let { target ->
+        MessageMenu(target, rows, messageActions, vm.reports, onDismiss = { open.menu.value = null })
+    }
     open.details.value?.let { position ->
         ReplyDetailsSheet(position, rows, onDismiss = { open.details.value = null })
     }
@@ -413,17 +418,55 @@ private fun SamplingHost(screens: Screens, vm: ChatViewModel, onDismiss: () -> U
     }
 }
 
-/** The long-press menu of a message: its text is looked up in [rows], and the menu closes if the message is gone. */
+/**
+ * The long-press menu of a message: its text is looked up in [rows], and the menu closes if the message is gone. A
+ * reply's Report row turns the same sheet into a step with a note field, as a chat's Rename does (D265); a report sent
+ * closes it, and one that failed keeps the note.
+ */
 @Composable
-private fun MessageMenu(target: MenuTarget, rows: List<ChatItem>, actions: MessageActions, onDismiss: () -> Unit) {
+private fun MessageMenu(
+    target: MenuTarget,
+    rows: List<ChatItem>,
+    actions: MessageActions,
+    reports: ReplyReports,
+    onDismiss: () -> Unit,
+) {
     val text = rows.firstNotNullOfOrNull { messageText(it, target) }
     if (text == null) {
         CloseWhenGone(target, onDismiss) // the message is gone (a regenerate, an edit): close the menu
         return
     }
+    val step by reports.step.collectAsStateWithLifecycle()
+    val reporting = step?.takeIf { target.isReply && it.position == target.position }
     val items = messageActions(text, target.position, target.isReply, actions, onDismiss)
-    MenuSheet(messageTitle(target.isReply), items, onDismiss, Modifier.testTag("message_menu"))
+    val close = {
+        reports.close()
+        onDismiss()
+    }
+    MenuSheet(
+        if (reporting != null) stringResource(R.string.chat_report_reply) else messageTitle(target.isReply),
+        items,
+        close,
+        Modifier.testTag("message_menu"),
+        field = reporting?.let { reportField(it, reports::edit) { reports.send(onDismiss) } },
+    )
 }
+
+/** The report step's field in the rows' place: the note, Send report (off while one is on its way) and a failure. */
+@Composable
+internal fun reportField(step: ReportStep, onNote: (String) -> Unit, onSend: () -> Unit) =
+    MenuField(
+        value = step.note,
+        onValue = onNote,
+        placeholder = stringResource(R.string.chat_report_note_hint),
+        save = TextAction(stringResource(R.string.chat_report_send), onSend),
+        canSave = !step.sending,
+        error =
+            MenuFieldError(
+                stringResource(R.string.chat_report_not_sent),
+                stringResource(R.string.common_try_again_sentence),
+            ).takeIf { step.failed },
+    )
 
 /** A reply's details, looked up in [rows] by its position; the sheet closes if the reply is gone. */
 @Composable
@@ -448,7 +491,7 @@ private fun messageText(item: ChatItem, target: MenuTarget): String? =
         else -> null
     }
 
-/** A reply can be copied, shared and regenerated; a question can be copied and edited. */
+/** A reply can be copied, shared, regenerated and reported; a question can be copied and edited. */
 @Composable
 fun ColumnScope.MessageMenuContent(
     text: String,
@@ -488,6 +531,13 @@ private fun messageActions(
                 stringResource(R.string.chat_regenerate),
                 DemoIcons.Regenerate,
                 { actions.regenerate(position).also { onDone() } },
+            ),
+            // not closed: the sheet turns into the report's step (D265)
+            MenuItem.Action(
+                stringResource(R.string.chat_report_reply),
+                DemoIcons.Report,
+                { actions.report(position) },
+                subtitle = stringResource(R.string.chat_report_reply_detail),
             ),
         )
     } else {

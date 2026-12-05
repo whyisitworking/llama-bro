@@ -43,6 +43,12 @@
     <string name="chat_share">Bagikan</string>
     <string name="chat_regenerate">Buat ulang</string>
     <string name="chat_edit">Edit</string>
+    <string name="chat_report_reply">Laporkan balasan ini</string>
+    <string name="chat_report_reply_detail">Mengirim balasan ini, pesan Anda, dan nama model ke pengembang</string>
+    <string name="chat_report_note_hint">Apa yang salah? (opsional)</string>
+    <string name="chat_report_send">Kirim laporan</string>
+    <string name="chat_report_sent">Laporan terkirim. Terima kasih.</string>
+    <string name="chat_report_not_sent">Laporan tidak dapat dikirim.</string>
 
     <string name="chat_this_chat">Obrolan ini</string>
     <string name="chat_inference">Inferensi</string>

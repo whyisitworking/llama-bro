@@ -33,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
 private const val DICTATION_FAILED = "Dictation not started"
 
 /**
- * The chat's top bar and the line above its message bar, and a chat's actions (D224): goldens in `src/test/snapshots`,
+ * The chat's top bar and the line above its message bar, a chat's actions (D224) and a reply's Report row and step
+ * (D265): goldens in `src/test/snapshots`,
  * light and dark, as the Library page's, with the fullest bars and the question at twice the font size too.
  */
 @RunWith(AndroidJUnit4::class)
@@ -65,6 +66,9 @@ class ChatScreenshotsTest {
         capture("ChatActions", ChatActionsStates().values.toList(), { it.name }) {
             SheetFrame { ActionsContent(it.title, it.asking, onRename = {}, onAskDelete = {}, onDelete = {}) }
         }
+
+    @Test fun report() =
+        capture("ChatReport", ReportPictures().values.toList(), { it.name }) { SheetFrame { ReportContent(it) } }
 
     @Test fun questionAtLargeFont() =
         capture(

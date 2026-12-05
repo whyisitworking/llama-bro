@@ -1,10 +1,12 @@
 package com.suhel.llamabro.demo.ui.chat
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -20,6 +22,7 @@ import com.suhel.llamabro.demo.designsystem.layout.gutterPadding
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ComposerState
 import com.suhel.llamabro.demo.designsystem.patterns.chat.LimitLine
 import com.suhel.llamabro.demo.designsystem.patterns.chat.ThinkLevel
+import com.suhel.llamabro.demo.designsystem.patterns.sheets.MenuBody
 import com.suhel.llamabro.demo.models.Catalog
 import com.suhel.llamabro.demo.models.DeviceFacts
 import com.suhel.llamabro.demo.models.LibraryModel
@@ -399,6 +402,39 @@ internal fun MessageMenuPreview(
             SheetFrame { MessageMenuContent("The text", 1, isReply, ChatScreenActions().message, onDone = {}) }
         }
     }
+}
+
+/** A reply's menu with its Report row ([step] null), and the report's step: empty, and a send that failed. */
+internal data class ReportPicture(val name: String, val step: ReportStep?) {
+    override fun toString() = name
+}
+
+internal class ReportPictures : PreviewParameterProvider<ReportPicture> {
+    override val values =
+        sequenceOf(
+            ReportPicture("Menu", null),
+            ReportPicture("Step", ReportStep(1)),
+            ReportPicture("Failed", ReportStep(1, note = "It said something unkind", failed = true)),
+        )
+}
+
+/** The reply menu's sheet content for [picture]. */
+@Composable
+internal fun ColumnScope.ReportContent(picture: ReportPicture) {
+    val step = picture.step
+    if (step == null) {
+        MessageMenuContent("The text", 1, true, ChatScreenActions().message, onDone = {})
+    } else {
+        MenuBody(stringResource(R.string.chat_report_reply), emptyList(), field = reportField(step, {}, {}))
+    }
+}
+
+@DemoPreviews
+@Composable
+internal fun ReportReplyPreview(
+    @PreviewParameter(ReportPictures::class) picture: ReportPicture,
+) {
+    PreviewFrame { Column(Modifier.gutterPadding()) { SheetFrame { ReportContent(picture) } } }
 }
 
 @DemoPreviews
