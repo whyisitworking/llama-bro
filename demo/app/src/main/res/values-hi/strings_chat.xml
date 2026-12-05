@@ -95,7 +95,7 @@
     <string name="chat_download_not_cancelled">%1$s का डाउनलोड रद्द नहीं हो सका।</string>
     <string name="chat_recording_not_saved">रिकॉर्डिंग सेव नहीं हो सकी। थोड़ी जगह खाली करके फिर से कोशिश करें।</string>
     <string name="chat_nothing_heard">कुछ सुनाई नहीं दिया, इसलिए कुछ नहीं भेजा गया।</string>
-    <string name="chat_no_room_to_listen">सुनने के लिए जगह नहीं है। थोड़ी जगह खाली करके फिर से कोशिश करें।</string>
+    <string name="chat_no_room_to_listen">रिकॉर्ड करने के लिए जगह नहीं है। थोड़ी जगह खाली करके फिर से कोशिश करें।</string>
     <string name="chat_not_written_down">उसे लिखा नहीं जा सका। फिर से कोशिश करें।</string>
     <string name="chat_dictation_not_started">डिक्टेशन शुरू नहीं हो सका। फिर से कोशिश करें।</string>
     <string name="chat_not_read_aloud">वह जवाब पढ़कर नहीं सुनाया जा सका।</string>

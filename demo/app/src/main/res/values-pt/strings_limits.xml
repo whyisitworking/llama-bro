@@ -27,9 +27,9 @@
     <string name="limit_unreadable_media">Não foi possível ler uma foto ou gravação desta conversa.</string>
     <string name="limit_microphone_taken">Outro app ou uma ligação pegou o microfone.</string>
     <string name="limit_microphone_rate">O microfone deste celular grava numa taxa que o modo de voz não aceita.</string>
-    <string name="limit_voice_did_not_start">Não foi possível iniciar a voz.</string>
+    <string name="limit_voice_did_not_start">Não foi possível iniciar o modo de voz.</string>
     <string name="limit_stopped_talking">%1$s parou de falar. Tente de novo.</string>
-    <string name="limit_voice_could_not_answer">A voz não conseguiu responder a isso.</string>
+    <string name="limit_voice_could_not_answer">O modo de voz não conseguiu responder a isso.</string>
     <string name="limit_turn_not_kept">Não foi possível manter esta fala na conversa. Libere espaço.</string>
 
     <string name="runs_on_fallback">Rodando na %1$s: %2$s.</string>

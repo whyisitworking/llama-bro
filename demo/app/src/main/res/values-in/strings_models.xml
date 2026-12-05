@@ -32,7 +32,7 @@
     <string name="models_no_runnable_file">Model ini tidak punya file yang bisa dijalankan aplikasi ini.</string>
     <string name="models_other_sizes_need_network">Ukuran lain memerlukan jaringan.</string>
     <string name="models_done">Selesai</string>
-    <string name="models_quant">Kuant</string>
+    <string name="models_quant">Quant</string>
     <string name="models_runs_here">Kinerja di sini</string>
     <string name="models_on_phone">Di ponsel</string>
     <string name="models_image_reader">Pembaca gambar</string>
@@ -47,7 +47,7 @@
     <string name="models_purpose_writing">Menulis</string>
     <string name="models_purpose_everyday">Obrolan sehari-hari</string>
     <string name="models_purpose_deepest">Jawaban terdalam</string>
-    <string name="models_purpose_talk">Bicara langsung</string>
+    <string name="models_purpose_talk">Obrolan suara</string>
     <string name="models_about_quick">Ringan dan cepat, menjawab dalam sekejap dan bisa melihat gambar. Pertanyaan panjang atau rumit bisa membuatnya keliru.</string>
     <string name="models_about_writing">Menulis dengan cermat dan peka terhadap nada, serta bisa melihat gambar. Sedikit lebih lambat, dan obrolan yang sangat panjang bisa menghabiskan memorinya.</string>
     <string name="models_about_thinks">Memecahkan masalah langkah demi langkah sebelum menjawab, dan bisa melihat gambar. Butuh waktu lebih lama untuk mulai membalas.</string>
@@ -121,7 +121,7 @@
     <string name="models_range_from">Mulai %1$s B</string>
     <string name="models_range_not_numbers">Masukkan kedua ukuran sebagai angka.</string>
     <string name="models_range_not_positive">Keduanya harus lebih dari 0.</string>
-    <string name="models_range_reversed">Dari tidak boleh lebih besar daripada Sampai.</string>
+    <string name="models_range_reversed">“Dari” tidak boleh lebih besar daripada “Sampai”.</string>
     <string name="models_range_problem">%1$s Masih mencari %2$s.</string>
     <string name="models_waiting_for_connection">Menunggu koneksi</string>
     <string name="models_notification_downloading">Mengunduh %1$s</string>

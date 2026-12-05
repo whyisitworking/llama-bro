@@ -24,7 +24,7 @@
     <string name="ds_open_photo">사진 열기</string>
     <string name="ds_close_photo">사진 닫기</string>
     <string name="ds_close_menu">메뉴 닫기</string>
-    <string name="ds_loading">로드 중</string>
+    <string name="ds_loading">불러오는 중</string>
     <string name="ds_photo_unavailable">이 사진을 표시할 수 없어요.</string>
     <string name="ds_record">음성 메시지 녹음</string>
     <string name="ds_dictate">받아쓰기</string>

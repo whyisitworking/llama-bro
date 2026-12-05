@@ -69,7 +69,7 @@
     <string name="ds_voice_on">Ativado</string>
     <string name="ds_voice_off">Desativado</string>
     <string name="ds_voice_mute">Silenciar</string>
-    <string name="ds_voice_unmute">Ativar som</string>
+    <string name="ds_voice_unmute">Ativar microfone</string>
     <string name="ds_voice_stop">Parar a resposta</string>
     <string name="ds_resume">Retomar</string>
     <string name="ds_try_again">Tentar de novo</string>

@@ -25,7 +25,7 @@
     <string name="chat_detail_ran_on">Lief auf</string>
     <string name="chat_detail_speed">Tempo</string>
     <string name="chat_detail_prompt">Prompt</string>
-    <string name="chat_detail_prompt_read_at">Prompt gelesen mit</string>
+    <string name="chat_detail_prompt_read_at">Prompt-Tempo</string>
     <string name="chat_detail_thought_for">Denkzeit</string>
     <string name="chat_detail_drafts_kept">Entwürfe übernommen</string>
     <string name="chat_words_per_second" tools:ignore="PluralsCandidate">%1$d Wörter/s</string>
@@ -95,8 +95,8 @@
     <string name="chat_download_not_cancelled">Der Download von %1$s konnte nicht abgebrochen werden.</string>
     <string name="chat_recording_not_saved">Die Aufnahme konnte nicht gespeichert werden. Gib Speicherplatz frei und versuch es noch einmal.</string>
     <string name="chat_nothing_heard">Nichts gehört, also wurde nichts gesendet.</string>
-    <string name="chat_no_room_to_listen">Kein Platz zum Zuhören. Gib Speicherplatz frei und versuch es noch einmal.</string>
-    <string name="chat_not_written_down">Das konnte nicht aufgeschrieben werden. Versuch es noch einmal.</string>
+    <string name="chat_no_room_to_listen">Kein Speicherplatz für die Aufnahme. Gib Speicherplatz frei und versuch es noch einmal.</string>
+    <string name="chat_not_written_down">Das Gesagte konnte nicht in Text umgewandelt werden. Versuch es noch einmal.</string>
     <string name="chat_dictation_not_started">Das Diktat konnte nicht starten. Versuch es noch einmal.</string>
     <string name="chat_not_read_aloud">Die Antwort konnte nicht vorgelesen werden.</string>
 </resources>

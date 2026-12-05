@@ -38,8 +38,8 @@
     <string name="common_size">Taille</string>
     <string name="common_sees_images">Voit les images</string>
     <string name="common_thinks_it_through">Réfléchit en profondeur</string>
-    <string name="common_stopped">Arrêté</string>
-    <string name="common_arriving">En route</string>
+    <string name="common_stopped">Arrêtée</string>
+    <string name="common_arriving">En cours</string>
     <string name="common_downloading">Téléchargement</string>
     <string name="common_reading">Lecture</string>
     <string name="common_throttling">Bridage</string>

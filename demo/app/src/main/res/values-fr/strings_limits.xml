@@ -41,8 +41,8 @@
     <string name="runs_on_moves_fastest_after_reply">Passe sur la puce la plus rapide après cette réponse.</string>
     <string name="runs_on_moves_fastest_next_message">Passe sur la puce la plus rapide au prochain message.</string>
     <string name="runs_on_missing_chip">Ce téléphone n\'a pas de %1$s : les modèles tournent sur la puce la plus rapide capable de les exécuter.</string>
-    <string name="context_reloads_after_reply">Se recharge à %1$s après cette réponse.</string>
-    <string name="context_reloads_next_message">Se recharge à %1$s au prochain message.</string>
+    <string name="context_reloads_after_reply">Se recharge avec un contexte de %1$s après cette réponse.</string>
+    <string name="context_reloads_next_message">Se recharge avec un contexte de %1$s au prochain message.</string>
     <string name="context_reloads_most_after_reply">Se recharge au maximum possible après cette réponse.</string>
     <string name="context_reloads_most_next_message">Se recharge au maximum possible au prochain message.</string>
 </resources>

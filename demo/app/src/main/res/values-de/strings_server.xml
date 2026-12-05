@@ -2,7 +2,7 @@
 <resources>
     <string name="server_start_serving">Bereitstellung starten</string>
     <string name="server_intro">Stell ein Modell für die Computer in diesem WLAN bereit.</string>
-    <string name="server_intro_detail">Sie sprechen mit ihm wie mit llama-server: einfaches HTTP in diesem WLAN, mit deinem Schlüssel. Lass das Telefon während der Bereitstellung am Ladegerät.</string>
+    <string name="server_intro_detail">Die Computer sprechen mit ihm wie mit llama-server: einfaches HTTP in diesem WLAN, mit deinem Schlüssel. Lass das Telefon während der Bereitstellung am Ladegerät.</string>
     <string name="server_model">Modell</string>
     <string name="server_key">Schlüssel</string>
     <string name="server_type_a_key">Schlüssel eingeben</string>

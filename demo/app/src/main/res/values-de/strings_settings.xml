@@ -24,8 +24,8 @@
     <string name="settings_not_set">Nicht festgelegt</string>
     <string name="settings_no_token_saved">Kein Token gespeichert</string>
     <string name="settings_not_on_this_phone">Nicht auf diesem Telefon</string>
-    <string name="settings_freed_after_a_minute">Freigegeben eine Minute nach dem Verlassen</string>
-    <string name="settings_freed_after_five_minutes">Freigegeben 5 Minuten nach dem Verlassen</string>
+    <string name="settings_freed_after_a_minute">Eine Minute nach dem Verlassen freigegeben</string>
+    <string name="settings_freed_after_five_minutes">5 Minuten nach dem Verlassen freigegeben</string>
     <string name="settings_kept_until_needed">Behalten, bis Android den Speicher braucht</string>
 
     <string name="settings_layout">Layout</string>
@@ -37,7 +37,7 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>
-    <string name="settings_glass_about">Wie Schaltflächen, Leisten und Blätter aussehen</string>
+    <string name="settings_glass_about">Wie Buttons, Leisten und Panels aussehen</string>
 
     <string name="settings_about_me">Über mich</string>
     <string name="settings_about_me_hint">Was soll jeder Chat über dich wissen?</string>
@@ -127,7 +127,7 @@
     <string name="settings_captions">Untertitel</string>
     <string name="settings_caption_you">Deine Worte untertiteln</string>
     <string name="settings_caption_you_about">Deine Worte erscheinen beim Sprechen und bleiben im Chat</string>
-    <string name="settings_caption_note">Aus braucht es weniger Speicher, und deine Beiträge bleiben Sprachnachrichten. Eine Änderung lädt das Modell neu.</string>
+    <string name="settings_caption_note">Ausgeschaltet braucht es weniger Speicher, und deine Beiträge bleiben Sprachnachrichten. Eine Änderung lädt das Modell neu.</string>
     <string name="settings_dictation">Diktat</string>
     <string name="settings_dictation_automatic_about">Das Modell erkennt, welche Sprache du sprichst</string>
     <string name="settings_phone_language">Sprache deines Telefons</string>
@@ -142,13 +142,13 @@
     <string name="settings_glass_intro">Jede Änderung gilt in der ganzen App, sobald du loslässt, und bleibt erhalten. Scrolle, um sie im Glas unten zu sehen.</string>
     <string name="settings_glass_lighter">Dieses Telefon zeichnet leichteres Glas, damit das Scrollen flüssig bleibt: Die Unschärfe unter den Leisten ist gröber, und Glas, das nicht von einer Leiste gezeichnet wird, hat innen keine Unschärfe.</string>
     <string name="settings_behind_the_glass">Hinter dem Glas</string>
-    <string name="settings_glass_buttons">Schaltflächen</string>
+    <string name="settings_glass_buttons">Buttons</string>
     <string name="settings_glass_fields">Felder</string>
-    <string name="settings_glass_sheets">Blätter</string>
+    <string name="settings_glass_sheets">Panels</string>
     <string name="settings_glass_bars">Leisten</string>
-    <string name="settings_glass_buttons_title">Schaltflächen und der Titel</string>
+    <string name="settings_glass_buttons_title">Buttons und der Titel</string>
     <string name="settings_glass_fields_title">Nachrichtenleiste, Felder und Tabs</string>
-    <string name="settings_glass_sheets_title">Blätter, die von unten aufsteigen</string>
+    <string name="settings_glass_sheets_title">Panels, die von unten aufsteigen</string>
     <string name="settings_glass_bars_title">Hinter der oberen und unteren Leiste</string>
     <string name="settings_glass_refraction">Lichtbrechung</string>
     <string name="settings_glass_refraction_about">Wie stark seine Ränder verbiegen, was dahinter liegt</string>

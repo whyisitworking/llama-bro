@@ -34,11 +34,11 @@
     <string name="ds_discard_dictation">Descartar el dictado</string>
     <string name="ds_finish_dictation">Listo</string>
     <string name="ds_recording">Grabando</string>
-    <string name="ds_recording_locked">Grabando sin manos</string>
+    <string name="ds_recording_locked">Grabando en manos libres</string>
     <string name="ds_recording_stopped">Grabación detenida</string>
     <string name="ds_recording_discarded">Grabación descartada</string>
     <string name="ds_slide_to_cancel">Desliza para cancelar</string>
-    <string name="ds_slide_to_lock">Desliza hacia arriba para grabar sin manos</string>
+    <string name="ds_slide_to_lock">Desliza hacia arriba para grabar en manos libres</string>
     <string name="ds_discard_recording">Descartar la grabación</string>
     <string name="ds_send_recording">Enviar el mensaje de voz</string>
     <string name="ds_play">Reproducir</string>
@@ -69,7 +69,7 @@
     <string name="ds_voice_on">Activado</string>
     <string name="ds_voice_off">Desactivado</string>
     <string name="ds_voice_mute">Silenciar</string>
-    <string name="ds_voice_unmute">Activar sonido</string>
+    <string name="ds_voice_unmute">Activar micrófono</string>
     <string name="ds_voice_stop">Detener la respuesta</string>
     <string name="ds_resume">Reanudar</string>
     <string name="ds_try_again">Reintentar</string>

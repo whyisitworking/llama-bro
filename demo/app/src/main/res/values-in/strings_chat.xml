@@ -92,7 +92,7 @@
     <string name="chat_download_not_cancelled">Tidak dapat membatalkan unduhan %1$s.</string>
     <string name="chat_recording_not_saved">Rekaman tidak dapat disimpan. Kosongkan sebagian ruang, lalu coba lagi.</string>
     <string name="chat_nothing_heard">Tidak ada yang terdengar, jadi tidak ada yang dikirim.</string>
-    <string name="chat_no_room_to_listen">Tidak ada ruang untuk mendengarkan. Kosongkan sebagian ruang, lalu coba lagi.</string>
+    <string name="chat_no_room_to_listen">Ruang penyimpanan tidak cukup untuk merekam. Kosongkan sebagian ruang, lalu coba lagi.</string>
     <string name="chat_not_written_down">Ucapan itu tidak dapat dituliskan. Coba lagi.</string>
     <string name="chat_dictation_not_started">Dikte tidak dapat dimulai. Coba lagi.</string>
     <string name="chat_not_read_aloud">Balasan itu tidak dapat dibacakan.</string>

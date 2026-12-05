@@ -3,9 +3,9 @@
     <string name="models_download_kept">%1$sを保持</string>
     <string name="models_download_after">%1$sの後</string>
     <string name="models_download_waiting">開始を待機中</string>
-    <string name="models_cancel_arrived">%1$s：%2$sを受信済みです。キャンセルすると削除されます。</string>
-    <string name="models_remove_part_arrived">%1$s：受信済みの部分は削除されます。</string>
-    <string name="models_remove_nothing_arrived">%1$s：まだ何も受信していません。</string>
+    <string name="models_cancel_arrived">%1$s：%2$sをダウンロード済みです。キャンセルすると削除されます。</string>
+    <string name="models_remove_part_arrived">%1$s：ダウンロード済みの部分は削除されます。</string>
+    <string name="models_remove_nothing_arrived">%1$s：まだ何もダウンロードしていません。</string>
     <string name="models_remove_download_title">このダウンロードを削除しますか？</string>
     <string name="models_cancel_download_title">ダウンロードをキャンセルしますか？</string>
     <string name="models_cancel_download">ダウンロードをキャンセル</string>
@@ -95,16 +95,16 @@
     <string name="models_needs_you">対応が必要</string>
     <string name="models_storage">ストレージ</string>
     <string name="models_used">%1$s使用中</string>
-    <string name="models_arrived">受信済み</string>
+    <string name="models_arrived">ダウンロード済み</string>
     <plurals name="models_and_more">
         <item quantity="other">他%1$d件</item>
     </plurals>
-    <string name="models_nothing_arriving">受信中のものはありません</string>
+    <string name="models_nothing_arriving">ダウンロード中のものはありません</string>
     <plurals name="models_arriving">
-        <item quantity="other">%1$d件を受信中</item>
+        <item quantity="other">%1$d件をダウンロード中</item>
     </plurals>
     <plurals name="models_arriving_share">
-        <item quantity="other">%1$d件を受信中 · %2$d%%</item>
+        <item quantity="other">%1$d件をダウンロード中 · %2$d%%</item>
     </plurals>
 
     <string name="models_reset_to_defaults">デフォルトに戻す</string>

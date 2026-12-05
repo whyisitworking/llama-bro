@@ -43,7 +43,7 @@
         <item quantity="other">%2$d में से %1$d व्यस्त</item>
     </plurals>
     <string name="server_turned_away">लौटा दिया गया</string>
-    <string name="server_tokens_in_out">%1$s अंदर / %2$s बाहर</string>
+    <string name="server_tokens_in_out">%1$s इनपुट / %2$s आउटपुट</string>
     <string name="server_seconds">%1$.1f s</string>
     <string name="server_heat_none">कुछ नहीं</string>
     <string name="server_heat_light">हल्का</string>

@@ -38,6 +38,7 @@
     <string name="chat_detail_ran_on">Ran on</string>
     <string name="chat_detail_speed">Speed</string>
     <string name="chat_detail_prompt">Prompt</string>
+    <!-- a label before the prompt’s processing speed -->
     <string name="chat_detail_prompt_read_at">Prompt read at</string>
     <string name="chat_detail_thought_for">Thought for</string>
     <!-- how many of the tokens a draft model proposed the model kept -->
@@ -110,6 +111,7 @@
     <string name="chat_starter_write_message">Help me write a message</string>
 
     <!-- voice mode's note when it doesn't carry on the chat above -->
+    <!-- Voice: voice mode, the spoken conversation -->
     <string name="chat_voice_starts_fresh">Voice starts fresh: it doesn\'t see the messages above.</string>
 
     <!-- a document in the message bar -->
@@ -132,6 +134,7 @@
     <string name="chat_download_not_cancelled">Couldn\'t cancel the download of %1$s.</string>
     <string name="chat_recording_not_saved">The recording couldn\'t be saved. Free some space and try again.</string>
     <string name="chat_nothing_heard">Nothing was heard, so nothing was sent.</string>
+    <!-- no free storage to record what the person says -->
     <string name="chat_no_room_to_listen">There\'s no room to listen. Free some space and try again.</string>
     <string name="chat_not_written_down">That couldn\'t be written down. Try again.</string>
     <string name="chat_dictation_not_started">Dictation couldn\'t start. Try again.</string>

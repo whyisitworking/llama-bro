@@ -70,7 +70,9 @@
     <string name="ds_voice_mic">Microphone</string>
     <string name="ds_voice_on">On</string>
     <string name="ds_voice_off">Off</string>
+    <!-- the microphone in voice mode, read after "Microphone, On/Off"; not the sound -->
     <string name="ds_voice_mute">Mute</string>
+    <!-- the microphone in voice mode, read after "Microphone, On/Off"; not the sound -->
     <string name="ds_voice_unmute">Unmute</string>
     <string name="ds_voice_stop">Stop the reply</string>
     <string name="ds_resume">Resume</string>

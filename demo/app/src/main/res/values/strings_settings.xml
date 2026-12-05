@@ -99,7 +99,9 @@
     </plurals>
     <!-- a model's values page: which of the card's two sets is shown, with thinking on or off -->
     <string name="settings_showing_values_for">Showing the values for</string>
+    <!-- which set of values is shown: with thinking on / off, not a status -->
     <string name="settings_thinking">Thinking</string>
+    <!-- which set of values is shown: with thinking on / off, not a status -->
     <string name="settings_not_thinking">Not thinking</string>
     <string name="settings_values">Values</string>
 

@@ -15,7 +15,7 @@
     <string name="library_ask_in_chat_about">Ketuk + lalu aktifkan %1$s</string>
     <string name="library_remove_question">Hapus %1$s?</string>
     <string name="library_remove_document_detail">Bagian-bagiannya dikeluarkan dari pustaka. File Anda tetap di tempatnya.</string>
-    <string name="library_remove_embedder_detail">Dokumen Anda tetap ada, tetapi Anda tidak bisa mencari atau menambahkannya sampai Anda mendapatkan %1$s lagi.</string>
+    <string name="library_remove_embedder_detail">Dokumen Anda tetap ada, tetapi Anda tidak bisa mencari di dalamnya atau menambahkan dokumen baru sampai Anda mendapatkan %1$s lagi.</string>
     <string name="library_remove_named">Hapus %1$s</string>
 
     <string name="library_add_a_document">Tambahkan dokumen</string>

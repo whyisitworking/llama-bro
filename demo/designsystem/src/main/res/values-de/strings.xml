@@ -68,7 +68,7 @@
     <string name="ds_voice_on">An</string>
     <string name="ds_voice_off">Aus</string>
     <string name="ds_voice_mute">Stummschalten</string>
-    <string name="ds_voice_unmute">Ton an</string>
+    <string name="ds_voice_unmute">Stummschaltung aufheben</string>
     <string name="ds_voice_stop">Antwort stoppen</string>
     <string name="ds_resume">Fortsetzen</string>
     <string name="ds_try_again">Erneut versuchen</string>

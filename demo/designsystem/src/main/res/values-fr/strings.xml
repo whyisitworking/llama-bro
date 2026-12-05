@@ -14,7 +14,7 @@
     <string name="ds_think_deep">Approfondi</string>
     <string name="ds_thinking">Réflexion</string>
     <string name="ds_replying">Rédaction</string>
-    <string name="ds_thought_for">A réfléchi %1$d s</string>
+    <string name="ds_thought_for">Réflexion : %1$d s</string>
     <string name="ds_copy">Copier</string>
     <string name="ds_message_actions">Actions du message</string>
     <string name="ds_code">Code</string>
@@ -80,7 +80,7 @@
     <string name="ds_reset_value">Réinitialiser</string>
     <string name="ds_reset_value_of">Réinitialiser %1$s</string>
     <string name="ds_open_document">Ouvrir</string>
-    <string name="ds_remove_document">Supprimer %1$s</string>
+    <string name="ds_remove_document">Retirer %1$s</string>
     <string name="ds_cancel_import">Arrêter l\'ajout de %1$s</string>
     <string name="ds_dismiss_failed_import">Effacer l\'échec d\'import de %1$s</string>
     <string name="ds_back">Retour</string>

@@ -31,8 +31,10 @@
     <string name="limit_unreadable_media">Couldn\'t read a photo or recording in this chat.</string>
     <string name="limit_microphone_taken">Another app or a call took the microphone.</string>
     <string name="limit_microphone_rate">This phone\'s microphone records at a rate voice mode can\'t take.</string>
+    <!-- Voice: voice mode, the spoken conversation -->
     <string name="limit_voice_did_not_start">Voice couldn\'t start.</string>
     <string name="limit_stopped_talking">%1$s stopped talking. Try again.</string>
+    <!-- Voice: voice mode, the spoken conversation -->
     <string name="limit_voice_could_not_answer">Voice couldn\'t answer that.</string>
     <string name="limit_turn_not_kept">This turn couldn\'t be kept in the chat. Free some space.</string>
 
@@ -49,7 +51,9 @@
     <!-- under Settings › Processor while the chip chosen is one this phone lacks -->
     <string name="runs_on_missing_chip">This phone has no %1$s, so a model runs on the fastest chip that can run it.</string>
     <!-- %1$s: a context length, "16k" -->
+    <!-- %1$s is the new context size: "reloads with a 16k context" -->
     <string name="context_reloads_after_reply">Reloads at %1$s after this reply.</string>
+    <!-- %1$s is the new context size: "reloads with a 16k context" -->
     <string name="context_reloads_next_message">Reloads at %1$s with the next message.</string>
     <string name="context_reloads_most_after_reply">Reloads at the most that fits after this reply.</string>
     <string name="context_reloads_most_next_message">Reloads at the most that fits with the next message.</string>

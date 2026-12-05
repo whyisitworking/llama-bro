@@ -81,7 +81,7 @@
     <string name="chat_starter_explain">Explica algo de forma sencilla</string>
     <string name="chat_starter_write_message">Ayúdame a escribir un mensaje</string>
 
-    <string name="chat_voice_starts_fresh">La voz empieza de cero: no ve los mensajes de arriba.</string>
+    <string name="chat_voice_starts_fresh">El modo de voz empieza de cero: no ve los mensajes de arriba.</string>
 
     <string name="chat_unnamed_file">El archivo</string>
     <string name="chat_reading_page">Leyendo la página %1$d de %2$d</string>
@@ -98,7 +98,7 @@
     <string name="chat_download_not_cancelled">No se pudo cancelar la descarga de %1$s.</string>
     <string name="chat_recording_not_saved">No se pudo guardar la grabación. Libera espacio y vuelve a intentarlo.</string>
     <string name="chat_nothing_heard">No se oyó nada, así que no se envió nada.</string>
-    <string name="chat_no_room_to_listen">No hay espacio para escuchar. Libera espacio y vuelve a intentarlo.</string>
+    <string name="chat_no_room_to_listen">No hay espacio para grabar. Libera espacio y vuelve a intentarlo.</string>
     <string name="chat_not_written_down">No se pudo transcribir. Vuelve a intentarlo.</string>
     <string name="chat_dictation_not_started">No se pudo iniciar el dictado. Vuelve a intentarlo.</string>
     <string name="chat_not_read_aloud">No se pudo leer esa respuesta en voz alta.</string>

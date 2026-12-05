@@ -82,8 +82,8 @@
         <item quantity="many">%1$d valores cambiados</item>
     </plurals>
     <string name="settings_showing_values_for">Mostrando los valores para</string>
-    <string name="settings_thinking">Pensando</string>
-    <string name="settings_not_thinking">Sin pensar</string>
+    <string name="settings_thinking">Con pensamiento</string>
+    <string name="settings_not_thinking">Sin pensamiento</string>
     <string name="settings_values">Valores</string>
 
     <string name="settings_changed">Modificado</string>
@@ -133,7 +133,7 @@
     <string name="settings_dictation">Dictado</string>
     <string name="settings_dictation_automatic_about">El modelo detecta qué idioma hablas</string>
     <string name="settings_phone_language">El idioma de tu teléfono</string>
-    <string name="settings_dictation_note">Con un modelo que oye, toca el micrófono en un chat para dictar; se detiene cuando haces una pausa. Mantenlo presionado para un mensaje de voz: suelta para enviar, desliza para cancelar o desliza hacia arriba para grabar sin manos.</string>
+    <string name="settings_dictation_note">Con un modelo que oye, toca el micrófono en un chat para dictar; se detiene cuando haces una pausa. Mantenlo presionado para un mensaje de voz: suelta para enviar, desliza para cancelar o desliza hacia arriba para grabar en manos libres.</string>
     <string name="settings_no_voices">Aún no hay voces. Habla una vez con un modelo que hable y sus voces aparecerán aquí.</string>
     <string name="settings_voice_fallback">Un modelo sin esta voz habla con la primera de las suyas.</string>
 

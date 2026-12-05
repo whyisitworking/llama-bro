@@ -10,7 +10,7 @@
     <string name="library_add_a_file">Ajouter un fichier</string>
     <string name="library_add_a_file_about">PDF, texte ou Markdown, jusqu\'à %1$s</string>
     <string name="library_indexed_here">Indexé sur ce téléphone</string>
-    <string name="library_indexed_here_about">Découpé en passages, consultable par le sens</string>
+    <string name="library_indexed_here_about">Découpé en passages, pour une recherche par le sens</string>
     <string name="library_ask_in_chat">Poser des questions dans une discussion</string>
     <string name="library_ask_in_chat_about">Appuyez sur + et activez %1$s</string>
     <string name="library_remove_question">Supprimer %1$s ?</string>

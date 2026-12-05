@@ -27,9 +27,9 @@
     <string name="limit_unreadable_media">이 채팅의 사진이나 녹음을 읽을 수 없었어요.</string>
     <string name="limit_microphone_taken">다른 앱이나 통화에서 마이크를 사용하고 있어요.</string>
     <string name="limit_microphone_rate">이 휴대전화 마이크의 녹음 샘플링 속도는 음성 모드에서 지원되지 않아요.</string>
-    <string name="limit_voice_did_not_start">음성을 시작할 수 없었어요.</string>
+    <string name="limit_voice_did_not_start">음성 모드를 시작할 수 없었어요.</string>
     <string name="limit_stopped_talking">%1$s이(가) 말을 멈췄어요. 다시 시도해 주세요.</string>
-    <string name="limit_voice_could_not_answer">음성으로 답할 수 없었어요.</string>
+    <string name="limit_voice_could_not_answer">음성 모드에서 답할 수 없었어요.</string>
     <string name="limit_turn_not_kept">이번 대화를 채팅에 저장할 수 없었어요. 저장 공간을 확보하세요.</string>
 
     <string name="runs_on_fallback">%1$s에서 실행 중이에요. %2$s.</string>

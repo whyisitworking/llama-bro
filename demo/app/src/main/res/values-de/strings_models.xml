@@ -46,14 +46,14 @@
     <string name="models_purpose_quick">Schnelle Antworten</string>
     <string name="models_purpose_writing">Schreiben</string>
     <string name="models_purpose_everyday">Alltags-Chat</string>
-    <string name="models_purpose_deepest">Tiefste Antworten</string>
-    <string name="models_purpose_talk">Laut sprechen</string>
+    <string name="models_purpose_deepest">Gründlichste Antworten</string>
+    <string name="models_purpose_talk">Per Stimme reden</string>
     <string name="models_about_quick">Schnell und leicht: Es antwortet im Nu und kann Bilder ansehen. Lange oder knifflige Fragen bringen es leicht aus dem Tritt.</string>
     <string name="models_about_writing">Schreibt sorgfältig, mit gutem Gespür für den Ton, und kann Bilder ansehen. Es ist etwas langsamer, und sehr lange Chats können seinen Speicher aufbrauchen.</string>
     <string name="models_about_thinks">Arbeitet ein Problem Schritt für Schritt durch, bevor es antwortet, und kann Bilder ansehen. Es braucht länger, bis die Antwort beginnt.</string>
     <string name="models_about_everyday">Ein freundlicher Allrounder für Chats, Texte und schnelle Hilfe. Es kann keine Bilder ansehen und denkt nicht laut nach.</string>
     <string name="models_about_deepest">Gibt die durchdachtesten Antworten der Vorschläge und kann Bilder ansehen. Für dieses Telefon ist es schwer, daher antwortet es langsam und behält weniger von einem langen Chat im Blick.</string>
-    <string name="models_about_talk">Hört zu und antwortet laut, mit Untertiteln, und kann auch per Text chatten. Es ist klein, daher sind seine Antworten kurz und einfach.</string>
+    <string name="models_about_talk">Hört zu und antwortet mit Stimme, mit Untertiteln, und kann auch per Text chatten. Es ist klein, daher sind seine Antworten kurz und einfach.</string>
 
     <string name="models_fit_runs_great">Läuft super</string>
     <string name="models_fit_runs_well">Läuft gut</string>

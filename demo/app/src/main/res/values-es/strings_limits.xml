@@ -27,9 +27,9 @@
     <string name="limit_unreadable_media">No se pudo leer una foto o grabación de este chat.</string>
     <string name="limit_microphone_taken">Otra app o una llamada tomó el micrófono.</string>
     <string name="limit_microphone_rate">El micrófono de este teléfono graba a una frecuencia que el modo de voz no admite.</string>
-    <string name="limit_voice_did_not_start">No se pudo iniciar la voz.</string>
+    <string name="limit_voice_did_not_start">No se pudo iniciar el modo de voz.</string>
     <string name="limit_stopped_talking">%1$s dejó de hablar. Vuelve a intentarlo.</string>
-    <string name="limit_voice_could_not_answer">La voz no pudo responder a eso.</string>
+    <string name="limit_voice_could_not_answer">El modo de voz no pudo responder a eso.</string>
     <string name="limit_turn_not_kept">No se pudo guardar este turno en el chat. Libera espacio.</string>
 
     <string name="runs_on_fallback">Se ejecuta en la %1$s: %2$s.</string>
@@ -41,8 +41,8 @@
     <string name="runs_on_moves_fastest_after_reply">Pasa al chip más rápido después de esta respuesta.</string>
     <string name="runs_on_moves_fastest_next_message">Pasa al chip más rápido con el próximo mensaje.</string>
     <string name="runs_on_missing_chip">Este teléfono no tiene %1$s, así que el modelo se ejecuta en el chip más rápido que pueda ejecutarlo.</string>
-    <string name="context_reloads_after_reply">Se recarga a %1$s después de esta respuesta.</string>
-    <string name="context_reloads_next_message">Se recarga a %1$s con el próximo mensaje.</string>
+    <string name="context_reloads_after_reply">Se recarga con %1$s de contexto después de esta respuesta.</string>
+    <string name="context_reloads_next_message">Se recarga con %1$s de contexto con el próximo mensaje.</string>
     <string name="context_reloads_most_after_reply">Se recarga al máximo que quepa después de esta respuesta.</string>
     <string name="context_reloads_most_next_message">Se recarga al máximo que quepa con el próximo mensaje.</string>
 </resources>

@@ -101,16 +101,16 @@
         <item quantity="other">et %1$d autres</item>
         <item quantity="many">et %1$d autres</item>
     </plurals>
-    <string name="models_nothing_arriving">Rien en route</string>
+    <string name="models_nothing_arriving">Aucun téléchargement en cours</string>
     <plurals name="models_arriving">
-        <item quantity="one">%1$d en route</item>
-        <item quantity="other">%1$d en route</item>
-        <item quantity="many">%1$d en route</item>
+        <item quantity="one">%1$d en cours</item>
+        <item quantity="other">%1$d en cours</item>
+        <item quantity="many">%1$d en cours</item>
     </plurals>
     <plurals name="models_arriving_share">
-        <item quantity="one">%1$d en route · %2$d %%</item>
-        <item quantity="other">%1$d en route · %2$d %%</item>
-        <item quantity="many">%1$d en route · %2$d %%</item>
+        <item quantity="one">%1$d en cours · %2$d %%</item>
+        <item quantity="other">%1$d en cours · %2$d %%</item>
+        <item quantity="many">%1$d en cours · %2$d %%</item>
     </plurals>
 
     <string name="models_reset_to_defaults">Rétablir les valeurs par défaut</string>

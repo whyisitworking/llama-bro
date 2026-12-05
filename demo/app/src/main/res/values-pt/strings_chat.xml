@@ -25,7 +25,7 @@
     <string name="chat_detail_ran_on">Rodou em</string>
     <string name="chat_detail_speed">Velocidade</string>
     <string name="chat_detail_prompt">Prompt</string>
-    <string name="chat_detail_prompt_read_at">Prompt lido a</string>
+    <string name="chat_detail_prompt_read_at">Leitura do prompt</string>
     <string name="chat_detail_thought_for">Pensou por</string>
     <string name="chat_detail_drafts_kept">Rascunhos aceitos</string>
     <string name="chat_words_per_second">%1$d palavras/s</string>
@@ -81,7 +81,7 @@
     <string name="chat_starter_explain">Explique algo de forma simples</string>
     <string name="chat_starter_write_message">Me ajude a escrever uma mensagem</string>
 
-    <string name="chat_voice_starts_fresh">A voz começa do zero: ela não vê as mensagens acima.</string>
+    <string name="chat_voice_starts_fresh">O modo de voz começa do zero: ele não vê as mensagens acima.</string>
 
     <string name="chat_unnamed_file">O arquivo</string>
     <string name="chat_reading_page">Lendo a página %1$d de %2$d</string>
@@ -98,7 +98,7 @@
     <string name="chat_download_not_cancelled">Não foi possível cancelar o download de %1$s.</string>
     <string name="chat_recording_not_saved">Não foi possível salvar a gravação. Libere espaço e tente de novo.</string>
     <string name="chat_nothing_heard">Nada foi ouvido, então nada foi enviado.</string>
-    <string name="chat_no_room_to_listen">Não há espaço para ouvir. Libere espaço e tente de novo.</string>
+    <string name="chat_no_room_to_listen">Não há espaço para gravar. Libere espaço e tente de novo.</string>
     <string name="chat_not_written_down">Não foi possível transcrever. Tente de novo.</string>
     <string name="chat_dictation_not_started">Não foi possível iniciar o ditado. Tente de novo.</string>
     <string name="chat_not_read_aloud">Não foi possível ler essa resposta em voz alta.</string>

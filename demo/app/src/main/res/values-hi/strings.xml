@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="serving_channel">सर्व करना</string>
+    <string name="serving_channel">सर्वर मोड</string>
     <string name="serving_title">%2$s पर %1$s सर्व हो रहा है</string>
     <string name="serving_title_offline">%1$s सर्व हो रहा है, Wi-Fi से नहीं जुड़ा</string>
     <string name="serving_title_loading">%1$s लोड हो रहा है</string>

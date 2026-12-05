@@ -71,7 +71,7 @@
     <string name="settings_reply_short">Curta</string>
     <string name="settings_reply_long">Longa</string>
     <string name="settings_reply_no_limit">Sem limite</string>
-    <string name="settings_reply_automatic_about">Definido pelo nível de Pensar: mais longa quando pensa mais</string>
+    <string name="settings_reply_automatic_about">Definida pelo nível de Pensar: mais longa quando pensa mais</string>
     <string name="settings_reply_short_about">Cerca de 750 palavras, incluindo o pensamento</string>
     <string name="settings_reply_long_about">Cerca de 6.000 palavras, incluindo o pensamento</string>
     <string name="settings_reply_no_limit_about">Até o modelo parar ou o contexto encher</string>
@@ -82,8 +82,8 @@
         <item quantity="many">%1$d valores alterados</item>
     </plurals>
     <string name="settings_showing_values_for">Mostrando os valores para</string>
-    <string name="settings_thinking">Pensando</string>
-    <string name="settings_not_thinking">Sem pensar</string>
+    <string name="settings_thinking">Com pensamento</string>
+    <string name="settings_not_thinking">Sem pensamento</string>
     <string name="settings_values">Valores</string>
 
     <string name="settings_changed">Alterado</string>

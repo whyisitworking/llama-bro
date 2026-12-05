@@ -98,7 +98,7 @@
     <string name="chat_download_not_cancelled">Impossible d\'annuler le téléchargement de %1$s.</string>
     <string name="chat_recording_not_saved">L\'enregistrement n\'a pas pu être sauvegardé. Libérez de l\'espace et réessayez.</string>
     <string name="chat_nothing_heard">Rien n\'a été entendu, donc rien n\'a été envoyé.</string>
-    <string name="chat_no_room_to_listen">Pas assez d\'espace pour écouter. Libérez de l\'espace et réessayez.</string>
+    <string name="chat_no_room_to_listen">Pas assez d\'espace pour enregistrer. Libérez de l\'espace et réessayez.</string>
     <string name="chat_not_written_down">Impossible de transcrire. Réessayez.</string>
     <string name="chat_dictation_not_started">La dictée n\'a pas pu démarrer. Réessayez.</string>
     <string name="chat_not_read_aloud">Impossible de lire cette réponse à voix haute.</string>

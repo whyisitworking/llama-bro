@@ -9,7 +9,7 @@
     <string name="serving_stop">Stoppen</string>
     <string name="replies_channel">Antworten</string>
     <string name="replies_title">Antwort wird geschrieben…</string>
-    <string name="replies_text">Sie stoppt, wenn sie im Hintergrund länger als ein paar Minuten läuft</string>
+    <string name="replies_text">Das Schreiben stoppt, wenn es länger als ein paar Minuten im Hintergrund läuft</string>
     <string name="pairing_channel">Kopplungsanfragen</string>
     <string name="pairing_title">Computer koppeln? Code %1$s</string>
     <string name="pairing_text">%1$s fragt nach dem Schlüssel</string>

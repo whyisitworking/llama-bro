@@ -53,6 +53,7 @@
     <string name="models_other_sizes_need_network">Other sizes need the network.</string>
     <string name="models_done">Done</string>
     <!-- the size choice's column titles: a file's quantisation, its size, how it runs on this phone -->
+    <!-- a narrow column title; keep it as short as "Quant" -->
     <string name="models_quant">Quant</string>
     <string name="models_runs_here">Runs here</string>
     <!-- under a quant already on the phone -->
@@ -74,6 +75,7 @@
     <string name="models_purpose_writing">Writing</string>
     <string name="models_purpose_everyday">Everyday chat</string>
     <string name="models_purpose_deepest">Deepest answers</string>
+    <!-- talking with the model by voice -->
     <string name="models_purpose_talk">Talk out loud</string>
     <string name="models_about_quick">Quick and light, it answers in a blink and can look at pictures. Long or tricky questions can trip it up.</string>
     <string name="models_about_writing">Writes with care and a good ear for tone, and can look at pictures. It is a little slower, and very long chats can use up its memory.</string>
@@ -114,6 +116,7 @@
     <!-- the fold over the suggested models too big for this phone; %1$d: how many -->
     <string name="models_too_big_count">Too big for this phone (%1$d)</string>
     <!-- section labels -->
+    <!-- a verb: pick a model for this phone, like "Or pick by what you want"; not a noun ("our pick") -->
     <string name="models_pick">Pick for this phone</string>
     <string name="models_or_pick">Or pick by what you want</string>
     <!-- a heading over the tasks a model could be added for: "Everyday chat", "Deepest answers" -->

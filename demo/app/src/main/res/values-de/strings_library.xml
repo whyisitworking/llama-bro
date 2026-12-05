@@ -14,7 +14,7 @@
     <string name="library_ask_in_chat">Im Chat danach fragen</string>
     <string name="library_ask_in_chat_about">Tippe auf + und aktiviere %1$s</string>
     <string name="library_remove_question">%1$s entfernen?</string>
-    <string name="library_remove_document_detail">Seine Abschnitte verlassen die Bibliothek. Deine Datei bleibt, wo sie ist.</string>
+    <string name="library_remove_document_detail">Seine Abschnitte werden aus der Bibliothek entfernt. Deine Datei bleibt, wo sie ist.</string>
     <string name="library_remove_embedder_detail">Deine Dokumente bleiben, aber du kannst sie erst wieder durchsuchen oder neue hinzufügen, wenn du %1$s erneut holst.</string>
     <string name="library_remove_named">%1$s entfernen</string>
 
@@ -53,12 +53,12 @@
 
     <string name="library_not_added">Nicht hinzugefügt.</string>
     <string name="library_refused_unsupported">Nur Text, Markdown und PDF.</string>
-    <string name="library_refused_too_large">Sie ist größer als %1$s.</string>
-    <string name="library_refused_no_text">Sie enthält keinen Text.</string>
-    <string name="library_refused_unreadable">Sie konnte nicht geöffnet werden.</string>
+    <string name="library_refused_too_large">Die Datei ist größer als %1$s.</string>
+    <string name="library_refused_no_text">Die Datei enthält keinen Text.</string>
+    <string name="library_refused_unreadable">Die Datei konnte nicht geöffnet werden.</string>
     <string name="library_refused_pdf_too_large">Ihr Text ist größer als %1$s.</string>
-    <string name="library_refused_pdf_no_text">Sie enthält keinen Text. Vielleicht ist es ein Scan.</string>
-    <string name="library_refused_pdf_protected">Sie ist passwortgeschützt oder nutzt eine Sicherung, die dieses Telefon nicht lesen kann.</string>
+    <string name="library_refused_pdf_no_text">Die Datei enthält keinen Text. Vielleicht ist es ein Scan.</string>
+    <string name="library_refused_pdf_protected">Die Datei ist passwortgeschützt oder nutzt eine Sicherung, die dieses Telefon nicht lesen kann.</string>
     <string name="library_refused_no_pdf_reader">Zum Lesen von PDFs ist Android 12 mit einem aktuellen Systemupdate nötig.</string>
     <string name="library_rebuild_first">Baue zuerst den Index neu auf.</string>
     <string name="library_failed_indexing">Beim Indexieren ist etwas schiefgegangen.</string>

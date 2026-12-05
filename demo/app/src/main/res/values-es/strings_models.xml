@@ -32,7 +32,7 @@
     <string name="models_no_runnable_file">Este modelo no tiene ningún archivo que esta app pueda ejecutar.</string>
     <string name="models_other_sizes_need_network">Los otros tamaños necesitan conexión.</string>
     <string name="models_done">Listo</string>
-    <string name="models_quant">Cuantización</string>
+    <string name="models_quant">Quant</string>
     <string name="models_runs_here">Rendimiento</string>
     <string name="models_on_phone">En el teléfono</string>
     <string name="models_image_reader">Lector de imágenes</string>

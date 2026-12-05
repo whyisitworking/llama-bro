@@ -43,6 +43,6 @@
     <string name="runs_on_missing_chip">Dieses Telefon hat keine %1$s, daher läuft ein Modell auf dem schnellsten Chip, der es ausführen kann.</string>
     <string name="context_reloads_after_reply">Lädt nach dieser Antwort mit %1$s neu.</string>
     <string name="context_reloads_next_message">Lädt mit der nächsten Nachricht mit %1$s neu.</string>
-    <string name="context_reloads_most_after_reply">Lädt nach dieser Antwort mit dem Maximum neu, das passt.</string>
-    <string name="context_reloads_most_next_message">Lädt mit der nächsten Nachricht mit dem Maximum neu, das passt.</string>
+    <string name="context_reloads_most_after_reply">Lädt nach dieser Antwort mit dem größten passenden Kontext neu.</string>
+    <string name="context_reloads_most_next_message">Lädt mit der nächsten Nachricht mit dem größten passenden Kontext neu.</string>
 </resources>

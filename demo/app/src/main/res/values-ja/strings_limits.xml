@@ -27,9 +27,9 @@
     <string name="limit_unreadable_media">このチャットの写真または録音を読み込めませんでした。</string>
     <string name="limit_microphone_taken">別のアプリまたは通話がマイクを使用しています。</string>
     <string name="limit_microphone_rate">このスマートフォンのマイクの録音レートは音声モードに対応していません。</string>
-    <string name="limit_voice_did_not_start">音声を開始できませんでした。</string>
+    <string name="limit_voice_did_not_start">音声モードを開始できませんでした。</string>
     <string name="limit_stopped_talking">%1$sが話すのをやめました。もう一度お試しください。</string>
-    <string name="limit_voice_could_not_answer">音声ではそれに答えられませんでした。</string>
+    <string name="limit_voice_could_not_answer">音声モードではそれに答えられませんでした。</string>
     <string name="limit_turn_not_kept">このやり取りをチャットに保存できませんでした。空き容量を増やしてください。</string>
 
     <string name="runs_on_fallback">%1$sで実行中です（%2$s）。</string>
