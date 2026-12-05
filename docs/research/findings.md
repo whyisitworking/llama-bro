@@ -5150,10 +5150,26 @@ pass before anything was built on it (D25, the PA plan).
   the later list.
 - **Feeds:** F212, F217, F218-F225, D256-D262.
 
+<a id="f227"></a>
+### F227. `AudioRoutesTest.speechErrorPassesStatus` failed once in CI with the JDK's HTTP client unable to read the response; it does not reproduce alone
+
+- **Finding:** CI on `main` at `319837be` failed the SDK's JVM step on one test, `llamabro-server`'s
+  `AudioRoutesTest > speechErrorPassesStatus`, with `java.io.IOException at MeteredStream.java:58` and a cause at the
+  same frame (163 tests, 1 failed). The same job passed on `ee989941`, and nothing under `sdk/` changed between them.
+  Alone on a Mac, the class passed 20 runs of 20 (18 tests each, `--rerun`). CI keeps no test reports, so the full
+  stack is not known. Unverified lead: a cause at the same frame is how `HttpURLConnection` reports a response it could
+  not read at all, which fits a connection that reached a server already closing, as the test's own helper warns can
+  happen with a port an earlier test's server used (`AudioRoutesTest.kt`, `speak`).
+- **Evidence:** CI run 47485554131 (its failed job rerun with the maintainer's yes, 2026-12-05); the local stress run of
+  the class.
+- **Means:** an open flaky test. The next step is the full stack (keep the server module's test reports as a CI
+  artifact on failure) and a stress of the server suite under load; no retry goes into the test.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F227 | `AudioRoutesTest.speechErrorPassesStatus` failed once in CI; does not reproduce alone | F226 |
 | F226 | Upgrade stage close: host gates pass; device contract holds; perf and real-model runs show nothing the upgrade caused | F212, F218-F225 |
 | F225 | Benchmark at b12979: NPU prefill +82%, DFlash JSON gain back, GPU loads halved | F178, F219, F224 |
 | F224 | CPU as fast at b12979 as at b12653; one run swings by a third with heat | F225, F178 |
