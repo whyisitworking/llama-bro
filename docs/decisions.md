@@ -297,7 +297,7 @@ its amendments to know what holds now.
 | [D3](#d3-minimum-sdk-level) Minimum SDK level | 2026-11-03 | |
 | [D4](#d4-distribution) Distribution | 2026-11-03 | |
 | [D21](#d21-verification) Verification | 2026-11-04 | |
-| [D132](#d132-the-readme-shows-two-demo-screens-the-no-screenshots-rule-keeps-one-exception) The README shows two demo screens; the no-screenshots rule keeps one exception | 2026-11-21 | [D178](#d178) |
+| [D132](#d132-the-readme-shows-two-demo-screens-the-no-screenshots-rule-keeps-one-exception) The README shows two demo screens; the no-screenshots rule keeps one exception | 2026-11-21 | [D178](#d178), [D263](#d263) |
 | [D133](#d133-the-sdk-is-published-to-maven-central-through-the-central-portal-with-the-vanniktech-plugin) The SDK is published to Maven Central through the Central Portal, with the vanniktech plugin | 2026-11-21 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) |
 | [D134](#d134-arm64-v8a-is-the-only-abi) arm64-v8a is the only ABI | 2026-11-22 | |
 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) A BOM, `llamabro-bom`, keeps every module on one version | 2026-11-22 | |
@@ -308,6 +308,7 @@ its amendments to know what holds now.
 | [D239](#d239) The SDK stays in this repository, which releases it | 2026-12-02 | |
 | [D240](#d240) Every StrictMode guard, in debug builds and every device test; a library's violation counts as ours | 2026-12-03 | [D242](#d242) |
 | [D242](#d242) A violation raised inside the phone maker's code is the phone's, even under a call of ours | 2026-12-03 | |
+| [D263](#d263) The README's two screens are taken on the phone, dark, with real replies | 2026-12-05 | |
 
 ---
 
@@ -1872,7 +1873,7 @@ read those two from D125.
 <a id="d132"></a>
 ### D132. The README shows two demo screens; the no-screenshots rule keeps one exception
 
-Status: Decided (2026-11-21)
+Status: Decided (2026-11-21). Amended by D178, D263.
 
 Context: the rewritten README led with the banner and the benchmark's numbers, and showed nothing of the app a reader
 would build on the SDK. The maintainer asked for two pictures of the demo on its first screen. `CLAUDE.md` forbade
@@ -4737,3 +4738,20 @@ b12979 (F223). The owner asked for the model-level check before carrying it.
 Decision: Patch 0009 is the PR's change to `common/parsers/gemma4.cpp`, as the PR has it. Its test is the native
 `gemma4_schema_grammar_gates_thinking`, which needs no model.
 Consequences: One more patch to check at each upgrade; it is in `common`, so it needs no backend change of its own.
+
+<a id="d263"></a>
+### D263. The README's two screens are taken on the phone, dark, with real replies
+
+Status: Decided (2026-12-05). Amends D132.
+
+Context: D132's screens were taken on an emulator over the fake engine, in both themes, with scripted replies. The
+glass does not show in the host-rendered screens, and the maintainer asked for the README to show the
+screenshots taken on the phone for the Play listing, on 2.2.1-alpha with the glass.
+Decision: `assets/readme/demo-chat.webp` is a chat with Gemma 3 4B on the OnePlus 13 ("How do I reverse a list in
+Kotlin?", the reply's top with its code block, under the glass message bar) and `assets/readme/demo-voice.webp` is
+voice mode with LFM3 Omni 2B, listening. Both are dark and shown to every reader: one `<img>` each, no `<picture>`.
+The replies are the model's own. D132's framing holds (the screen alone, rounded corners, a hairline edge, 720 pixels
+of screen, WebP under 70 kB), with the status bar cropped instead of put in demo mode.
+Consequences: the light images and the per-theme `<picture>` go. Retaking them needs the phone, with the owner's yes
+for each capture, and no personal content on screen.
+

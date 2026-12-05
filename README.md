@@ -29,14 +29,8 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-chat-dark.webp">
-    <img src="assets/readme/demo-chat-light.webp" width="240" alt="The demo app's chat with Qwen3.5 4B: two Kotlin questions, the second answered with a two-line code block and a short list, above the message bar">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-voice-dark.webp">
-    <img src="assets/readme/demo-voice-light.webp" width="240" alt="The demo app's voice mode with LFM3 Omni 2B while it speaks: the orange orb, the spoken question as a caption, and the reply captioned as it is spoken">
-  </picture>
+  <img src="assets/readme/demo-chat.webp" width="240" alt="The demo app's chat with Gemma 3 4B on a phone: the question &quot;How do I reverse a list in Kotlin?&quot; answered with numbered methods and a Kotlin code block, under the glass message bar">
+  <img src="assets/readme/demo-voice.webp" width="240" alt="The demo app's voice mode with LFM3 Omni 2B, listening: the glowing llama, &quot;Listening&quot;, and the microphone button">
   <br>
   <a href="https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk"><img src="https://img.shields.io/badge/Download-the%20demo%20APK-F7883F?style=for-the-badge&logo=android&logoColor=white" alt="Download the demo APK"></a>
   <br>
