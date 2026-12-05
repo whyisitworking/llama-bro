@@ -14,7 +14,6 @@ import org.jetbrains.uast.UAnnotation
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UExpression
-import org.jetbrains.uast.UField
 import org.jetbrains.uast.ULiteralExpression
 import org.jetbrains.uast.UPolyadicExpression
 import org.jetbrains.uast.UThrowExpression
@@ -25,14 +24,15 @@ import org.jetbrains.uast.skipParenthesizedExprUp
  * The demo speaks the phone's language (D264): every word the person reads is a string resource, so a new screen can't
  * bring English back unseen. A string literal that reads as words (a run of letters with a space, or a capitalised
  * word) in the app's or the design system's main code is an error, unless it is not the person's to read: a log line,
- * an exception's message, a test tag, a regex, an annotation's argument, a constant (keys, tags, MIME types), or a
+ * an exception's message, a test tag, a regex, an annotation's argument, or a
  * declaration marked `@Untranslated` with its reason (a prompt the model reads, an API term, a licence). Previews,
  * preview data and the gallery's samples frame pictures, so they are left out.
  */
 class HardcodedTextDetector :
     Detector(),
     SourceCodeScanner {
-    override fun getApplicableUastTypes(): List<Class<out UElement>> = listOf(ULiteralExpression::class.java, UPolyadicExpression::class.java)
+    override fun getApplicableUastTypes(): List<Class<out UElement>> =
+        listOf(ULiteralExpression::class.java, UPolyadicExpression::class.java)
 
     override fun createUastHandler(context: JavaContext): UElementHandler? {
         val name = context.file.name
@@ -96,10 +96,6 @@ class HardcodedTextDetector :
     private fun isExempt(node: UElement): Boolean {
         if (node.getParentOfType<UAnnotation>() != null) return true
         if (node.getParentOfType<UThrowExpression>() != null) return true
-        val field = node.getParentOfType<UField>()
-        if (field != null && field.isStatic && field.isFinal && field.sourcePsi?.text?.contains("const ") == true) {
-            return true
-        }
         if (isUntranslated(node)) return true
         var parent: UElement? = skipParenthesizedExprUp(node.uastParent)
         while (parent != null) {

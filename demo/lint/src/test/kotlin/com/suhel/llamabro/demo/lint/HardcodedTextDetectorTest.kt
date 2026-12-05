@@ -55,7 +55,7 @@ class HardcodedTextDetectorTest {
             """
             package com.suhel.llamabro.demo.ui
             import android.util.Log
-            const val TAG = "Llama Bro"
+            const val TAG = "LlamaBroChat"
             fun keys() = listOf("chat_id", "image/png", "q4_k_m", "%1${'$'}s")
             fun f(x: Int) {
                 Log.d(TAG, "load took too long")
@@ -67,6 +67,16 @@ class HardcodedTextDetectorTest {
             fun g() = Regex("Title: (.*)")
             """,
         ).run().expectClean()
+    }
+
+    @Test fun aConstantThatReadsAsWordsIsReported() {
+        check(
+            "src/main/kotlin/com/suhel/llamabro/demo/chat/Titles.kt",
+            """
+            package com.suhel.llamabro.demo.chat
+            const val NEW_CHAT_TITLE = "New chat"
+            """,
+        ).run().expectErrorCount(1)
     }
 
     @Test fun anUntranslatedDeclarationIsNot() {
