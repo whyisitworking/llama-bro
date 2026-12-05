@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_gb">%1$.1f GB</string>
+    <string name="format_gb_whole">%1$.0f GB</string>
+    <string name="format_mb">%1$d MB</string>
+    <string name="format_arrived_mb">%1$d von %2$d MB</string>
+    <string name="format_arrived_gb">%1$.1f von %2$.1f GB</string>
+    <string name="format_under_a_minute">unter einer Minute</string>
+    <string name="format_about_minutes">etwa %1$d Min.</string>
+    <string name="format_about_seconds">etwa %1$d s</string>
+    <string name="format_under_a_minute_left">noch unter einer Minute</string>
+    <string name="format_minutes_left">noch %1$d Min.</string>
+</resources>

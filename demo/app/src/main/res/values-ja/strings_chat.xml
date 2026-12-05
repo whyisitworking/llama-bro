@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_options">チャットのオプション</string>
+    <string name="chat_choose_a_model">モデルを選択</string>
+    <string name="chat_message_model">%1$sにメッセージを送信</string>
+    <string name="chat_editing">メッセージを編集中</string>
+    <string name="chat_attached_photo">添付された写真</string>
+    <string name="chat_remove_photo">写真を削除</string>
+    <string name="chat_this_model">このモデル</string>
+
+    <string name="chat_yesterday">昨日</string>
+    <string name="chat_held_note">%1$sのダウンロードが完了しだい返信します</string>
+    <string name="chat_switched_to">%1$sに切り替えました</string>
+    <string name="chat_cut_line">長さの上限で停止しました。</string>
+    <string name="chat_continue">続ける</string>
+    <string name="chat_copy_reply">返信をコピー</string>
+    <string name="chat_share_reply">返信を共有</string>
+    <string name="chat_regenerate_reply">返信を再生成</string>
+    <string name="chat_reply_details">返信の詳細</string>
+    <string name="chat_play_reply">返信を再生</string>
+    <string name="chat_stop_playing_reply">返信の再生を停止</string>
+    <string name="chat_read_reply_aloud">返信を読み上げ</string>
+    <string name="chat_stop_reading_reply">返信の読み上げを停止</string>
+
+    <string name="chat_detail_ran_on">実行場所</string>
+    <string name="chat_detail_speed">速度</string>
+    <string name="chat_detail_prompt">プロンプト</string>
+    <string name="chat_detail_prompt_read_at">プロンプト処理速度</string>
+    <string name="chat_detail_thought_for">思考時間</string>
+    <string name="chat_detail_drafts_kept">採用されたドラフト</string>
+    <string name="chat_words_per_second">毎秒%1$d語</string>
+    <string name="chat_tokens_per_second">毎秒%1$.1fトークン</string>
+    <plurals name="chat_tokens">
+        <item quantity="other">%1$sトークン</item>
+    </plurals>
+    <string name="chat_from_cache">キャッシュから%1$s</string>
+    <string name="chat_seconds">%1$d秒</string>
+    <string name="chat_of">%1$s / %2$s</string>
+
+    <string name="chat_on_this_phone">このスマートフォンで実行</string>
+
+    <string name="chat_copy">コピー</string>
+    <string name="chat_share">共有</string>
+    <string name="chat_regenerate">再生成</string>
+    <string name="chat_edit">編集</string>
+
+    <string name="chat_this_chat">このチャット</string>
+    <string name="chat_inference">推論</string>
+    <string name="chat_model_values">モデルの値</string>
+    <plurals name="chat_values_changed">
+        <item quantity="other">このチャットで%1$d個の値を変更済み</item>
+    </plurals>
+    <string name="chat_in_memory">メモリ内</string>
+    <string name="chat_get_more_models">他のモデルを入手</string>
+    <string name="chat_stop_serving_title">%2$sを使うために%1$sの提供を停止しますか？</string>
+    <string name="chat_stop_serving_text">Wi-Fi上でこのモデルを使っているパソコンは接続が切れます。</string>
+
+    <string name="chat_sampling_title">このチャットの推論</string>
+    <string name="chat_changed_for_this_chat">このチャットで変更</string>
+    <string name="chat_model_setting">モデルの設定</string>
+
+    <string name="chat_think_title">回答前の思考</string>
+    <string name="chat_think_quick">速い</string>
+    <string name="chat_think_balanced">バランス</string>
+    <string name="chat_think_deep">じっくり</string>
+    <string name="chat_think_off_hint">すぐに回答します</string>
+    <string name="chat_think_quick_hint">少し思考してから回答します</string>
+    <string name="chat_think_deep_hint">必要なだけ時間をかけます</string>
+
+    <string name="chat_attach_title">メッセージに追加</string>
+    <string name="chat_photo">写真</string>
+    <string name="chat_document">ドキュメント</string>
+    <string name="chat_document_kinds">PDF、テキスト、Markdown</string>
+    <string name="chat_use_library_detail">ドキュメントをもとに、出典付きで回答します</string>
+
+    <string name="chat_starter_plan_week">今週の予定を立てて</string>
+    <string name="chat_starter_explain">何かをわかりやすく説明して</string>
+    <string name="chat_starter_write_message">メッセージの作成を手伝って</string>
+
+    <string name="chat_voice_starts_fresh">音声モードは新しく始まります。上のメッセージは参照しません。</string>
+
+    <string name="chat_unnamed_file">ファイル</string>
+    <string name="chat_reading_page">%2$dページ中%1$dページ目を読み込み中</string>
+    <plurals name="chat_pages">
+        <item quantity="other">%1$dページ</item>
+    </plurals>
+
+    <string name="chat_document_gone">下書きのドキュメントがなくなりました。</string>
+    <string name="chat_document_not_added">ドキュメントを追加できませんでした。%1$s</string>
+    <string name="chat_photo_gone">下書きの写真がなくなりました。</string>
+    <string name="chat_photo_not_opened">その写真を開けませんでした。</string>
+    <string name="chat_download_not_cancelled">%1$sのダウンロードをキャンセルできませんでした。</string>
+    <string name="chat_recording_not_saved">録音を保存できませんでした。空き容量を増やして、もう一度お試しください。</string>
+    <string name="chat_nothing_heard">何も聞き取れなかったため、送信されませんでした。</string>
+    <string name="chat_no_room_to_listen">録音するための空き容量がありません。空き容量を増やして、もう一度お試しください。</string>
+    <string name="chat_not_written_down">文字に起こせませんでした。もう一度お試しください。</string>
+    <string name="chat_dictation_not_started">音声入力を開始できませんでした。もう一度お試しください。</string>
+    <string name="chat_not_read_aloud">その返信を読み上げられませんでした。</string>
+</resources>

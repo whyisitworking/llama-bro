@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">फिर से कोशिश करें</string>
+    <string name="common_try_again_sentence">फिर से कोशिश करें।</string>
+    <string name="common_remove">हटाएँ</string>
+    <string name="common_save">सेव करें</string>
+    <string name="common_reset">रीसेट करें</string>
+    <string name="common_reply">जवाब</string>
+    <string name="common_switch_model">मॉडल बदलें</string>
+    <string name="common_stop_serving">सर्व करना बंद करें</string>
+    <string name="common_start_a_chat">चैट शुरू करें</string>
+    <string name="common_start_new_chat">नई चैट शुरू करें</string>
+    <string name="common_new_chat">नई चैट</string>
+    <string name="common_get_a_model">मॉडल पाएँ</string>
+    <string name="common_use_for_new_chats">नई चैट के लिए इस्तेमाल करें</string>
+    <string name="common_use_my_library">मेरी लाइब्रेरी इस्तेमाल करें</string>
+    <string name="common_smaller_size">छोटा साइज़</string>
+    <string name="common_another_size">दूसरा साइज़</string>
+    <string name="common_reset_to_model_defaults">मॉडल के डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="common_search_chats">चैट खोजें</string>
+    <string name="common_cancel">रद्द करें</string>
+    <string name="common_download_named">%1$s डाउनलोड करें</string>
+
+    <string name="common_chats">चैट</string>
+    <string name="common_models">मॉडल</string>
+    <string name="common_library">लाइब्रेरी</string>
+    <string name="common_server">सर्वर</string>
+    <string name="common_settings">सेटिंग</string>
+    <string name="common_downloads">डाउनलोड</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">अपने-आप</string>
+    <string name="common_default">डिफ़ॉल्ट</string>
+    <string name="common_off">बंद</string>
+    <string name="common_on_this_phone">इस फ़ोन पर</string>
+    <string name="common_fits_this_phone">इस फ़ोन पर चलेगा</string>
+    <string name="common_any_size">कोई भी साइज़</string>
+    <string name="common_size">साइज़</string>
+    <string name="common_sees_images">इमेज देख सकता है</string>
+    <string name="common_thinks_it_through">सोच-समझकर जवाब देता है</string>
+    <string name="common_stopped">रुक गया</string>
+    <string name="common_arriving">डाउनलोड जारी</string>
+    <string name="common_downloading">डाउनलोड हो रहा है</string>
+    <string name="common_reading">पढ़ा जा रहा है</string>
+    <string name="common_throttling">थ्रॉटलिंग</string>
+    <string name="common_a_token_is_saved">एक टोकन सेव है</string>
+    <string name="common_search_index">सर्च इंडेक्स</string>
+    <string name="common_today">आज</string>
+    <string name="common_server_running">सर्वर चल रहा है</string>
+
+    <string name="common_knob_temperature">टेम्परेचर</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">प्रेज़ेंस पेनल्टी</string>
+
+    <string name="common_you">आप</string>
+    <string name="common_model">मॉडल</string>
+    <string name="common_message">संदेश</string>
+    <string name="common_voice_message">वॉइस संदेश</string>
+    <string name="common_image">इमेज</string>
+
+    <string name="common_whats_on_your_mind">आपके मन में क्या है?</string>
+    <string name="common_no_chats_yet">अभी कोई चैट नहीं है। एक शुरू करें।</string>
+    <string name="common_no_chats_match">कोई चैट मेल नहीं खाती।</string>
+
+    <string name="common_microphone_not_opened">माइक्रोफ़ोन नहीं खुल सका।</string>
+    <string name="common_message_not_sent">वह संदेश नहीं भेजा जा सका।</string>
+    <string name="common_that_did_not_work">यह नहीं हो सका।</string>
+    <string name="common_no_file_picker">इस फ़ोन में फ़ाइल पिकर नहीं है।</string>
+    <string name="common_no_photo_picker">इस फ़ोन में फ़ोटो पिकर नहीं है।</string>
+    <string name="common_library_rebuilding">लाइब्रेरी फिर से बनाई जा रही है।</string>
+</resources>

@@ -22,6 +22,13 @@ out="$(python3 "$check" "$S/journey.py")"
 [ $? -ne 0 ] && ok "a journey looking for what the app hasn't got fails" || bad "the planted names passed"
 [ "$(grep -c ': no ' <<< "$out")" = 3 ] && ok "each missing name is named, and only those" || { echo "$out"; bad "named"; }
 
+# a label that lives only in an area's string file, not in strings.xml nor in Kotlin (D264)
+grep -q '>Add one for…<' "$here/../../app/src/main/res/values/strings_models.xml" || bad "the planted label moved"
+cat > "$S/area.py" <<'PY'
+p.tap_text("Add one for…", exact=True)
+PY
+if out="$(python3 "$check" "$S/area.py")"; then ok "a label in an area's string file is found"; else echo "$out"; bad "area file"; fi
+
 # the Macrobenchmarks too: they run only on the phone, and once waited for a label the app had lost (D252)
 bench="$here/../../benchmark/src"
 if out="$(python3 "$check" --kotlin "$bench")"; then ok "the benchmarks' tags and labels are all in the app"; else echo "$out"; bad "the benchmarks"; fi

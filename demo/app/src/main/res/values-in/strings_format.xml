@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_gb">%1$.1f GB</string>
+    <string name="format_gb_whole">%1$.0f GB</string>
+    <string name="format_mb">%1$d MB</string>
+    <string name="format_arrived_mb">%1$d dari %2$d MB</string>
+    <string name="format_arrived_gb">%1$.1f dari %2$.1f GB</string>
+    <string name="format_under_a_minute">kurang dari semenit</string>
+    <string name="format_about_minutes">sekitar %1$d mnt</string>
+    <string name="format_about_seconds">sekitar %1$d s</string>
+    <string name="format_under_a_minute_left">kurang dari semenit lagi</string>
+    <string name="format_minutes_left">%1$d mnt lagi</string>
+</resources>

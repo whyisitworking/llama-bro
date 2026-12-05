@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="models_download_kept">%1$s tersimpan</string>
+    <string name="models_download_after">setelah %1$s</string>
+    <string name="models_download_waiting">Menunggu dimulai</string>
+    <string name="models_cancel_arrived">%1$s: %2$s sudah tiba. Membatalkan akan menghapusnya.</string>
+    <string name="models_remove_part_arrived">%1$s: bagian yang sudah tiba akan dihapus.</string>
+    <string name="models_remove_nothing_arrived">%1$s: belum ada yang tiba.</string>
+    <string name="models_remove_download_title">Hapus unduhan ini?</string>
+    <string name="models_cancel_download_title">Batalkan unduhan?</string>
+    <string name="models_cancel_download">Batalkan unduhan</string>
+
+    <string name="models_not_on_phone">Tidak ada di ponsel ini</string>
+    <string name="models_download">Unduh</string>
+    <string name="models_quant_already_here">%1$s sudah ada di ponsel ini.</string>
+    <string name="models_size_already_here">Ukuran %1$s sudah ada di ponsel ini.</string>
+    <string name="models_one_size_already_here">Satu ukuran sudah ada di ponsel ini.</string>
+    <string name="models_not_for_chat_embedding">Bukan untuk obrolan: ini model embedding</string>
+    <string name="models_not_for_chat">Bukan untuk obrolan: model ini tidak bisa bercakap-cakap</string>
+
+    <string name="models_remove_title">Hapus %1$s?</string>
+    <string name="models_remove_frees">Ini mengosongkan %1$s. Anda bisa mendapatkannya lagi dari Hugging Face.</string>
+    <string name="models_stop_serving_title">Berhenti menyajikan %1$s untuk menghapusnya?</string>
+    <string name="models_stop_serving_frees">Komputer di Wi-Fi yang memakainya akan kehilangan koneksi. Menghapusnya mengosongkan %1$s.</string>
+    <string name="models_stop_and_remove">Hentikan dan hapus</string>
+    <string name="models_could_not_remove">Tidak dapat menghapus %1$s.</string>
+    <string name="models_could_not_cancel">Tidak dapat membatalkan unduhan %1$s.</string>
+
+    <string name="models_opening">Membuka %1$s…</string>
+    <string name="models_open_on_hub">Buka di Hugging Face</string>
+    <string name="models_sizes_not_read">Tidak dapat membaca ukuran model ini.</string>
+    <string name="models_no_runnable_file">Model ini tidak punya file yang bisa dijalankan aplikasi ini.</string>
+    <string name="models_other_sizes_need_network">Ukuran lain memerlukan jaringan.</string>
+    <string name="models_done">Selesai</string>
+    <string name="models_quant">Kuant</string>
+    <string name="models_runs_here">Kinerja di sini</string>
+    <string name="models_on_phone">Di ponsel</string>
+    <string name="models_image_reader">Pembaca gambar</string>
+    <string name="models_included">Termasuk</string>
+    <string name="models_page_overline">Tentang</string>
+    <string name="models_page_source">Sumber: %1$s</string>
+    <string name="models_tier_smaller">Lebih kecil</string>
+    <string name="models_tier_recommended">Disarankan</string>
+    <string name="models_tier_best">Kualitas terbaik</string>
+
+    <string name="models_purpose_quick">Jawaban cepat</string>
+    <string name="models_purpose_writing">Menulis</string>
+    <string name="models_purpose_everyday">Obrolan sehari-hari</string>
+    <string name="models_purpose_deepest">Jawaban terdalam</string>
+    <string name="models_purpose_talk">Bicara langsung</string>
+    <string name="models_about_quick">Ringan dan cepat, menjawab dalam sekejap dan bisa melihat gambar. Pertanyaan panjang atau rumit bisa membuatnya keliru.</string>
+    <string name="models_about_writing">Menulis dengan cermat dan peka terhadap nada, serta bisa melihat gambar. Sedikit lebih lambat, dan obrolan yang sangat panjang bisa menghabiskan memorinya.</string>
+    <string name="models_about_thinks">Memecahkan masalah langkah demi langkah sebelum menjawab, dan bisa melihat gambar. Butuh waktu lebih lama untuk mulai membalas.</string>
+    <string name="models_about_everyday">Serba bisa dan ramah untuk mengobrol, menulis, dan bantuan cepat. Tidak bisa melihat gambar dan tidak menampilkan proses berpikirnya.</string>
+    <string name="models_about_deepest">Memberikan jawaban paling matang di antara saran yang ada, dan bisa melihat gambar. Model ini berat untuk ponsel ini, jadi membalas dengan lambat dan mengingat lebih sedikit dari obrolan yang panjang.</string>
+    <string name="models_about_talk">Mendengarkan dan menjawab dengan suara, disertai teks, dan juga bisa diajak mengobrol lewat ketikan. Modelnya kecil, jadi jawabannya singkat dan sederhana.</string>
+
+    <string name="models_fit_runs_great">Sangat lancar</string>
+    <string name="models_fit_runs_well">Lancar</string>
+    <string name="models_fit_slow_here">Lambat di sini</string>
+    <string name="models_fit_too_big">Terlalu besar</string>
+    <string name="models_fit_cant_chat">Tak bisa mengobrol</string>
+    <string name="models_capability_thinks">Berpikir</string>
+    <string name="models_capability_talks">Berbicara</string>
+    <string name="models_capability_code">Menulis kode</string>
+    <string name="models_capability_embeddings">Embedding</string>
+
+    <string name="models_whats_a_model">Apa itu model?</string>
+    <string name="models_whats_a_model_text">Model adalah otak yang menjawab Anda. Model berupa file yang tersimpan di ponsel ini, jadi apa yang Anda katakan tetap di sini.\n\nModel yang lebih besar berpikir lebih baik, tetapi butuh lebih banyak ruang dan lebih lama menjawab. Tanda di setiap model menunjukkan cara model itu berjalan di sini:</string>
+    <string name="models_got_it">Mengerti</string>
+
+    <string name="models_intro">Pilih model untuk diajak bicara. Model berjalan di ponsel ini, privat dan offline.</string>
+    <string name="models_no_chat_models">Belum ada model obrolan di ponsel ini.</string>
+    <string name="models_no_matches">Tidak ada model yang cocok. Coba nama yang lebih pendek.</string>
+    <string name="models_search_failed">Tidak dapat mencari di Hugging Face saat ini.</string>
+    <string name="models_offline">Anda sedang offline, jadi Hugging Face tidak dapat dicari.</string>
+    <string name="models_more_failed">Tidak dapat memuat lebih banyak.</string>
+    <string name="models_nothing_fits">Tidak ada model yang cukup kecil untuk ponsel ini.</string>
+    <string name="models_search_hint">Cari model</string>
+    <string name="models_search_filters">Filter pencarian</string>
+    <string name="models_filters_changed">Diubah</string>
+    <string name="models_too_big_count">Terlalu besar untuk ponsel ini (%1$d)</string>
+    <string name="models_pick">Pilihan untuk ponsel ini</string>
+    <string name="models_or_pick">Atau pilih sesuai kebutuhan</string>
+    <string name="models_add_one">Tambahkan untuk…</string>
+    <string name="models_from_catalog">Dari katalog</string>
+    <string name="models_have_every">Anda sudah punya semua saran. Cari di Hugging Face untuk model lainnya.</string>
+    <string name="models_from_hub">Dari Hugging Face</string>
+    <string name="models_free">%1$s tersedia</string>
+    <string name="models_short_on_memory_sized">Memori ponsel ini kurang untuk model yang disarankan. Yang terkecil adalah %1$s, %2$s.</string>
+    <string name="models_short_on_memory">Memori ponsel ini kurang untuk model yang disarankan. Yang terkecil adalah %1$s.</string>
+
+    <string name="models_find_a_model">Temukan model</string>
+    <string name="models_downloads_intro">Model yang Anda dapatkan muncul di sini selama diunduh.</string>
+    <string name="models_needs_you">Perlu tindakan Anda</string>
+    <string name="models_storage">Penyimpanan</string>
+    <string name="models_used">%1$s terpakai</string>
+    <string name="models_arrived">Selesai diunduh</string>
+    <plurals name="models_and_more">
+        <item quantity="other">dan %1$d lainnya</item>
+    </plurals>
+    <string name="models_nothing_arriving">Tidak ada unduhan</string>
+    <plurals name="models_arriving">
+        <item quantity="other">%1$d sedang diunduh</item>
+    </plurals>
+    <plurals name="models_arriving_share">
+        <item quantity="other">%1$d sedang diunduh · %2$d%%</item>
+    </plurals>
+
+    <string name="models_reset_to_defaults">Reset ke default</string>
+    <string name="models_sort">Urutkan</string>
+    <string name="models_sort_most_downloaded">Paling banyak diunduh</string>
+    <string name="models_sort_trending">Sedang tren</string>
+    <string name="models_sort_most_liked">Paling disukai</string>
+    <string name="models_sort_newest">Terbaru</string>
+    <string name="models_sort_recently_updated">Baru diperbarui</string>
+    <string name="models_size_custom">Kustom</string>
+    <string name="models_sees_images_note">Hanya model yang ditandai bisa menerima gambar.</string>
+    <string name="models_range_between">%1$s–%2$s B</string>
+    <string name="models_range_up_to">Hingga %1$s B</string>
+    <string name="models_range_from">Mulai %1$s B</string>
+    <string name="models_range_not_numbers">Masukkan kedua ukuran sebagai angka.</string>
+    <string name="models_range_not_positive">Keduanya harus lebih dari 0.</string>
+    <string name="models_range_reversed">Dari tidak boleh lebih besar daripada Sampai.</string>
+    <string name="models_range_problem">%1$s Masih mencari %2$s.</string>
+    <string name="models_waiting_for_connection">Menunggu koneksi</string>
+    <string name="models_notification_downloading">Mengunduh %1$s</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_gb">%1$.1f GB</string>
+    <string name="format_gb_whole">%1$.0f GB</string>
+    <string name="format_mb">%1$d MB</string>
+    <string name="format_arrived_mb">%1$d / %2$d MB</string>
+    <string name="format_arrived_gb">%1$.1f / %2$.1f GB</string>
+    <string name="format_under_a_minute">1分未満</string>
+    <string name="format_about_minutes">約%1$d分</string>
+    <string name="format_about_seconds">約%1$d秒</string>
+    <string name="format_under_a_minute_left">残り1分未満</string>
+    <string name="format_minutes_left">残り%1$d分</string>
+</resources>

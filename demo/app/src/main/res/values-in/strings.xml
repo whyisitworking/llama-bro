@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="serving_channel">Menyajikan</string>
+    <string name="serving_title">Menyajikan %1$s di %2$s</string>
+    <string name="serving_title_offline">Menyajikan %1$s, tidak terhubung ke Wi-Fi</string>
+    <string name="serving_title_loading">Memuat %1$s</string>
+    <string name="serving_charging">Mengisi daya</string>
+    <string name="serving_not_charging">Tidak mengisi daya</string>
+    <string name="serving_stop">Hentikan</string>
+    <string name="replies_channel">Balasan</string>
+    <string name="replies_title">Menulis balasan…</string>
+    <string name="replies_text">Akan berhenti jika berjalan lebih dari beberapa menit di latar belakang</string>
+    <string name="pairing_channel">Permintaan penyambungan</string>
+    <string name="pairing_title">Sambungkan komputer? Kode %1$s</string>
+    <string name="pairing_text">%1$s meminta kunci</string>
+    <string name="pairing_approve">Setujui</string>
+    <string name="pairing_deny">Tolak</string>
+    <string name="pairing_public_title">Ada perangkat yang ingin disambungkan</string>
+</resources>

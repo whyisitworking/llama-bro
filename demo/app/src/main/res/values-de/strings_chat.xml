@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="chat_options">Chat-Optionen</string>
+    <string name="chat_choose_a_model">Modell auswählen</string>
+    <string name="chat_message_model">Nachricht an %1$s</string>
+    <string name="chat_editing">Du bearbeitest deine Nachricht</string>
+    <string name="chat_attached_photo">Angehängtes Foto</string>
+    <string name="chat_remove_photo">Foto entfernen</string>
+    <string name="chat_this_model">Dieses Modell</string>
+
+    <string name="chat_yesterday">Gestern</string>
+    <string name="chat_held_note">%1$s antwortet, sobald es da ist</string>
+    <string name="chat_switched_to">Zu %1$s gewechselt</string>
+    <string name="chat_cut_line">Beim Längenlimit angehalten.</string>
+    <string name="chat_continue">Weiter</string>
+    <string name="chat_copy_reply">Antwort kopieren</string>
+    <string name="chat_share_reply">Antwort teilen</string>
+    <string name="chat_regenerate_reply">Antwort neu erzeugen</string>
+    <string name="chat_reply_details">Antwortdetails</string>
+    <string name="chat_play_reply">Antwort abspielen</string>
+    <string name="chat_stop_playing_reply">Wiedergabe der Antwort stoppen</string>
+    <string name="chat_read_reply_aloud">Antwort vorlesen</string>
+    <string name="chat_stop_reading_reply">Vorlesen der Antwort stoppen</string>
+
+    <string name="chat_detail_ran_on">Lief auf</string>
+    <string name="chat_detail_speed">Tempo</string>
+    <string name="chat_detail_prompt">Prompt</string>
+    <string name="chat_detail_prompt_read_at">Prompt gelesen mit</string>
+    <string name="chat_detail_thought_for">Denkzeit</string>
+    <string name="chat_detail_drafts_kept">Entwürfe übernommen</string>
+    <string name="chat_words_per_second" tools:ignore="PluralsCandidate">%1$d Wörter/s</string>
+    <string name="chat_tokens_per_second">%1$.1f Tokens/s</string>
+    <plurals name="chat_tokens">
+        <item quantity="one">%1$s Token</item>
+        <item quantity="other">%1$s Tokens</item>
+    </plurals>
+    <string name="chat_from_cache">%1$s aus dem Cache</string>
+    <string name="chat_seconds">%1$d s</string>
+    <string name="chat_of">%1$s von %2$s</string>
+
+    <string name="chat_on_this_phone">auf diesem Telefon</string>
+
+    <string name="chat_copy">Kopieren</string>
+    <string name="chat_share">Teilen</string>
+    <string name="chat_regenerate">Neu erzeugen</string>
+    <string name="chat_edit">Bearbeiten</string>
+
+    <string name="chat_this_chat">Dieser Chat</string>
+    <string name="chat_inference">Inferenz</string>
+    <string name="chat_model_values">Werte des Modells</string>
+    <plurals name="chat_values_changed">
+        <item quantity="one">%1$d Wert für diesen Chat geändert</item>
+        <item quantity="other">%1$d Werte für diesen Chat geändert</item>
+    </plurals>
+    <string name="chat_in_memory">Im Speicher</string>
+    <string name="chat_get_more_models">Weitere Modelle holen</string>
+    <string name="chat_stop_serving_title">Bereitstellung von %1$s beenden, um %2$s zu nutzen?</string>
+    <string name="chat_stop_serving_text">Computer im WLAN, die es nutzen, verlieren die Verbindung.</string>
+
+    <string name="chat_sampling_title">Inferenz für diesen Chat</string>
+    <string name="chat_changed_for_this_chat">Für diesen Chat geändert</string>
+    <string name="chat_model_setting">Einstellung des Modells</string>
+
+    <string name="chat_think_title">Vor dem Antworten nachdenken</string>
+    <string name="chat_think_quick">Schnell</string>
+    <string name="chat_think_balanced">Ausgewogen</string>
+    <string name="chat_think_deep">Gründlich</string>
+    <string name="chat_think_off_hint">Antwortet sofort</string>
+    <string name="chat_think_quick_hint">Denkt kurz nach</string>
+    <string name="chat_think_deep_hint">Nimmt sich so viel Zeit wie nötig</string>
+
+    <string name="chat_attach_title">Zur Nachricht hinzufügen</string>
+    <string name="chat_photo">Foto</string>
+    <string name="chat_document">Dokument</string>
+    <string name="chat_document_kinds">PDF, Text oder Markdown</string>
+    <string name="chat_use_library_detail">Antwortet aus deinen Dokumenten, mit Quellen</string>
+
+    <string name="chat_starter_plan_week">Plane meine Woche</string>
+    <string name="chat_starter_explain">Erklär mir etwas ganz einfach</string>
+    <string name="chat_starter_write_message">Hilf mir, eine Nachricht zu schreiben</string>
+
+    <string name="chat_voice_starts_fresh">Der Sprachmodus beginnt neu: Er sieht die Nachrichten oben nicht.</string>
+
+    <string name="chat_unnamed_file">Die Datei</string>
+    <string name="chat_reading_page">Seite %1$d von %2$d wird gelesen</string>
+    <plurals name="chat_pages">
+        <item quantity="one">%1$d Seite</item>
+        <item quantity="other">%1$d Seiten</item>
+    </plurals>
+
+    <string name="chat_document_gone">Das Dokument in deinem Entwurf ist nicht mehr da.</string>
+    <string name="chat_document_not_added">Das Dokument konnte nicht hinzugefügt werden. %1$s</string>
+    <string name="chat_photo_gone">Ein Foto in deinem Entwurf ist nicht mehr da.</string>
+    <string name="chat_photo_not_opened">Das Foto konnte nicht geöffnet werden.</string>
+    <string name="chat_download_not_cancelled">Der Download von %1$s konnte nicht abgebrochen werden.</string>
+    <string name="chat_recording_not_saved">Die Aufnahme konnte nicht gespeichert werden. Gib Speicherplatz frei und versuch es noch einmal.</string>
+    <string name="chat_nothing_heard">Nichts gehört, also wurde nichts gesendet.</string>
+    <string name="chat_no_room_to_listen">Kein Platz zum Zuhören. Gib Speicherplatz frei und versuch es noch einmal.</string>
+    <string name="chat_not_written_down">Das konnte nicht aufgeschrieben werden. Versuch es noch einmal.</string>
+    <string name="chat_dictation_not_started">Das Diktat konnte nicht starten. Versuch es noch einmal.</string>
+    <string name="chat_not_read_aloud">Die Antwort konnte nicht vorgelesen werden.</string>
+</resources>

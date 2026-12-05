@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$s खाली मेमोरी से ज़्यादा इस्तेमाल कर रहा है। Android बैकग्राउंड के ऐप बंद कर सकता है।</string>
+    <string name="limit_chip_fallback">%1$s %2$s पर चल रहा है: %3$s।</string>
+    <string name="limit_insufficient_memory">%1$s को जितनी मेमोरी चाहिए, उतनी इस फ़ोन में अभी खाली नहीं है।</string>
+    <string name="limit_context_exceeded">यह चैट इतनी लंबी है कि %1$s इसे नहीं संभाल सकता।</string>
+    <string name="limit_no_vision">%1$s इमेज नहीं देख सकता।</string>
+    <string name="limit_cant_hear">%1$s वॉइस संदेश नहीं सुन सकता, इसलिए उनकी जगह उसे एक नोट मिला।</string>
+    <string name="limit_did_not_start">%1$s शुरू नहीं हुआ। फिर से कोशिश करें।</string>
+    <string name="limit_microphone">आपको सुनने के लिए Llama Bro को माइक्रोफ़ोन चाहिए।</string>
+    <string name="limit_open_settings">सेटिंग खोलें</string>
+    <string name="limit_serving">%1$s Wi-Fi पर सर्व हो रहा है। %2$s से चैट करने के लिए सर्व करना बंद करें।</string>
+    <string name="limit_library_not_searched">आपकी लाइब्रेरी में खोज नहीं हो सकी, इसलिए यह जवाब उसका इस्तेमाल नहीं करता।</string>
+    <string name="limit_model_gone">%1$s अब इस फ़ोन पर नहीं है।</string>
+    <string name="limit_connection_dropped">कनेक्शन टूट गया।</string>
+    <string name="limit_hub_busy">Hugging Face अभी व्यस्त है।</string>
+    <string name="limit_download_stopped">डाउनलोड रुक गया।</string>
+    <string name="limit_needs_token">इस मॉडल के लिए Hugging Face टोकन चाहिए।</string>
+    <string name="limit_add_token">टोकन जोड़ें</string>
+    <string name="limit_file_damaged">Hugging Face पर इस मॉडल की फ़ाइल खराब है। कोई दूसरा क्वांटाइज़ेशन आज़माएँ।</string>
+    <string name="limit_no_space">इस फ़ोन में इस मॉडल के लिए काफ़ी जगह नहीं है।</string>
+    <string name="limit_hub_refused">Hugging Face ने यह फ़ाइल नहीं दी।</string>
+    <string name="limit_document_needs_embedder">यह दस्तावेज़ पूरा भेजने के लिए बहुत लंबा है। इसमें खोजने के लिए %1$s डाउनलोड करें।</string>
+    <string name="limit_document_embedder_arriving">यह दस्तावेज़ पूरा भेजने के लिए बहुत लंबा है। %1$s इसमें खोजेगा।</string>
+    <string name="limit_document_searched">यह दस्तावेज़ पूरा भेजने के लिए बहुत लंबा है। इसके बजाय मॉडल इसमें खोजेगा।</string>
+    <string name="limit_document_not_searched">दस्तावेज़ में खोज नहीं हो सकी।</string>
+    <string name="limit_unreadable_media">इस चैट की कोई फ़ोटो या रिकॉर्डिंग पढ़ी नहीं जा सकी।</string>
+    <string name="limit_microphone_taken">किसी दूसरे ऐप या कॉल ने माइक्रोफ़ोन ले लिया।</string>
+    <string name="limit_microphone_rate">इस फ़ोन का माइक्रोफ़ोन ऐसे रेट पर रिकॉर्ड करता है जो वॉइस मोड नहीं ले सकता।</string>
+    <string name="limit_voice_did_not_start">वॉइस मोड शुरू नहीं हो सका।</string>
+    <string name="limit_stopped_talking">%1$s ने बोलना बंद कर दिया। फिर से कोशिश करें।</string>
+    <string name="limit_voice_could_not_answer">वॉइस मोड इसका जवाब नहीं दे सका।</string>
+    <string name="limit_turn_not_kept">यह बारी चैट में सेव नहीं हो सकी। थोड़ी जगह खाली करें।</string>
+
+    <string name="runs_on_fallback">%1$s पर चल रहा है: %2$s।</string>
+    <string name="runs_on_why_none">इस फ़ोन में %1$s नहीं है</string>
+    <string name="runs_on_why_unavailable">%1$s यहाँ उपलब्ध नहीं है</string>
+    <string name="runs_on_why_failed">%1$s इसे लोड नहीं कर सका</string>
+    <string name="runs_on_moves_after_reply">इस जवाब के बाद %1$s पर चला जाएगा।</string>
+    <string name="runs_on_moves_next_message">अगले संदेश के साथ %1$s पर चला जाएगा।</string>
+    <string name="runs_on_moves_fastest_after_reply">इस जवाब के बाद सबसे तेज़ चिप पर चला जाएगा।</string>
+    <string name="runs_on_moves_fastest_next_message">अगले संदेश के साथ सबसे तेज़ चिप पर चला जाएगा।</string>
+    <string name="runs_on_missing_chip">इस फ़ोन में %1$s नहीं है, इसलिए मॉडल उस सबसे तेज़ चिप पर चलता है जो उसे चला सके।</string>
+    <string name="context_reloads_after_reply">इस जवाब के बाद %1$s पर फिर से लोड होगा।</string>
+    <string name="context_reloads_next_message">अगले संदेश के साथ %1$s पर फिर से लोड होगा।</string>
+    <string name="context_reloads_most_after_reply">इस जवाब के बाद जितना फ़िट हो, उतने पर फिर से लोड होगा।</string>
+    <string name="context_reloads_most_next_message">अगले संदेश के साथ जितना फ़िट हो, उतने पर फिर से लोड होगा।</string>
+</resources>

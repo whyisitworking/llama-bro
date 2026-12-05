@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search_documents">Rechercher dans vos documents</string>
+    <string name="library_search">Rechercher</string>
+    <string name="library_intro">Vos documents, consultables sur ce téléphone.</string>
+    <string name="library_intro_detail">Ajoutez des fichiers PDF, texte et Markdown, puis posez des questions dessus dans une discussion. Ils sont indexés ici, et rien ne quitte le téléphone.</string>
+    <string name="library_documents">Documents</string>
+    <string name="library_kept_on_phone">Les documents et leur index restent sur ce téléphone et ne sont pas sauvegardés.</string>
+    <string name="library_how_it_works">Comment ça marche</string>
+    <string name="library_add_a_file">Ajouter un fichier</string>
+    <string name="library_add_a_file_about">PDF, texte ou Markdown, jusqu\'à %1$s</string>
+    <string name="library_indexed_here">Indexé sur ce téléphone</string>
+    <string name="library_indexed_here_about">Découpé en passages, consultable par le sens</string>
+    <string name="library_ask_in_chat">Poser des questions dans une discussion</string>
+    <string name="library_ask_in_chat_about">Appuyez sur + et activez %1$s</string>
+    <string name="library_remove_question">Supprimer %1$s ?</string>
+    <string name="library_remove_document_detail">Ses passages quittent la bibliothèque. Votre fichier reste où il est.</string>
+    <string name="library_remove_embedder_detail">Vos documents restent, mais vous ne pourrez plus y faire de recherches ni en ajouter tant que vous n\'aurez pas récupéré %1$s.</string>
+    <string name="library_remove_named">Supprimer %1$s</string>
+
+    <string name="library_add_a_document">Ajouter un document</string>
+    <string name="library_rebuild_the_index">Reconstruire l\'index</string>
+    <string name="library_add_once_embedder_here">Vous pourrez ajouter des documents dès que %1$s sera là.</string>
+    <string name="library_add_once_rebuilt">Vous pourrez ajouter des documents une fois la reconstruction terminée.</string>
+
+    <string name="library_needed_to_index">Nécessaire pour indexer et rechercher</string>
+    <string name="library_built_by_another">Créé par un autre modèle d\'embedding. Reconstruisez pour rechercher.</string>
+    <plurals name="library_rebuild_note">
+        <item quantity="one">La reconstruction réindexe %1$d document avec %2$s. Rien n\'est supprimé.</item>
+        <item quantity="other">La reconstruction réindexe vos %1$d documents avec %2$s. Rien n\'est supprimé.</item>
+        <item quantity="many">La reconstruction réindexe vos %1$d documents avec %2$s. Rien n\'est supprimé.</item>
+    </plurals>
+
+    <string name="library_waiting">En attente</string>
+    <string name="library_reading">Lecture</string>
+    <string name="library_reading_page">Lecture de la page %1$d sur %2$d</string>
+    <string name="library_indexing">Indexation</string>
+    <string name="library_saving">Enregistrement</string>
+    <string name="library_stopping">Arrêt</string>
+    <string name="library_rebuilding">Reconstruction</string>
+    <plurals name="library_passages_of">
+        <item quantity="one">%1$d passage sur %2$d</item>
+        <item quantity="other">%1$d passages sur %2$d</item>
+        <item quantity="many">%1$d passages sur %2$d</item>
+    </plurals>
+    <plurals name="library_passages">
+        <item quantity="one">%1$d passage</item>
+        <item quantity="other">%1$d passages</item>
+        <item quantity="many">%1$d passages</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+        <item quantity="many">%1$d pages</item>
+    </plurals>
+    <string name="library_kind_text">Texte</string>
+
+    <string name="library_not_added">Ajout impossible.</string>
+    <string name="library_refused_unsupported">Uniquement texte, Markdown et PDF.</string>
+    <string name="library_refused_too_large">Il dépasse %1$s.</string>
+    <string name="library_refused_no_text">Il ne contient pas de texte.</string>
+    <string name="library_refused_unreadable">Il n\'a pas pu être ouvert.</string>
+    <string name="library_refused_pdf_too_large">Son texte dépasse %1$s.</string>
+    <string name="library_refused_pdf_no_text">Il ne contient pas de texte. C\'est peut-être un scan.</string>
+    <string name="library_refused_pdf_protected">Il est protégé par mot de passe ou utilise une sécurité que ce téléphone ne sait pas lire.</string>
+    <string name="library_refused_no_pdf_reader">La lecture des PDF nécessite Android 12 avec une mise à jour système récente.</string>
+    <string name="library_rebuild_first">Reconstruisez d\'abord l\'index.</string>
+    <string name="library_failed_indexing">Un problème est survenu lors de l\'indexation.</string>
+    <string name="library_the_file">Le fichier</string>
+
+    <string name="library_rebuild_failed">Impossible de reconstruire l\'index.</string>
+    <string name="library_adding_under_way">L\'ajout est toujours en cours.</string>
+    <string name="library_nothing_deleted">Rien n\'a été supprimé.</string>
+    <string name="library_remove_failed">Impossible de supprimer %1$s.</string>
+    <string name="library_remove_document_failed">Impossible de supprimer le document.</string>
+    <string name="library_still_in_library">Il est toujours dans la bibliothèque.</string>
+    <string name="library_cancel_failed">Impossible d\'annuler le téléchargement de %1$s.</string>
+    <string name="library_still_on_phone">Il est toujours sur le téléphone.</string>
+    <string name="library_search_failed">Impossible de rechercher dans vos documents.</string>
+    <string name="library_another_embedder">Un autre modèle d\'embedding a créé l\'index.</string>
+    <string name="library_documents_unchanged">Vos documents n\'ont pas changé.</string>
+    <string name="library_nothing_found">Rien dans vos documents ne correspond.</string>
+
+    <string name="library_only_the_start">Seul le début de ce document est affiché.</string>
+    <string name="library_text_not_kept">Son texte n\'est pas conservé. Ajoutez à nouveau le fichier pour le lire ici.</string>
+</resources>

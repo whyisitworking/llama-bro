@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">Reintentar</string>
+    <string name="common_try_again_sentence">Vuelve a intentarlo.</string>
+    <string name="common_remove">Quitar</string>
+    <string name="common_save">Guardar</string>
+    <string name="common_reset">Restablecer</string>
+    <string name="common_reply">Respuesta</string>
+    <string name="common_switch_model">Cambiar de modelo</string>
+    <string name="common_stop_serving">Dejar de servir</string>
+    <string name="common_start_a_chat">Iniciar un chat</string>
+    <string name="common_start_new_chat">Iniciar un chat nuevo</string>
+    <string name="common_new_chat">Nuevo chat</string>
+    <string name="common_get_a_model">Obtener un modelo</string>
+    <string name="common_use_for_new_chats">Usar en chats nuevos</string>
+    <string name="common_use_my_library">Usar mi biblioteca</string>
+    <string name="common_smaller_size">Tamaño más pequeño</string>
+    <string name="common_another_size">Otro tamaño</string>
+    <string name="common_reset_to_model_defaults">Restablecer los valores del modelo</string>
+    <string name="common_search_chats">Buscar chats</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_download_named">Descargar %1$s</string>
+
+    <string name="common_chats">Chats</string>
+    <string name="common_models">Modelos</string>
+    <string name="common_library">Biblioteca</string>
+    <string name="common_server">Servidor</string>
+    <string name="common_settings">Configuración</string>
+    <string name="common_downloads">Descargas</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">Automático</string>
+    <string name="common_default">Predeterminado</string>
+    <string name="common_off">Desactivado</string>
+    <string name="common_on_this_phone">En este teléfono</string>
+    <string name="common_fits_this_phone">Cabe en este teléfono</string>
+    <string name="common_any_size">Cualquier tamaño</string>
+    <string name="common_size">Tamaño</string>
+    <string name="common_sees_images">Ve imágenes</string>
+    <string name="common_thinks_it_through">Piensa a fondo</string>
+    <string name="common_stopped">Detenida</string>
+    <string name="common_arriving">En camino</string>
+    <string name="common_downloading">Descargando</string>
+    <string name="common_reading">Leyendo</string>
+    <string name="common_throttling">Limitación térmica</string>
+    <string name="common_a_token_is_saved">Hay un token guardado</string>
+    <string name="common_search_index">Índice de búsqueda</string>
+    <string name="common_today">Hoy</string>
+    <string name="common_server_running">Servidor activo</string>
+
+    <string name="common_knob_temperature">Temperatura</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">Penalización por presencia</string>
+
+    <string name="common_you">Tú</string>
+    <string name="common_model">Modelo</string>
+    <string name="common_message">Mensaje</string>
+    <string name="common_voice_message">Mensaje de voz</string>
+    <string name="common_image">Imagen</string>
+
+    <string name="common_whats_on_your_mind">¿En qué estás pensando?</string>
+    <string name="common_no_chats_yet">Aún no hay chats. Inicia uno.</string>
+    <string name="common_no_chats_match">Ningún chat coincide.</string>
+
+    <string name="common_microphone_not_opened">No se pudo abrir el micrófono.</string>
+    <string name="common_message_not_sent">No se pudo enviar ese mensaje.</string>
+    <string name="common_that_did_not_work">Eso no funcionó.</string>
+    <string name="common_no_file_picker">Este teléfono no tiene selector de archivos.</string>
+    <string name="common_no_photo_picker">Este teléfono no tiene selector de fotos.</string>
+    <string name="common_library_rebuilding">La biblioteca se está reconstruyendo.</string>
+</resources>

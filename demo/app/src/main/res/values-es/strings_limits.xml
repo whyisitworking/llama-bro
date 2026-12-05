@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$s usa más memoria de la que había libre. Android podría cerrar apps en segundo plano.</string>
+    <string name="limit_chip_fallback">%1$s se ejecuta en la %2$s: %3$s.</string>
+    <string name="limit_insufficient_memory">%1$s necesita más memoria de la que este teléfono tiene libre ahora.</string>
+    <string name="limit_context_exceeded">Este chat es más largo de lo que %1$s puede retener.</string>
+    <string name="limit_no_vision">%1$s no puede ver imágenes.</string>
+    <string name="limit_cant_hear">%1$s no puede oír mensajes de voz, así que recibió una nota en su lugar.</string>
+    <string name="limit_did_not_start">%1$s no se inició. Vuelve a intentarlo.</string>
+    <string name="limit_microphone">Llama Bro necesita el micrófono para oírte.</string>
+    <string name="limit_open_settings">Abrir configuración</string>
+    <string name="limit_serving">%1$s se está sirviendo a la red Wi-Fi. Deja de servirlo para chatear con %2$s.</string>
+    <string name="limit_library_not_searched">No se pudo buscar en tu biblioteca, así que esta respuesta no la usa.</string>
+    <string name="limit_model_gone">%1$s ya no está en este teléfono.</string>
+    <string name="limit_connection_dropped">Se perdió la conexión.</string>
+    <string name="limit_hub_busy">Hugging Face está ocupado en este momento.</string>
+    <string name="limit_download_stopped">La descarga se detuvo.</string>
+    <string name="limit_needs_token">Este modelo necesita un token de Hugging Face.</string>
+    <string name="limit_add_token">Agregar token</string>
+    <string name="limit_file_damaged">El archivo de este modelo en Hugging Face está dañado. Prueba otra cuantización.</string>
+    <string name="limit_no_space">No hay suficiente espacio en este teléfono para este modelo.</string>
+    <string name="limit_hub_refused">Hugging Face no nos dio este archivo.</string>
+    <string name="limit_document_needs_embedder">Este documento es demasiado largo para enviarlo completo. Descarga %1$s para buscar en él.</string>
+    <string name="limit_document_embedder_arriving">Este documento es demasiado largo para enviarlo completo. %1$s buscará en él.</string>
+    <string name="limit_document_searched">Este documento es demasiado largo para enviarlo completo. El modelo buscará en él.</string>
+    <string name="limit_document_not_searched">No se pudo buscar en el documento.</string>
+    <string name="limit_unreadable_media">No se pudo leer una foto o grabación de este chat.</string>
+    <string name="limit_microphone_taken">Otra app o una llamada tomó el micrófono.</string>
+    <string name="limit_microphone_rate">El micrófono de este teléfono graba a una frecuencia que el modo de voz no admite.</string>
+    <string name="limit_voice_did_not_start">No se pudo iniciar la voz.</string>
+    <string name="limit_stopped_talking">%1$s dejó de hablar. Vuelve a intentarlo.</string>
+    <string name="limit_voice_could_not_answer">La voz no pudo responder a eso.</string>
+    <string name="limit_turn_not_kept">No se pudo guardar este turno en el chat. Libera espacio.</string>
+
+    <string name="runs_on_fallback">Se ejecuta en la %1$s: %2$s.</string>
+    <string name="runs_on_why_none">este teléfono no tiene %1$s</string>
+    <string name="runs_on_why_unavailable">la %1$s no está disponible aquí</string>
+    <string name="runs_on_why_failed">la %1$s no pudo cargarlo</string>
+    <string name="runs_on_moves_after_reply">Pasa a la %1$s después de esta respuesta.</string>
+    <string name="runs_on_moves_next_message">Pasa a la %1$s con el próximo mensaje.</string>
+    <string name="runs_on_moves_fastest_after_reply">Pasa al chip más rápido después de esta respuesta.</string>
+    <string name="runs_on_moves_fastest_next_message">Pasa al chip más rápido con el próximo mensaje.</string>
+    <string name="runs_on_missing_chip">Este teléfono no tiene %1$s, así que el modelo se ejecuta en el chip más rápido que pueda ejecutarlo.</string>
+    <string name="context_reloads_after_reply">Se recarga a %1$s después de esta respuesta.</string>
+    <string name="context_reloads_next_message">Se recarga a %1$s con el próximo mensaje.</string>
+    <string name="context_reloads_most_after_reply">Se recarga al máximo que quepa después de esta respuesta.</string>
+    <string name="context_reloads_most_next_message">Se recarga al máximo que quepa con el próximo mensaje.</string>
+</resources>

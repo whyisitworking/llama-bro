@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="chat_options">Options de la discussion</string>
+    <string name="chat_choose_a_model">Choisir un modèle</string>
+    <string name="chat_message_model">Message à %1$s</string>
+    <string name="chat_editing">Modification de votre message</string>
+    <string name="chat_attached_photo">Photo jointe</string>
+    <string name="chat_remove_photo">Supprimer la photo</string>
+    <string name="chat_this_model">Ce modèle</string>
+
+    <string name="chat_yesterday">Hier</string>
+    <string name="chat_held_note">%1$s répondra dès son arrivée</string>
+    <string name="chat_switched_to">Passage à %1$s</string>
+    <string name="chat_cut_line">Arrêtée à la longueur maximale.</string>
+    <string name="chat_continue">Continuer</string>
+    <string name="chat_copy_reply">Copier la réponse</string>
+    <string name="chat_share_reply">Partager la réponse</string>
+    <string name="chat_regenerate_reply">Régénérer la réponse</string>
+    <string name="chat_reply_details">Détails de la réponse</string>
+    <string name="chat_play_reply">Écouter la réponse</string>
+    <string name="chat_stop_playing_reply">Arrêter la lecture de la réponse</string>
+    <string name="chat_read_reply_aloud">Lire la réponse à voix haute</string>
+    <string name="chat_stop_reading_reply">Arrêter la lecture à voix haute</string>
+
+    <string name="chat_detail_ran_on">Exécuté sur</string>
+    <string name="chat_detail_speed">Vitesse</string>
+    <string name="chat_detail_prompt">Prompt</string>
+    <string name="chat_detail_prompt_read_at">Prompt lu à</string>
+    <string name="chat_detail_thought_for">Réflexion</string>
+    <string name="chat_detail_drafts_kept">Brouillons retenus</string>
+    <string name="chat_words_per_second" tools:ignore="PluralsCandidate">%1$d mots/s</string>
+    <string name="chat_tokens_per_second">%1$.1f jetons/s</string>
+    <plurals name="chat_tokens">
+        <item quantity="one">%1$s jeton</item>
+        <item quantity="other">%1$s jetons</item>
+        <item quantity="many">%1$s jetons</item>
+    </plurals>
+    <string name="chat_from_cache">%1$s depuis le cache</string>
+    <string name="chat_seconds">%1$d s</string>
+    <string name="chat_of">%1$s sur %2$s</string>
+
+    <string name="chat_on_this_phone">sur ce téléphone</string>
+
+    <string name="chat_copy">Copier</string>
+    <string name="chat_share">Partager</string>
+    <string name="chat_regenerate">Régénérer</string>
+    <string name="chat_edit">Modifier</string>
+
+    <string name="chat_this_chat">Cette discussion</string>
+    <string name="chat_inference">Inférence</string>
+    <string name="chat_model_values">Valeurs du modèle</string>
+    <plurals name="chat_values_changed">
+        <item quantity="one">%1$d valeur modifiée pour cette discussion</item>
+        <item quantity="other">%1$d valeurs modifiées pour cette discussion</item>
+        <item quantity="many">%1$d valeurs modifiées pour cette discussion</item>
+    </plurals>
+    <string name="chat_in_memory">En mémoire</string>
+    <string name="chat_get_more_models">Obtenir plus de modèles</string>
+    <string name="chat_stop_serving_title">Arrêter de servir %1$s pour utiliser %2$s ?</string>
+    <string name="chat_stop_serving_text">Les ordinateurs du Wi-Fi qui l\'utilisent perdront la connexion.</string>
+
+    <string name="chat_sampling_title">Inférence pour cette discussion</string>
+    <string name="chat_changed_for_this_chat">Modifié pour cette discussion</string>
+    <string name="chat_model_setting">Réglage du modèle</string>
+
+    <string name="chat_think_title">Réfléchir avant de répondre</string>
+    <string name="chat_think_quick">Rapide</string>
+    <string name="chat_think_balanced">Équilibré</string>
+    <string name="chat_think_deep">Approfondi</string>
+    <string name="chat_think_off_hint">Répond directement</string>
+    <string name="chat_think_quick_hint">Une courte réflexion d\'abord</string>
+    <string name="chat_think_deep_hint">Prend tout le temps nécessaire</string>
+
+    <string name="chat_attach_title">Ajouter à votre message</string>
+    <string name="chat_photo">Photo</string>
+    <string name="chat_document">Document</string>
+    <string name="chat_document_kinds">PDF, texte ou Markdown</string>
+    <string name="chat_use_library_detail">Répond à partir de vos documents, avec leurs sources</string>
+
+    <string name="chat_starter_plan_week">Organise ma semaine</string>
+    <string name="chat_starter_explain">Explique-moi quelque chose simplement</string>
+    <string name="chat_starter_write_message">Aide-moi à écrire un message</string>
+
+    <string name="chat_voice_starts_fresh">Le mode vocal repart de zéro : il ne voit pas les messages ci-dessus.</string>
+
+    <string name="chat_unnamed_file">Le fichier</string>
+    <string name="chat_reading_page">Lecture de la page %1$d sur %2$d</string>
+    <plurals name="chat_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+        <item quantity="many">%1$d pages</item>
+    </plurals>
+
+    <string name="chat_document_gone">Le document de votre brouillon a disparu.</string>
+    <string name="chat_document_not_added">Impossible d\'ajouter le document. %1$s</string>
+    <string name="chat_photo_gone">Une photo de votre brouillon a disparu.</string>
+    <string name="chat_photo_not_opened">Impossible d\'ouvrir cette photo.</string>
+    <string name="chat_download_not_cancelled">Impossible d\'annuler le téléchargement de %1$s.</string>
+    <string name="chat_recording_not_saved">L\'enregistrement n\'a pas pu être sauvegardé. Libérez de l\'espace et réessayez.</string>
+    <string name="chat_nothing_heard">Rien n\'a été entendu, donc rien n\'a été envoyé.</string>
+    <string name="chat_no_room_to_listen">Pas assez d\'espace pour écouter. Libérez de l\'espace et réessayez.</string>
+    <string name="chat_not_written_down">Impossible de transcrire. Réessayez.</string>
+    <string name="chat_dictation_not_started">La dictée n\'a pas pu démarrer. Réessayez.</string>
+    <string name="chat_not_read_aloud">Impossible de lire cette réponse à voix haute.</string>
+</resources>

@@ -406,8 +406,9 @@ private const val IMAGE_TITLE = "Image"
 
 /**
  * A chat's stored [title] as the person reads it: a placeholder that stands until the model writes one (D220), or a
- * chat from before version 9 still called [NEW_CHAT_TITLE], in the phone's language; any other title as it is. What is
- * stored, and what the model reads, stays as it is, so the database and the title prompt don't change with the language.
+ * chat from before version 9 still called [NEW_CHAT_TITLE], in the phone's language; any other title as it is. What
+ * is stored, and what the model reads, stays as it is, so the database and the title prompt don't change with the
+ * language.
  */
 fun shownTitle(title: String): UiText =
     when (title) {

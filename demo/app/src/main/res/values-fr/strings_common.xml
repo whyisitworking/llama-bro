@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">Réessayer</string>
+    <string name="common_try_again_sentence">Réessayez.</string>
+    <string name="common_remove">Supprimer</string>
+    <string name="common_save">Enregistrer</string>
+    <string name="common_reset">Réinitialiser</string>
+    <string name="common_reply">Réponse</string>
+    <string name="common_switch_model">Changer de modèle</string>
+    <string name="common_stop_serving">Arrêter de servir</string>
+    <string name="common_start_a_chat">Lancer une discussion</string>
+    <string name="common_start_new_chat">Lancer une nouvelle discussion</string>
+    <string name="common_new_chat">Nouvelle discussion</string>
+    <string name="common_get_a_model">Obtenir un modèle</string>
+    <string name="common_use_for_new_chats">Utiliser pour les nouvelles discussions</string>
+    <string name="common_use_my_library">Utiliser ma bibliothèque</string>
+    <string name="common_smaller_size">Taille inférieure</string>
+    <string name="common_another_size">Autre taille</string>
+    <string name="common_reset_to_model_defaults">Rétablir les valeurs du modèle</string>
+    <string name="common_search_chats">Rechercher des discussions</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_download_named">Télécharger %1$s</string>
+
+    <string name="common_chats">Discussions</string>
+    <string name="common_models">Modèles</string>
+    <string name="common_library">Bibliothèque</string>
+    <string name="common_server">Serveur</string>
+    <string name="common_settings">Paramètres</string>
+    <string name="common_downloads">Téléchargements</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">Automatique</string>
+    <string name="common_default">Par défaut</string>
+    <string name="common_off">Désactivé</string>
+    <string name="common_on_this_phone">Sur ce téléphone</string>
+    <string name="common_fits_this_phone">Adapté à ce téléphone</string>
+    <string name="common_any_size">Toutes tailles</string>
+    <string name="common_size">Taille</string>
+    <string name="common_sees_images">Voit les images</string>
+    <string name="common_thinks_it_through">Réfléchit en profondeur</string>
+    <string name="common_stopped">Arrêté</string>
+    <string name="common_arriving">En route</string>
+    <string name="common_downloading">Téléchargement</string>
+    <string name="common_reading">Lecture</string>
+    <string name="common_throttling">Bridage</string>
+    <string name="common_a_token_is_saved">Un jeton est enregistré</string>
+    <string name="common_search_index">Index de recherche</string>
+    <string name="common_today">Aujourd\'hui</string>
+    <string name="common_server_running">Serveur actif</string>
+
+    <string name="common_knob_temperature">Température</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">Pénalité de présence</string>
+
+    <string name="common_you">Vous</string>
+    <string name="common_model">Modèle</string>
+    <string name="common_message">Message</string>
+    <string name="common_voice_message">Message vocal</string>
+    <string name="common_image">Image</string>
+
+    <string name="common_whats_on_your_mind">À quoi pensez-vous ?</string>
+    <string name="common_no_chats_yet">Aucune discussion pour l\'instant. Lancez-en une.</string>
+    <string name="common_no_chats_match">Aucune discussion ne correspond.</string>
+
+    <string name="common_microphone_not_opened">Impossible d\'ouvrir le micro.</string>
+    <string name="common_message_not_sent">Impossible d\'envoyer ce message.</string>
+    <string name="common_that_did_not_work">Cela n\'a pas fonctionné.</string>
+    <string name="common_no_file_picker">Ce téléphone n\'a pas de sélecteur de fichiers.</string>
+    <string name="common_no_photo_picker">Ce téléphone n\'a pas de sélecteur de photos.</string>
+    <string name="common_library_rebuilding">La bibliothèque est en cours de reconstruction.</string>
+</resources>

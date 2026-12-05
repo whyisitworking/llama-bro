@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">Commencer à servir</string>
+    <string name="server_intro">Servez un modèle aux ordinateurs de ce Wi-Fi.</string>
+    <string name="server_intro_detail">Ils lui parlent comme à llama-server : du HTTP simple sur ce Wi-Fi, avec votre clé. Laissez le téléphone en charge pendant qu\'il sert.</string>
+    <string name="server_model">Modèle</string>
+    <string name="server_key">Clé</string>
+    <string name="server_type_a_key">Saisir une clé</string>
+    <string name="server_key_not_saved">Impossible d\'enregistrer la clé.</string>
+    <string name="server_key_note">Les ordinateurs envoient cette clé avec chaque requête.</string>
+    <string name="server_requests_at_once">Requêtes simultanées</string>
+    <string name="server_requests_at_once_note">Plus de requêtes simultanées partagent le contexte du modèle : chaque requête peut contenir une discussion plus courte.</string>
+    <string name="server_loading">Chargement de %1$s</string>
+    <string name="server_not_started">Impossible de commencer à servir.</string>
+    <string name="server_choose_another_model">Choisir un autre modèle</string>
+    <string name="server_failed_memory">Ce modèle a besoin de plus de mémoire que disponible. Fermez d\'autres applis ou choisissez un modèle plus petit.</string>
+    <string name="server_failed_not_on_phone">Ce modèle n\'est plus sur ce téléphone.</string>
+    <string name="server_failed_load">Impossible de charger le modèle.</string>
+    <string name="server_failed_port">Le téléphone n\'a pas pu ouvrir de connexion pour le serveur. Vérifiez son Wi-Fi.</string>
+    <string name="server_failed_other">Un problème est survenu. Redémarrer Llama Bro peut aider.</string>
+    <string name="server_no_address">Aucune adresse Wi-Fi trouvée. Les réseaux invités empêchent souvent les appareils de communiquer entre eux.</string>
+    <string name="server_not_charging">Mettez le téléphone en charge pour servir longtemps.</string>
+    <string name="server_address">Adresse</string>
+    <string name="server_copy_address">Copier %1$s</string>
+    <string name="server_show">Afficher</string>
+    <string name="server_hide">Masquer</string>
+    <string name="server_copy_key">Copier la clé</string>
+    <string name="server_now">En ce moment</string>
+    <string name="server_serving">Modèle servi</string>
+    <string name="server_active_requests">Requêtes actives</string>
+    <string name="server_last_reply_speed">Vitesse de la dernière réponse</string>
+    <string name="server_status">État</string>
+    <string name="server_no_requests">Aucune requête pour l\'instant</string>
+    <string name="server_no_requests_sentence">Aucune requête pour l\'instant.</string>
+    <string name="server_no_speed">Pas encore de vitesse</string>
+    <string name="server_docked_view">Vue station</string>
+    <string name="server_docked_view_about">Plein écran et assombri, pour un téléphone en charge</string>
+    <string name="server_connect">Connexion</string>
+    <string name="server_requests">Requêtes</string>
+    <string name="server_slots">%1$d sur %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="one">%1$d sur %2$d occupé</item>
+        <item quantity="other">%1$d sur %2$d occupés</item>
+        <item quantity="many">%1$d sur %2$d occupés</item>
+    </plurals>
+    <string name="server_turned_away">refusée</string>
+    <string name="server_tokens_in_out">%1$s entrants / %2$s sortants</string>
+    <string name="server_seconds">%1$.1f s</string>
+    <string name="server_heat_none">Aucun</string>
+    <string name="server_heat_light">Léger</string>
+    <string name="server_heat_moderate">Modéré</string>
+    <string name="server_heat_severe">Sévère</string>
+    <string name="server_heat_critical">Critique</string>
+    <string name="server_heat_emergency">Urgence</string>
+    <string name="server_heat_shutdown">Arrêt</string>
+
+    <string name="server_docked">Station</string>
+    <string name="server_tokens_per_second">Jetons par seconde</string>
+
+    <string name="server_pair_question">Associer un ordinateur ?</string>
+    <string name="server_pair_text">%1$s demande la clé de ce téléphone. N\'acceptez que si sa page affiche ce code.</string>
+</resources>

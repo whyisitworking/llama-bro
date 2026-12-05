@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="serving_channel">モデルの提供</string>
+    <string name="serving_title">%2$sで%1$sを提供中</string>
+    <string name="serving_title_offline">%1$sを提供中（Wi-Fi未接続）</string>
+    <string name="serving_title_loading">%1$sを読み込み中</string>
+    <string name="serving_charging">充電中</string>
+    <string name="serving_not_charging">充電していません</string>
+    <string name="serving_stop">停止</string>
+    <string name="replies_channel">返信</string>
+    <string name="replies_title">返信を作成中…</string>
+    <string name="replies_text">バックグラウンドで数分以上続くと停止します</string>
+    <string name="pairing_channel">ペア設定のリクエスト</string>
+    <string name="pairing_title">パソコンをペア設定しますか？コード %1$s</string>
+    <string name="pairing_text">%1$sがキーを要求しています</string>
+    <string name="pairing_approve">承認</string>
+    <string name="pairing_deny">拒否</string>
+    <string name="pairing_public_title">デバイスがペア設定を求めています</string>
+</resources>

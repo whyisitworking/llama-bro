@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">Empezar a servir</string>
+    <string name="server_intro">Sirve un modelo a las computadoras de esta red Wi-Fi.</string>
+    <string name="server_intro_detail">Se comunican con él como lo harían con llama-server: HTTP simple en esta red Wi-Fi, con tu clave. Mantén el teléfono en el cargador mientras sirve.</string>
+    <string name="server_model">Modelo</string>
+    <string name="server_key">Clave</string>
+    <string name="server_type_a_key">Escribe una clave</string>
+    <string name="server_key_not_saved">No se pudo guardar la clave.</string>
+    <string name="server_key_note">Las computadoras envían esta clave con cada solicitud.</string>
+    <string name="server_requests_at_once">Solicitudes simultáneas</string>
+    <string name="server_requests_at_once_note">Más solicitudes a la vez dividen el contexto del modelo: cada una puede contener un chat más corto.</string>
+    <string name="server_loading">Cargando %1$s</string>
+    <string name="server_not_started">No se pudo empezar a servir.</string>
+    <string name="server_choose_another_model">Elegir otro modelo</string>
+    <string name="server_failed_memory">Este modelo necesita más memoria de la que hay libre. Cierra otras apps o elige un modelo más pequeño.</string>
+    <string name="server_failed_not_on_phone">Este modelo ya no está en este teléfono.</string>
+    <string name="server_failed_load">No se pudo cargar el modelo.</string>
+    <string name="server_failed_port">El teléfono no pudo abrir una conexión para el servidor. Revisa su Wi-Fi.</string>
+    <string name="server_failed_other">Algo salió mal. Reiniciar Llama Bro puede ayudar.</string>
+    <string name="server_no_address">No se encontró una dirección Wi-Fi. Las redes de invitados suelen impedir que los dispositivos se conecten entre sí.</string>
+    <string name="server_not_charging">Conecta el teléfono a un cargador para servir por mucho tiempo.</string>
+    <string name="server_address">Dirección</string>
+    <string name="server_copy_address">Copiar %1$s</string>
+    <string name="server_show">Mostrar</string>
+    <string name="server_hide">Ocultar</string>
+    <string name="server_copy_key">Copiar clave</string>
+    <string name="server_now">Ahora</string>
+    <string name="server_serving">Sirviendo</string>
+    <string name="server_active_requests">Solicitudes activas</string>
+    <string name="server_last_reply_speed">Velocidad de la última respuesta</string>
+    <string name="server_status">Estado</string>
+    <string name="server_no_requests">Aún no hay solicitudes</string>
+    <string name="server_no_requests_sentence">Aún no hay solicitudes.</string>
+    <string name="server_no_speed">Aún sin velocidad</string>
+    <string name="server_docked_view">Vista en base</string>
+    <string name="server_docked_view_about">Pantalla completa y atenuada, para un teléfono en el cargador</string>
+    <string name="server_connect">Conectar</string>
+    <string name="server_requests">Solicitudes</string>
+    <string name="server_slots">%1$d de %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="one">%1$d de %2$d en uso</item>
+        <item quantity="other">%1$d de %2$d en uso</item>
+        <item quantity="many">%1$d de %2$d en uso</item>
+    </plurals>
+    <string name="server_turned_away">rechazada</string>
+    <string name="server_tokens_in_out">%1$s entrada / %2$s salida</string>
+    <string name="server_seconds">%1$.1f s</string>
+    <string name="server_heat_none">Ninguna</string>
+    <string name="server_heat_light">Leve</string>
+    <string name="server_heat_moderate">Moderada</string>
+    <string name="server_heat_severe">Grave</string>
+    <string name="server_heat_critical">Crítica</string>
+    <string name="server_heat_emergency">Emergencia</string>
+    <string name="server_heat_shutdown">Apagado</string>
+
+    <string name="server_docked">En base</string>
+    <string name="server_tokens_per_second">Tokens por segundo</string>
+
+    <string name="server_pair_question">¿Vincular una computadora?</string>
+    <string name="server_pair_text">%1$s pide la clave de este teléfono. Aprueba solo si su página muestra este código.</string>
+</resources>

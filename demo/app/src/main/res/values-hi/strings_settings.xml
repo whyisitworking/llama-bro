@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">सामान्य</string>
+    <string name="settings_app">ऐप</string>
+    <string name="settings_appearance">दिखावट</string>
+    <string name="settings_custom_instructions">कस्टम निर्देश</string>
+    <string name="settings_default_model">डिफ़ॉल्ट मॉडल</string>
+    <string name="settings_hugging_face_token">Hugging Face टोकन</string>
+    <string name="settings_inference">इन्फ़रेंस</string>
+    <string name="settings_processor">प्रोसेसर</string>
+    <string name="settings_memory">मेमोरी</string>
+    <string name="settings_voice">वॉइस</string>
+    <string name="settings_about">जानकारी</string>
+    <string name="settings_appearance_about">लेआउट, थीम और Glass</string>
+    <string name="settings_instructions_about">हर चैट को अपने बारे में बताएँ</string>
+    <string name="settings_default_model_about">नई चैट किस मॉडल से शुरू हों</string>
+    <string name="settings_token_about">उन मॉडलों के लिए जिन्हें इसकी ज़रूरत है</string>
+    <string name="settings_processor_about">मॉडल कहाँ चलें: NPU, GPU या CPU</string>
+    <string name="settings_memory_about">मेमोरी में मौजूद मॉडल, और उसे कब हटाया जाए</string>
+    <string name="settings_inference_about">कॉन्टेक्स्ट, जवाब की लंबाई और हर मॉडल की वैल्यू</string>
+    <string name="settings_voice_about">वॉइस मोड और डिक्टेशन</string>
+    <string name="settings_about_about">वर्शन और लाइसेंस</string>
+    <string name="settings_set">सेट है</string>
+    <string name="settings_not_set">सेट नहीं है</string>
+    <string name="settings_no_token_saved">कोई टोकन सेव नहीं है</string>
+    <string name="settings_not_on_this_phone">इस फ़ोन पर नहीं है</string>
+    <string name="settings_freed_after_a_minute">आपके जाने के एक मिनट बाद हटा दिया जाता है</string>
+    <string name="settings_freed_after_five_minutes">आपके जाने के 5 मिनट बाद हटा दिया जाता है</string>
+    <string name="settings_kept_until_needed">तब तक रहता है जब तक Android को मेमोरी न चाहिए</string>
+
+    <string name="settings_layout">लेआउट</string>
+    <string name="settings_layout_sidebar">साइडबार</string>
+    <string name="settings_layout_chat_list">चैट सूची</string>
+    <string name="settings_layout_sidebar_about">चैट साइड से खुलती हैं</string>
+    <string name="settings_layout_chat_list_about">टैब के साथ चैट का एक पेज</string>
+    <string name="settings_theme">थीम</string>
+    <string name="settings_theme_system">सिस्टम</string>
+    <string name="settings_theme_light">लाइट</string>
+    <string name="settings_theme_dark">डार्क</string>
+    <string name="settings_glass_about">बटन, बार और शीट कैसे दिखते हैं</string>
+
+    <string name="settings_about_me">मेरे बारे में</string>
+    <string name="settings_about_me_hint">हर चैट को आपके बारे में क्या पता होना चाहिए?</string>
+    <string name="settings_how_to_answer">जवाब कैसे दें</string>
+    <string name="settings_how_to_answer_hint">जवाब किस अंदाज़ में हों?</string>
+
+    <string name="settings_last_used">पिछली बार वाला</string>
+    <string name="settings_last_used_about">नई चैट उसी मॉडल से शुरू होती है जो आपने पिछली बार इस्तेमाल किया था</string>
+
+    <string name="settings_token_intro">Hugging Face के कुछ मॉडलों के लिए साइन इन करना ज़रूरी है। यहाँ एक read टोकन पेस्ट करें। यह इसी फ़ोन पर निजी रूप से सेव होता है और सिर्फ़ Hugging Face को भेजा जाता है।</string>
+    <string name="settings_paste_your_token">अपना टोकन पेस्ट करें</string>
+    <string name="settings_token_not_saved">टोकन सेव नहीं हो सका।</string>
+    <string name="settings_token_not_removed">टोकन नहीं हटाया जा सका।</string>
+    <string name="settings_get_a_token">Hugging Face पर टोकन पाएँ</string>
+    <string name="settings_remove_token_question">अपना Hugging Face टोकन हटाएँ?</string>
+    <string name="settings_remove_token_detail">जिन मॉडलों के लिए साइन इन ज़रूरी है, उन्हें डाउनलोड करने के लिए आपको फिर से टोकन जोड़ना होगा।</string>
+    <string name="settings_saved_privately">इसी फ़ोन पर निजी रूप से सेव है</string>
+    <string name="settings_remove_token">अपना Hugging Face टोकन हटाएँ</string>
+
+    <string name="settings_context_length">कॉन्टेक्स्ट की लंबाई</string>
+    <string name="settings_reply_length">जवाब की लंबाई</string>
+    <string name="settings_models_on_this_phone">इस फ़ोन पर मौजूद मॉडल</string>
+    <string name="settings_context_note">मॉडल एक बार में चैट का कितना हिस्सा देखता है। हर साइज़ उसकी ऊपरी सीमा है: कम मेमोरी खाली हो, तो उसे कम मिलता है, 4k तक।</string>
+    <string name="settings_context_automatic_about">मेमोरी में जितना फ़िट हो, 16k तक</string>
+    <string name="settings_context_4k_about">लगभग 3,000 शब्द; सबसे कम मेमोरी</string>
+    <string name="settings_context_8k_about">लगभग 6,000 शब्द</string>
+    <string name="settings_context_16k_about">लगभग 12,000 शब्द</string>
+    <string name="settings_context_32k_about">लगभग 24,000 शब्द, लंबे दस्तावेज़ों के लिए; सबसे ज़्यादा मेमोरी</string>
+    <string name="settings_reload_note">इसे बदलने पर मॉडल फिर से लोड होता है।</string>
+    <string name="settings_length_note">हर मॉडल और चैट के लिए। जो जवाब अपनी लंबाई तक पहुँच जाए, वह रुक जाता है, और “जारी रखें” से आगे बढ़ता है, जब तक चैट से कॉन्टेक्स्ट भर न गया हो।</string>
+    <string name="settings_reply_short">छोटा</string>
+    <string name="settings_reply_long">लंबा</string>
+    <string name="settings_reply_no_limit">कोई सीमा नहीं</string>
+    <string name="settings_reply_automatic_about">सोचने के लेवल से तय होता है: ज़्यादा सोचे, तो लंबा</string>
+    <string name="settings_reply_short_about">लगभग 750 शब्द, सोचना मिलाकर</string>
+    <string name="settings_reply_long_about">लगभग 6,000 शब्द, सोचना मिलाकर</string>
+    <string name="settings_reply_no_limit_about">जब तक मॉडल रुक न जाए या कॉन्टेक्स्ट भर न जाए</string>
+    <string name="settings_model_defaults">मॉडल के डिफ़ॉल्ट</string>
+    <plurals name="settings_values_changed">
+        <item quantity="one">%1$d वैल्यू बदली गई</item>
+        <item quantity="other">%1$d वैल्यू बदली गईं</item>
+    </plurals>
+    <string name="settings_showing_values_for">किस स्थिति की वैल्यू दिखें</string>
+    <string name="settings_thinking">सोचते समय</string>
+    <string name="settings_not_thinking">बिना सोचे</string>
+    <string name="settings_values">वैल्यू</string>
+
+    <string name="settings_changed">बदला गया</string>
+    <string name="settings_unchanged_card_and_server">जिन वैल्यू को आपने नहीं बदला, वे मॉडल के डिफ़ॉल्ट हैं, या जहाँ मॉडल का डिफ़ॉल्ट नहीं है, वहाँ llama.cpp के।</string>
+    <string name="settings_unchanged_card">जिन वैल्यू को आपने नहीं बदला, वे मॉडल के डिफ़ॉल्ट हैं।</string>
+    <string name="settings_unchanged_server">जिन वैल्यू को आपने नहीं बदला, वे llama.cpp के डिफ़ॉल्ट हैं।</string>
+    <string name="settings_knob_temperature_meaning">ज़्यादा होने पर जवाब ज़्यादा रैंडम और रचनात्मक; कम होने पर ज़्यादा सटीक।</string>
+    <string name="settings_knob_top_p_meaning">सबसे संभावित शब्दों में से चुनता है, जिनकी संभावना मिलकर इस हिस्से तक पहुँचे।</string>
+    <string name="settings_knob_top_k_meaning">इतने सबसे संभावित शब्दों में से चुनता है।</string>
+    <string name="settings_knob_min_p_meaning">उन शब्दों को छोड़ देता है जिनकी संभावना सबसे संभावित शब्द की संभावना के इस हिस्से से कम हो।</string>
+    <string name="settings_knob_presence_penalty_meaning">ज़्यादा होने पर हाल में इस्तेमाल हुए शब्दों के दोबारा आने की संभावना कम होती है।</string>
+    <string name="settings_knob_limits">%1$s से %2$s</string>
+    <string name="settings_knob_type_number">%1$s तक की कोई संख्या टाइप करें।</string>
+    <string name="settings_knob_type_whole_number">%1$s तक की कोई पूर्ण संख्या टाइप करें।</string>
+    <plurals name="settings_knob_most_decimals">
+        <item quantity="one">दशमलव के बाद ज़्यादा से ज़्यादा %1$d अंक डालें।</item>
+        <item quantity="other">दशमलव के बाद ज़्यादा से ज़्यादा %1$d अंक डालें।</item>
+    </plurals>
+
+    <string name="settings_runs_on">कहाँ चले</string>
+    <string name="settings_chip_automatic_about">सबसे तेज़ चिप जो मॉडल चला सके</string>
+    <string name="settings_chip_npu_about">न्यूरल प्रोसेसर, इसी तरह के काम के लिए बना</string>
+    <string name="settings_chip_gpu_about">ग्राफ़िक्स प्रोसेसर</string>
+    <string name="settings_chip_cpu_about">मुख्य प्रोसेसर: धीमा, पर हर फ़ोन में होता है</string>
+
+    <string name="settings_in_memory_now">अभी मेमोरी में</string>
+    <string name="settings_after_you_leave">ऐप छोड़ने के बाद</string>
+    <string name="settings_nothing_loaded">कुछ लोड नहीं है। संदेश भेजने पर मॉडल लोड होता है।</string>
+    <string name="settings_writing_a_reply">जवाब लिख रहा है</string>
+    <string name="settings_unload">अनलोड करें</string>
+    <string name="settings_context_size">%1$s कॉन्टेक्स्ट</string>
+    <string name="settings_keep_one_minute">एक मिनट बाद मेमोरी खाली करें</string>
+    <string name="settings_keep_five_minutes">5 मिनट बाद मेमोरी खाली करें</string>
+    <string name="settings_keep_until_needed">तब तक रखें जब तक Android को मेमोरी न चाहिए</string>
+    <string name="settings_keep_one_minute_about">दूसरे ऐप पर थोड़ी देर जाने पर भी यह तैयार रहता है</string>
+    <string name="settings_keep_five_minutes_about">ज़्यादा देर तैयार; दूसरे ऐप के लिए कम जगह</string>
+    <string name="settings_keep_until_needed_about">लौटने पर तैयार, अगर Android ने ऐप बंद न किया हो</string>
+
+    <string name="settings_voice_intro">वॉइस मोड में, लगभग एक सेकंड रुकने पर आपकी बात भेज दी जाती है, और जवाब के बीच बोलने पर वह रुक जाता है।</string>
+    <string name="settings_voice_intro_detail">स्पीकर पर तेज़ आवाज़ वाला जवाब खुद को रोक सकता है; हेडफ़ोन से ऐसा नहीं होता।</string>
+    <string name="settings_reply_voice">जवाब की आवाज़</string>
+    <string name="settings_captions">कैप्शन</string>
+    <string name="settings_caption_you">आप जो कहें, उसका कैप्शन</string>
+    <string name="settings_caption_you_about">बोलते समय आपके शब्द दिखते हैं और चैट में रहते हैं</string>
+    <string name="settings_caption_note">बंद होने पर कम मेमोरी लगती है, और आपकी बारियाँ वॉइस संदेश के रूप में रहती हैं। इसे बदलने पर मॉडल फिर से लोड होता है।</string>
+    <string name="settings_dictation">डिक्टेशन</string>
+    <string name="settings_dictation_automatic_about">मॉडल पहचान लेता है कि आप कौन-सी भाषा बोल रहे हैं</string>
+    <string name="settings_phone_language">आपके फ़ोन की भाषा</string>
+    <string name="settings_dictation_note">सुन सकने वाले मॉडल के साथ, बोलकर लिखने के लिए चैट में माइक पर टैप करें; आपके रुकने पर यह बंद हो जाता है। वॉइस संदेश के लिए इसे दबाकर रखें: भेजने के लिए छोड़ें, रद्द करने के लिए स्लाइड करें, या बिना हाथ लगाए रिकॉर्ड करने के लिए ऊपर स्लाइड करें।</string>
+    <string name="settings_no_voices">अभी कोई आवाज़ नहीं। बोलने वाले किसी मॉडल से एक बार बात करें, उसकी आवाज़ें यहाँ दिखेंगी।</string>
+    <string name="settings_voice_fallback">जिस मॉडल में यह आवाज़ नहीं है, वह अपनी पहली आवाज़ में बोलता है।</string>
+
+    <string name="settings_versions">वर्शन</string>
+    <string name="settings_version">वर्शन</string>
+    <string name="settings_licences">लाइसेंस</string>
+
+    <string name="settings_glass_intro">हर बदलाव उंगली हटाते ही पूरे ऐप में लागू होता है और सेव रहता है। नीचे के ग्लास में देखने के लिए स्क्रॉल करें।</string>
+    <string name="settings_glass_lighter">स्क्रॉलिंग स्मूद रखने के लिए यह फ़ोन हल्का ग्लास बनाता है: बार के नीचे का ब्लर मोटा है, और जो ग्लास बार नहीं बनाता, उसके अंदर ब्लर नहीं होता।</string>
+    <string name="settings_behind_the_glass">ग्लास के पीछे</string>
+    <string name="settings_glass_buttons">बटन</string>
+    <string name="settings_glass_fields">फ़ील्ड</string>
+    <string name="settings_glass_sheets">शीट</string>
+    <string name="settings_glass_bars">बार</string>
+    <string name="settings_glass_buttons_title">बटन और टाइटल</string>
+    <string name="settings_glass_fields_title">संदेश बार, फ़ील्ड और टैब</string>
+    <string name="settings_glass_sheets_title">नीचे से ऊपर आने वाली शीट</string>
+    <string name="settings_glass_bars_title">ऊपर और नीचे के बार के पीछे</string>
+    <string name="settings_glass_refraction">रिफ़्रैक्शन</string>
+    <string name="settings_glass_refraction_about">इसके किनारे पीछे की चीज़ों को कितना मोड़ते हैं</string>
+    <string name="settings_glass_blur">ब्लर</string>
+    <string name="settings_glass_blur_about">पीछे का पेज कितना धुंधला दिखता है</string>
+    <string name="settings_glass_tint">टिंट की मात्रा</string>
+    <string name="settings_glass_tint_about">यह पीछे की चीज़ों को कितना ढकता है</string>
+    <string name="settings_glass_split">कलर स्प्लिट</string>
+    <string name="settings_glass_split_about">यह रंगों को कितना अलग करता है</string>
+</resources>

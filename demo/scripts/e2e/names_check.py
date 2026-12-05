@@ -53,8 +53,9 @@ def app_strings(patterns=APP_SOURCES):
     strings = []
     for text in sources:
         strings += [lit.replace("\\u00A0", NBSP) for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', text)]
-    for f in glob.glob(str(ROOT / "demo/*/src/main/res/values/strings.xml")):
-        for value in re.findall(r">([^<]*)</string>", Path(f).read_text()):
+    # every English string file, one per area since the app's words became resources (D264), plurals' forms included
+    for f in glob.glob(str(ROOT / "demo/*/src/main/res/values/strings*.xml")):
+        for value in re.findall(r">([^<]*)</(?:string|item)>", Path(f).read_text()):
             strings.append(html.unescape(value).replace("\\u00A0", NBSP).replace("\\'", "'"))
     literals, templates = set(), []
     for lit in strings:

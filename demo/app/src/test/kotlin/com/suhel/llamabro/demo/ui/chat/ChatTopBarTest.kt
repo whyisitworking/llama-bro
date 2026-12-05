@@ -42,7 +42,6 @@ import com.suhel.llamabro.demo.designsystem.foundation.DemoSpacing
 import com.suhel.llamabro.demo.designsystem.foundation.DemoTheme
 import com.suhel.llamabro.demo.designsystem.foundation.ThemeMode
 import com.suhel.llamabro.demo.models.Catalog
-import com.suhel.llamabro.demo.models.Format
 import com.suhel.llamabro.demo.text.DOT
 import com.suhel.llamabro.demo.text.english
 import com.suhel.llamabro.demo.text.englishOrNull

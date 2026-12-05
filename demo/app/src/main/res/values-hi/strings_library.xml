@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search_documents">अपने दस्तावेज़ खोजें</string>
+    <string name="library_search">खोजें</string>
+    <string name="library_intro">आपके दस्तावेज़, इसी फ़ोन पर खोजने लायक।</string>
+    <string name="library_intro_detail">PDF, टेक्स्ट और Markdown फ़ाइलें जोड़ें, फिर चैट में उनके बारे में पूछें। वे यहीं इंडेक्स होती हैं, और कुछ भी फ़ोन से बाहर नहीं जाता।</string>
+    <string name="library_documents">दस्तावेज़</string>
+    <string name="library_kept_on_phone">दस्तावेज़ और उनका इंडेक्स इसी फ़ोन पर रहते हैं और उनका बैकअप नहीं होता।</string>
+    <string name="library_how_it_works">यह कैसे काम करता है</string>
+    <string name="library_add_a_file">फ़ाइल जोड़ें</string>
+    <string name="library_add_a_file_about">PDF, टेक्स्ट या Markdown, %1$s तक</string>
+    <string name="library_indexed_here">इसी फ़ोन पर इंडेक्स</string>
+    <string name="library_indexed_here_about">छोटे अंशों में बँटकर, मतलब से खोजने लायक</string>
+    <string name="library_ask_in_chat">चैट में इसके बारे में पूछें</string>
+    <string name="library_ask_in_chat_about">+ पर टैप करें और %1$s चालू करें</string>
+    <string name="library_remove_question">%1$s हटाएँ?</string>
+    <string name="library_remove_document_detail">इसके अंश लाइब्रेरी से हट जाएँगे। आपकी फ़ाइल जहाँ है, वहीं रहेगी।</string>
+    <string name="library_remove_embedder_detail">आपके दस्तावेज़ रहेंगे, पर जब तक आप %1$s फिर से नहीं लेते, तब तक न उनमें खोज पाएँगे, न नए जोड़ पाएँगे।</string>
+    <string name="library_remove_named">%1$s हटाएँ</string>
+
+    <string name="library_add_a_document">दस्तावेज़ जोड़ें</string>
+    <string name="library_rebuild_the_index">इंडेक्स फिर से बनाएँ</string>
+    <string name="library_add_once_embedder_here">%1$s आने के बाद आप दस्तावेज़ जोड़ सकते हैं।</string>
+    <string name="library_add_once_rebuilt">इंडेक्स फिर से बनने के बाद आप दस्तावेज़ जोड़ सकते हैं।</string>
+
+    <string name="library_needed_to_index">इंडेक्स करने और खोजने के लिए ज़रूरी</string>
+    <string name="library_built_by_another">किसी दूसरे एम्बेडर से बना है। खोजने के लिए फिर से बनाएँ।</string>
+    <plurals name="library_rebuild_note">
+        <item quantity="one">फिर से बनाने पर आपका %1$d दस्तावेज़ %2$s से दोबारा इंडेक्स होगा। कुछ नहीं मिटेगा।</item>
+        <item quantity="other">फिर से बनाने पर आपके %1$d दस्तावेज़ %2$s से दोबारा इंडेक्स होंगे। कुछ नहीं मिटेगा।</item>
+    </plurals>
+
+    <string name="library_waiting">इंतज़ार में</string>
+    <string name="library_reading">पढ़ा जा रहा है</string>
+    <string name="library_reading_page">%2$d में से पेज %1$d पढ़ा जा रहा है</string>
+    <string name="library_indexing">इंडेक्स हो रहा है</string>
+    <string name="library_saving">सेव हो रहा है</string>
+    <string name="library_stopping">रुक रहा है</string>
+    <string name="library_rebuilding">फिर से बन रहा है</string>
+    <plurals name="library_passages_of">
+        <item quantity="one">%2$d में से %1$d अंश</item>
+        <item quantity="other">%2$d में से %1$d अंश</item>
+    </plurals>
+    <plurals name="library_passages">
+        <item quantity="one">%1$d अंश</item>
+        <item quantity="other">%1$d अंश</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="one">%1$d पेज</item>
+        <item quantity="other">%1$d पेज</item>
+    </plurals>
+    <string name="library_kind_text">टेक्स्ट</string>
+
+    <string name="library_not_added">नहीं जोड़ा जा सका।</string>
+    <string name="library_refused_unsupported">सिर्फ़ टेक्स्ट, Markdown और PDF।</string>
+    <string name="library_refused_too_large">यह %1$s से बड़ी है।</string>
+    <string name="library_refused_no_text">इसमें कोई टेक्स्ट नहीं है।</string>
+    <string name="library_refused_unreadable">यह खुल नहीं सकी।</string>
+    <string name="library_refused_pdf_too_large">इसका टेक्स्ट %1$s से बड़ा है।</string>
+    <string name="library_refused_pdf_no_text">इसमें कोई टेक्स्ट नहीं है। शायद यह स्कैन है।</string>
+    <string name="library_refused_pdf_protected">यह पासवर्ड से सुरक्षित है या ऐसी सुरक्षा इस्तेमाल करती है जिसे यह फ़ोन नहीं पढ़ सकता।</string>
+    <string name="library_refused_no_pdf_reader">PDF पढ़ने के लिए Android 12 और हाल का सिस्टम अपडेट चाहिए।</string>
+    <string name="library_rebuild_first">पहले इंडेक्स फिर से बनाएँ।</string>
+    <string name="library_failed_indexing">इसे इंडेक्स करते समय कुछ गड़बड़ हो गई।</string>
+    <string name="library_the_file">फ़ाइल</string>
+
+    <string name="library_rebuild_failed">इंडेक्स फिर से नहीं बन सका।</string>
+    <string name="library_adding_under_way">जोड़ना अभी जारी है।</string>
+    <string name="library_nothing_deleted">कुछ नहीं मिटाया गया।</string>
+    <string name="library_remove_failed">%1$s नहीं हटाया जा सका।</string>
+    <string name="library_remove_document_failed">दस्तावेज़ नहीं हटाया जा सका।</string>
+    <string name="library_still_in_library">यह अब भी लाइब्रेरी में है।</string>
+    <string name="library_cancel_failed">%1$s का डाउनलोड रद्द नहीं हो सका।</string>
+    <string name="library_still_on_phone">यह अब भी फ़ोन पर है।</string>
+    <string name="library_search_failed">आपके दस्तावेज़ों में खोज नहीं हो सकी।</string>
+    <string name="library_another_embedder">इंडेक्स किसी दूसरे एम्बेडर ने बनाया है।</string>
+    <string name="library_documents_unchanged">आपके दस्तावेज़ नहीं बदले।</string>
+    <string name="library_nothing_found">आपके दस्तावेज़ों में इससे मिलता-जुलता कुछ नहीं है।</string>
+
+    <string name="library_only_the_start">इस दस्तावेज़ का सिर्फ़ शुरुआती हिस्सा दिख रहा है।</string>
+    <string name="library_text_not_kept">इसका टेक्स्ट सेव नहीं है। इसे यहाँ पढ़ने के लिए फ़ाइल फिर से जोड़ें।</string>
+</resources>

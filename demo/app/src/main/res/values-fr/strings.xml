@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="serving_channel">Service</string>
+    <string name="serving_title">%1$s servi sur %2$s</string>
+    <string name="serving_title_offline">%1$s servi, hors Wi-Fi</string>
+    <string name="serving_title_loading">Chargement de %1$s</string>
+    <string name="serving_charging">En charge</string>
+    <string name="serving_not_charging">Pas en charge</string>
+    <string name="serving_stop">Arrêter</string>
+    <string name="replies_channel">Réponses</string>
+    <string name="replies_title">Rédaction d\'une réponse…</string>
+    <string name="replies_text">Elle s\'arrête si elle dure plus de quelques minutes en arrière-plan</string>
+    <string name="pairing_channel">Demandes d\'association</string>
+    <string name="pairing_title">Associer un ordinateur ? Code %1$s</string>
+    <string name="pairing_text">%1$s demande la clé</string>
+    <string name="pairing_approve">Accepter</string>
+    <string name="pairing_deny">Refuser</string>
+    <string name="pairing_public_title">Un appareil veut s\'associer</string>
+</resources>

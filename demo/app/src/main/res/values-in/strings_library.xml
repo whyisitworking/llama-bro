@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search_documents">Cari dokumen Anda</string>
+    <string name="library_search">Cari</string>
+    <string name="library_intro">Dokumen Anda, dapat dicari di ponsel ini.</string>
+    <string name="library_intro_detail">Tambahkan file PDF, teks, dan Markdown, lalu tanyakan isinya di obrolan. File diindeks di sini, dan tidak ada yang keluar dari ponsel.</string>
+    <string name="library_documents">Dokumen</string>
+    <string name="library_kept_on_phone">Dokumen dan indeksnya tetap di ponsel ini dan tidak dicadangkan.</string>
+    <string name="library_how_it_works">Cara kerjanya</string>
+    <string name="library_add_a_file">Tambahkan file</string>
+    <string name="library_add_a_file_about">PDF, teks, atau Markdown, hingga %1$s</string>
+    <string name="library_indexed_here">Diindeks di ponsel ini</string>
+    <string name="library_indexed_here_about">Dipotong menjadi bagian, dapat dicari berdasarkan makna</string>
+    <string name="library_ask_in_chat">Tanyakan di obrolan</string>
+    <string name="library_ask_in_chat_about">Ketuk + lalu aktifkan %1$s</string>
+    <string name="library_remove_question">Hapus %1$s?</string>
+    <string name="library_remove_document_detail">Bagian-bagiannya dikeluarkan dari pustaka. File Anda tetap di tempatnya.</string>
+    <string name="library_remove_embedder_detail">Dokumen Anda tetap ada, tetapi Anda tidak bisa mencari atau menambahkannya sampai Anda mendapatkan %1$s lagi.</string>
+    <string name="library_remove_named">Hapus %1$s</string>
+
+    <string name="library_add_a_document">Tambahkan dokumen</string>
+    <string name="library_rebuild_the_index">Bangun ulang indeks</string>
+    <string name="library_add_once_embedder_here">Anda dapat menambahkan dokumen setelah %1$s tiba.</string>
+    <string name="library_add_once_rebuilt">Anda dapat menambahkan dokumen setelah pembangunan ulang selesai.</string>
+
+    <string name="library_needed_to_index">Diperlukan untuk mengindeks dan mencari</string>
+    <string name="library_built_by_another">Dibangun oleh embedder lain. Bangun ulang untuk mencari.</string>
+    <plurals name="library_rebuild_note">
+        <item quantity="other">Pembangunan ulang akan mengindeks %1$d dokumen Anda lagi dengan %2$s. Tidak ada yang dihapus.</item>
+    </plurals>
+
+    <string name="library_waiting">Menunggu</string>
+    <string name="library_reading">Membaca</string>
+    <string name="library_reading_page">Membaca halaman %1$d dari %2$d</string>
+    <string name="library_indexing">Mengindeks</string>
+    <string name="library_saving">Menyimpan</string>
+    <string name="library_stopping">Menghentikan</string>
+    <string name="library_rebuilding">Membangun ulang</string>
+    <plurals name="library_passages_of">
+        <item quantity="other">%1$d dari %2$d bagian</item>
+    </plurals>
+    <plurals name="library_passages">
+        <item quantity="other">%1$d bagian</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="other">%1$d halaman</item>
+    </plurals>
+    <string name="library_kind_text">Teks</string>
+
+    <string name="library_not_added">Tidak dapat menambahkan.</string>
+    <string name="library_refused_unsupported">Hanya teks, Markdown, dan PDF.</string>
+    <string name="library_refused_too_large">Ukurannya lebih dari %1$s.</string>
+    <string name="library_refused_no_text">File ini tidak berisi teks.</string>
+    <string name="library_refused_unreadable">File tidak dapat dibuka.</string>
+    <string name="library_refused_pdf_too_large">Teksnya lebih dari %1$s.</string>
+    <string name="library_refused_pdf_no_text">File ini tidak berisi teks. Mungkin hasil pindaian.</string>
+    <string name="library_refused_pdf_protected">File dilindungi sandi atau memakai keamanan yang tidak bisa dibaca ponsel ini.</string>
+    <string name="library_refused_no_pdf_reader">Membaca PDF memerlukan Android 12 dengan pembaruan sistem terbaru.</string>
+    <string name="library_rebuild_first">Bangun ulang indeks terlebih dahulu.</string>
+    <string name="library_failed_indexing">Terjadi masalah saat mengindeksnya.</string>
+    <string name="library_the_file">File</string>
+
+    <string name="library_rebuild_failed">Tidak dapat membangun ulang indeks.</string>
+    <string name="library_adding_under_way">Penambahan masih berlangsung.</string>
+    <string name="library_nothing_deleted">Tidak ada yang dihapus.</string>
+    <string name="library_remove_failed">Tidak dapat menghapus %1$s.</string>
+    <string name="library_remove_document_failed">Tidak dapat menghapus dokumen.</string>
+    <string name="library_still_in_library">Masih ada di pustaka.</string>
+    <string name="library_cancel_failed">Tidak dapat membatalkan unduhan %1$s.</string>
+    <string name="library_still_on_phone">Masih ada di ponsel.</string>
+    <string name="library_search_failed">Tidak dapat mencari dokumen Anda.</string>
+    <string name="library_another_embedder">Indeks dibangun oleh embedder lain.</string>
+    <string name="library_documents_unchanged">Dokumen Anda tidak berubah.</string>
+    <string name="library_nothing_found">Tidak ada yang cocok di dokumen Anda.</string>
+
+    <string name="library_only_the_start">Hanya menampilkan awal dokumen ini.</string>
+    <string name="library_text_not_kept">Teksnya tidak disimpan. Tambahkan file lagi untuk membacanya di sini.</string>
+</resources>

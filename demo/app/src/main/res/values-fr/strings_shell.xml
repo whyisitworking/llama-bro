@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_running">Actif</string>
+
+    <string name="shell_this_week">Cette semaine</string>
+    <string name="shell_earlier">Plus tôt</string>
+
+    <string name="shell_preview">%1$s : %2$s</string>
+
+    <plurals name="shell_models_on_phone">
+        <item quantity="one">%1$d sur ce téléphone</item>
+        <item quantity="other">%1$d sur ce téléphone</item>
+        <item quantity="many">%1$d sur ce téléphone</item>
+    </plurals>
+    <plurals name="shell_models_downloading">
+        <item quantity="one">%1$d en téléchargement</item>
+        <item quantity="other">%1$d en téléchargement</item>
+        <item quantity="many">%1$d en téléchargement</item>
+    </plurals>
+
+    <string name="shell_rename">Renommer</string>
+    <string name="shell_delete">Supprimer</string>
+    <string name="shell_delete_question">Supprimer « %1$s » ?</string>
+    <string name="shell_delete_detail">Ses messages seront supprimés, avec les photos et enregistrements qu\'ils contiennent.</string>
+    <string name="shell_chat_name">Nom de la discussion</string>
+</resources>

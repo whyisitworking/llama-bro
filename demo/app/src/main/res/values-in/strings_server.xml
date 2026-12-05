@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">Mulai menyajikan</string>
+    <string name="server_intro">Sajikan model ke komputer di Wi-Fi ini.</string>
+    <string name="server_intro_detail">Komputer berkomunikasi dengannya seperti dengan llama-server: HTTP biasa di Wi-Fi ini, dengan kunci Anda. Biarkan ponsel terhubung ke pengisi daya selama menyajikan.</string>
+    <string name="server_model">Model</string>
+    <string name="server_key">Kunci</string>
+    <string name="server_type_a_key">Ketik kunci</string>
+    <string name="server_key_not_saved">Tidak dapat menyimpan kunci.</string>
+    <string name="server_key_note">Komputer mengirim kunci ini bersama setiap permintaan.</string>
+    <string name="server_requests_at_once">Permintaan sekaligus</string>
+    <string name="server_requests_at_once_note">Lebih banyak permintaan sekaligus membagi konteks model: setiap permintaan hanya bisa menampung obrolan yang lebih pendek.</string>
+    <string name="server_loading">Memuat %1$s</string>
+    <string name="server_not_started">Tidak dapat mulai menyajikan.</string>
+    <string name="server_choose_another_model">Pilih model lain</string>
+    <string name="server_failed_memory">Model ini butuh lebih banyak memori daripada yang tersedia. Tutup aplikasi lain, atau pilih model yang lebih kecil.</string>
+    <string name="server_failed_not_on_phone">Model ini sudah tidak ada di ponsel ini.</string>
+    <string name="server_failed_load">Model tidak dapat dimuat.</string>
+    <string name="server_failed_port">Ponsel tidak dapat membuka koneksi untuk server. Periksa Wi-Fi-nya.</string>
+    <string name="server_failed_other">Terjadi masalah. Memulai ulang Llama Bro mungkin membantu.</string>
+    <string name="server_no_address">Alamat Wi-Fi tidak ditemukan. Jaringan tamu sering mencegah perangkat saling terhubung.</string>
+    <string name="server_not_charging">Hubungkan ponsel ke pengisi daya untuk menyajikan dalam waktu lama.</string>
+    <string name="server_address">Alamat</string>
+    <string name="server_copy_address">Salin %1$s</string>
+    <string name="server_show">Tampilkan</string>
+    <string name="server_hide">Sembunyikan</string>
+    <string name="server_copy_key">Salin kunci</string>
+    <string name="server_now">Sekarang</string>
+    <string name="server_serving">Menyajikan</string>
+    <string name="server_active_requests">Permintaan aktif</string>
+    <string name="server_last_reply_speed">Kecepatan balasan terakhir</string>
+    <string name="server_status">Status</string>
+    <string name="server_no_requests">Belum ada permintaan</string>
+    <string name="server_no_requests_sentence">Belum ada permintaan.</string>
+    <string name="server_no_speed">Belum ada kecepatan</string>
+    <string name="server_docked_view">Tampilan dok</string>
+    <string name="server_docked_view_about">Layar penuh dan redup, untuk ponsel di pengisi daya</string>
+    <string name="server_connect">Hubungkan</string>
+    <string name="server_requests">Permintaan</string>
+    <string name="server_slots">%1$d dari %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="other">%1$d dari %2$d sibuk</item>
+    </plurals>
+    <string name="server_turned_away">ditolak</string>
+    <string name="server_tokens_in_out">%1$s masuk / %2$s keluar</string>
+    <string name="server_seconds">%1$.1f s</string>
+    <string name="server_heat_none">Tidak ada</string>
+    <string name="server_heat_light">Ringan</string>
+    <string name="server_heat_moderate">Sedang</string>
+    <string name="server_heat_severe">Parah</string>
+    <string name="server_heat_critical">Kritis</string>
+    <string name="server_heat_emergency">Darurat</string>
+    <string name="server_heat_shutdown">Dimatikan</string>
+
+    <string name="server_docked">Dok</string>
+    <string name="server_tokens_per_second">Token per detik</string>
+
+    <string name="server_pair_question">Sambungkan komputer?</string>
+    <string name="server_pair_text">%1$s meminta kunci ponsel ini. Setujui hanya jika halamannya menampilkan kode ini.</string>
+</resources>

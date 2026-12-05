@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="chat_options">चैट के विकल्प</string>
+    <string name="chat_choose_a_model">मॉडल चुनें</string>
+    <string name="chat_message_model">%1$s को संदेश भेजें</string>
+    <string name="chat_editing">आपका संदेश एडिट हो रहा है</string>
+    <string name="chat_attached_photo">अटैच की गई फ़ोटो</string>
+    <string name="chat_remove_photo">फ़ोटो हटाएँ</string>
+    <string name="chat_this_model">यह मॉडल</string>
+
+    <string name="chat_yesterday">कल</string>
+    <string name="chat_held_note">%1$s आते ही जवाब देगा</string>
+    <string name="chat_switched_to">%1$s पर स्विच किया</string>
+    <string name="chat_cut_line">लंबाई की सीमा पर रुक गया।</string>
+    <string name="chat_continue">जारी रखें</string>
+    <string name="chat_copy_reply">जवाब कॉपी करें</string>
+    <string name="chat_share_reply">जवाब शेयर करें</string>
+    <string name="chat_regenerate_reply">जवाब फिर से बनाएँ</string>
+    <string name="chat_reply_details">जवाब की जानकारी</string>
+    <string name="chat_play_reply">जवाब चलाएँ</string>
+    <string name="chat_stop_playing_reply">जवाब चलाना बंद करें</string>
+    <string name="chat_read_reply_aloud">जवाब पढ़कर सुनाएँ</string>
+    <string name="chat_stop_reading_reply">जवाब पढ़ना बंद करें</string>
+
+    <string name="chat_detail_ran_on">कहाँ चला</string>
+    <string name="chat_detail_speed">स्पीड</string>
+    <string name="chat_detail_prompt">प्रॉम्प्ट</string>
+    <string name="chat_detail_prompt_read_at">प्रॉम्प्ट पढ़ने की स्पीड</string>
+    <string name="chat_detail_thought_for">सोचने का समय</string>
+    <string name="chat_detail_drafts_kept">रखे गए ड्राफ़्ट</string>
+    <string name="chat_words_per_second" tools:ignore="PluralsCandidate">%1$d शब्द/s</string>
+    <string name="chat_tokens_per_second">%1$.1f टोकन/s</string>
+    <plurals name="chat_tokens">
+        <item quantity="one">%1$s टोकन</item>
+        <item quantity="other">%1$s टोकन</item>
+    </plurals>
+    <string name="chat_from_cache">कैश से %1$s</string>
+    <string name="chat_seconds">%1$d s</string>
+    <string name="chat_of">%2$s में से %1$s</string>
+
+    <string name="chat_on_this_phone">इस फ़ोन पर</string>
+
+    <string name="chat_copy">कॉपी करें</string>
+    <string name="chat_share">शेयर करें</string>
+    <string name="chat_regenerate">फिर से बनाएँ</string>
+    <string name="chat_edit">एडिट करें</string>
+
+    <string name="chat_this_chat">यह चैट</string>
+    <string name="chat_inference">इन्फ़रेंस</string>
+    <string name="chat_model_values">मॉडल की वैल्यू</string>
+    <plurals name="chat_values_changed">
+        <item quantity="one">इस चैट के लिए %1$d वैल्यू बदली गई</item>
+        <item quantity="other">इस चैट के लिए %1$d वैल्यू बदली गईं</item>
+    </plurals>
+    <string name="chat_in_memory">मेमोरी में</string>
+    <string name="chat_get_more_models">और मॉडल पाएँ</string>
+    <string name="chat_stop_serving_title">%2$s इस्तेमाल करने के लिए %1$s को सर्व करना बंद करें?</string>
+    <string name="chat_stop_serving_text">Wi-Fi पर इसे इस्तेमाल कर रहे कंप्यूटरों का कनेक्शन टूट जाएगा।</string>
+
+    <string name="chat_sampling_title">इस चैट के लिए इन्फ़रेंस</string>
+    <string name="chat_changed_for_this_chat">इस चैट के लिए बदला गया</string>
+    <string name="chat_model_setting">मॉडल की सेटिंग</string>
+
+    <string name="chat_think_title">जवाब से पहले सोचना</string>
+    <string name="chat_think_quick">तेज़</string>
+    <string name="chat_think_balanced">संतुलित</string>
+    <string name="chat_think_deep">गहरा</string>
+    <string name="chat_think_off_hint">सीधे जवाब देता है</string>
+    <string name="chat_think_quick_hint">पहले थोड़ा सोचता है</string>
+    <string name="chat_think_deep_hint">जितना समय चाहिए, उतना लेता है</string>
+
+    <string name="chat_attach_title">अपने संदेश में जोड़ें</string>
+    <string name="chat_photo">फ़ोटो</string>
+    <string name="chat_document">दस्तावेज़</string>
+    <string name="chat_document_kinds">PDF, टेक्स्ट या Markdown</string>
+    <string name="chat_use_library_detail">आपके दस्तावेज़ों से, उनके सोर्स के साथ जवाब देता है</string>
+
+    <string name="chat_starter_plan_week">मेरे हफ़्ते का प्लान बनाएँ</string>
+    <string name="chat_starter_explain">कुछ आसान भाषा में समझाएँ</string>
+    <string name="chat_starter_write_message">संदेश लिखने में मेरी मदद करें</string>
+
+    <string name="chat_voice_starts_fresh">वॉइस मोड नए सिरे से शुरू होता है: यह ऊपर के संदेश नहीं देखता।</string>
+
+    <string name="chat_unnamed_file">फ़ाइल</string>
+    <string name="chat_reading_page">%2$d में से पेज %1$d पढ़ा जा रहा है</string>
+    <plurals name="chat_pages">
+        <item quantity="one">%1$d पेज</item>
+        <item quantity="other">%1$d पेज</item>
+    </plurals>
+
+    <string name="chat_document_gone">आपके ड्राफ़्ट का दस्तावेज़ अब नहीं है।</string>
+    <string name="chat_document_not_added">दस्तावेज़ नहीं जोड़ा जा सका। %1$s</string>
+    <string name="chat_photo_gone">आपके ड्राफ़्ट की एक फ़ोटो अब नहीं है।</string>
+    <string name="chat_photo_not_opened">वह फ़ोटो नहीं खुल सकी।</string>
+    <string name="chat_download_not_cancelled">%1$s का डाउनलोड रद्द नहीं हो सका।</string>
+    <string name="chat_recording_not_saved">रिकॉर्डिंग सेव नहीं हो सकी। थोड़ी जगह खाली करके फिर से कोशिश करें।</string>
+    <string name="chat_nothing_heard">कुछ सुनाई नहीं दिया, इसलिए कुछ नहीं भेजा गया।</string>
+    <string name="chat_no_room_to_listen">सुनने के लिए जगह नहीं है। थोड़ी जगह खाली करके फिर से कोशिश करें।</string>
+    <string name="chat_not_written_down">उसे लिखा नहीं जा सका। फिर से कोशिश करें।</string>
+    <string name="chat_dictation_not_started">डिक्टेशन शुरू नहीं हो सका। फिर से कोशिश करें।</string>
+    <string name="chat_not_read_aloud">वह जवाब पढ़कर नहीं सुनाया जा सका।</string>
+</resources>

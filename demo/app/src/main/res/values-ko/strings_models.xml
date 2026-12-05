@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="models_download_kept">%1$s 보관됨</string>
+    <string name="models_download_after">%1$s 다음</string>
+    <string name="models_download_waiting">시작 대기 중</string>
+    <string name="models_cancel_arrived">%1$s: %2$s 받았어요. 취소하면 삭제돼요.</string>
+    <string name="models_remove_part_arrived">%1$s: 받은 부분은 삭제돼요.</string>
+    <string name="models_remove_nothing_arrived">%1$s: 아직 받은 내용이 없어요.</string>
+    <string name="models_remove_download_title">이 다운로드를 삭제할까요?</string>
+    <string name="models_cancel_download_title">다운로드를 취소할까요?</string>
+    <string name="models_cancel_download">다운로드 취소</string>
+
+    <string name="models_not_on_phone">이 휴대전화에 없음</string>
+    <string name="models_download">다운로드</string>
+    <string name="models_quant_already_here">%1$s 버전은 이미 이 휴대전화에 있어요.</string>
+    <string name="models_size_already_here">%1$s 크기는 이미 이 휴대전화에 있어요.</string>
+    <string name="models_one_size_already_here">한 가지 크기가 이 휴대전화에 있어요.</string>
+    <string name="models_not_for_chat_embedding">채팅용 아님: 임베딩 모델이에요</string>
+    <string name="models_not_for_chat">채팅용 아님: 이 모델은 대화할 수 없어요</string>
+
+    <string name="models_remove_title">%1$s을(를) 삭제할까요?</string>
+    <string name="models_remove_frees">%1$s의 공간이 확보돼요. Hugging Face에서 다시 받을 수 있어요.</string>
+    <string name="models_stop_serving_title">%1$s 제공을 중지하고 삭제할까요?</string>
+    <string name="models_stop_serving_frees">Wi-Fi에서 이 모델을 사용하는 컴퓨터의 연결이 끊겨요. 삭제하면 %1$s의 공간이 확보돼요.</string>
+    <string name="models_stop_and_remove">중지 후 삭제</string>
+    <string name="models_could_not_remove">%1$s을(를) 삭제할 수 없었어요.</string>
+    <string name="models_could_not_cancel">%1$s 다운로드를 취소할 수 없었어요.</string>
+
+    <string name="models_opening">%1$s 여는 중…</string>
+    <string name="models_open_on_hub">Hugging Face에서 열기</string>
+    <string name="models_sizes_not_read">이 모델의 크기를 읽을 수 없었어요.</string>
+    <string name="models_no_runnable_file">이 모델에는 이 앱에서 실행할 수 있는 파일이 없어요.</string>
+    <string name="models_other_sizes_need_network">다른 크기를 보려면 네트워크 연결이 필요해요.</string>
+    <string name="models_done">완료</string>
+    <string name="models_quant">양자화</string>
+    <string name="models_runs_here">실행</string>
+    <string name="models_on_phone">휴대전화에 있음</string>
+    <string name="models_image_reader">이미지 리더</string>
+    <string name="models_included">포함됨</string>
+    <string name="models_page_overline">정보</string>
+    <string name="models_page_source">출처: %1$s</string>
+    <string name="models_tier_smaller">작은 크기</string>
+    <string name="models_tier_recommended">추천</string>
+    <string name="models_tier_best">최고 품질</string>
+
+    <string name="models_purpose_quick">빠른 답변</string>
+    <string name="models_purpose_writing">글쓰기</string>
+    <string name="models_purpose_everyday">일상 대화</string>
+    <string name="models_purpose_deepest">가장 깊이 있는 답변</string>
+    <string name="models_purpose_talk">음성 대화</string>
+    <string name="models_about_quick">가볍고 빨라서 눈 깜짝할 새에 답하고, 사진도 볼 수 있어요. 길거나 까다로운 질문에는 실수할 수 있어요.</string>
+    <string name="models_about_writing">어조를 잘 살려 정성껏 글을 쓰고, 사진도 볼 수 있어요. 조금 느리고, 아주 긴 채팅에서는 메모리가 부족해질 수 있어요.</string>
+    <string name="models_about_thinks">답하기 전에 문제를 단계별로 생각하고, 사진도 볼 수 있어요. 답변을 시작하기까지 시간이 더 걸려요.</string>
+    <string name="models_about_everyday">채팅, 글쓰기, 간단한 도움에 두루 쓰기 좋은 친근한 모델이에요. 사진은 볼 수 없고, 생각 과정을 보여 주지 않아요.</string>
+    <string name="models_about_deepest">추천 모델 중 가장 깊이 있는 답변을 하고, 사진도 볼 수 있어요. 이 휴대전화에는 무거워서 답변이 느리고, 긴 채팅은 덜 기억해요.</string>
+    <string name="models_about_talk">듣고 소리 내어 답하며 자막도 보여 주고, 텍스트로도 채팅할 수 있어요. 작은 모델이라 답변이 짧고 단순해요.</string>
+
+    <string name="models_fit_runs_great">아주 잘 실행됨</string>
+    <string name="models_fit_runs_well">잘 실행됨</string>
+    <string name="models_fit_slow_here">여기서는 느림</string>
+    <string name="models_fit_too_big">너무 큼</string>
+    <string name="models_fit_cant_chat">채팅 불가</string>
+    <string name="models_capability_thinks">생각</string>
+    <string name="models_capability_talks">말하기</string>
+    <string name="models_capability_code">코드 작성</string>
+    <string name="models_capability_embeddings">임베딩</string>
+
+    <string name="models_whats_a_model">모델이란?</string>
+    <string name="models_whats_a_model_text">모델은 질문에 답하는 두뇌예요. 이 휴대전화에 저장된 파일이라서, 나눈 대화는 여기에만 남아요.\n\n큰 모델일수록 더 잘 생각하지만 공간이 더 필요하고 답하는 데 시간이 더 걸려요. 각 모델의 표시는 여기서 얼마나 잘 실행되는지 알려 줘요:</string>
+    <string name="models_got_it">확인</string>
+
+    <string name="models_intro">대화할 모델을 고르세요. 이 휴대전화에서 비공개로, 오프라인으로 실행돼요.</string>
+    <string name="models_no_chat_models">이 휴대전화에 아직 채팅 모델이 없어요.</string>
+    <string name="models_no_matches">일치하는 모델이 없어요. 더 짧은 이름으로 검색해 보세요.</string>
+    <string name="models_search_failed">지금은 Hugging Face를 검색할 수 없어요.</string>
+    <string name="models_offline">오프라인 상태라서 Hugging Face를 검색할 수 없어요.</string>
+    <string name="models_more_failed">더 불러올 수 없었어요.</string>
+    <string name="models_nothing_fits">이 휴대전화에 맞을 만큼 작은 모델이 없어요.</string>
+    <string name="models_search_hint">모델 검색</string>
+    <string name="models_search_filters">검색 필터</string>
+    <string name="models_filters_changed">변경됨</string>
+    <string name="models_too_big_count">이 휴대전화에는 너무 큼(%1$d)</string>
+    <string name="models_pick">이 휴대전화 추천</string>
+    <string name="models_or_pick">또는 용도로 고르기</string>
+    <string name="models_add_one">용도별로 추가…</string>
+    <string name="models_from_catalog">카탈로그에서</string>
+    <string name="models_have_every">추천 모델을 모두 받았어요. Hugging Face에서 더 찾아보세요.</string>
+    <string name="models_from_hub">Hugging Face에서</string>
+    <string name="models_free">%1$s 남음</string>
+    <string name="models_short_on_memory_sized">이 휴대전화는 추천 모델을 실행하기에 메모리가 부족해요. 가장 작은 모델: %1$s, %2$s.</string>
+    <string name="models_short_on_memory">이 휴대전화는 추천 모델을 실행하기에 메모리가 부족해요. 가장 작은 모델: %1$s.</string>
+
+    <string name="models_find_a_model">모델 찾기</string>
+    <string name="models_downloads_intro">받는 모델은 다운로드하는 동안 여기에 표시돼요.</string>
+    <string name="models_needs_you">확인 필요</string>
+    <string name="models_storage">저장 공간</string>
+    <string name="models_used">%1$s 사용 중</string>
+    <string name="models_arrived">받기 완료</string>
+    <plurals name="models_and_more">
+        <item quantity="other">외 %1$d개</item>
+    </plurals>
+    <string name="models_nothing_arriving">받는 중인 항목 없음</string>
+    <plurals name="models_arriving">
+        <item quantity="other">%1$d개 받는 중</item>
+    </plurals>
+    <plurals name="models_arriving_share">
+        <item quantity="other">%1$d개 받는 중 · %2$d%%</item>
+    </plurals>
+
+    <string name="models_reset_to_defaults">기본값으로 재설정</string>
+    <string name="models_sort">정렬</string>
+    <string name="models_sort_most_downloaded">다운로드 많은 순</string>
+    <string name="models_sort_trending">인기 급상승</string>
+    <string name="models_sort_most_liked">좋아요 많은 순</string>
+    <string name="models_sort_newest">최신순</string>
+    <string name="models_sort_recently_updated">최근 업데이트순</string>
+    <string name="models_size_custom">사용자 지정</string>
+    <string name="models_sees_images_note">이미지 입력 태그가 있는 모델만 표시돼요.</string>
+    <string name="models_range_between">%1$s–%2$s B</string>
+    <string name="models_range_up_to">%1$s B 이하</string>
+    <string name="models_range_from">%1$s B 이상</string>
+    <string name="models_range_not_numbers">두 크기를 모두 숫자로 입력하세요.</string>
+    <string name="models_range_not_positive">둘 다 0보다 커야 해요.</string>
+    <string name="models_range_reversed">최소가 최대보다 클 수 없어요.</string>
+    <string name="models_range_problem">%1$s 계속 %2$s 범위로 검색해요.</string>
+    <string name="models_waiting_for_connection">연결 대기 중</string>
+    <string name="models_notification_downloading">%1$s 다운로드 중</string>
+</resources>

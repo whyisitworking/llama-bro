@@ -14,7 +14,6 @@ import com.suhel.llamabro.demo.designsystem.components.SliderRow
 import com.suhel.llamabro.demo.designsystem.components.TypedValue
 import com.suhel.llamabro.demo.designsystem.components.ValueEntry
 import com.suhel.llamabro.demo.text.UiText
-import com.suhel.llamabro.demo.text.resolve
 import com.suhel.llamabro.demo.text.uiPlural
 import com.suhel.llamabro.demo.text.uiText
 import kotlin.math.roundToInt

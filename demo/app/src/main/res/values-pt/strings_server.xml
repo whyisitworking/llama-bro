@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">Começar a servir</string>
+    <string name="server_intro">Sirva um modelo para os computadores desta rede Wi-Fi.</string>
+    <string name="server_intro_detail">Eles se comunicam com ele como fariam com o llama-server: HTTP simples nesta rede Wi-Fi, com sua chave. Deixe o celular no carregador enquanto ele serve.</string>
+    <string name="server_model">Modelo</string>
+    <string name="server_key">Chave</string>
+    <string name="server_type_a_key">Digite uma chave</string>
+    <string name="server_key_not_saved">Não foi possível salvar a chave.</string>
+    <string name="server_key_note">Os computadores enviam esta chave em cada solicitação.</string>
+    <string name="server_requests_at_once">Solicitações simultâneas</string>
+    <string name="server_requests_at_once_note">Mais solicitações ao mesmo tempo dividem o contexto do modelo: cada uma comporta uma conversa mais curta.</string>
+    <string name="server_loading">Carregando %1$s</string>
+    <string name="server_not_started">Não foi possível começar a servir.</string>
+    <string name="server_choose_another_model">Escolher outro modelo</string>
+    <string name="server_failed_memory">Este modelo precisa de mais memória do que há livre. Feche outros apps ou escolha um modelo menor.</string>
+    <string name="server_failed_not_on_phone">Este modelo não está mais neste celular.</string>
+    <string name="server_failed_load">Não foi possível carregar o modelo.</string>
+    <string name="server_failed_port">O celular não conseguiu abrir uma conexão para o servidor. Verifique o Wi-Fi.</string>
+    <string name="server_failed_other">Algo deu errado. Reiniciar o Llama Bro pode ajudar.</string>
+    <string name="server_no_address">Nenhum endereço Wi-Fi encontrado. Redes de convidados costumam impedir que os dispositivos se comuniquem entre si.</string>
+    <string name="server_not_charging">Coloque o celular no carregador para servir por muito tempo.</string>
+    <string name="server_address">Endereço</string>
+    <string name="server_copy_address">Copiar %1$s</string>
+    <string name="server_show">Mostrar</string>
+    <string name="server_hide">Ocultar</string>
+    <string name="server_copy_key">Copiar chave</string>
+    <string name="server_now">Agora</string>
+    <string name="server_serving">Servindo</string>
+    <string name="server_active_requests">Solicitações ativas</string>
+    <string name="server_last_reply_speed">Velocidade da última resposta</string>
+    <string name="server_status">Status</string>
+    <string name="server_no_requests">Nenhuma solicitação ainda</string>
+    <string name="server_no_requests_sentence">Nenhuma solicitação ainda.</string>
+    <string name="server_no_speed">Sem velocidade ainda</string>
+    <string name="server_docked_view">Tela de base</string>
+    <string name="server_docked_view_about">Tela cheia e escurecida, para um celular no carregador</string>
+    <string name="server_connect">Conectar</string>
+    <string name="server_requests">Solicitações</string>
+    <string name="server_slots">%1$d de %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="one">%1$d de %2$d em uso</item>
+        <item quantity="other">%1$d de %2$d em uso</item>
+        <item quantity="many">%1$d de %2$d em uso</item>
+    </plurals>
+    <string name="server_turned_away">recusada</string>
+    <string name="server_tokens_in_out">%1$s entrada / %2$s saída</string>
+    <string name="server_seconds">%1$.1f s</string>
+    <string name="server_heat_none">Nenhuma</string>
+    <string name="server_heat_light">Leve</string>
+    <string name="server_heat_moderate">Moderada</string>
+    <string name="server_heat_severe">Grave</string>
+    <string name="server_heat_critical">Crítica</string>
+    <string name="server_heat_emergency">Emergência</string>
+    <string name="server_heat_shutdown">Desligamento</string>
+
+    <string name="server_docked">Na base</string>
+    <string name="server_tokens_per_second">Tokens por segundo</string>
+
+    <string name="server_pair_question">Parear um computador?</string>
+    <string name="server_pair_text">%1$s está pedindo a chave deste celular. Aprove só se a página dele mostrar este código.</string>
+</resources>

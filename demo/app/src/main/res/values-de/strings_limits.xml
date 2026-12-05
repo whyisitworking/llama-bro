@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$s nutzt mehr Speicher, als frei war. Android schließt eventuell Apps im Hintergrund.</string>
+    <string name="limit_chip_fallback">%1$s läuft auf der %2$s: %3$s.</string>
+    <string name="limit_insufficient_memory">%1$s braucht mehr Speicher, als auf diesem Telefon gerade frei ist.</string>
+    <string name="limit_context_exceeded">Dieser Chat ist länger, als %1$s fassen kann.</string>
+    <string name="limit_no_vision">%1$s kann keine Bilder sehen.</string>
+    <string name="limit_cant_hear">%1$s kann keine Sprachnachrichten hören und hat stattdessen einen Hinweis bekommen.</string>
+    <string name="limit_did_not_start">%1$s ist nicht gestartet. Versuch es noch einmal.</string>
+    <string name="limit_microphone">Llama Bro braucht das Mikrofon, um dich zu hören.</string>
+    <string name="limit_open_settings">Einstellungen öffnen</string>
+    <string name="limit_serving">%1$s wird im WLAN bereitgestellt. Beende die Bereitstellung, um mit %2$s zu chatten.</string>
+    <string name="limit_library_not_searched">Deine Bibliothek konnte nicht durchsucht werden, daher nutzt diese Antwort sie nicht.</string>
+    <string name="limit_model_gone">%1$s ist nicht mehr auf diesem Telefon.</string>
+    <string name="limit_connection_dropped">Die Verbindung wurde unterbrochen.</string>
+    <string name="limit_hub_busy">Hugging Face ist gerade ausgelastet.</string>
+    <string name="limit_download_stopped">Der Download wurde angehalten.</string>
+    <string name="limit_needs_token">Dieses Modell braucht ein Hugging-Face-Token.</string>
+    <string name="limit_add_token">Token hinzufügen</string>
+    <string name="limit_file_damaged">Die Datei dieses Modells auf Hugging Face ist beschädigt. Versuch eine andere Quantisierung.</string>
+    <string name="limit_no_space">Auf diesem Telefon ist nicht genug Platz für dieses Modell.</string>
+    <string name="limit_hub_refused">Hugging Face hat uns diese Datei nicht gegeben.</string>
+    <string name="limit_document_needs_embedder">Dieses Dokument ist zu lang, um es ganz zu senden. Lade %1$s herunter, um es zu durchsuchen.</string>
+    <string name="limit_document_embedder_arriving">Dieses Dokument ist zu lang, um es ganz zu senden. %1$s wird es durchsuchen.</string>
+    <string name="limit_document_searched">Dieses Dokument ist zu lang, um es ganz zu senden. Das Modell durchsucht es stattdessen.</string>
+    <string name="limit_document_not_searched">Das Dokument konnte nicht durchsucht werden.</string>
+    <string name="limit_unreadable_media">Ein Foto oder eine Aufnahme in diesem Chat konnte nicht gelesen werden.</string>
+    <string name="limit_microphone_taken">Eine andere App oder ein Anruf nutzt das Mikrofon.</string>
+    <string name="limit_microphone_rate">Das Mikrofon dieses Telefons nimmt mit einer Rate auf, die der Sprachmodus nicht verarbeiten kann.</string>
+    <string name="limit_voice_did_not_start">Der Sprachmodus konnte nicht starten.</string>
+    <string name="limit_stopped_talking">%1$s hat aufgehört zu sprechen. Versuch es noch einmal.</string>
+    <string name="limit_voice_could_not_answer">Der Sprachmodus konnte darauf nicht antworten.</string>
+    <string name="limit_turn_not_kept">Dieser Beitrag konnte nicht im Chat gespeichert werden. Gib etwas Speicherplatz frei.</string>
+
+    <string name="runs_on_fallback">Läuft auf der %1$s: %2$s.</string>
+    <string name="runs_on_why_none">dieses Telefon hat keine %1$s</string>
+    <string name="runs_on_why_unavailable">die %1$s ist hier nicht verfügbar</string>
+    <string name="runs_on_why_failed">die %1$s konnte es nicht laden</string>
+    <string name="runs_on_moves_after_reply">Wechselt nach dieser Antwort zur %1$s.</string>
+    <string name="runs_on_moves_next_message">Wechselt mit der nächsten Nachricht zur %1$s.</string>
+    <string name="runs_on_moves_fastest_after_reply">Wechselt nach dieser Antwort zum schnellsten Chip.</string>
+    <string name="runs_on_moves_fastest_next_message">Wechselt mit der nächsten Nachricht zum schnellsten Chip.</string>
+    <string name="runs_on_missing_chip">Dieses Telefon hat keine %1$s, daher läuft ein Modell auf dem schnellsten Chip, der es ausführen kann.</string>
+    <string name="context_reloads_after_reply">Lädt nach dieser Antwort mit %1$s neu.</string>
+    <string name="context_reloads_next_message">Lädt mit der nächsten Nachricht mit %1$s neu.</string>
+    <string name="context_reloads_most_after_reply">Lädt nach dieser Antwort mit dem Maximum neu, das passt.</string>
+    <string name="context_reloads_most_next_message">Lädt mit der nächsten Nachricht mit dem Maximum neu, das passt.</string>
+</resources>

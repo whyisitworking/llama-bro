@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">Geral</string>
+    <string name="settings_app">App</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_custom_instructions">Instruções personalizadas</string>
+    <string name="settings_default_model">Modelo padrão</string>
+    <string name="settings_hugging_face_token">Token do Hugging Face</string>
+    <string name="settings_inference">Inferência</string>
+    <string name="settings_processor">Processador</string>
+    <string name="settings_memory">Memória</string>
+    <string name="settings_voice">Voz</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_appearance_about">Layout, tema e Glass</string>
+    <string name="settings_instructions_about">Conte sobre você para todas as conversas</string>
+    <string name="settings_default_model_about">Com qual modelo as novas conversas começam</string>
+    <string name="settings_token_about">Para modelos que precisam de um</string>
+    <string name="settings_processor_about">Onde os modelos rodam: NPU, GPU ou CPU</string>
+    <string name="settings_memory_about">O modelo na memória e quando ele é liberado</string>
+    <string name="settings_inference_about">Contexto, tamanho da resposta e valores de cada modelo</string>
+    <string name="settings_voice_about">Modo de voz e ditado</string>
+    <string name="settings_about_about">Versões e licenças</string>
+    <string name="settings_set">Definidas</string>
+    <string name="settings_not_set">Não definidas</string>
+    <string name="settings_no_token_saved">Nenhum token salvo</string>
+    <string name="settings_not_on_this_phone">Não está neste celular</string>
+    <string name="settings_freed_after_a_minute">Liberado um minuto depois que você sai</string>
+    <string name="settings_freed_after_five_minutes">Liberado 5 minutos depois que você sai</string>
+    <string name="settings_kept_until_needed">Mantido até o Android precisar da memória</string>
+
+    <string name="settings_layout">Layout</string>
+    <string name="settings_layout_sidebar">Barra lateral</string>
+    <string name="settings_layout_chat_list">Lista de conversas</string>
+    <string name="settings_layout_sidebar_about">As conversas abrem pela lateral</string>
+    <string name="settings_layout_chat_list_about">Uma página de conversas, com abas</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_glass_about">Como ficam os botões, as barras e os painéis</string>
+
+    <string name="settings_about_me">Sobre mim</string>
+    <string name="settings_about_me_hint">O que toda conversa deve saber sobre você?</string>
+    <string name="settings_how_to_answer">Como responder</string>
+    <string name="settings_how_to_answer_hint">Como as respostas devem soar?</string>
+
+    <string name="settings_last_used">Último usado</string>
+    <string name="settings_last_used_about">As novas conversas começam com o último modelo que você usou</string>
+
+    <string name="settings_token_intro">Alguns modelos do Hugging Face exigem login. Cole aqui um token de leitura. Ele fica salvo com privacidade neste celular e só é enviado ao Hugging Face.</string>
+    <string name="settings_paste_your_token">Cole seu token</string>
+    <string name="settings_token_not_saved">Não foi possível salvar o token.</string>
+    <string name="settings_token_not_removed">Não foi possível remover o token.</string>
+    <string name="settings_get_a_token">Obter um token no Hugging Face</string>
+    <string name="settings_remove_token_question">Remover seu token do Hugging Face?</string>
+    <string name="settings_remove_token_detail">Você vai precisar adicionar outro para baixar modelos que exigem login.</string>
+    <string name="settings_saved_privately">Salvo com privacidade neste celular</string>
+    <string name="settings_remove_token">Remover seu token do Hugging Face</string>
+
+    <string name="settings_context_length">Tamanho do contexto</string>
+    <string name="settings_reply_length">Tamanho da resposta</string>
+    <string name="settings_models_on_this_phone">Modelos neste celular</string>
+    <string name="settings_context_note">Quanto da conversa o modelo vê de uma vez. Cada tamanho é o máximo que ele recebe: com menos memória livre, recebe menos, até 4k.</string>
+    <string name="settings_context_automatic_about">O máximo que couber na memória, até 16k</string>
+    <string name="settings_context_4k_about">Cerca de 3.000 palavras; usa menos memória</string>
+    <string name="settings_context_8k_about">Cerca de 6.000 palavras</string>
+    <string name="settings_context_16k_about">Cerca de 12.000 palavras</string>
+    <string name="settings_context_32k_about">Cerca de 24.000 palavras, para documentos longos; usa mais memória</string>
+    <string name="settings_reload_note">Alterar isso recarrega o modelo.</string>
+    <string name="settings_length_note">Para todos os modelos e conversas. Uma resposta que atinge o tamanho para, e Continuar a retoma, a menos que a conversa tenha enchido o contexto.</string>
+    <string name="settings_reply_short">Curta</string>
+    <string name="settings_reply_long">Longa</string>
+    <string name="settings_reply_no_limit">Sem limite</string>
+    <string name="settings_reply_automatic_about">Definido pelo nível de Pensar: mais longa quando pensa mais</string>
+    <string name="settings_reply_short_about">Cerca de 750 palavras, incluindo o pensamento</string>
+    <string name="settings_reply_long_about">Cerca de 6.000 palavras, incluindo o pensamento</string>
+    <string name="settings_reply_no_limit_about">Até o modelo parar ou o contexto encher</string>
+    <string name="settings_model_defaults">Padrões do modelo</string>
+    <plurals name="settings_values_changed">
+        <item quantity="one">%1$d valor alterado</item>
+        <item quantity="other">%1$d valores alterados</item>
+        <item quantity="many">%1$d valores alterados</item>
+    </plurals>
+    <string name="settings_showing_values_for">Mostrando os valores para</string>
+    <string name="settings_thinking">Pensando</string>
+    <string name="settings_not_thinking">Sem pensar</string>
+    <string name="settings_values">Valores</string>
+
+    <string name="settings_changed">Alterado</string>
+    <string name="settings_unchanged_card_and_server">Os valores que você não alterou são os padrões do modelo, ou os do llama.cpp quando o modelo não os tem.</string>
+    <string name="settings_unchanged_card">Os valores que você não alterou são os padrões do modelo.</string>
+    <string name="settings_unchanged_server">Os valores que você não alterou são os padrões do llama.cpp.</string>
+    <string name="settings_knob_temperature_meaning">Mais alta é mais aleatória e criativa; mais baixa, mais focada.</string>
+    <string name="settings_knob_top_p_meaning">Escolhe entre as palavras mais prováveis que, juntas, somam esta parcela da probabilidade.</string>
+    <string name="settings_knob_top_k_meaning">Escolhe entre esta quantidade das palavras mais prováveis.</string>
+    <string name="settings_knob_min_p_meaning">Deixa de fora palavras menos prováveis que esta parcela da probabilidade da palavra mais provável.</string>
+    <string name="settings_knob_presence_penalty_meaning">Mais alta faz palavras usadas recentemente terem menos chance de voltar.</string>
+    <string name="settings_knob_limits">%1$s a %2$s</string>
+    <string name="settings_knob_type_number">Digite um número de %1$s.</string>
+    <string name="settings_knob_type_whole_number">Digite um número inteiro de %1$s.</string>
+    <plurals name="settings_knob_most_decimals">
+        <item quantity="one">Use no máximo %1$d casa decimal.</item>
+        <item quantity="other">Use no máximo %1$d casas decimais.</item>
+        <item quantity="many">Use no máximo %1$d casas decimais.</item>
+    </plurals>
+
+    <string name="settings_runs_on">Roda em</string>
+    <string name="settings_chip_automatic_about">O chip mais rápido que consegue rodar o modelo</string>
+    <string name="settings_chip_npu_about">O processador neural, feito para esse tipo de trabalho</string>
+    <string name="settings_chip_gpu_about">O processador gráfico</string>
+    <string name="settings_chip_cpu_about">O processador principal: mais lento, mas todo celular tem um</string>
+
+    <string name="settings_in_memory_now">Na memória agora</string>
+    <string name="settings_after_you_leave">Depois que você sai do app</string>
+    <string name="settings_nothing_loaded">Nada carregado. Um modelo carrega quando você envia uma mensagem.</string>
+    <string name="settings_writing_a_reply">escrevendo uma resposta</string>
+    <string name="settings_unload">Liberar</string>
+    <string name="settings_context_size">contexto de %1$s</string>
+    <string name="settings_keep_one_minute">Liberar depois de um minuto</string>
+    <string name="settings_keep_five_minutes">Liberar depois de 5 minutos</string>
+    <string name="settings_keep_until_needed">Manter até o Android precisar da memória</string>
+    <string name="settings_keep_one_minute_about">Se você der uma olhada rápida em outro app, ele continua pronto</string>
+    <string name="settings_keep_five_minutes_about">Pronto por mais tempo; os outros apps têm menos espaço</string>
+    <string name="settings_keep_until_needed_about">Pronto quando você voltar, a menos que o Android tenha fechado o app</string>
+
+    <string name="settings_voice_intro">No modo de voz, uma pausa de cerca de um segundo envia o que você disse, e falar por cima de uma resposta a interrompe.</string>
+    <string name="settings_voice_intro_detail">No alto-falante, uma resposta alta pode se interromper sozinha; fones de ouvido evitam isso.</string>
+    <string name="settings_reply_voice">Voz das respostas</string>
+    <string name="settings_captions">Legendas</string>
+    <string name="settings_caption_you">Legendar o que você diz</string>
+    <string name="settings_caption_you_about">Suas palavras aparecem enquanto você fala e ficam na conversa</string>
+    <string name="settings_caption_note">Desativado, usa menos memória e suas falas ficam como mensagens de voz. Alterar isso recarrega o modelo.</string>
+    <string name="settings_dictation">Ditado</string>
+    <string name="settings_dictation_automatic_about">O modelo identifica o idioma que você fala</string>
+    <string name="settings_phone_language">O idioma do seu celular</string>
+    <string name="settings_dictation_note">Com um modelo que ouve, toque no microfone em uma conversa para ditar; ele para quando você faz uma pausa. Toque e segure para uma mensagem de voz: solte para enviar, deslize para cancelar ou deslize para cima para gravar sem as mãos.</string>
+    <string name="settings_no_voices">Ainda não há vozes. Converse uma vez com um modelo que fala, e as vozes dele aparecem aqui.</string>
+    <string name="settings_voice_fallback">Um modelo sem esta voz fala com a primeira das suas.</string>
+
+    <string name="settings_versions">Versões</string>
+    <string name="settings_version">Versão</string>
+    <string name="settings_licences">Licenças</string>
+
+    <string name="settings_glass_intro">Cada alteração vale para o app todo quando você solta, e fica salva. Role para vê-la no Glass abaixo.</string>
+    <string name="settings_glass_lighter">Este celular desenha um Glass mais leve para manter a rolagem suave: o desfoque sob as barras é mais grosseiro, e o Glass que não é desenhado por uma barra não tem desfoque.</string>
+    <string name="settings_behind_the_glass">Atrás do Glass</string>
+    <string name="settings_glass_buttons">Botões</string>
+    <string name="settings_glass_fields">Campos</string>
+    <string name="settings_glass_sheets">Painéis</string>
+    <string name="settings_glass_bars">Barras</string>
+    <string name="settings_glass_buttons_title">Botões e o título</string>
+    <string name="settings_glass_fields_title">Barra de mensagem, campos e abas</string>
+    <string name="settings_glass_sheets_title">Painéis que sobem de baixo</string>
+    <string name="settings_glass_bars_title">Atrás das barras superior e inferior</string>
+    <string name="settings_glass_refraction">Refração</string>
+    <string name="settings_glass_refraction_about">Quanto as bordas curvam o que está atrás</string>
+    <string name="settings_glass_blur">Desfoque</string>
+    <string name="settings_glass_blur_about">Quão suave fica a página atrás</string>
+    <string name="settings_glass_tint">Intensidade do tom</string>
+    <string name="settings_glass_tint_about">Quanto cobre o que está atrás</string>
+    <string name="settings_glass_split">Separação de cores</string>
+    <string name="settings_glass_split_about">Quanto separa as cores</string>
+</resources>

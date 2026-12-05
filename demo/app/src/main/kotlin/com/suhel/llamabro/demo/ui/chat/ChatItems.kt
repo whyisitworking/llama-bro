@@ -184,10 +184,11 @@ class ChatItems(
      * with.
      */
     private fun switchLine(m: StoredMessage): UiText =
-        m.modelKey
-            ?.let { key -> runCatching { Names.of(HfModel.parse(key)) }.getOrNull() }
-            ?.let { uiText(R.string.chat_switched_to, it) }
-            ?: m.text.asUiText()
+        modelNameOf(m)?.let { uiText(R.string.chat_switched_to, it) } ?: m.text.asUiText()
+
+    /** The name of the model a row was written with, or null when its key is missing or doesn't parse. */
+    private fun modelNameOf(m: StoredMessage): String? =
+        m.modelKey?.let { key -> runCatching { Names.of(HfModel.parse(key)) }.getOrNull() }
 
     /** The details sheet's lines, each only when it's known: replies stored before version 2 have fewer. */
     private fun details(m: StoredMessage): List<ReplyDetail> {
@@ -198,9 +199,7 @@ class ChatItems(
 
         fun rate(perSecond: Double) = uiText(R.string.chat_tokens_per_second, perSecond)
         return buildList {
-            m.modelKey
-                ?.let { key -> runCatching { Names.of(HfModel.parse(key)) }.getOrNull() }
-                ?.let { add(ReplyDetail(uiText(R.string.common_model), it.asUiText())) }
+            modelNameOf(m)?.let { add(ReplyDetail(uiText(R.string.common_model), it.asUiText())) }
             s?.device?.let { add(ReplyDetail(uiText(R.string.chat_detail_ran_on), it.asUiText())) }
             val words = speed(m.wordsPerSecond)
             val perSecond = s?.tokensPerSecond?.takeIf { it > 0 }?.let(::rate)

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">Umum</string>
+    <string name="settings_app">Aplikasi</string>
+    <string name="settings_appearance">Tampilan</string>
+    <string name="settings_custom_instructions">Instruksi khusus</string>
+    <string name="settings_default_model">Model default</string>
+    <string name="settings_hugging_face_token">Token Hugging Face</string>
+    <string name="settings_inference">Inferensi</string>
+    <string name="settings_processor">Prosesor</string>
+    <string name="settings_memory">Memori</string>
+    <string name="settings_voice">Suara</string>
+    <string name="settings_about">Tentang</string>
+    <string name="settings_appearance_about">Tata letak, tema, dan Glass</string>
+    <string name="settings_instructions_about">Beri tahu setiap obrolan tentang Anda</string>
+    <string name="settings_default_model_about">Model untuk memulai obrolan baru</string>
+    <string name="settings_token_about">Untuk model yang memerlukannya</string>
+    <string name="settings_processor_about">Tempat model berjalan: NPU, GPU, atau CPU</string>
+    <string name="settings_memory_about">Model di memori, dan kapan dikosongkan</string>
+    <string name="settings_inference_about">Konteks, panjang balasan, dan nilai tiap model</string>
+    <string name="settings_voice_about">Mode suara dan dikte</string>
+    <string name="settings_about_about">Versi dan lisensi</string>
+    <string name="settings_set">Diatur</string>
+    <string name="settings_not_set">Belum diatur</string>
+    <string name="settings_no_token_saved">Belum ada token tersimpan</string>
+    <string name="settings_not_on_this_phone">Tidak ada di ponsel ini</string>
+    <string name="settings_freed_after_a_minute">Dikosongkan semenit setelah Anda keluar</string>
+    <string name="settings_freed_after_five_minutes">Dikosongkan 5 menit setelah Anda keluar</string>
+    <string name="settings_kept_until_needed">Disimpan sampai Android memerlukan memorinya</string>
+
+    <string name="settings_layout">Tata letak</string>
+    <string name="settings_layout_sidebar">Bilah samping</string>
+    <string name="settings_layout_chat_list">Daftar obrolan</string>
+    <string name="settings_layout_sidebar_about">Obrolan dibuka dari samping</string>
+    <string name="settings_layout_chat_list_about">Halaman obrolan, dengan tab</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_glass_about">Tampilan tombol, bilah, dan panel</string>
+
+    <string name="settings_about_me">Tentang saya</string>
+    <string name="settings_about_me_hint">Apa yang perlu diketahui setiap obrolan tentang Anda?</string>
+    <string name="settings_how_to_answer">Cara menjawab</string>
+    <string name="settings_how_to_answer_hint">Seperti apa nada balasannya?</string>
+
+    <string name="settings_last_used">Terakhir dipakai</string>
+    <string name="settings_last_used_about">Obrolan baru dimulai dengan model yang terakhir Anda pakai</string>
+
+    <string name="settings_token_intro">Beberapa model di Hugging Face mengharuskan Anda login. Tempel token baca di sini. Token disimpan secara privat di ponsel ini dan hanya dikirim ke Hugging Face.</string>
+    <string name="settings_paste_your_token">Tempel token Anda</string>
+    <string name="settings_token_not_saved">Tidak dapat menyimpan token.</string>
+    <string name="settings_token_not_removed">Tidak dapat menghapus token.</string>
+    <string name="settings_get_a_token">Dapatkan token di Hugging Face</string>
+    <string name="settings_remove_token_question">Hapus token Hugging Face Anda?</string>
+    <string name="settings_remove_token_detail">Anda perlu menambahkannya lagi untuk mengunduh model yang mengharuskan login.</string>
+    <string name="settings_saved_privately">Disimpan secara privat di ponsel ini</string>
+    <string name="settings_remove_token">Hapus token Hugging Face Anda</string>
+
+    <string name="settings_context_length">Panjang konteks</string>
+    <string name="settings_reply_length">Panjang balasan</string>
+    <string name="settings_models_on_this_phone">Model di ponsel ini</string>
+    <string name="settings_context_note">Seberapa banyak obrolan yang dilihat model sekaligus. Setiap ukuran adalah batas maksimal: jika memori yang tersedia lebih sedikit, model mendapat lebih sedikit, hingga 4k.</string>
+    <string name="settings_context_automatic_about">Sebanyak yang muat di memori, hingga 16k</string>
+    <string name="settings_context_4k_about">Sekitar 3.000 kata; memori paling sedikit</string>
+    <string name="settings_context_8k_about">Sekitar 6.000 kata</string>
+    <string name="settings_context_16k_about">Sekitar 12.000 kata</string>
+    <string name="settings_context_32k_about">Sekitar 24.000 kata, untuk dokumen panjang; memori paling banyak</string>
+    <string name="settings_reload_note">Mengubahnya akan memuat ulang model.</string>
+    <string name="settings_length_note">Untuk setiap model dan obrolan. Balasan yang mencapai batas panjangnya akan berhenti, dan Lanjutkan akan meneruskannya, kecuali obrolan sudah memenuhi konteks.</string>
+    <string name="settings_reply_short">Pendek</string>
+    <string name="settings_reply_long">Panjang</string>
+    <string name="settings_reply_no_limit">Tanpa batas</string>
+    <string name="settings_reply_automatic_about">Diatur oleh level Berpikir: makin banyak berpikir, makin panjang</string>
+    <string name="settings_reply_short_about">Sekitar 750 kata, termasuk proses berpikir</string>
+    <string name="settings_reply_long_about">Sekitar 6.000 kata, termasuk proses berpikir</string>
+    <string name="settings_reply_no_limit_about">Sampai model berhenti atau konteks penuh</string>
+    <string name="settings_model_defaults">Default model</string>
+    <plurals name="settings_values_changed">
+        <item quantity="other">%1$d nilai diubah</item>
+    </plurals>
+    <string name="settings_showing_values_for">Menampilkan nilai untuk</string>
+    <string name="settings_thinking">Berpikir</string>
+    <string name="settings_not_thinking">Tanpa berpikir</string>
+    <string name="settings_values">Nilai</string>
+
+    <string name="settings_changed">Diubah</string>
+    <string name="settings_unchanged_card_and_server">Nilai yang belum Anda ubah adalah default model, atau default llama.cpp jika model tidak punya.</string>
+    <string name="settings_unchanged_card">Nilai yang belum Anda ubah adalah default model.</string>
+    <string name="settings_unchanged_server">Nilai yang belum Anda ubah adalah default llama.cpp.</string>
+    <string name="settings_knob_temperature_meaning">Makin tinggi makin acak dan kreatif; makin rendah makin fokus.</string>
+    <string name="settings_knob_top_p_meaning">Memilih dari kata-kata paling mungkin yang jika dijumlahkan mencapai porsi peluang ini.</string>
+    <string name="settings_knob_top_k_meaning">Memilih dari sejumlah ini kata yang paling mungkin.</string>
+    <string name="settings_knob_min_p_meaning">Mengabaikan kata yang peluangnya kurang dari porsi ini dari peluang kata yang paling mungkin.</string>
+    <string name="settings_knob_presence_penalty_meaning">Makin tinggi, kata yang baru dipakai makin kecil kemungkinannya muncul lagi.</string>
+    <string name="settings_knob_limits">%1$s sampai %2$s</string>
+    <string name="settings_knob_type_number">Ketik angka dari %1$s.</string>
+    <string name="settings_knob_type_whole_number">Ketik bilangan bulat dari %1$s.</string>
+    <plurals name="settings_knob_most_decimals">
+        <item quantity="other">Gunakan paling banyak %1$d angka desimal.</item>
+    </plurals>
+
+    <string name="settings_runs_on">Berjalan di</string>
+    <string name="settings_chip_automatic_about">Chip tercepat yang bisa menjalankan model</string>
+    <string name="settings_chip_npu_about">Prosesor neural, dibuat untuk pekerjaan semacam ini</string>
+    <string name="settings_chip_gpu_about">Prosesor grafis</string>
+    <string name="settings_chip_cpu_about">Prosesor utama: lebih lambat, tetapi ada di setiap ponsel</string>
+
+    <string name="settings_in_memory_now">Di memori sekarang</string>
+    <string name="settings_after_you_leave">Setelah Anda keluar dari aplikasi</string>
+    <string name="settings_nothing_loaded">Tidak ada yang dimuat. Model dimuat saat Anda mengirim pesan.</string>
+    <string name="settings_writing_a_reply">sedang menulis balasan</string>
+    <string name="settings_unload">Keluarkan</string>
+    <string name="settings_context_size">Konteks %1$s</string>
+    <string name="settings_keep_one_minute">Kosongkan setelah semenit</string>
+    <string name="settings_keep_five_minutes">Kosongkan setelah 5 menit</string>
+    <string name="settings_keep_until_needed">Simpan sampai Android memerlukan memorinya</string>
+    <string name="settings_keep_one_minute_about">Melihat aplikasi lain sebentar tetap membuatnya siap</string>
+    <string name="settings_keep_five_minutes_about">Siap lebih lama; aplikasi lain mendapat ruang lebih sedikit</string>
+    <string name="settings_keep_until_needed_about">Siap saat Anda kembali, kecuali Android menutup aplikasi</string>
+
+    <string name="settings_voice_intro">Di mode suara, jeda sekitar satu detik akan mengirim ucapan Anda, dan berbicara saat balasan diputar akan menghentikannya.</string>
+    <string name="settings_voice_intro_detail">Lewat speaker, balasan yang keras bisa menghentikan dirinya sendiri; headphone mencegah hal itu.</string>
+    <string name="settings_reply_voice">Suara balasan</string>
+    <string name="settings_captions">Teks</string>
+    <string name="settings_caption_you">Tampilkan teks ucapan Anda</string>
+    <string name="settings_caption_you_about">Kata-kata Anda muncul saat Anda berbicara dan tetap ada di obrolan</string>
+    <string name="settings_caption_note">Jika nonaktif, memori yang dipakai lebih sedikit, dan giliran Anda tetap berupa pesan suara. Mengubahnya akan memuat ulang model.</string>
+    <string name="settings_dictation">Dikte</string>
+    <string name="settings_dictation_automatic_about">Model mengenali bahasa yang Anda ucapkan</string>
+    <string name="settings_phone_language">Bahasa ponsel Anda</string>
+    <string name="settings_dictation_note">Dengan model yang bisa mendengar, ketuk mikrofon di obrolan untuk mendikte; dikte berhenti saat Anda jeda. Tahan untuk pesan suara: lepaskan untuk mengirim, geser untuk membatalkan, atau geser ke atas untuk merekam tanpa memegang.</string>
+    <string name="settings_no_voices">Belum ada suara. Bicaralah sekali dengan model yang bisa berbicara, dan suaranya akan muncul di sini.</string>
+    <string name="settings_voice_fallback">Model yang tidak punya suara ini akan berbicara dengan suara pertamanya sendiri.</string>
+
+    <string name="settings_versions">Versi</string>
+    <string name="settings_version">Versi</string>
+    <string name="settings_licences">Lisensi</string>
+
+    <string name="settings_glass_intro">Setiap perubahan diterapkan ke seluruh aplikasi saat Anda melepas jari, dan disimpan. Gulir untuk melihatnya pada kaca di bawah.</string>
+    <string name="settings_glass_lighter">Ponsel ini menggambar kaca yang lebih ringan agar gulir tetap lancar: blur di bawah bilah lebih kasar, dan kaca yang tidak digambar oleh bilah tidak punya blur di dalamnya.</string>
+    <string name="settings_behind_the_glass">Di balik kaca</string>
+    <string name="settings_glass_buttons">Tombol</string>
+    <string name="settings_glass_fields">Kolom</string>
+    <string name="settings_glass_sheets">Panel</string>
+    <string name="settings_glass_bars">Bilah</string>
+    <string name="settings_glass_buttons_title">Tombol dan judul</string>
+    <string name="settings_glass_fields_title">Bilah pesan, kolom, dan tab</string>
+    <string name="settings_glass_sheets_title">Panel yang muncul dari bawah</string>
+    <string name="settings_glass_bars_title">Di balik bilah atas dan bawah</string>
+    <string name="settings_glass_refraction">Refraksi</string>
+    <string name="settings_glass_refraction_about">Seberapa jauh tepinya membelokkan yang ada di belakang</string>
+    <string name="settings_glass_blur">Blur</string>
+    <string name="settings_glass_blur_about">Seberapa lembut halaman di belakangnya terlihat</string>
+    <string name="settings_glass_tint">Kekuatan rona</string>
+    <string name="settings_glass_tint_about">Seberapa banyak ia menutupi yang ada di belakang</string>
+    <string name="settings_glass_split">Pemisahan warna</string>
+    <string name="settings_glass_split_about">Seberapa jauh ia memisahkan warna</string>
+</resources>

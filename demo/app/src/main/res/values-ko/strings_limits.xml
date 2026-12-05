@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$s의 메모리 사용량이 남은 메모리보다 많아요. Android가 백그라운드 앱을 닫을 수 있어요.</string>
+    <string name="limit_chip_fallback">%1$s: %2$s에서 실행 중이에요. %3$s.</string>
+    <string name="limit_insufficient_memory">%1$s 실행에 필요한 메모리가 지금 이 휴대전화의 남은 메모리보다 많아요.</string>
+    <string name="limit_context_exceeded">이 채팅이 %1$s의 처리 한도보다 길어요.</string>
+    <string name="limit_no_vision">%1$s은(는) 이미지를 볼 수 없어요.</string>
+    <string name="limit_cant_hear">%1$s은(는) 음성 메시지를 들을 수 없어서 대신 메모를 받았어요.</string>
+    <string name="limit_did_not_start">%1$s을(를) 시작하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="limit_microphone">Llama Bro가 음성을 들으려면 마이크가 필요해요.</string>
+    <string name="limit_open_settings">설정 열기</string>
+    <string name="limit_serving">%1$s을(를) Wi-Fi에 제공 중이에요. %2$s와(과) 채팅하려면 제공을 중지하세요.</string>
+    <string name="limit_library_not_searched">라이브러리를 검색할 수 없어서 이 답변에는 라이브러리가 사용되지 않았어요.</string>
+    <string name="limit_model_gone">%1$s이(가) 더 이상 이 휴대전화에 없어요.</string>
+    <string name="limit_connection_dropped">연결이 끊겼어요.</string>
+    <string name="limit_hub_busy">지금은 Hugging Face가 혼잡해요.</string>
+    <string name="limit_download_stopped">다운로드가 중지됐어요.</string>
+    <string name="limit_needs_token">이 모델에는 Hugging Face 토큰이 필요해요.</string>
+    <string name="limit_add_token">토큰 추가</string>
+    <string name="limit_file_damaged">Hugging Face에 있는 이 모델의 파일이 손상됐어요. 다른 양자화를 선택해 보세요.</string>
+    <string name="limit_no_space">이 휴대전화에 이 모델을 저장할 공간이 부족해요.</string>
+    <string name="limit_hub_refused">Hugging Face에서 이 파일을 받을 수 없었어요.</string>
+    <string name="limit_document_needs_embedder">이 문서는 너무 길어서 전체를 보낼 수 없어요. 검색하려면 %1$s 모델을 다운로드하세요.</string>
+    <string name="limit_document_embedder_arriving">이 문서는 너무 길어서 전체를 보낼 수 없어요. %1$s 모델이 문서를 검색할 거예요.</string>
+    <string name="limit_document_searched">이 문서는 너무 길어서 전체를 보낼 수 없어요. 대신 모델이 문서를 검색해요.</string>
+    <string name="limit_document_not_searched">문서를 검색할 수 없었어요.</string>
+    <string name="limit_unreadable_media">이 채팅의 사진이나 녹음을 읽을 수 없었어요.</string>
+    <string name="limit_microphone_taken">다른 앱이나 통화에서 마이크를 사용하고 있어요.</string>
+    <string name="limit_microphone_rate">이 휴대전화 마이크의 녹음 샘플링 속도는 음성 모드에서 지원되지 않아요.</string>
+    <string name="limit_voice_did_not_start">음성을 시작할 수 없었어요.</string>
+    <string name="limit_stopped_talking">%1$s이(가) 말을 멈췄어요. 다시 시도해 주세요.</string>
+    <string name="limit_voice_could_not_answer">음성으로 답할 수 없었어요.</string>
+    <string name="limit_turn_not_kept">이번 대화를 채팅에 저장할 수 없었어요. 저장 공간을 확보하세요.</string>
+
+    <string name="runs_on_fallback">%1$s에서 실행 중이에요. %2$s.</string>
+    <string name="runs_on_why_none">이 휴대전화에는 %1$s가 없어요</string>
+    <string name="runs_on_why_unavailable">여기서는 %1$s를 사용할 수 없어요</string>
+    <string name="runs_on_why_failed">%1$s에서 불러오지 못했어요</string>
+    <string name="runs_on_moves_after_reply">이 답변이 끝나면 %1$s로 전환돼요.</string>
+    <string name="runs_on_moves_next_message">다음 메시지부터 %1$s로 전환돼요.</string>
+    <string name="runs_on_moves_fastest_after_reply">이 답변이 끝나면 가장 빠른 칩으로 전환돼요.</string>
+    <string name="runs_on_moves_fastest_next_message">다음 메시지부터 가장 빠른 칩으로 전환돼요.</string>
+    <string name="runs_on_missing_chip">이 휴대전화에는 %1$s가 없어서, 모델을 실행할 수 있는 가장 빠른 칩에서 실행해요.</string>
+    <string name="context_reloads_after_reply">이 답변이 끝나면 %1$s로 다시 불러와요.</string>
+    <string name="context_reloads_next_message">다음 메시지부터 %1$s로 다시 불러와요.</string>
+    <string name="context_reloads_most_after_reply">이 답변이 끝나면 들어갈 수 있는 최대 크기로 다시 불러와요.</string>
+    <string name="context_reloads_most_next_message">다음 메시지부터 들어갈 수 있는 최대 크기로 다시 불러와요.</string>
+</resources>

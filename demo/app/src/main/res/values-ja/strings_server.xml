@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">提供を開始</string>
+    <string name="server_intro">このWi-Fi上のパソコンにモデルを提供します。</string>
+    <string name="server_intro_detail">パソコンからはllama-serverと同じように利用できます。このWi-Fi上のプレーンなHTTPで、キーを使って接続します。提供中はスマートフォンを充電器につないでおいてください。</string>
+    <string name="server_model">モデル</string>
+    <string name="server_key">キー</string>
+    <string name="server_type_a_key">キーを入力</string>
+    <string name="server_key_not_saved">キーを保存できませんでした。</string>
+    <string name="server_key_note">パソコンはリクエストのたびにこのキーを送信します。</string>
+    <string name="server_requests_at_once">同時リクエスト数</string>
+    <string name="server_requests_at_once_note">同時リクエストを増やすとモデルのコンテキストが分割され、各リクエストで扱えるチャットが短くなります。</string>
+    <string name="server_loading">%1$sを読み込み中</string>
+    <string name="server_not_started">提供を開始できませんでした。</string>
+    <string name="server_choose_another_model">別のモデルを選択</string>
+    <string name="server_failed_memory">このモデルには空きメモリを超えるメモリが必要です。他のアプリを閉じるか、小さいモデルを選択してください。</string>
+    <string name="server_failed_not_on_phone">このモデルはもうこのスマートフォンにありません。</string>
+    <string name="server_failed_load">モデルを読み込めませんでした。</string>
+    <string name="server_failed_port">スマートフォンでサーバーの接続を開けませんでした。Wi-Fiを確認してください。</string>
+    <string name="server_failed_other">問題が発生しました。Llama Broを再起動すると解決する場合があります。</string>
+    <string name="server_no_address">Wi-Fiアドレスが見つかりません。ゲストネットワークでは、デバイス間の通信がブロックされていることがよくあります。</string>
+    <string name="server_not_charging">長時間提供するには、スマートフォンを充電器につないでください。</string>
+    <string name="server_address">アドレス</string>
+    <string name="server_copy_address">%1$sをコピー</string>
+    <string name="server_show">表示</string>
+    <string name="server_hide">非表示</string>
+    <string name="server_copy_key">キーをコピー</string>
+    <string name="server_now">現在</string>
+    <string name="server_serving">提供中</string>
+    <string name="server_active_requests">処理中のリクエスト</string>
+    <string name="server_last_reply_speed">直近の返信速度</string>
+    <string name="server_status">ステータス</string>
+    <string name="server_no_requests">まだリクエストはありません</string>
+    <string name="server_no_requests_sentence">まだリクエストはありません。</string>
+    <string name="server_no_speed">速度はまだありません</string>
+    <string name="server_docked_view">ドック表示</string>
+    <string name="server_docked_view_about">全画面の暗い表示。充電中のスマートフォン向け</string>
+    <string name="server_connect">接続</string>
+    <string name="server_requests">リクエスト</string>
+    <string name="server_slots">%1$d / %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="other">%1$d / %2$d 使用中</item>
+    </plurals>
+    <string name="server_turned_away">拒否</string>
+    <string name="server_tokens_in_out">入力\u00A0%1$s / 出力\u00A0%2$s</string>
+    <string name="server_seconds">%1$.1f秒</string>
+    <string name="server_heat_none">なし</string>
+    <string name="server_heat_light">軽度</string>
+    <string name="server_heat_moderate">中程度</string>
+    <string name="server_heat_severe">重度</string>
+    <string name="server_heat_critical">危険</string>
+    <string name="server_heat_emergency">緊急</string>
+    <string name="server_heat_shutdown">シャットダウン</string>
+
+    <string name="server_docked">ドック</string>
+    <string name="server_tokens_per_second">毎秒トークン数</string>
+
+    <string name="server_pair_question">パソコンをペア設定しますか？</string>
+    <string name="server_pair_text">%1$sがこのスマートフォンのキーを要求しています。そのページにこのコードが表示されている場合のみ承認してください。</string>
+</resources>

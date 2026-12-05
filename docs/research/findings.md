@@ -5182,10 +5182,30 @@ pass before anything was built on it (D25, the PA plan).
   in 20 of 20 rounds after the fix; `demo/scripts/check.sh` passes.
 - **Means:** 2.2.0-alpha was tagged but not released; 2.2.1-alpha carries the fix.
 
+<a id="f229"></a>
+### F229. The demo's English lived in about 860 Kotlin literals; three kinds of it would not have translated by moving strings alone
+
+- **Finding:** A scan of `demo/app/src/main` (previews, preview data and the database's SQL left out) found 860 literals
+  that read as words in 110 files, against 13 string resources in the app and 89 in the design system. Once the lint
+  rule `DemoHardcodedText` ran on the tree it reported 475 still in the app and 46 in the design system after the
+  first two areas. Three kinds needed more than a resource each:
+  text assembled below the screens (`Limit`, `Problem`, `ChatProblem`, `Format`, the download panel's line), which now
+  carries `UiText`; text stored in the database (a failed reply's line, and the "New chat", "Voice message" and
+  "Image" titles, which the title prompt also reads), which stays as stored and is translated where shown; and
+  numbers formatted with `Locale.ROOT` ("2.7 GB" in German), which now follow the phone's locale. The first version of
+  the lint rule let constants through; "Choose a model" and "New chat" showed English that way.
+- **Fixed with it:** a reply with one token read "1 tokens" (now a plural); chat dates used a fixed "d MMM" pattern
+  (now `getBestDateTimePattern`).
+- **Evidence:** `HardcodedTextDetectorTest` (six cases, constants included); lint reports no `DemoHardcodedText` in
+  either module; `TranslationsTest`; `StoredFailureTest`; `LanguageScreenshotsTest` (German and Japanese, light and
+  dark).
+- **Means:** D264. The translations are machine-written and unreviewed by native speakers.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F229 | The demo's English in ~860 literals; stored, assembled and number text needed more than a resource | D264 |
 | F228 | Settings saves on the app scope could land out of order; ordered now (2.2.1-alpha) | F226, F227 |
 | F227 | `AudioRoutesTest.speechErrorPassesStatus` failed once in CI; does not reproduce alone | F226 |
 | F226 | Upgrade stage close: host gates pass; device contract holds; perf and real-model runs show nothing the upgrade caused | F212, F218-F225 |

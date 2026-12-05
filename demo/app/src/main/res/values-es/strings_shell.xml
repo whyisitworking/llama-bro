@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_running">Activo</string>
+
+    <string name="shell_this_week">Esta semana</string>
+    <string name="shell_earlier">Antes</string>
+
+    <string name="shell_preview">%1$s: %2$s</string>
+
+    <plurals name="shell_models_on_phone">
+        <item quantity="one">%1$d en este teléfono</item>
+        <item quantity="other">%1$d en este teléfono</item>
+        <item quantity="many">%1$d en este teléfono</item>
+    </plurals>
+    <plurals name="shell_models_downloading">
+        <item quantity="one">%1$d descargando</item>
+        <item quantity="other">%1$d descargando</item>
+        <item quantity="many">%1$d descargando</item>
+    </plurals>
+
+    <string name="shell_rename">Cambiar nombre</string>
+    <string name="shell_delete">Borrar</string>
+    <string name="shell_delete_question">¿Borrar “%1$s”?</string>
+    <string name="shell_delete_detail">Se borran sus mensajes, con las fotos y grabaciones que contengan.</string>
+    <string name="shell_chat_name">Nombre del chat</string>
+</resources>

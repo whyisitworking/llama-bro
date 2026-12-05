@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search_documents">Buscar en tus documentos</string>
+    <string name="library_search">Buscar</string>
+    <string name="library_intro">Tus documentos, para buscar en este teléfono.</string>
+    <string name="library_intro_detail">Agrega archivos PDF, de texto y Markdown, y luego pregunta sobre ellos en un chat. Se indexan aquí y nada sale del teléfono.</string>
+    <string name="library_documents">Documentos</string>
+    <string name="library_kept_on_phone">Los documentos y su índice se quedan en este teléfono y no se respaldan.</string>
+    <string name="library_how_it_works">Cómo funciona</string>
+    <string name="library_add_a_file">Agrega un archivo</string>
+    <string name="library_add_a_file_about">PDF, texto o Markdown, de hasta %1$s</string>
+    <string name="library_indexed_here">Se indexa en este teléfono</string>
+    <string name="library_indexed_here_about">Dividido en fragmentos, se busca por significado</string>
+    <string name="library_ask_in_chat">Pregunta sobre él en un chat</string>
+    <string name="library_ask_in_chat_about">Toca + y activa %1$s</string>
+    <string name="library_remove_question">¿Quitar %1$s?</string>
+    <string name="library_remove_document_detail">Sus fragmentos salen de la biblioteca. Tu archivo se queda donde está.</string>
+    <string name="library_remove_embedder_detail">Tus documentos se quedan, pero no podrás buscar en ellos ni agregar más hasta que vuelvas a obtener %1$s.</string>
+    <string name="library_remove_named">Quitar %1$s</string>
+
+    <string name="library_add_a_document">Agregar un documento</string>
+    <string name="library_rebuild_the_index">Reconstruir el índice</string>
+    <string name="library_add_once_embedder_here">Podrás agregar documentos cuando llegue %1$s.</string>
+    <string name="library_add_once_rebuilt">Podrás agregar documentos cuando termine la reconstrucción.</string>
+
+    <string name="library_needed_to_index">Necesario para indexar y buscar</string>
+    <string name="library_built_by_another">Índice creado con otro modelo de embeddings. Reconstrúyelo para buscar.</string>
+    <plurals name="library_rebuild_note">
+        <item quantity="one">Al reconstruir, tu %1$d documento se vuelve a indexar con %2$s. No se borra nada.</item>
+        <item quantity="other">Al reconstruir, tus %1$d documentos se vuelven a indexar con %2$s. No se borra nada.</item>
+        <item quantity="many">Al reconstruir, tus %1$d documentos se vuelven a indexar con %2$s. No se borra nada.</item>
+    </plurals>
+
+    <string name="library_waiting">Esperando</string>
+    <string name="library_reading">Leyendo</string>
+    <string name="library_reading_page">Leyendo la página %1$d de %2$d</string>
+    <string name="library_indexing">Indexando</string>
+    <string name="library_saving">Guardando</string>
+    <string name="library_stopping">Deteniendo</string>
+    <string name="library_rebuilding">Reconstruyendo</string>
+    <plurals name="library_passages_of">
+        <item quantity="one">%1$d de %2$d fragmento</item>
+        <item quantity="other">%1$d de %2$d fragmentos</item>
+        <item quantity="many">%1$d de %2$d fragmentos</item>
+    </plurals>
+    <plurals name="library_passages">
+        <item quantity="one">%1$d fragmento</item>
+        <item quantity="other">%1$d fragmentos</item>
+        <item quantity="many">%1$d fragmentos</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="one">%1$d página</item>
+        <item quantity="other">%1$d páginas</item>
+        <item quantity="many">%1$d páginas</item>
+    </plurals>
+    <string name="library_kind_text">Texto</string>
+
+    <string name="library_not_added">No se pudo agregar.</string>
+    <string name="library_refused_unsupported">Solo texto, Markdown y PDF.</string>
+    <string name="library_refused_too_large">Pesa más de %1$s.</string>
+    <string name="library_refused_no_text">No tiene texto.</string>
+    <string name="library_refused_unreadable">No se pudo abrir.</string>
+    <string name="library_refused_pdf_too_large">Su texto pesa más de %1$s.</string>
+    <string name="library_refused_pdf_no_text">No tiene texto. Puede ser un escaneo.</string>
+    <string name="library_refused_pdf_protected">Está protegido con contraseña o usa una seguridad que este teléfono no puede leer.</string>
+    <string name="library_refused_no_pdf_reader">Para leer PDF se necesita Android 12 con una actualización reciente del sistema.</string>
+    <string name="library_rebuild_first">Primero reconstruye el índice.</string>
+    <string name="library_failed_indexing">Algo salió mal al indexarlo.</string>
+    <string name="library_the_file">El archivo</string>
+
+    <string name="library_rebuild_failed">No se pudo reconstruir el índice.</string>
+    <string name="library_adding_under_way">Todavía se están agregando documentos.</string>
+    <string name="library_nothing_deleted">No se borró nada.</string>
+    <string name="library_remove_failed">No se pudo quitar %1$s.</string>
+    <string name="library_remove_document_failed">No se pudo quitar el documento.</string>
+    <string name="library_still_in_library">Sigue en la biblioteca.</string>
+    <string name="library_cancel_failed">No se pudo cancelar la descarga de %1$s.</string>
+    <string name="library_still_on_phone">Sigue en el teléfono.</string>
+    <string name="library_search_failed">No se pudo buscar en tus documentos.</string>
+    <string name="library_another_embedder">Otro modelo de embeddings creó el índice.</string>
+    <string name="library_documents_unchanged">Tus documentos no cambiaron.</string>
+    <string name="library_nothing_found">Nada en tus documentos coincide con eso.</string>
+
+    <string name="library_only_the_start">Solo se muestra el inicio de este documento.</string>
+    <string name="library_text_not_kept">Su texto no se guarda. Vuelve a agregar el archivo para leerlo aquí.</string>
+</resources>

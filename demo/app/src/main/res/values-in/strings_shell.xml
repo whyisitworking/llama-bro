@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_running">Berjalan</string>
+
+    <string name="shell_this_week">Minggu ini</string>
+    <string name="shell_earlier">Sebelumnya</string>
+
+    <string name="shell_preview">%1$s: %2$s</string>
+
+    <plurals name="shell_models_on_phone">
+        <item quantity="other">%1$d di ponsel ini</item>
+    </plurals>
+    <plurals name="shell_models_downloading">
+        <item quantity="other">%1$d sedang diunduh</item>
+    </plurals>
+
+    <string name="shell_rename">Ganti nama</string>
+    <string name="shell_delete">Hapus</string>
+    <string name="shell_delete_question">Hapus “%1$s”?</string>
+    <string name="shell_delete_detail">Pesan-pesannya akan dihapus, beserta foto dan rekaman di dalamnya.</string>
+    <string name="shell_chat_name">Nama obrolan</string>
+</resources>

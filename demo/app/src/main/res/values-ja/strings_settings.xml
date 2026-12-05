@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">一般</string>
+    <string name="settings_app">アプリ</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_custom_instructions">カスタム指示</string>
+    <string name="settings_default_model">デフォルトのモデル</string>
+    <string name="settings_hugging_face_token">Hugging Faceのトークン</string>
+    <string name="settings_inference">推論</string>
+    <string name="settings_processor">プロセッサ</string>
+    <string name="settings_memory">メモリ</string>
+    <string name="settings_voice">音声</string>
+    <string name="settings_about">このアプリについて</string>
+    <string name="settings_appearance_about">レイアウト、テーマ、Glass</string>
+    <string name="settings_instructions_about">すべてのチャットにあなたのことを伝えます</string>
+    <string name="settings_default_model_about">新しいチャットで最初に使うモデル</string>
+    <string name="settings_token_about">トークンが必要なモデル用</string>
+    <string name="settings_processor_about">モデルの実行場所：NPU、GPU、CPU</string>
+    <string name="settings_memory_about">メモリ内のモデルと、解放のタイミング</string>
+    <string name="settings_inference_about">コンテキスト、返信の長さ、各モデルの値</string>
+    <string name="settings_voice_about">音声モードと音声入力</string>
+    <string name="settings_about_about">バージョンとライセンス</string>
+    <string name="settings_set">設定済み</string>
+    <string name="settings_not_set">未設定</string>
+    <string name="settings_no_token_saved">トークンは保存されていません</string>
+    <string name="settings_not_on_this_phone">このスマートフォンにありません</string>
+    <string name="settings_freed_after_a_minute">アプリを離れて1分後に解放</string>
+    <string name="settings_freed_after_five_minutes">アプリを離れて5分後に解放</string>
+    <string name="settings_kept_until_needed">Androidがメモリを必要とするまで保持</string>
+
+    <string name="settings_layout">レイアウト</string>
+    <string name="settings_layout_sidebar">サイドバー</string>
+    <string name="settings_layout_chat_list">チャットリスト</string>
+    <string name="settings_layout_sidebar_about">チャットを横から開きます</string>
+    <string name="settings_layout_chat_list_about">タブ付きのチャットページ</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_theme_system">システム</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_glass_about">ボタン、バー、シートの見た目</string>
+
+    <string name="settings_about_me">自分について</string>
+    <string name="settings_about_me_hint">すべてのチャットに知っておいてほしいことは？</string>
+    <string name="settings_how_to_answer">回答のしかた</string>
+    <string name="settings_how_to_answer_hint">どんな口調で返信してほしいですか？</string>
+
+    <string name="settings_last_used">最後に使用したモデル</string>
+    <string name="settings_last_used_about">新しいチャットは最後に使用したモデルで始まります</string>
+
+    <string name="settings_token_intro">Hugging Faceの一部のモデルはログインが必要です。読み取り用トークンをここに貼り付けてください。トークンはこのスマートフォン内に非公開で保存され、Hugging Faceにのみ送信されます。</string>
+    <string name="settings_paste_your_token">トークンを貼り付け</string>
+    <string name="settings_token_not_saved">トークンを保存できませんでした。</string>
+    <string name="settings_token_not_removed">トークンを削除できませんでした。</string>
+    <string name="settings_get_a_token">Hugging Faceでトークンを取得</string>
+    <string name="settings_remove_token_question">Hugging Faceのトークンを削除しますか？</string>
+    <string name="settings_remove_token_detail">ログインが必要なモデルをダウンロードするには、トークンを再度追加する必要があります。</string>
+    <string name="settings_saved_privately">このスマートフォンに非公開で保存済み</string>
+    <string name="settings_remove_token">Hugging Faceのトークンを削除</string>
+
+    <string name="settings_context_length">コンテキスト長</string>
+    <string name="settings_reply_length">返信の長さ</string>
+    <string name="settings_models_on_this_phone">このスマートフォン内のモデル</string>
+    <string name="settings_context_note">モデルが一度に参照できるチャットの量です。各サイズは上限で、空きメモリが少ないときはそれより小さくなります（最小4k）。</string>
+    <string name="settings_context_automatic_about">メモリに収まる最大サイズ（上限16k）</string>
+    <string name="settings_context_4k_about">約3,000語、メモリ使用量は最小</string>
+    <string name="settings_context_8k_about">約6,000語</string>
+    <string name="settings_context_16k_about">約12,000語</string>
+    <string name="settings_context_32k_about">約24,000語、長いドキュメント向け、メモリ使用量は最大</string>
+    <string name="settings_reload_note">変更するとモデルが再読み込みされます。</string>
+    <string name="settings_length_note">すべてのモデルとチャットに適用されます。返信は上限に達すると停止し、チャットがコンテキストを使い切っていなければ「続ける」で続きを生成できます。</string>
+    <string name="settings_reply_short">短い</string>
+    <string name="settings_reply_long">長い</string>
+    <string name="settings_reply_no_limit">制限なし</string>
+    <string name="settings_reply_automatic_about">思考レベルに応じて設定：思考が多いほど長くなります</string>
+    <string name="settings_reply_short_about">約750語（思考を含む）</string>
+    <string name="settings_reply_long_about">約6,000語（思考を含む）</string>
+    <string name="settings_reply_no_limit_about">モデルが停止するか、コンテキストがいっぱいになるまで</string>
+    <string name="settings_model_defaults">モデルのデフォルト</string>
+    <plurals name="settings_values_changed">
+        <item quantity="other">%1$d個の値を変更済み</item>
+    </plurals>
+    <string name="settings_showing_values_for">表示する値</string>
+    <string name="settings_thinking">思考あり</string>
+    <string name="settings_not_thinking">思考なし</string>
+    <string name="settings_values">値</string>
+
+    <string name="settings_changed">変更済み</string>
+    <string name="settings_unchanged_card_and_server">変更していない値はモデルのデフォルトです。モデルにない場合はllama.cppのデフォルトです。</string>
+    <string name="settings_unchanged_card">変更していない値はモデルのデフォルトです。</string>
+    <string name="settings_unchanged_server">変更していない値はllama.cppのデフォルトです。</string>
+    <string name="settings_knob_temperature_meaning">高いほどランダムで創造的に、低いほど的を絞った回答になります。</string>
+    <string name="settings_knob_top_p_meaning">確率の高い単語から順に、合計がこの割合に達するまでの候補から選びます。</string>
+    <string name="settings_knob_top_k_meaning">確率の高い単語のうち、この数の候補から選びます。</string>
+    <string name="settings_knob_min_p_meaning">最も確率の高い単語に対して、確率がこの割合より低い単語を除外します。</string>
+    <string name="settings_knob_presence_penalty_meaning">高いほど、最近使われた単語が再び出にくくなります。</string>
+    <string name="settings_knob_limits">%1$s～%2$s</string>
+    <string name="settings_knob_type_number">%1$sの数値を入力してください。</string>
+    <string name="settings_knob_type_whole_number">%1$sの整数を入力してください。</string>
+    <plurals name="settings_knob_most_decimals">
+        <item quantity="other">小数点以下は%1$d桁までにしてください。</item>
+    </plurals>
+
+    <string name="settings_runs_on">実行場所</string>
+    <string name="settings_chip_automatic_about">モデルを実行できる最速のチップ</string>
+    <string name="settings_chip_npu_about">この種の処理のためのニューラルプロセッサ</string>
+    <string name="settings_chip_gpu_about">グラフィックプロセッサ</string>
+    <string name="settings_chip_cpu_about">メインプロセッサ。低速ですが、どのスマートフォンにも搭載されています</string>
+
+    <string name="settings_in_memory_now">現在メモリ内</string>
+    <string name="settings_after_you_leave">アプリを離れた後</string>
+    <string name="settings_nothing_loaded">何も読み込まれていません。メッセージを送信するとモデルが読み込まれます。</string>
+    <string name="settings_writing_a_reply">返信を作成中</string>
+    <string name="settings_unload">解放</string>
+    <string name="settings_context_size">コンテキスト%1$s</string>
+    <string name="settings_keep_one_minute">1分後に解放</string>
+    <string name="settings_keep_five_minutes">5分後に解放</string>
+    <string name="settings_keep_until_needed">Androidがメモリを必要とするまで保持</string>
+    <string name="settings_keep_one_minute_about">他のアプリを少し見るだけなら、すぐに使える状態を保ちます</string>
+    <string name="settings_keep_five_minutes_about">より長く待機しますが、他のアプリが使えるメモリは減ります</string>
+    <string name="settings_keep_until_needed_about">Androidがアプリを終了しない限り、戻ったときにすぐ使えます</string>
+
+    <string name="settings_voice_intro">音声モードでは、1秒ほど黙ると話した内容が送信され、返信中に話すと返信が止まります。</string>
+    <string name="settings_voice_intro_detail">スピーカーでは、大きな音の返信が自分自身を止めてしまうことがあります。ヘッドホンを使うと防げます。</string>
+    <string name="settings_reply_voice">返信の音声</string>
+    <string name="settings_captions">字幕</string>
+    <string name="settings_caption_you">自分の発言に字幕を表示</string>
+    <string name="settings_caption_you_about">話すと言葉が表示され、チャットに残ります</string>
+    <string name="settings_caption_note">オフにするとメモリ使用量が減り、あなたの発言はボイスメッセージとして残ります。変更するとモデルが再読み込みされます。</string>
+    <string name="settings_dictation">音声入力</string>
+    <string name="settings_dictation_automatic_about">話している言語をモデルが判別します</string>
+    <string name="settings_phone_language">スマートフォンの言語</string>
+    <string name="settings_dictation_note">音声を聞き取れるモデルなら、チャットでマイクをタップすると音声入力でき、話を止めると終了します。長押しするとボイスメッセージを録音できます。指を離すと送信、スライドでキャンセル、上にスライドするとハンズフリーで録音します。</string>
+    <string name="settings_no_voices">まだ音声がありません。話せるモデルと一度会話すると、その音声がここに表示されます。</string>
+    <string name="settings_voice_fallback">この音声がないモデルは、自身の最初の音声で話します。</string>
+
+    <string name="settings_versions">バージョン</string>
+    <string name="settings_version">バージョン</string>
+    <string name="settings_licences">ライセンス</string>
+
+    <string name="settings_glass_intro">変更は指を離すとアプリ全体に適用され、保存されます。スクロールすると、下のGlassで確認できます。</string>
+    <string name="settings_glass_lighter">このスマートフォンでは、スクロールを滑らかに保つために軽量なGlassを描画します。バーの下のぼかしは粗くなり、バー以外のGlassには内側のぼかしがありません。</string>
+    <string name="settings_behind_the_glass">Glassの背後</string>
+    <string name="settings_glass_buttons">ボタン</string>
+    <string name="settings_glass_fields">フィールド</string>
+    <string name="settings_glass_sheets">シート</string>
+    <string name="settings_glass_bars">バー</string>
+    <string name="settings_glass_buttons_title">ボタンとタイトル</string>
+    <string name="settings_glass_fields_title">メッセージバー、フィールド、タブ</string>
+    <string name="settings_glass_sheets_title">下から表示されるシート</string>
+    <string name="settings_glass_bars_title">上下のバーの背後</string>
+    <string name="settings_glass_refraction">屈折</string>
+    <string name="settings_glass_refraction_about">縁で背後がどれだけ曲がって見えるか</string>
+    <string name="settings_glass_blur">ぼかし</string>
+    <string name="settings_glass_blur_about">背後のページがどれだけぼやけて見えるか</string>
+    <string name="settings_glass_tint">色合いの量</string>
+    <string name="settings_glass_tint_about">背後をどれだけ覆うか</string>
+    <string name="settings_glass_split">色の分離</string>
+    <string name="settings_glass_split_about">色をどれだけ離すか</string>
+</resources>

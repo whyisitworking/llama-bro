@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">Coba lagi</string>
+    <string name="common_try_again_sentence">Coba lagi.</string>
+    <string name="common_remove">Hapus</string>
+    <string name="common_save">Simpan</string>
+    <string name="common_reset">Reset</string>
+    <string name="common_reply">Balasan</string>
+    <string name="common_switch_model">Ganti model</string>
+    <string name="common_stop_serving">Berhenti menyajikan</string>
+    <string name="common_start_a_chat">Mulai obrolan</string>
+    <string name="common_start_new_chat">Mulai obrolan baru</string>
+    <string name="common_new_chat">Obrolan baru</string>
+    <string name="common_get_a_model">Dapatkan model</string>
+    <string name="common_use_for_new_chats">Pakai untuk obrolan baru</string>
+    <string name="common_use_my_library">Pakai pustaka saya</string>
+    <string name="common_smaller_size">Ukuran lebih kecil</string>
+    <string name="common_another_size">Ukuran lain</string>
+    <string name="common_reset_to_model_defaults">Reset ke default model</string>
+    <string name="common_search_chats">Cari obrolan</string>
+    <string name="common_cancel">Batal</string>
+    <string name="common_download_named">Unduh %1$s</string>
+
+    <string name="common_chats">Obrolan</string>
+    <string name="common_models">Model</string>
+    <string name="common_library">Pustaka</string>
+    <string name="common_server">Server</string>
+    <string name="common_settings">Setelan</string>
+    <string name="common_downloads">Unduhan</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">Otomatis</string>
+    <string name="common_default">Default</string>
+    <string name="common_off">Nonaktif</string>
+    <string name="common_on_this_phone">Di ponsel ini</string>
+    <string name="common_fits_this_phone">Cocok untuk ponsel ini</string>
+    <string name="common_any_size">Semua ukuran</string>
+    <string name="common_size">Ukuran</string>
+    <string name="common_sees_images">Bisa melihat gambar</string>
+    <string name="common_thinks_it_through">Berpikir matang</string>
+    <string name="common_stopped">Berhenti</string>
+    <string name="common_arriving">Sedang diunduh</string>
+    <string name="common_downloading">Mengunduh</string>
+    <string name="common_reading">Membaca</string>
+    <string name="common_throttling">Throttling</string>
+    <string name="common_a_token_is_saved">Token tersimpan</string>
+    <string name="common_search_index">Indeks pencarian</string>
+    <string name="common_today">Hari ini</string>
+    <string name="common_server_running">Server berjalan</string>
+
+    <string name="common_knob_temperature">Temperature</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">Presence penalty</string>
+
+    <string name="common_you">Anda</string>
+    <string name="common_model">Model</string>
+    <string name="common_message">Pesan</string>
+    <string name="common_voice_message">Pesan suara</string>
+    <string name="common_image">Gambar</string>
+
+    <string name="common_whats_on_your_mind">Apa yang sedang Anda pikirkan?</string>
+    <string name="common_no_chats_yet">Belum ada obrolan. Mulai satu.</string>
+    <string name="common_no_chats_match">Tidak ada obrolan yang cocok.</string>
+
+    <string name="common_microphone_not_opened">Mikrofon tidak dapat dibuka.</string>
+    <string name="common_message_not_sent">Pesan itu tidak dapat dikirim.</string>
+    <string name="common_that_did_not_work">Itu tidak berhasil.</string>
+    <string name="common_no_file_picker">Ponsel ini tidak punya pemilih file.</string>
+    <string name="common_no_photo_picker">Ponsel ini tidak punya pemilih foto.</string>
+    <string name="common_library_rebuilding">Pustaka sedang dibangun ulang.</string>
+</resources>

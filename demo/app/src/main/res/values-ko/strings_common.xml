@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">다시 시도</string>
+    <string name="common_try_again_sentence">다시 시도해 주세요.</string>
+    <string name="common_remove">삭제</string>
+    <string name="common_save">저장</string>
+    <string name="common_reset">재설정</string>
+    <string name="common_reply">답변</string>
+    <string name="common_switch_model">모델 전환</string>
+    <string name="common_stop_serving">제공 중지</string>
+    <string name="common_start_a_chat">채팅 시작</string>
+    <string name="common_start_new_chat">새 채팅 시작</string>
+    <string name="common_new_chat">새 채팅</string>
+    <string name="common_get_a_model">모델 받기</string>
+    <string name="common_use_for_new_chats">새 채팅에 사용</string>
+    <string name="common_use_my_library">내 라이브러리 사용</string>
+    <string name="common_smaller_size">더 작은 크기</string>
+    <string name="common_another_size">다른 크기</string>
+    <string name="common_reset_to_model_defaults">모델 기본값으로 재설정</string>
+    <string name="common_search_chats">채팅 검색</string>
+    <string name="common_cancel">취소</string>
+    <string name="common_download_named">%1$s 다운로드</string>
+
+    <string name="common_chats">채팅</string>
+    <string name="common_models">모델</string>
+    <string name="common_library">라이브러리</string>
+    <string name="common_server">서버</string>
+    <string name="common_settings">설정</string>
+    <string name="common_downloads">다운로드</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">자동</string>
+    <string name="common_default">기본</string>
+    <string name="common_off">사용 안함</string>
+    <string name="common_on_this_phone">이 휴대전화에 있음</string>
+    <string name="common_fits_this_phone">이 휴대전화에 맞음</string>
+    <string name="common_any_size">모든 크기</string>
+    <string name="common_size">크기</string>
+    <string name="common_sees_images">이미지 인식</string>
+    <string name="common_thinks_it_through">깊이 생각함</string>
+    <string name="common_stopped">중지됨</string>
+    <string name="common_arriving">받는 중</string>
+    <string name="common_downloading">다운로드 중</string>
+    <string name="common_reading">읽는 중</string>
+    <string name="common_throttling">발열 제한</string>
+    <string name="common_a_token_is_saved">토큰 저장됨</string>
+    <string name="common_search_index">검색 색인</string>
+    <string name="common_today">오늘</string>
+    <string name="common_server_running">서버 실행 중</string>
+
+    <string name="common_knob_temperature">온도</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">존재 페널티</string>
+
+    <string name="common_you">나</string>
+    <string name="common_model">모델</string>
+    <string name="common_message">메시지</string>
+    <string name="common_voice_message">음성 메시지</string>
+    <string name="common_image">이미지</string>
+
+    <string name="common_whats_on_your_mind">어떤 이야기를 해 볼까요?</string>
+    <string name="common_no_chats_yet">아직 채팅이 없어요. 새로 시작해 보세요.</string>
+    <string name="common_no_chats_match">일치하는 채팅이 없어요.</string>
+
+    <string name="common_microphone_not_opened">마이크를 열 수 없었어요.</string>
+    <string name="common_message_not_sent">메시지를 보내지 못했어요.</string>
+    <string name="common_that_did_not_work">제대로 되지 않았어요.</string>
+    <string name="common_no_file_picker">이 휴대전화에는 파일 선택 도구가 없어요.</string>
+    <string name="common_no_photo_picker">이 휴대전화에는 사진 선택 도구가 없어요.</string>
+    <string name="common_library_rebuilding">라이브러리를 다시 만드는 중이에요.</string>
+</resources>

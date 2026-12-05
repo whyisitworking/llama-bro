@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_running">चल रहा है</string>
+
+    <string name="shell_this_week">इस हफ़्ते</string>
+    <string name="shell_earlier">पहले</string>
+
+    <string name="shell_preview">%1$s: %2$s</string>
+
+    <plurals name="shell_models_on_phone">
+        <item quantity="one">इस फ़ोन पर %1$d</item>
+        <item quantity="other">इस फ़ोन पर %1$d</item>
+    </plurals>
+    <plurals name="shell_models_downloading">
+        <item quantity="one">%1$d डाउनलोड हो रहा है</item>
+        <item quantity="other">%1$d डाउनलोड हो रहे हैं</item>
+    </plurals>
+
+    <string name="shell_rename">नाम बदलें</string>
+    <string name="shell_delete">मिटाएँ</string>
+    <string name="shell_delete_question">“%1$s” मिटाएँ?</string>
+    <string name="shell_delete_detail">इसके संदेश मिट जाएँगे, उनमें मौजूद फ़ोटो और रिकॉर्डिंग के साथ।</string>
+    <string name="shell_chat_name">चैट का नाम</string>
+</resources>

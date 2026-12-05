@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">일반</string>
+    <string name="settings_app">앱</string>
+    <string name="settings_appearance">모양</string>
+    <string name="settings_custom_instructions">맞춤 지침</string>
+    <string name="settings_default_model">기본 모델</string>
+    <string name="settings_hugging_face_token">Hugging Face 토큰</string>
+    <string name="settings_inference">추론</string>
+    <string name="settings_processor">프로세서</string>
+    <string name="settings_memory">메모리</string>
+    <string name="settings_voice">음성</string>
+    <string name="settings_about">정보</string>
+    <string name="settings_appearance_about">레이아웃, 테마, Glass</string>
+    <string name="settings_instructions_about">모든 채팅에 나에 대해 알려 주기</string>
+    <string name="settings_default_model_about">새 채팅을 시작할 모델</string>
+    <string name="settings_token_about">토큰이 필요한 모델용</string>
+    <string name="settings_processor_about">모델 실행 위치: NPU, GPU 또는 CPU</string>
+    <string name="settings_memory_about">메모리에 있는 모델과 해제 시점</string>
+    <string name="settings_inference_about">컨텍스트, 답변 길이, 모델별 값</string>
+    <string name="settings_voice_about">음성 모드와 받아쓰기</string>
+    <string name="settings_about_about">버전 및 라이선스</string>
+    <string name="settings_set">설정됨</string>
+    <string name="settings_not_set">설정 안 됨</string>
+    <string name="settings_no_token_saved">저장된 토큰 없음</string>
+    <string name="settings_not_on_this_phone">이 휴대전화에 없음</string>
+    <string name="settings_freed_after_a_minute">앱을 나가고 1분 후 해제</string>
+    <string name="settings_freed_after_five_minutes">앱을 나가고 5분 후 해제</string>
+    <string name="settings_kept_until_needed">Android에 메모리가 필요할 때까지 유지</string>
+
+    <string name="settings_layout">레이아웃</string>
+    <string name="settings_layout_sidebar">사이드바</string>
+    <string name="settings_layout_chat_list">채팅 목록</string>
+    <string name="settings_layout_sidebar_about">옆에서 채팅 열기</string>
+    <string name="settings_layout_chat_list_about">탭이 있는 채팅 페이지</string>
+    <string name="settings_theme">테마</string>
+    <string name="settings_theme_system">시스템</string>
+    <string name="settings_theme_light">라이트</string>
+    <string name="settings_theme_dark">다크</string>
+    <string name="settings_glass_about">버튼, 바, 시트의 모양</string>
+
+    <string name="settings_about_me">내 소개</string>
+    <string name="settings_about_me_hint">모든 채팅이 나에 대해 알아야 할 것은 무엇인가요?</string>
+    <string name="settings_how_to_answer">답변 방식</string>
+    <string name="settings_how_to_answer_hint">답변이 어떤 말투였으면 하나요?</string>
+
+    <string name="settings_last_used">마지막으로 사용한 모델</string>
+    <string name="settings_last_used_about">새 채팅은 마지막으로 사용한 모델로 시작해요</string>
+
+    <string name="settings_token_intro">Hugging Face의 일부 모델은 로그인이 필요해요. 여기에 읽기 토큰을 붙여넣으세요. 토큰은 이 휴대전화에 비공개로 저장되며 Hugging Face로만 전송돼요.</string>
+    <string name="settings_paste_your_token">토큰 붙여넣기</string>
+    <string name="settings_token_not_saved">토큰을 저장할 수 없었어요.</string>
+    <string name="settings_token_not_removed">토큰을 삭제할 수 없었어요.</string>
+    <string name="settings_get_a_token">Hugging Face에서 토큰 받기</string>
+    <string name="settings_remove_token_question">Hugging Face 토큰을 삭제할까요?</string>
+    <string name="settings_remove_token_detail">로그인이 필요한 모델을 다운로드하려면 토큰을 다시 추가해야 해요.</string>
+    <string name="settings_saved_privately">이 휴대전화에 비공개로 저장됨</string>
+    <string name="settings_remove_token">Hugging Face 토큰 삭제</string>
+
+    <string name="settings_context_length">컨텍스트 길이</string>
+    <string name="settings_reply_length">답변 길이</string>
+    <string name="settings_models_on_this_phone">이 휴대전화에 있는 모델</string>
+    <string name="settings_context_note">모델이 한 번에 볼 수 있는 채팅의 양이에요. 각 크기는 최대값이며, 남은 메모리가 적으면 최소 4k까지 줄어들어요.</string>
+    <string name="settings_context_automatic_about">메모리에 들어가는 최대 크기, 최대 16k</string>
+    <string name="settings_context_4k_about">약 3,000단어, 메모리를 가장 적게 사용</string>
+    <string name="settings_context_8k_about">약 6,000단어</string>
+    <string name="settings_context_16k_about">약 12,000단어</string>
+    <string name="settings_context_32k_about">약 24,000단어, 긴 문서용, 메모리를 가장 많이 사용</string>
+    <string name="settings_reload_note">변경하면 모델을 다시 불러와요.</string>
+    <string name="settings_length_note">모든 모델과 채팅에 적용돼요. 답변이 길이 제한에 도달하면 멈추고, 채팅이 컨텍스트를 다 채우지 않았다면 ‘계속’으로 이어서 쓸 수 있어요.</string>
+    <string name="settings_reply_short">짧게</string>
+    <string name="settings_reply_long">길게</string>
+    <string name="settings_reply_no_limit">제한 없음</string>
+    <string name="settings_reply_automatic_about">생각 수준에 따라 설정: 더 많이 생각할수록 길어져요</string>
+    <string name="settings_reply_short_about">약 750단어, 생각 포함</string>
+    <string name="settings_reply_long_about">약 6,000단어, 생각 포함</string>
+    <string name="settings_reply_no_limit_about">모델이 멈추거나 컨텍스트가 가득 찰 때까지</string>
+    <string name="settings_model_defaults">모델 기본값</string>
+    <plurals name="settings_values_changed">
+        <item quantity="other">값 %1$d개 변경됨</item>
+    </plurals>
+    <string name="settings_showing_values_for">표시할 값</string>
+    <string name="settings_thinking">생각 사용</string>
+    <string name="settings_not_thinking">생각 사용 안함</string>
+    <string name="settings_values">값</string>
+
+    <string name="settings_changed">변경됨</string>
+    <string name="settings_unchanged_card_and_server">변경하지 않은 값은 모델 기본값이며, 모델에 없으면 llama.cpp 기본값이에요.</string>
+    <string name="settings_unchanged_card">변경하지 않은 값은 모델 기본값이에요.</string>
+    <string name="settings_unchanged_server">변경하지 않은 값은 llama.cpp 기본값이에요.</string>
+    <string name="settings_knob_temperature_meaning">높을수록 무작위적이고 창의적이며, 낮을수록 집중된 답변이 나와요.</string>
+    <string name="settings_knob_top_p_meaning">확률이 높은 단어부터 합계가 이 비율에 도달할 때까지의 후보 중에서 골라요.</string>
+    <string name="settings_knob_top_k_meaning">확률이 가장 높은 단어 중 이 개수만큼의 후보에서 골라요.</string>
+    <string name="settings_knob_min_p_meaning">가장 확률이 높은 단어에 비해 확률이 이 비율보다 낮은 단어를 제외해요.</string>
+    <string name="settings_knob_presence_penalty_meaning">높을수록 최근에 사용된 단어가 다시 나올 가능성이 낮아져요.</string>
+    <string name="settings_knob_limits">%1$s~%2$s</string>
+    <string name="settings_knob_type_number">%1$s 사이의 숫자를 입력하세요.</string>
+    <string name="settings_knob_type_whole_number">%1$s 사이의 정수를 입력하세요.</string>
+    <plurals name="settings_knob_most_decimals">
+        <item quantity="other">소수점 이하 %1$d자리까지 입력하세요.</item>
+    </plurals>
+
+    <string name="settings_runs_on">실행 위치</string>
+    <string name="settings_chip_automatic_about">모델을 실행할 수 있는 가장 빠른 칩</string>
+    <string name="settings_chip_npu_about">이런 작업을 위해 만들어진 신경망 프로세서</string>
+    <string name="settings_chip_gpu_about">그래픽 프로세서</string>
+    <string name="settings_chip_cpu_about">메인 프로세서: 느리지만 모든 휴대전화에 있어요</string>
+
+    <string name="settings_in_memory_now">지금 메모리에 있음</string>
+    <string name="settings_after_you_leave">앱을 나간 후</string>
+    <string name="settings_nothing_loaded">불러온 모델이 없어요. 메시지를 보내면 모델을 불러와요.</string>
+    <string name="settings_writing_a_reply">답변 작성 중</string>
+    <string name="settings_unload">해제</string>
+    <string name="settings_context_size">컨텍스트 %1$s</string>
+    <string name="settings_keep_one_minute">1분 후 해제</string>
+    <string name="settings_keep_five_minutes">5분 후 해제</string>
+    <string name="settings_keep_until_needed">Android에 메모리가 필요할 때까지 유지</string>
+    <string name="settings_keep_one_minute_about">다른 앱을 잠깐 봐도 바로 사용할 수 있어요</string>
+    <string name="settings_keep_five_minutes_about">더 오래 준비되어 있지만, 다른 앱이 쓸 공간이 줄어요</string>
+    <string name="settings_keep_until_needed_about">Android가 앱을 닫지 않았다면 돌아왔을 때 바로 사용할 수 있어요</string>
+
+    <string name="settings_voice_intro">음성 모드에서는 1초쯤 말을 멈추면 말한 내용이 전송되고, 답변 중에 말하면 답변이 멈춰요.</string>
+    <string name="settings_voice_intro_detail">스피커로 들으면 큰 소리의 답변이 스스로 멈출 수 있어요. 헤드폰을 쓰면 이를 막을 수 있어요.</string>
+    <string name="settings_reply_voice">답변 음성</string>
+    <string name="settings_captions">자막</string>
+    <string name="settings_caption_you">내 말에 자막 표시</string>
+    <string name="settings_caption_you_about">말하는 동안 내 말이 표시되고 채팅에 남아요</string>
+    <string name="settings_caption_note">끄면 메모리를 덜 쓰고, 내 말은 음성 메시지로 남아요. 변경하면 모델을 다시 불러와요.</string>
+    <string name="settings_dictation">받아쓰기</string>
+    <string name="settings_dictation_automatic_about">사용하는 언어를 모델이 알아내요</string>
+    <string name="settings_phone_language">휴대전화 언어</string>
+    <string name="settings_dictation_note">들을 수 있는 모델이라면 채팅에서 마이크를 탭해 받아쓰기를 하고, 말을 멈추면 끝나요. 길게 누르면 음성 메시지를 녹음해요. 손을 떼면 전송, 밀면 취소, 위로 밀면 핸즈프리로 녹음해요.</string>
+    <string name="settings_no_voices">아직 음성이 없어요. 말할 수 있는 모델과 한 번 대화하면 그 음성이 여기에 표시돼요.</string>
+    <string name="settings_voice_fallback">이 음성이 없는 모델은 자신의 첫 번째 음성으로 말해요.</string>
+
+    <string name="settings_versions">버전</string>
+    <string name="settings_version">버전</string>
+    <string name="settings_licences">라이선스</string>
+
+    <string name="settings_glass_intro">손을 떼면 변경 사항이 앱 전체에 적용되고 저장돼요. 스크롤하면 아래 Glass에서 확인할 수 있어요.</string>
+    <string name="settings_glass_lighter">이 휴대전화는 스크롤을 부드럽게 유지하려고 가벼운 Glass를 그려요. 바 아래의 흐림은 거칠어지고, 바가 아닌 Glass에는 안쪽 흐림이 없어요.</string>
+    <string name="settings_behind_the_glass">Glass 뒤</string>
+    <string name="settings_glass_buttons">버튼</string>
+    <string name="settings_glass_fields">입력란</string>
+    <string name="settings_glass_sheets">시트</string>
+    <string name="settings_glass_bars">바</string>
+    <string name="settings_glass_buttons_title">버튼과 제목</string>
+    <string name="settings_glass_fields_title">메시지 바, 입력란, 탭</string>
+    <string name="settings_glass_sheets_title">아래에서 올라오는 시트</string>
+    <string name="settings_glass_bars_title">상단 및 하단 바 뒤</string>
+    <string name="settings_glass_refraction">굴절</string>
+    <string name="settings_glass_refraction_about">가장자리가 뒤쪽을 얼마나 휘어 보이게 하는지</string>
+    <string name="settings_glass_blur">흐림</string>
+    <string name="settings_glass_blur_about">뒤쪽 페이지가 얼마나 흐리게 보이는지</string>
+    <string name="settings_glass_tint">색조 양</string>
+    <string name="settings_glass_tint_about">뒤쪽을 얼마나 가리는지</string>
+    <string name="settings_glass_split">색 분리</string>
+    <string name="settings_glass_split_about">색을 얼마나 멀리 떨어뜨리는지</string>
+</resources>

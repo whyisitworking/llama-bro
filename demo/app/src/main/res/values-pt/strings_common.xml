@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">Tentar de novo</string>
+    <string name="common_try_again_sentence">Tente de novo.</string>
+    <string name="common_remove">Remover</string>
+    <string name="common_save">Salvar</string>
+    <string name="common_reset">Redefinir</string>
+    <string name="common_reply">Resposta</string>
+    <string name="common_switch_model">Trocar de modelo</string>
+    <string name="common_stop_serving">Parar de servir</string>
+    <string name="common_start_a_chat">Começar uma conversa</string>
+    <string name="common_start_new_chat">Começar uma nova conversa</string>
+    <string name="common_new_chat">Nova conversa</string>
+    <string name="common_get_a_model">Obter um modelo</string>
+    <string name="common_use_for_new_chats">Usar em novas conversas</string>
+    <string name="common_use_my_library">Usar minha biblioteca</string>
+    <string name="common_smaller_size">Tamanho menor</string>
+    <string name="common_another_size">Outro tamanho</string>
+    <string name="common_reset_to_model_defaults">Redefinir para os padrões do modelo</string>
+    <string name="common_search_chats">Pesquisar conversas</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_download_named">Baixar %1$s</string>
+
+    <string name="common_chats">Conversas</string>
+    <string name="common_models">Modelos</string>
+    <string name="common_library">Biblioteca</string>
+    <string name="common_server">Servidor</string>
+    <string name="common_settings">Configurações</string>
+    <string name="common_downloads">Downloads</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">Automático</string>
+    <string name="common_default">Padrão</string>
+    <string name="common_off">Desativado</string>
+    <string name="common_on_this_phone">Neste celular</string>
+    <string name="common_fits_this_phone">Cabe neste celular</string>
+    <string name="common_any_size">Qualquer tamanho</string>
+    <string name="common_size">Tamanho</string>
+    <string name="common_sees_images">Vê imagens</string>
+    <string name="common_thinks_it_through">Pensa com calma</string>
+    <string name="common_stopped">Interrompida</string>
+    <string name="common_arriving">Chegando</string>
+    <string name="common_downloading">Baixando</string>
+    <string name="common_reading">Lendo</string>
+    <string name="common_throttling">Limitação térmica</string>
+    <string name="common_a_token_is_saved">Há um token salvo</string>
+    <string name="common_search_index">Índice de pesquisa</string>
+    <string name="common_today">Hoje</string>
+    <string name="common_server_running">Servidor ativo</string>
+
+    <string name="common_knob_temperature">Temperatura</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">Penalidade de presença</string>
+
+    <string name="common_you">Você</string>
+    <string name="common_model">Modelo</string>
+    <string name="common_message">Mensagem</string>
+    <string name="common_voice_message">Mensagem de voz</string>
+    <string name="common_image">Imagem</string>
+
+    <string name="common_whats_on_your_mind">No que você está pensando?</string>
+    <string name="common_no_chats_yet">Nenhuma conversa ainda. Comece uma.</string>
+    <string name="common_no_chats_match">Nenhuma conversa encontrada.</string>
+
+    <string name="common_microphone_not_opened">Não foi possível abrir o microfone.</string>
+    <string name="common_message_not_sent">Não foi possível enviar essa mensagem.</string>
+    <string name="common_that_did_not_work">Isso não funcionou.</string>
+    <string name="common_no_file_picker">Este celular não tem seletor de arquivos.</string>
+    <string name="common_no_photo_picker">Este celular não tem seletor de fotos.</string>
+    <string name="common_library_rebuilding">A biblioteca está sendo reconstruída.</string>
+</resources>

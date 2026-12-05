@@ -134,9 +134,9 @@ object DownloadViews {
 
     /**
      * What a ✕ on [key]'s download asks, on a row and on the card; null when it cancels at once. One that [stopped]
-     * always asks, as its ✕ removes it. Any other asks past [CANCEL_ASKS_BYTES] arrived: "Gemma 3 4B: 0.9 of 3.4 GB has
-     * arrived. Cancelling deletes it.", in the one progress string ([Format.arrivedText]), or, with no total known, what
-     * arrived alone ("420 MB has arrived."), so the question is never skipped.
+     * always asks, as its ✕ removes it. Any other asks past [CANCEL_ASKS_BYTES] arrived: "Gemma 3 4B: 0.9 of 3.4 GB
+     * has arrived. Cancelling deletes it.", in the one progress string ([Format.arrivedText]), or, with no total known,
+     * what arrived alone ("420 MB has arrived."), so the question is never skipped.
      */
     fun question(key: HfModel, status: DownloadStatus, recordBytes: Long?, stopped: Boolean): CancelQuestion? {
         val name = Names.of(key)

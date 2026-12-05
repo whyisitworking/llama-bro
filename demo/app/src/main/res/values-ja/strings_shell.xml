@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_running">実行中</string>
+
+    <string name="shell_this_week">今週</string>
+    <string name="shell_earlier">それ以前</string>
+
+    <string name="shell_preview">%1$s：%2$s</string>
+
+    <plurals name="shell_models_on_phone">
+        <item quantity="other">スマートフォン内に%1$d個</item>
+    </plurals>
+    <plurals name="shell_models_downloading">
+        <item quantity="other">%1$d個をダウンロード中</item>
+    </plurals>
+
+    <string name="shell_rename">名前を変更</string>
+    <string name="shell_delete">削除</string>
+    <string name="shell_delete_question">「%1$s」を削除しますか？</string>
+    <string name="shell_delete_detail">メッセージと、その中の写真や録音も削除されます。</string>
+    <string name="shell_chat_name">チャット名</string>
+</resources>

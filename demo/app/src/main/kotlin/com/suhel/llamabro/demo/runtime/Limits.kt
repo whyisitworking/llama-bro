@@ -279,9 +279,9 @@ private fun retry(
 ) = Limit(uiText(line), LimitAction.Retry, tryAgain)
 
 /**
- * A failed reply's line as the chat database keeps it (`MessageEntity.failure`): a code, not a sentence, so a reply that
- * failed reads in the phone's language at the time it is shown (D264). A coded line is [MARK], a stable key and the
- * model's name, split by [MARK]; rows written before the code keep their English, shown as it is.
+ * A failed reply's line as the chat database keeps it (`MessageEntity.failure`): a code, not a sentence, so a reply
+ * that failed reads in the phone's language at the time it is shown (D264). A coded line is [MARK], a stable key and
+ * the model's name, split by [MARK]; rows written before the code keep their English, shown as it is.
  */
 object StoredFailure {
     private const val MARK = '\u001F'

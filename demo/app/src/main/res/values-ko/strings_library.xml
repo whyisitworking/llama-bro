@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search_documents">내 문서 검색</string>
+    <string name="library_search">검색</string>
+    <string name="library_intro">내 문서를 이 휴대전화에서 검색할 수 있어요.</string>
+    <string name="library_intro_detail">PDF, 텍스트, Markdown 파일을 추가하고 채팅에서 질문해 보세요. 색인은 이 휴대전화에서 만들어지며, 어떤 데이터도 외부로 나가지 않아요.</string>
+    <string name="library_documents">문서</string>
+    <string name="library_kept_on_phone">문서와 색인은 이 휴대전화에만 저장되며 백업되지 않아요.</string>
+    <string name="library_how_it_works">작동 방식</string>
+    <string name="library_add_a_file">파일 추가</string>
+    <string name="library_add_a_file_about">PDF, 텍스트 또는 Markdown, 최대 %1$s</string>
+    <string name="library_indexed_here">이 휴대전화에서 색인 생성</string>
+    <string name="library_indexed_here_about">청크로 나누어 의미로 검색할 수 있어요</string>
+    <string name="library_ask_in_chat">채팅에서 질문</string>
+    <string name="library_ask_in_chat_about">+를 탭하고 ‘%1$s’ 옵션을 켜세요</string>
+    <string name="library_remove_question">%1$s을(를) 삭제할까요?</string>
+    <string name="library_remove_document_detail">청크는 라이브러리에서 삭제돼요. 원본 파일은 그대로 남아요.</string>
+    <string name="library_remove_embedder_detail">문서는 남지만, %1$s 모델을 다시 받기 전까지 검색하거나 추가할 수 없어요.</string>
+    <string name="library_remove_named">%1$s 삭제</string>
+
+    <string name="library_add_a_document">문서 추가</string>
+    <string name="library_rebuild_the_index">색인 다시 만들기</string>
+    <string name="library_add_once_embedder_here">%1$s 다운로드가 끝나면 문서를 추가할 수 있어요.</string>
+    <string name="library_add_once_rebuilt">다시 만들기가 끝나면 문서를 추가할 수 있어요.</string>
+
+    <string name="library_needed_to_index">색인 생성과 검색에 필요</string>
+    <string name="library_built_by_another">다른 임베딩 모델로 만든 색인이에요. 검색하려면 다시 만드세요.</string>
+    <plurals name="library_rebuild_note">
+        <item quantity="other">다시 만들면 문서 %1$d개의 색인을 %2$s 모델로 다시 생성해요. 삭제되는 것은 없어요.</item>
+    </plurals>
+
+    <string name="library_waiting">대기 중</string>
+    <string name="library_reading">읽는 중</string>
+    <string name="library_reading_page">%2$d페이지 중 %1$d페이지 읽는 중</string>
+    <string name="library_indexing">색인 생성 중</string>
+    <string name="library_saving">저장 중</string>
+    <string name="library_stopping">중지 중</string>
+    <string name="library_rebuilding">다시 만드는 중</string>
+    <plurals name="library_passages_of">
+        <item quantity="other">청크 %2$d개 중 %1$d개</item>
+    </plurals>
+    <plurals name="library_passages">
+        <item quantity="other">청크 %1$d개</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="other">%1$d페이지</item>
+    </plurals>
+    <string name="library_kind_text">텍스트</string>
+
+    <string name="library_not_added">추가할 수 없었어요.</string>
+    <string name="library_refused_unsupported">텍스트, Markdown, PDF만 지원해요.</string>
+    <string name="library_refused_too_large">%1$s보다 커요.</string>
+    <string name="library_refused_no_text">텍스트가 없어요.</string>
+    <string name="library_refused_unreadable">열 수 없었어요.</string>
+    <string name="library_refused_pdf_too_large">텍스트가 %1$s보다 커요.</string>
+    <string name="library_refused_pdf_no_text">텍스트가 없어요. 스캔한 문서일 수 있어요.</string>
+    <string name="library_refused_pdf_protected">비밀번호로 보호되어 있거나, 이 휴대전화에서 읽을 수 없는 보안이 적용돼 있어요.</string>
+    <string name="library_refused_no_pdf_reader">PDF를 읽으려면 최신 시스템 업데이트가 설치된 Android 12가 필요해요.</string>
+    <string name="library_rebuild_first">먼저 색인을 다시 만드세요.</string>
+    <string name="library_failed_indexing">색인을 생성하는 중에 문제가 발생했어요.</string>
+    <string name="library_the_file">파일</string>
+
+    <string name="library_rebuild_failed">색인을 다시 만들 수 없었어요.</string>
+    <string name="library_adding_under_way">아직 추가하는 중이에요.</string>
+    <string name="library_nothing_deleted">삭제된 항목은 없어요.</string>
+    <string name="library_remove_failed">%1$s을(를) 삭제할 수 없었어요.</string>
+    <string name="library_remove_document_failed">문서를 삭제할 수 없었어요.</string>
+    <string name="library_still_in_library">아직 라이브러리에 있어요.</string>
+    <string name="library_cancel_failed">%1$s 다운로드를 취소할 수 없었어요.</string>
+    <string name="library_still_on_phone">아직 휴대전화에 있어요.</string>
+    <string name="library_search_failed">내 문서를 검색할 수 없었어요.</string>
+    <string name="library_another_embedder">다른 임베딩 모델이 색인을 만들었어요.</string>
+    <string name="library_documents_unchanged">문서는 변경되지 않았어요.</string>
+    <string name="library_nothing_found">문서에서 일치하는 내용이 없어요.</string>
+
+    <string name="library_only_the_start">이 문서의 앞부분만 표시하고 있어요.</string>
+    <string name="library_text_not_kept">텍스트는 저장되지 않았어요. 여기서 읽으려면 파일을 다시 추가하세요.</string>
+</resources>

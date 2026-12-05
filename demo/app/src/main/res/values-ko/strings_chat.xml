@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_options">채팅 옵션</string>
+    <string name="chat_choose_a_model">모델 선택</string>
+    <string name="chat_message_model">%1$s에게 메시지 보내기</string>
+    <string name="chat_editing">메시지 수정 중</string>
+    <string name="chat_attached_photo">첨부된 사진</string>
+    <string name="chat_remove_photo">사진 삭제</string>
+    <string name="chat_this_model">이 모델</string>
+
+    <string name="chat_yesterday">어제</string>
+    <string name="chat_held_note">%1$s 다운로드가 끝나면 바로 답변해요</string>
+    <string name="chat_switched_to">모델 전환: %1$s</string>
+    <string name="chat_cut_line">길이 제한에 도달해 중지됐어요.</string>
+    <string name="chat_continue">계속</string>
+    <string name="chat_copy_reply">답변 복사</string>
+    <string name="chat_share_reply">답변 공유</string>
+    <string name="chat_regenerate_reply">답변 다시 생성</string>
+    <string name="chat_reply_details">답변 세부정보</string>
+    <string name="chat_play_reply">답변 재생</string>
+    <string name="chat_stop_playing_reply">답변 재생 중지</string>
+    <string name="chat_read_reply_aloud">답변 소리 내어 읽기</string>
+    <string name="chat_stop_reading_reply">답변 읽기 중지</string>
+
+    <string name="chat_detail_ran_on">실행 위치</string>
+    <string name="chat_detail_speed">속도</string>
+    <string name="chat_detail_prompt">프롬프트</string>
+    <string name="chat_detail_prompt_read_at">프롬프트 처리 속도</string>
+    <string name="chat_detail_thought_for">생각한 시간</string>
+    <string name="chat_detail_drafts_kept">채택된 초안</string>
+    <string name="chat_words_per_second">초당 %1$d단어</string>
+    <string name="chat_tokens_per_second">초당 %1$.1f토큰</string>
+    <plurals name="chat_tokens">
+        <item quantity="other">%1$s토큰</item>
+    </plurals>
+    <string name="chat_from_cache">캐시에서 %1$s</string>
+    <string name="chat_seconds">%1$d초</string>
+    <string name="chat_of">%1$s / %2$s</string>
+
+    <string name="chat_on_this_phone">이 휴대전화에서 실행</string>
+
+    <string name="chat_copy">복사</string>
+    <string name="chat_share">공유</string>
+    <string name="chat_regenerate">다시 생성</string>
+    <string name="chat_edit">수정</string>
+
+    <string name="chat_this_chat">이 채팅</string>
+    <string name="chat_inference">추론</string>
+    <string name="chat_model_values">모델 값</string>
+    <plurals name="chat_values_changed">
+        <item quantity="other">이 채팅에서 값 %1$d개 변경됨</item>
+    </plurals>
+    <string name="chat_in_memory">메모리에 있음</string>
+    <string name="chat_get_more_models">모델 더 받기</string>
+    <string name="chat_stop_serving_title">%2$s을(를) 사용하려면 %1$s 제공을 중지할까요?</string>
+    <string name="chat_stop_serving_text">Wi-Fi에서 이 모델을 사용하는 컴퓨터의 연결이 끊겨요.</string>
+
+    <string name="chat_sampling_title">이 채팅의 추론</string>
+    <string name="chat_changed_for_this_chat">이 채팅에서 변경됨</string>
+    <string name="chat_model_setting">모델 설정</string>
+
+    <string name="chat_think_title">답변 전 생각</string>
+    <string name="chat_think_quick">빠르게</string>
+    <string name="chat_think_balanced">균형</string>
+    <string name="chat_think_deep">깊게</string>
+    <string name="chat_think_off_hint">바로 답변해요</string>
+    <string name="chat_think_quick_hint">잠깐 생각한 후 답변해요</string>
+    <string name="chat_think_deep_hint">필요한 만큼 충분히 생각해요</string>
+
+    <string name="chat_attach_title">메시지에 추가</string>
+    <string name="chat_photo">사진</string>
+    <string name="chat_document">문서</string>
+    <string name="chat_document_kinds">PDF, 텍스트 또는 Markdown</string>
+    <string name="chat_use_library_detail">내 문서를 바탕으로 출처와 함께 답변해요</string>
+
+    <string name="chat_starter_plan_week">이번 주 계획 세워 줘</string>
+    <string name="chat_starter_explain">뭔가 쉽게 설명해 줘</string>
+    <string name="chat_starter_write_message">메시지 작성 좀 도와줘</string>
+
+    <string name="chat_voice_starts_fresh">음성 모드는 새로 시작해요. 위의 메시지는 보지 않아요.</string>
+
+    <string name="chat_unnamed_file">파일</string>
+    <string name="chat_reading_page">%2$d페이지 중 %1$d페이지 읽는 중</string>
+    <plurals name="chat_pages">
+        <item quantity="other">%1$d페이지</item>
+    </plurals>
+
+    <string name="chat_document_gone">작성 중인 메시지의 문서가 사라졌어요.</string>
+    <string name="chat_document_not_added">문서를 추가할 수 없었어요. %1$s</string>
+    <string name="chat_photo_gone">작성 중인 메시지의 사진이 사라졌어요.</string>
+    <string name="chat_photo_not_opened">사진을 열 수 없었어요.</string>
+    <string name="chat_download_not_cancelled">%1$s 다운로드를 취소할 수 없었어요.</string>
+    <string name="chat_recording_not_saved">녹음을 저장할 수 없었어요. 저장 공간을 확보한 후 다시 시도해 주세요.</string>
+    <string name="chat_nothing_heard">아무 소리도 들리지 않아서 보내지 않았어요.</string>
+    <string name="chat_no_room_to_listen">녹음할 저장 공간이 없어요. 공간을 확보한 후 다시 시도해 주세요.</string>
+    <string name="chat_not_written_down">받아 적지 못했어요. 다시 시도해 주세요.</string>
+    <string name="chat_dictation_not_started">받아쓰기를 시작할 수 없었어요. 다시 시도해 주세요.</string>
+    <string name="chat_not_read_aloud">답변을 소리 내어 읽을 수 없었어요.</string>
+</resources>

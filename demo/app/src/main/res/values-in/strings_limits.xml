@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$s memakai lebih banyak memori daripada yang tersedia. Android mungkin menutup aplikasi di latar belakang.</string>
+    <string name="limit_chip_fallback">%1$s berjalan di %2$s: %3$s.</string>
+    <string name="limit_insufficient_memory">%1$s butuh lebih banyak memori daripada yang tersedia di ponsel ini sekarang.</string>
+    <string name="limit_context_exceeded">Obrolan ini lebih panjang daripada yang bisa ditampung %1$s.</string>
+    <string name="limit_no_vision">%1$s tidak bisa melihat gambar.</string>
+    <string name="limit_cant_hear">%1$s tidak bisa mendengar pesan suara, jadi model menerima catatan sebagai gantinya.</string>
+    <string name="limit_did_not_start">%1$s tidak dapat dimulai. Coba lagi.</string>
+    <string name="limit_microphone">Llama Bro memerlukan mikrofon untuk mendengar Anda.</string>
+    <string name="limit_open_settings">Buka setelan</string>
+    <string name="limit_serving">%1$s sedang disajikan ke Wi-Fi. Berhenti menyajikan untuk mengobrol dengan %2$s.</string>
+    <string name="limit_library_not_searched">Pustaka Anda tidak dapat dicari, jadi jawaban ini tidak memakainya.</string>
+    <string name="limit_model_gone">%1$s sudah tidak ada di ponsel ini.</string>
+    <string name="limit_connection_dropped">Koneksi terputus.</string>
+    <string name="limit_hub_busy">Hugging Face sedang sibuk.</string>
+    <string name="limit_download_stopped">Unduhan berhenti.</string>
+    <string name="limit_needs_token">Model ini memerlukan token Hugging Face.</string>
+    <string name="limit_add_token">Tambahkan token</string>
+    <string name="limit_file_damaged">File model ini di Hugging Face rusak. Coba kuantisasi lain.</string>
+    <string name="limit_no_space">Ruang di ponsel ini tidak cukup untuk model ini.</string>
+    <string name="limit_hub_refused">Hugging Face tidak memberikan file ini.</string>
+    <string name="limit_document_needs_embedder">Dokumen ini terlalu panjang untuk dikirim utuh. Unduh %1$s untuk mencarinya.</string>
+    <string name="limit_document_embedder_arriving">Dokumen ini terlalu panjang untuk dikirim utuh. %1$s akan mencarinya.</string>
+    <string name="limit_document_searched">Dokumen ini terlalu panjang untuk dikirim utuh. Sebagai gantinya, model akan mencarinya.</string>
+    <string name="limit_document_not_searched">Tidak dapat mencari dokumen.</string>
+    <string name="limit_unreadable_media">Tidak dapat membaca foto atau rekaman di obrolan ini.</string>
+    <string name="limit_microphone_taken">Aplikasi lain atau panggilan mengambil alih mikrofon.</string>
+    <string name="limit_microphone_rate">Mikrofon ponsel ini merekam dengan laju yang tidak didukung mode suara.</string>
+    <string name="limit_voice_did_not_start">Mode suara tidak dapat dimulai.</string>
+    <string name="limit_stopped_talking">%1$s berhenti berbicara. Coba lagi.</string>
+    <string name="limit_voice_could_not_answer">Mode suara tidak dapat menjawab itu.</string>
+    <string name="limit_turn_not_kept">Giliran ini tidak dapat disimpan di obrolan. Kosongkan sebagian ruang.</string>
+
+    <string name="runs_on_fallback">Berjalan di %1$s: %2$s.</string>
+    <string name="runs_on_why_none">ponsel ini tidak punya %1$s</string>
+    <string name="runs_on_why_unavailable">%1$s tidak tersedia di sini</string>
+    <string name="runs_on_why_failed">%1$s tidak dapat memuatnya</string>
+    <string name="runs_on_moves_after_reply">Pindah ke %1$s setelah balasan ini.</string>
+    <string name="runs_on_moves_next_message">Pindah ke %1$s pada pesan berikutnya.</string>
+    <string name="runs_on_moves_fastest_after_reply">Pindah ke chip tercepat setelah balasan ini.</string>
+    <string name="runs_on_moves_fastest_next_message">Pindah ke chip tercepat pada pesan berikutnya.</string>
+    <string name="runs_on_missing_chip">Ponsel ini tidak punya %1$s, jadi model berjalan di chip tercepat yang bisa menjalankannya.</string>
+    <string name="context_reloads_after_reply">Dimuat ulang dengan %1$s setelah balasan ini.</string>
+    <string name="context_reloads_next_message">Dimuat ulang dengan %1$s pada pesan berikutnya.</string>
+    <string name="context_reloads_most_after_reply">Dimuat ulang dengan konteks terbesar yang muat setelah balasan ini.</string>
+    <string name="context_reloads_most_next_message">Dimuat ulang dengan konteks terbesar yang muat pada pesan berikutnya.</string>
+</resources>

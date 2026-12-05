@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="chat_options">Opsi obrolan</string>
+    <string name="chat_choose_a_model">Pilih model</string>
+    <string name="chat_message_model">Kirim pesan ke %1$s</string>
+    <string name="chat_editing">Mengedit pesan Anda</string>
+    <string name="chat_attached_photo">Foto terlampir</string>
+    <string name="chat_remove_photo">Hapus foto</string>
+    <string name="chat_this_model">Model ini</string>
+
+    <string name="chat_yesterday">Kemarin</string>
+    <string name="chat_held_note">%1$s akan menjawab begitu tiba</string>
+    <string name="chat_switched_to">Beralih ke %1$s</string>
+    <string name="chat_cut_line">Berhenti di batas panjang.</string>
+    <string name="chat_continue">Lanjutkan</string>
+    <string name="chat_copy_reply">Salin balasan</string>
+    <string name="chat_share_reply">Bagikan balasan</string>
+    <string name="chat_regenerate_reply">Buat ulang balasan</string>
+    <string name="chat_reply_details">Detail balasan</string>
+    <string name="chat_play_reply">Putar balasan</string>
+    <string name="chat_stop_playing_reply">Hentikan pemutaran balasan</string>
+    <string name="chat_read_reply_aloud">Bacakan balasan</string>
+    <string name="chat_stop_reading_reply">Berhenti membacakan balasan</string>
+
+    <string name="chat_detail_ran_on">Berjalan di</string>
+    <string name="chat_detail_speed">Kecepatan</string>
+    <string name="chat_detail_prompt">Prompt</string>
+    <string name="chat_detail_prompt_read_at">Kecepatan baca prompt</string>
+    <string name="chat_detail_thought_for">Lama berpikir</string>
+    <string name="chat_detail_drafts_kept">Draf diterima</string>
+    <string name="chat_words_per_second" tools:ignore="PluralsCandidate">%1$d kata/s</string>
+    <string name="chat_tokens_per_second">%1$.1f token/s</string>
+    <plurals name="chat_tokens">
+        <item quantity="other">%1$s token</item>
+    </plurals>
+    <string name="chat_from_cache">%1$s dari cache</string>
+    <string name="chat_seconds">%1$d s</string>
+    <string name="chat_of">%1$s dari %2$s</string>
+
+    <string name="chat_on_this_phone">di ponsel ini</string>
+
+    <string name="chat_copy">Salin</string>
+    <string name="chat_share">Bagikan</string>
+    <string name="chat_regenerate">Buat ulang</string>
+    <string name="chat_edit">Edit</string>
+
+    <string name="chat_this_chat">Obrolan ini</string>
+    <string name="chat_inference">Inferensi</string>
+    <string name="chat_model_values">Nilai model</string>
+    <plurals name="chat_values_changed">
+        <item quantity="other">%1$d nilai diubah untuk obrolan ini</item>
+    </plurals>
+    <string name="chat_in_memory">Di memori</string>
+    <string name="chat_get_more_models">Dapatkan model lain</string>
+    <string name="chat_stop_serving_title">Berhenti menyajikan %1$s untuk memakai %2$s?</string>
+    <string name="chat_stop_serving_text">Komputer di Wi-Fi yang memakainya akan kehilangan koneksi.</string>
+
+    <string name="chat_sampling_title">Inferensi untuk obrolan ini</string>
+    <string name="chat_changed_for_this_chat">Diubah untuk obrolan ini</string>
+    <string name="chat_model_setting">Setelan model</string>
+
+    <string name="chat_think_title">Berpikir sebelum menjawab</string>
+    <string name="chat_think_quick">Cepat</string>
+    <string name="chat_think_balanced">Seimbang</string>
+    <string name="chat_think_deep">Mendalam</string>
+    <string name="chat_think_off_hint">Langsung menjawab</string>
+    <string name="chat_think_quick_hint">Berpikir sebentar dulu</string>
+    <string name="chat_think_deep_hint">Berpikir selama yang diperlukan</string>
+
+    <string name="chat_attach_title">Tambahkan ke pesan Anda</string>
+    <string name="chat_photo">Foto</string>
+    <string name="chat_document">Dokumen</string>
+    <string name="chat_document_kinds">PDF, teks, atau Markdown</string>
+    <string name="chat_use_library_detail">Menjawab dari dokumen Anda, beserta sumbernya</string>
+
+    <string name="chat_starter_plan_week">Rencanakan minggu saya</string>
+    <string name="chat_starter_explain">Jelaskan sesuatu dengan sederhana</string>
+    <string name="chat_starter_write_message">Bantu saya menulis pesan</string>
+
+    <string name="chat_voice_starts_fresh">Mode suara mulai dari awal: tidak melihat pesan di atas.</string>
+
+    <string name="chat_unnamed_file">File</string>
+    <string name="chat_reading_page">Membaca halaman %1$d dari %2$d</string>
+    <plurals name="chat_pages">
+        <item quantity="other">%1$d halaman</item>
+    </plurals>
+
+    <string name="chat_document_gone">Dokumen di draf Anda sudah tidak ada.</string>
+    <string name="chat_document_not_added">Tidak dapat menambahkan dokumen. %1$s</string>
+    <string name="chat_photo_gone">Ada foto di draf Anda yang sudah tidak ada.</string>
+    <string name="chat_photo_not_opened">Foto itu tidak dapat dibuka.</string>
+    <string name="chat_download_not_cancelled">Tidak dapat membatalkan unduhan %1$s.</string>
+    <string name="chat_recording_not_saved">Rekaman tidak dapat disimpan. Kosongkan sebagian ruang, lalu coba lagi.</string>
+    <string name="chat_nothing_heard">Tidak ada yang terdengar, jadi tidak ada yang dikirim.</string>
+    <string name="chat_no_room_to_listen">Tidak ada ruang untuk mendengarkan. Kosongkan sebagian ruang, lalu coba lagi.</string>
+    <string name="chat_not_written_down">Ucapan itu tidak dapat dituliskan. Coba lagi.</string>
+    <string name="chat_dictation_not_started">Dikte tidak dapat dimulai. Coba lagi.</string>
+    <string name="chat_not_read_aloud">Balasan itu tidak dapat dibacakan.</string>
+</resources>

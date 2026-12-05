@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="serving_channel">모델 제공</string>
+    <string name="serving_title">%2$s에서 %1$s 제공 중</string>
+    <string name="serving_title_offline">%1$s 제공 중, Wi-Fi 연결 안 됨</string>
+    <string name="serving_title_loading">%1$s 불러오는 중</string>
+    <string name="serving_charging">충전 중</string>
+    <string name="serving_not_charging">충전 중 아님</string>
+    <string name="serving_stop">중지</string>
+    <string name="replies_channel">답변</string>
+    <string name="replies_title">답변 작성 중…</string>
+    <string name="replies_text">백그라운드에서 몇 분 넘게 실행되면 중지돼요</string>
+    <string name="pairing_channel">페어링 요청</string>
+    <string name="pairing_title">컴퓨터를 페어링할까요? 코드 %1$s</string>
+    <string name="pairing_text">%1$s에서 키를 요청했어요</string>
+    <string name="pairing_approve">승인</string>
+    <string name="pairing_deny">거부</string>
+    <string name="pairing_public_title">기기에서 페어링을 요청했어요</string>
+</resources>

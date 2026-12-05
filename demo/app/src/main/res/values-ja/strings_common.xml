@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">再試行</string>
+    <string name="common_try_again_sentence">もう一度お試しください。</string>
+    <string name="common_remove">削除</string>
+    <string name="common_save">保存</string>
+    <string name="common_reset">リセット</string>
+    <string name="common_reply">返信</string>
+    <string name="common_switch_model">モデルを切り替え</string>
+    <string name="common_stop_serving">提供を停止</string>
+    <string name="common_start_a_chat">チャットを開始</string>
+    <string name="common_start_new_chat">新しいチャットを開始</string>
+    <string name="common_new_chat">新しいチャット</string>
+    <string name="common_get_a_model">モデルを入手</string>
+    <string name="common_use_for_new_chats">新しいチャットで使用</string>
+    <string name="common_use_my_library">ライブラリを使用</string>
+    <string name="common_smaller_size">小さいサイズ</string>
+    <string name="common_another_size">別のサイズ</string>
+    <string name="common_reset_to_model_defaults">モデルのデフォルトに戻す</string>
+    <string name="common_search_chats">チャットを検索</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_download_named">%1$sをダウンロード</string>
+
+    <string name="common_chats">チャット</string>
+    <string name="common_models">モデル</string>
+    <string name="common_library">ライブラリ</string>
+    <string name="common_server">サーバー</string>
+    <string name="common_settings">設定</string>
+    <string name="common_downloads">ダウンロード</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">自動</string>
+    <string name="common_default">デフォルト</string>
+    <string name="common_off">オフ</string>
+    <string name="common_on_this_phone">このスマートフォン内</string>
+    <string name="common_fits_this_phone">このスマートフォンで動作</string>
+    <string name="common_any_size">すべてのサイズ</string>
+    <string name="common_size">サイズ</string>
+    <string name="common_sees_images">画像を認識</string>
+    <string name="common_thinks_it_through">じっくり思考</string>
+    <string name="common_stopped">停止</string>
+    <string name="common_arriving">受信中</string>
+    <string name="common_downloading">ダウンロード中</string>
+    <string name="common_reading">読み込み中</string>
+    <string name="common_throttling">発熱による制限</string>
+    <string name="common_a_token_is_saved">トークン保存済み</string>
+    <string name="common_search_index">検索インデックス</string>
+    <string name="common_today">今日</string>
+    <string name="common_server_running">サーバー実行中</string>
+
+    <string name="common_knob_temperature">温度</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">存在ペナルティ</string>
+
+    <string name="common_you">あなた</string>
+    <string name="common_model">モデル</string>
+    <string name="common_message">メッセージ</string>
+    <string name="common_voice_message">ボイスメッセージ</string>
+    <string name="common_image">画像</string>
+
+    <string name="common_whats_on_your_mind">何について話しましょうか？</string>
+    <string name="common_no_chats_yet">まだチャットがありません。始めてみましょう。</string>
+    <string name="common_no_chats_match">一致するチャットはありません。</string>
+
+    <string name="common_microphone_not_opened">マイクを起動できませんでした。</string>
+    <string name="common_message_not_sent">メッセージを送信できませんでした。</string>
+    <string name="common_that_did_not_work">うまくいきませんでした。</string>
+    <string name="common_no_file_picker">このスマートフォンにはファイル選択ツールがありません。</string>
+    <string name="common_no_photo_picker">このスマートフォンには写真選択ツールがありません。</string>
+    <string name="common_library_rebuilding">ライブラリを再構築しています。</string>
+</resources>

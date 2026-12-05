@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="models_download_kept">%1$s mantidos</string>
+    <string name="models_download_after">depois de %1$s</string>
+    <string name="models_download_waiting">Aguardando para começar</string>
+    <string name="models_cancel_arrived">%1$s: já chegaram %2$s. Se cancelar, eles serão excluídos.</string>
+    <string name="models_remove_part_arrived">%1$s: a parte que já chegou será excluída.</string>
+    <string name="models_remove_nothing_arrived">%1$s: nada chegou ainda.</string>
+    <string name="models_remove_download_title">Remover este download?</string>
+    <string name="models_cancel_download_title">Cancelar o download?</string>
+    <string name="models_cancel_download">Cancelar download</string>
+
+    <string name="models_not_on_phone">Não está neste celular</string>
+    <string name="models_download">Baixar</string>
+    <string name="models_quant_already_here">%1$s já está neste celular.</string>
+    <string name="models_size_already_here">O tamanho de %1$s já está neste celular.</string>
+    <string name="models_one_size_already_here">Um tamanho já está neste celular.</string>
+    <string name="models_not_for_chat_embedding">Não serve para conversa: é um modelo de embeddings</string>
+    <string name="models_not_for_chat">Não serve para conversa: este modelo não consegue manter uma conversa</string>
+
+    <string name="models_remove_title">Remover %1$s?</string>
+    <string name="models_remove_frees">Isso libera %1$s. Você pode baixá-lo de novo do Hugging Face.</string>
+    <string name="models_stop_serving_title">Parar de servir %1$s para removê-lo?</string>
+    <string name="models_stop_serving_frees">Os computadores na rede Wi-Fi que o usam perdem a conexão. Removê-lo libera %1$s.</string>
+    <string name="models_stop_and_remove">Parar e remover</string>
+    <string name="models_could_not_remove">Não foi possível remover %1$s.</string>
+    <string name="models_could_not_cancel">Não foi possível cancelar o download de %1$s.</string>
+
+    <string name="models_opening">Abrindo %1$s…</string>
+    <string name="models_open_on_hub">Abrir no Hugging Face</string>
+    <string name="models_sizes_not_read">Não foi possível ler os tamanhos deste modelo.</string>
+    <string name="models_no_runnable_file">Este modelo não tem nenhum arquivo que este app consiga rodar.</string>
+    <string name="models_other_sizes_need_network">Os outros tamanhos precisam de internet.</string>
+    <string name="models_done">Concluído</string>
+    <string name="models_quant">Quantização</string>
+    <string name="models_runs_here">Desempenho</string>
+    <string name="models_on_phone">No celular</string>
+    <string name="models_image_reader">Leitor de imagens</string>
+    <string name="models_included">Incluído</string>
+    <string name="models_page_overline">Sobre</string>
+    <string name="models_page_source">Fonte: %1$s</string>
+    <string name="models_tier_smaller">Menor</string>
+    <string name="models_tier_recommended">Recomendado</string>
+    <string name="models_tier_best">Melhor qualidade</string>
+
+    <string name="models_purpose_quick">Respostas rápidas</string>
+    <string name="models_purpose_writing">Escrita</string>
+    <string name="models_purpose_everyday">Conversa do dia a dia</string>
+    <string name="models_purpose_deepest">Respostas mais profundas</string>
+    <string name="models_purpose_talk">Conversar por voz</string>
+    <string name="models_about_quick">Rápido e leve: responde num piscar de olhos e consegue ver imagens. Perguntas longas ou difíceis podem confundi-lo.</string>
+    <string name="models_about_writing">Escreve com cuidado e tem bom ouvido para o tom, e consegue ver imagens. É um pouco mais lento, e conversas muito longas podem esgotar a memória dele.</string>
+    <string name="models_about_thinks">Resolve o problema passo a passo antes de responder, e consegue ver imagens. Demora mais para começar a responder.</string>
+    <string name="models_about_everyday">Um modelo versátil e simpático para conversar, escrever e ajudar rápido. Não consegue ver imagens nem pensa em voz alta.</string>
+    <string name="models_about_deepest">Dá as respostas mais elaboradas entre as sugestões, e consegue ver imagens. É pesado para este celular, então responde devagar e guarda menos de uma conversa longa.</string>
+    <string name="models_about_talk">Ouve e responde em voz alta, com legendas, e também conversa por texto. É pequeno, então as respostas são curtas e simples.</string>
+
+    <string name="models_fit_runs_great">Roda muito bem</string>
+    <string name="models_fit_runs_well">Roda bem</string>
+    <string name="models_fit_slow_here">Lento aqui</string>
+    <string name="models_fit_too_big">Grande demais</string>
+    <string name="models_fit_cant_chat">Não conversa</string>
+    <string name="models_capability_thinks">Pensa</string>
+    <string name="models_capability_talks">Fala</string>
+    <string name="models_capability_code">Escreve código</string>
+    <string name="models_capability_embeddings">Embeddings</string>
+
+    <string name="models_whats_a_model">O que é um modelo?</string>
+    <string name="models_whats_a_model_text">Um modelo é a mente que responde a você. É um arquivo que fica neste celular, então o que você diz fica aqui.\n\nOs maiores pensam melhor, mas precisam de mais espaço e demoram mais para responder. As marcas em cada modelo mostram como ele roda aqui:</string>
+    <string name="models_got_it">Entendi</string>
+
+    <string name="models_intro">Escolha um modelo para conversar. Ele roda neste celular, com privacidade e offline.</string>
+    <string name="models_no_chat_models">Ainda não há modelos de conversa neste celular.</string>
+    <string name="models_no_matches">Nenhum modelo encontrado. Tente um nome mais curto.</string>
+    <string name="models_search_failed">Não foi possível pesquisar no Hugging Face agora.</string>
+    <string name="models_offline">Você está offline, então não dá para pesquisar no Hugging Face.</string>
+    <string name="models_more_failed">Não foi possível carregar mais.</string>
+    <string name="models_nothing_fits">Nenhum modelo é pequeno o bastante para este celular.</string>
+    <string name="models_search_hint">Pesquisar modelos</string>
+    <string name="models_search_filters">Filtros de pesquisa</string>
+    <string name="models_filters_changed">Alterados</string>
+    <string name="models_too_big_count">Grandes demais para este celular (%1$d)</string>
+    <string name="models_pick">Escolha para este celular</string>
+    <string name="models_or_pick">Ou escolha pelo que você quer</string>
+    <string name="models_add_one">Adicione um para…</string>
+    <string name="models_from_catalog">Do catálogo</string>
+    <string name="models_have_every">Você já tem todas as sugestões. Pesquise mais no Hugging Face.</string>
+    <string name="models_from_hub">Do Hugging Face</string>
+    <string name="models_free">%1$s livres</string>
+    <string name="models_short_on_memory_sized">Este celular tem pouca memória para os modelos sugeridos. O menor é %1$s, com %2$s.</string>
+    <string name="models_short_on_memory">Este celular tem pouca memória para os modelos sugeridos. O menor é %1$s.</string>
+
+    <string name="models_find_a_model">Encontrar um modelo</string>
+    <string name="models_downloads_intro">Os modelos que você obtiver aparecem aqui enquanto são baixados.</string>
+    <string name="models_needs_you">Precisa de você</string>
+    <string name="models_storage">Armazenamento</string>
+    <string name="models_used">%1$s usados</string>
+    <string name="models_arrived">Concluídos</string>
+    <plurals name="models_and_more">
+        <item quantity="one">e mais %1$d</item>
+        <item quantity="other">e mais %1$d</item>
+        <item quantity="many">e mais %1$d</item>
+    </plurals>
+    <string name="models_nothing_arriving">Nada chegando</string>
+    <plurals name="models_arriving">
+        <item quantity="one">%1$d chegando</item>
+        <item quantity="other">%1$d chegando</item>
+        <item quantity="many">%1$d chegando</item>
+    </plurals>
+    <plurals name="models_arriving_share">
+        <item quantity="one">%1$d chegando · %2$d%%</item>
+        <item quantity="other">%1$d chegando · %2$d%%</item>
+        <item quantity="many">%1$d chegando · %2$d%%</item>
+    </plurals>
+
+    <string name="models_reset_to_defaults">Redefinir padrões</string>
+    <string name="models_sort">Ordenar</string>
+    <string name="models_sort_most_downloaded">Mais baixados</string>
+    <string name="models_sort_trending">Em alta</string>
+    <string name="models_sort_most_liked">Mais curtidos</string>
+    <string name="models_sort_newest">Mais recentes</string>
+    <string name="models_sort_recently_updated">Atualizados recentemente</string>
+    <string name="models_size_custom">Personalizado</string>
+    <string name="models_sees_images_note">Só modelos marcados como capazes de ver imagens.</string>
+    <string name="models_range_between">%1$s–%2$s B</string>
+    <string name="models_range_up_to">Até %1$s B</string>
+    <string name="models_range_from">A partir de %1$s B</string>
+    <string name="models_range_not_numbers">Digite os dois tamanhos como números.</string>
+    <string name="models_range_not_positive">Os dois devem ser maiores que 0.</string>
+    <string name="models_range_reversed">“De” não pode ser maior que “Até”.</string>
+    <string name="models_range_problem">%1$s Continua em %2$s.</string>
+    <string name="models_waiting_for_connection">Aguardando conexão</string>
+    <string name="models_notification_downloading">Baixando %1$s</string>
+</resources>

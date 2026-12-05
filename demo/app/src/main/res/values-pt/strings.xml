@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="serving_channel">Modo servidor</string>
+    <string name="serving_title">Servindo %1$s em %2$s</string>
+    <string name="serving_title_offline">Servindo %1$s, sem Wi-Fi</string>
+    <string name="serving_title_loading">Carregando %1$s</string>
+    <string name="serving_charging">Carregando a bateria</string>
+    <string name="serving_not_charging">Não está carregando</string>
+    <string name="serving_stop">Parar</string>
+    <string name="replies_channel">Respostas</string>
+    <string name="replies_title">Escrevendo uma resposta…</string>
+    <string name="replies_text">Para se durar mais de alguns minutos em segundo plano</string>
+    <string name="pairing_channel">Solicitações de pareamento</string>
+    <string name="pairing_title">Parear um computador? Código %1$s</string>
+    <string name="pairing_text">%1$s está pedindo a chave</string>
+    <string name="pairing_approve">Aprovar</string>
+    <string name="pairing_deny">Recusar</string>
+    <string name="pairing_public_title">Um dispositivo quer parear</string>
+</resources>

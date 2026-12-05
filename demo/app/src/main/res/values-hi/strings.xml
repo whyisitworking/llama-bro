@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="serving_channel">सर्व करना</string>
+    <string name="serving_title">%2$s पर %1$s सर्व हो रहा है</string>
+    <string name="serving_title_offline">%1$s सर्व हो रहा है, Wi-Fi से नहीं जुड़ा</string>
+    <string name="serving_title_loading">%1$s लोड हो रहा है</string>
+    <string name="serving_charging">चार्ज हो रहा है</string>
+    <string name="serving_not_charging">चार्ज नहीं हो रहा</string>
+    <string name="serving_stop">रोकें</string>
+    <string name="replies_channel">जवाब</string>
+    <string name="replies_title">जवाब लिखा जा रहा है…</string>
+    <string name="replies_text">बैकग्राउंड में कुछ मिनट से ज़्यादा चलने पर यह रुक जाता है</string>
+    <string name="pairing_channel">पेयर करने के अनुरोध</string>
+    <string name="pairing_title">कंप्यूटर पेयर करें? कोड %1$s</string>
+    <string name="pairing_text">%1$s कुंजी माँग रहा है</string>
+    <string name="pairing_approve">मंज़ूर करें</string>
+    <string name="pairing_deny">मना करें</string>
+    <string name="pairing_public_title">एक डिवाइस पेयर करना चाहता है</string>
+</resources>

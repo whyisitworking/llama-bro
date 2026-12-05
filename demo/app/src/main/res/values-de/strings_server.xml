@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">Bereitstellung starten</string>
+    <string name="server_intro">Stell ein Modell für die Computer in diesem WLAN bereit.</string>
+    <string name="server_intro_detail">Sie sprechen mit ihm wie mit llama-server: einfaches HTTP in diesem WLAN, mit deinem Schlüssel. Lass das Telefon während der Bereitstellung am Ladegerät.</string>
+    <string name="server_model">Modell</string>
+    <string name="server_key">Schlüssel</string>
+    <string name="server_type_a_key">Schlüssel eingeben</string>
+    <string name="server_key_not_saved">Der Schlüssel konnte nicht gespeichert werden.</string>
+    <string name="server_key_note">Computer senden diesen Schlüssel mit jeder Anfrage.</string>
+    <string name="server_requests_at_once">Gleichzeitige Anfragen</string>
+    <string name="server_requests_at_once_note">Mehr gleichzeitige Anfragen teilen den Kontext des Modells: Jede Anfrage kann einen kürzeren Chat fassen.</string>
+    <string name="server_loading">%1$s wird geladen</string>
+    <string name="server_not_started">Die Bereitstellung konnte nicht gestartet werden.</string>
+    <string name="server_choose_another_model">Anderes Modell wählen</string>
+    <string name="server_failed_memory">Dieses Modell braucht mehr Speicher, als frei ist. Schließ andere Apps oder wähle ein kleineres Modell.</string>
+    <string name="server_failed_not_on_phone">Dieses Modell ist nicht mehr auf diesem Telefon.</string>
+    <string name="server_failed_load">Das Modell konnte nicht geladen werden.</string>
+    <string name="server_failed_port">Das Telefon konnte keine Verbindung für den Server öffnen. Prüf das WLAN.</string>
+    <string name="server_failed_other">Etwas ist schiefgegangen. Ein Neustart von Llama Bro kann helfen.</string>
+    <string name="server_no_address">Keine WLAN-Adresse gefunden. Gastnetzwerke verhindern oft, dass Geräte einander erreichen.</string>
+    <string name="server_not_charging">Schließ das Telefon ans Ladegerät an, um länger bereitzustellen.</string>
+    <string name="server_address">Adresse</string>
+    <string name="server_copy_address">%1$s kopieren</string>
+    <string name="server_show">Anzeigen</string>
+    <string name="server_hide">Ausblenden</string>
+    <string name="server_copy_key">Schlüssel kopieren</string>
+    <string name="server_now">Jetzt</string>
+    <string name="server_serving">Bereitgestellt</string>
+    <string name="server_active_requests">Aktive Anfragen</string>
+    <string name="server_last_reply_speed">Tempo der letzten Antwort</string>
+    <string name="server_status">Status</string>
+    <string name="server_no_requests">Noch keine Anfragen</string>
+    <string name="server_no_requests_sentence">Noch keine Anfragen.</string>
+    <string name="server_no_speed">Noch kein Tempo</string>
+    <string name="server_docked_view">Dock-Ansicht</string>
+    <string name="server_docked_view_about">Vollbild und gedimmt, für ein Telefon am Ladegerät</string>
+    <string name="server_connect">Verbinden</string>
+    <string name="server_requests">Anfragen</string>
+    <string name="server_slots">%1$d von %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="one">%1$d von %2$d belegt</item>
+        <item quantity="other">%1$d von %2$d belegt</item>
+    </plurals>
+    <string name="server_turned_away">abgewiesen</string>
+    <string name="server_tokens_in_out">%1$s rein / %2$s raus</string>
+    <string name="server_seconds">%1$.1f s</string>
+    <string name="server_heat_none">Keine</string>
+    <string name="server_heat_light">Leicht</string>
+    <string name="server_heat_moderate">Mäßig</string>
+    <string name="server_heat_severe">Stark</string>
+    <string name="server_heat_critical">Kritisch</string>
+    <string name="server_heat_emergency">Notfall</string>
+    <string name="server_heat_shutdown">Abschaltung</string>
+
+    <string name="server_docked">Angedockt</string>
+    <string name="server_tokens_per_second">Tokens pro Sekunde</string>
+
+    <string name="server_pair_question">Computer koppeln?</string>
+    <string name="server_pair_text">%1$s fragt nach dem Schlüssel dieses Telefons. Lass es nur zu, wenn seine Seite diesen Code zeigt.</string>
+</resources>

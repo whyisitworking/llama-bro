@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">제공 시작</string>
+    <string name="server_intro">이 Wi-Fi에 연결된 컴퓨터에 모델을 제공해요.</string>
+    <string name="server_intro_detail">컴퓨터에서 llama-server와 똑같이 사용할 수 있어요. 이 Wi-Fi에서 일반 HTTP로, 내 키를 사용해 연결해요. 제공하는 동안에는 휴대전화를 충전기에 연결해 두세요.</string>
+    <string name="server_model">모델</string>
+    <string name="server_key">키</string>
+    <string name="server_type_a_key">키 입력</string>
+    <string name="server_key_not_saved">키를 저장할 수 없었어요.</string>
+    <string name="server_key_note">컴퓨터는 요청할 때마다 이 키를 보내요.</string>
+    <string name="server_requests_at_once">동시 요청 수</string>
+    <string name="server_requests_at_once_note">동시 요청이 많을수록 모델의 컨텍스트가 나뉘어, 요청마다 처리할 수 있는 채팅이 짧아져요.</string>
+    <string name="server_loading">%1$s 불러오는 중</string>
+    <string name="server_not_started">제공을 시작할 수 없었어요.</string>
+    <string name="server_choose_another_model">다른 모델 선택</string>
+    <string name="server_failed_memory">이 모델에 필요한 메모리가 남은 메모리보다 많아요. 다른 앱을 닫거나 더 작은 모델을 선택하세요.</string>
+    <string name="server_failed_not_on_phone">이 모델은 더 이상 이 휴대전화에 없어요.</string>
+    <string name="server_failed_load">모델을 불러올 수 없었어요.</string>
+    <string name="server_failed_port">휴대전화에서 서버 연결을 열 수 없었어요. Wi-Fi를 확인하세요.</string>
+    <string name="server_failed_other">문제가 발생했어요. Llama Bro를 다시 시작하면 해결될 수 있어요.</string>
+    <string name="server_no_address">Wi-Fi 주소를 찾을 수 없어요. 게스트 네트워크는 기기 간 연결을 차단하는 경우가 많아요.</string>
+    <string name="server_not_charging">오래 제공하려면 휴대전화를 충전기에 연결하세요.</string>
+    <string name="server_address">주소</string>
+    <string name="server_copy_address">%1$s 복사</string>
+    <string name="server_show">표시</string>
+    <string name="server_hide">숨기기</string>
+    <string name="server_copy_key">키 복사</string>
+    <string name="server_now">현재</string>
+    <string name="server_serving">제공 중</string>
+    <string name="server_active_requests">처리 중인 요청</string>
+    <string name="server_last_reply_speed">최근 답변 속도</string>
+    <string name="server_status">상태</string>
+    <string name="server_no_requests">아직 요청 없음</string>
+    <string name="server_no_requests_sentence">아직 요청이 없어요.</string>
+    <string name="server_no_speed">아직 속도 없음</string>
+    <string name="server_docked_view">거치 화면</string>
+    <string name="server_docked_view_about">충전 중인 휴대전화를 위한 어두운 전체 화면</string>
+    <string name="server_connect">연결</string>
+    <string name="server_requests">요청</string>
+    <string name="server_slots">%1$d / %2$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="other">%1$d / %2$d 사용 중</item>
+    </plurals>
+    <string name="server_turned_away">거부됨</string>
+    <string name="server_tokens_in_out">입력\u00A0%1$s / 출력\u00A0%2$s</string>
+    <string name="server_seconds">%1$.1f초</string>
+    <string name="server_heat_none">없음</string>
+    <string name="server_heat_light">경미</string>
+    <string name="server_heat_moderate">보통</string>
+    <string name="server_heat_severe">심각</string>
+    <string name="server_heat_critical">위험</string>
+    <string name="server_heat_emergency">긴급</string>
+    <string name="server_heat_shutdown">종료</string>
+
+    <string name="server_docked">거치 모드</string>
+    <string name="server_tokens_per_second">초당 토큰 수</string>
+
+    <string name="server_pair_question">컴퓨터를 페어링할까요?</string>
+    <string name="server_pair_text">%1$s에서 이 휴대전화의 키를 요청했어요. 해당 페이지에 이 코드가 표시될 때만 승인하세요.</string>
+</resources>

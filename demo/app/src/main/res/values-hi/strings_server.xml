@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_start_serving">सर्व करना शुरू करें</string>
+    <string name="server_intro">इस Wi-Fi के कंप्यूटरों को मॉडल सर्व करें।</string>
+    <string name="server_intro_detail">वे इससे वैसे ही बात करते हैं जैसे llama-server से: इस Wi-Fi पर सादा HTTP, आपकी कुंजी के साथ। सर्व करते समय फ़ोन को चार्जर पर रखें।</string>
+    <string name="server_model">मॉडल</string>
+    <string name="server_key">कुंजी</string>
+    <string name="server_type_a_key">कुंजी टाइप करें</string>
+    <string name="server_key_not_saved">कुंजी सेव नहीं हो सकी।</string>
+    <string name="server_key_note">कंप्यूटर हर अनुरोध के साथ यह कुंजी भेजते हैं।</string>
+    <string name="server_requests_at_once">एक साथ अनुरोध</string>
+    <string name="server_requests_at_once_note">ज़्यादा अनुरोध एक साथ लेने पर मॉडल का कॉन्टेक्स्ट बँट जाता है: हर अनुरोध में छोटी चैट ही आ पाती है।</string>
+    <string name="server_loading">%1$s लोड हो रहा है</string>
+    <string name="server_not_started">सर्व करना शुरू नहीं हो सका।</string>
+    <string name="server_choose_another_model">दूसरा मॉडल चुनें</string>
+    <string name="server_failed_memory">इस मॉडल को खाली मेमोरी से ज़्यादा चाहिए। दूसरे ऐप बंद करें या छोटा मॉडल चुनें।</string>
+    <string name="server_failed_not_on_phone">यह मॉडल अब इस फ़ोन पर नहीं है।</string>
+    <string name="server_failed_load">मॉडल लोड नहीं हो सका।</string>
+    <string name="server_failed_port">फ़ोन सर्वर के लिए कनेक्शन नहीं खोल सका। इसका Wi-Fi जाँचें।</string>
+    <string name="server_failed_other">कुछ गड़बड़ हो गई। Llama Bro को फिर से शुरू करने से मदद मिल सकती है।</string>
+    <string name="server_no_address">कोई Wi-Fi पता नहीं मिला। गेस्ट नेटवर्क अक्सर डिवाइसों को एक-दूसरे तक पहुँचने नहीं देते।</string>
+    <string name="server_not_charging">लंबे समय तक सर्व करने के लिए फ़ोन को चार्जर पर लगाएँ।</string>
+    <string name="server_address">पता</string>
+    <string name="server_copy_address">%1$s कॉपी करें</string>
+    <string name="server_show">दिखाएँ</string>
+    <string name="server_hide">छिपाएँ</string>
+    <string name="server_copy_key">कुंजी कॉपी करें</string>
+    <string name="server_now">अभी</string>
+    <string name="server_serving">सर्व हो रहा है</string>
+    <string name="server_active_requests">चालू अनुरोध</string>
+    <string name="server_last_reply_speed">पिछले जवाब की स्पीड</string>
+    <string name="server_status">स्थिति</string>
+    <string name="server_no_requests">अभी कोई अनुरोध नहीं</string>
+    <string name="server_no_requests_sentence">अभी कोई अनुरोध नहीं।</string>
+    <string name="server_no_speed">अभी कोई स्पीड नहीं</string>
+    <string name="server_docked_view">डॉक्ड व्यू</string>
+    <string name="server_docked_view_about">फ़ुल स्क्रीन और मंद, चार्जर पर रखे फ़ोन के लिए</string>
+    <string name="server_connect">कनेक्ट करें</string>
+    <string name="server_requests">अनुरोध</string>
+    <string name="server_slots">%2$d में से %1$d</string>
+    <plurals name="server_slots_busy">
+        <item quantity="one">%2$d में से %1$d व्यस्त</item>
+        <item quantity="other">%2$d में से %1$d व्यस्त</item>
+    </plurals>
+    <string name="server_turned_away">लौटा दिया गया</string>
+    <string name="server_tokens_in_out">%1$s अंदर / %2$s बाहर</string>
+    <string name="server_seconds">%1$.1f s</string>
+    <string name="server_heat_none">कुछ नहीं</string>
+    <string name="server_heat_light">हल्का</string>
+    <string name="server_heat_moderate">मध्यम</string>
+    <string name="server_heat_severe">गंभीर</string>
+    <string name="server_heat_critical">बहुत गंभीर</string>
+    <string name="server_heat_emergency">आपातकाल</string>
+    <string name="server_heat_shutdown">शटडाउन</string>
+
+    <string name="server_docked">डॉक्ड</string>
+    <string name="server_tokens_per_second">टोकन प्रति सेकंड</string>
+
+    <string name="server_pair_question">कंप्यूटर पेयर करें?</string>
+    <string name="server_pair_text">%1$s इस फ़ोन की कुंजी माँग रहा है। मंज़ूरी तभी दें जब उसके पेज पर यही कोड दिखे।</string>
+</resources>

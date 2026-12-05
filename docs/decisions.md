@@ -309,6 +309,7 @@ its amendments to know what holds now.
 | [D240](#d240) Every StrictMode guard, in debug builds and every device test; a library's violation counts as ours | 2026-12-03 | [D242](#d242) |
 | [D242](#d242) A violation raised inside the phone maker's code is the phone's, even under a call of ours | 2026-12-03 | |
 | [D263](#d263) The README's two screens are taken on the phone, dark, with real replies | 2026-12-05 | |
+| [D264](#d264) The demo speaks eight languages besides English; its words are string resources | 2026-12-06 | |
 
 ---
 
@@ -4754,4 +4755,34 @@ The replies are the model's own. D132's framing holds (the screen alone, rounded
 of screen, WebP under 70 kB), with the status bar cropped instead of put in demo mode.
 Consequences: the light images and the per-theme `<picture>` go. Retaking them needs the phone, with the owner's yes
 for each capture, and no personal content on screen.
+
+<a id="d264"></a>
+### D264. The demo speaks eight languages besides English; its words are string resources
+
+Status: Decided (2026-12-05, the owner's answers to the scope), built 2026-12-06.
+
+Context: The demo went to Google Play for India and other markets, and was English only: about 860 literals in Kotlin
+that read as words, against 102 string resources. The owner asked for Hindi, Indonesian, Brazilian Portuguese, Latin
+American Spanish, German, French, Japanese and Korean before the Play rollout.
+Decision:
+- Every word the person reads or hears is a string resource, in one file per area (`strings_<area>.xml`); the words
+  more than one screen says are in `strings_common.xml`, once.
+- Code below the screens carries `UiText` (a resource and its arguments, in package `text`, the lowest layer, which
+  every package may import with the app's `R`); composables resolve it in the phone's language. Design-system data
+  classes keep `String`.
+- What is stored stays as it was: a failed reply stores a stable code (`StoredFailure`) shown in the reader's language;
+  the "New chat", "Voice message" and "Image" titles stay English in the database and in the title prompt (D220) and
+  are translated where shown.
+- Not translated: anything the model reads (prompts, placeholders), model, maker and quant names, API terms, snippets,
+  request lines, licences, logs. Each sits in a declaration marked `@Untranslated` with its reason.
+- Sizes, times and dates follow the phone's locale (a decimal comma in German; `getBestDateTimePattern` for dates).
+- Spanish and Portuguese are written for Latin America and Brazil and serve every Spanish and Portuguese phone
+  (`values-es`, `values-pt`); Indonesian is `values-in`. The per-app language setting lists them (`generateLocaleConfig`).
+- The translations are Claude's, from one glossary of the app's terms, unreviewed by native speakers; the owner
+  approves the German and Japanese screens.
+Guards: the lint rule `DemoHardcodedText` (demo/lint) fails a word-like literal in main code, constants included;
+`TranslationsTest` fails a language missing a string, a plural's other form, or a format argument;
+`LanguageScreenshotsTest` keeps German and Japanese goldens of the main screens.
+Consequences: a new screen adds its words to its area's file and to the eight languages in the same change, or the
+host gates fail. Dictation's language is unchanged: automatic, the phone's, or the one chosen (D140).
 

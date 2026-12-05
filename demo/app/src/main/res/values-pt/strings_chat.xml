@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_options">Opções da conversa</string>
+    <string name="chat_choose_a_model">Escolha um modelo</string>
+    <string name="chat_message_model">Mensagem para %1$s</string>
+    <string name="chat_editing">Editando sua mensagem</string>
+    <string name="chat_attached_photo">Foto anexada</string>
+    <string name="chat_remove_photo">Remover foto</string>
+    <string name="chat_this_model">Este modelo</string>
+
+    <string name="chat_yesterday">Ontem</string>
+    <string name="chat_held_note">%1$s vai responder assim que chegar</string>
+    <string name="chat_switched_to">Trocou para %1$s</string>
+    <string name="chat_cut_line">Parou no limite de tamanho.</string>
+    <string name="chat_continue">Continuar</string>
+    <string name="chat_copy_reply">Copiar resposta</string>
+    <string name="chat_share_reply">Compartilhar resposta</string>
+    <string name="chat_regenerate_reply">Gerar resposta de novo</string>
+    <string name="chat_reply_details">Detalhes da resposta</string>
+    <string name="chat_play_reply">Reproduzir a resposta</string>
+    <string name="chat_stop_playing_reply">Parar de reproduzir a resposta</string>
+    <string name="chat_read_reply_aloud">Ler a resposta em voz alta</string>
+    <string name="chat_stop_reading_reply">Parar de ler a resposta</string>
+
+    <string name="chat_detail_ran_on">Rodou em</string>
+    <string name="chat_detail_speed">Velocidade</string>
+    <string name="chat_detail_prompt">Prompt</string>
+    <string name="chat_detail_prompt_read_at">Prompt lido a</string>
+    <string name="chat_detail_thought_for">Pensou por</string>
+    <string name="chat_detail_drafts_kept">Rascunhos aceitos</string>
+    <string name="chat_words_per_second">%1$d palavras/s</string>
+    <string name="chat_tokens_per_second">%1$.1f tokens/s</string>
+    <plurals name="chat_tokens">
+        <item quantity="one">%1$s token</item>
+        <item quantity="other">%1$s tokens</item>
+        <item quantity="many">%1$s tokens</item>
+    </plurals>
+    <string name="chat_from_cache">%1$s do cache</string>
+    <string name="chat_seconds">%1$d s</string>
+    <string name="chat_of">%1$s de %2$s</string>
+
+    <string name="chat_on_this_phone">neste celular</string>
+
+    <string name="chat_copy">Copiar</string>
+    <string name="chat_share">Compartilhar</string>
+    <string name="chat_regenerate">Gerar de novo</string>
+    <string name="chat_edit">Editar</string>
+
+    <string name="chat_this_chat">Esta conversa</string>
+    <string name="chat_inference">Inferência</string>
+    <string name="chat_model_values">Valores do modelo</string>
+    <plurals name="chat_values_changed">
+        <item quantity="one">%1$d valor alterado nesta conversa</item>
+        <item quantity="other">%1$d valores alterados nesta conversa</item>
+        <item quantity="many">%1$d valores alterados nesta conversa</item>
+    </plurals>
+    <string name="chat_in_memory">Na memória</string>
+    <string name="chat_get_more_models">Obter mais modelos</string>
+    <string name="chat_stop_serving_title">Parar de servir %1$s para usar %2$s?</string>
+    <string name="chat_stop_serving_text">Os computadores na rede Wi-Fi que o usam perdem a conexão.</string>
+
+    <string name="chat_sampling_title">Inferência desta conversa</string>
+    <string name="chat_changed_for_this_chat">Alterado nesta conversa</string>
+    <string name="chat_model_setting">Configuração do modelo</string>
+
+    <string name="chat_think_title">Pensar antes de responder</string>
+    <string name="chat_think_quick">Rápido</string>
+    <string name="chat_think_balanced">Equilibrado</string>
+    <string name="chat_think_deep">Profundo</string>
+    <string name="chat_think_off_hint">Responde na hora</string>
+    <string name="chat_think_quick_hint">Pensa um pouco antes</string>
+    <string name="chat_think_deep_hint">Leva o tempo que precisar</string>
+
+    <string name="chat_attach_title">Adicionar à sua mensagem</string>
+    <string name="chat_photo">Foto</string>
+    <string name="chat_document">Documento</string>
+    <string name="chat_document_kinds">PDF, texto ou Markdown</string>
+    <string name="chat_use_library_detail">Responde com base nos seus documentos, com as fontes</string>
+
+    <string name="chat_starter_plan_week">Planeje minha semana</string>
+    <string name="chat_starter_explain">Explique algo de forma simples</string>
+    <string name="chat_starter_write_message">Me ajude a escrever uma mensagem</string>
+
+    <string name="chat_voice_starts_fresh">A voz começa do zero: ela não vê as mensagens acima.</string>
+
+    <string name="chat_unnamed_file">O arquivo</string>
+    <string name="chat_reading_page">Lendo a página %1$d de %2$d</string>
+    <plurals name="chat_pages">
+        <item quantity="one">%1$d página</item>
+        <item quantity="other">%1$d páginas</item>
+        <item quantity="many">%1$d páginas</item>
+    </plurals>
+
+    <string name="chat_document_gone">O documento do seu rascunho não existe mais.</string>
+    <string name="chat_document_not_added">Não foi possível adicionar o documento. %1$s</string>
+    <string name="chat_photo_gone">Uma foto do seu rascunho não existe mais.</string>
+    <string name="chat_photo_not_opened">Não foi possível abrir essa foto.</string>
+    <string name="chat_download_not_cancelled">Não foi possível cancelar o download de %1$s.</string>
+    <string name="chat_recording_not_saved">Não foi possível salvar a gravação. Libere espaço e tente de novo.</string>
+    <string name="chat_nothing_heard">Nada foi ouvido, então nada foi enviado.</string>
+    <string name="chat_no_room_to_listen">Não há espaço para ouvir. Libere espaço e tente de novo.</string>
+    <string name="chat_not_written_down">Não foi possível transcrever. Tente de novo.</string>
+    <string name="chat_dictation_not_started">Não foi possível iniciar o ditado. Tente de novo.</string>
+    <string name="chat_not_read_aloud">Não foi possível ler essa resposta em voz alta.</string>
+</resources>

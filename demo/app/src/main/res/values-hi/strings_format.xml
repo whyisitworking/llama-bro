@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_gb">%1$.1f GB</string>
+    <string name="format_gb_whole">%1$.0f GB</string>
+    <string name="format_mb">%1$d MB</string>
+    <string name="format_arrived_mb">%2$d में से %1$d MB</string>
+    <string name="format_arrived_gb">%2$.1f में से %1$.1f GB</string>
+    <string name="format_under_a_minute">एक मिनट से कम</string>
+    <string name="format_about_minutes">लगभग %1$d मिनट</string>
+    <string name="format_about_seconds">लगभग %1$d s</string>
+    <string name="format_under_a_minute_left">एक मिनट से कम बाकी</string>
+    <string name="format_minutes_left">%1$d मिनट बाकी</string>
+</resources>

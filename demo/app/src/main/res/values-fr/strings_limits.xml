@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$s utilise plus de mémoire qu\'il n\'y en avait de libre. Android peut fermer des applis en arrière-plan.</string>
+    <string name="limit_chip_fallback">%1$s tourne sur le %2$s : %3$s.</string>
+    <string name="limit_insufficient_memory">%1$s a besoin de plus de mémoire que ce téléphone n\'en a de libre en ce moment.</string>
+    <string name="limit_context_exceeded">Cette discussion est trop longue pour %1$s.</string>
+    <string name="limit_no_vision">%1$s ne voit pas les images.</string>
+    <string name="limit_cant_hear">%1$s n\'entend pas les messages vocaux ; il a reçu une note à leur place.</string>
+    <string name="limit_did_not_start">%1$s n\'a pas démarré. Réessayez.</string>
+    <string name="limit_microphone">Llama Bro a besoin du micro pour vous entendre.</string>
+    <string name="limit_open_settings">Ouvrir les paramètres</string>
+    <string name="limit_serving">%1$s est servi sur le Wi-Fi. Arrêtez de le servir pour discuter avec %2$s.</string>
+    <string name="limit_library_not_searched">Impossible de rechercher dans votre bibliothèque : cette réponse ne l\'utilise pas.</string>
+    <string name="limit_model_gone">%1$s n\'est plus sur ce téléphone.</string>
+    <string name="limit_connection_dropped">La connexion a été coupée.</string>
+    <string name="limit_hub_busy">Hugging Face est surchargé en ce moment.</string>
+    <string name="limit_download_stopped">Le téléchargement s\'est arrêté.</string>
+    <string name="limit_needs_token">Ce modèle nécessite un jeton Hugging Face.</string>
+    <string name="limit_add_token">Ajouter un jeton</string>
+    <string name="limit_file_damaged">Le fichier de ce modèle sur Hugging Face est endommagé. Essayez une autre quantification.</string>
+    <string name="limit_no_space">Il n\'y a pas assez d\'espace sur ce téléphone pour ce modèle.</string>
+    <string name="limit_hub_refused">Hugging Face a refusé de nous donner ce fichier.</string>
+    <string name="limit_document_needs_embedder">Ce document est trop long pour être envoyé en entier. Téléchargez %1$s pour y faire des recherches.</string>
+    <string name="limit_document_embedder_arriving">Ce document est trop long pour être envoyé en entier. %1$s y fera des recherches.</string>
+    <string name="limit_document_searched">Ce document est trop long pour être envoyé en entier. Le modèle y fera plutôt des recherches.</string>
+    <string name="limit_document_not_searched">Impossible de rechercher dans le document.</string>
+    <string name="limit_unreadable_media">Impossible de lire une photo ou un enregistrement de cette discussion.</string>
+    <string name="limit_microphone_taken">Une autre appli ou un appel utilise le micro.</string>
+    <string name="limit_microphone_rate">Le micro de ce téléphone enregistre à une fréquence que le mode vocal ne prend pas en charge.</string>
+    <string name="limit_voice_did_not_start">Le mode vocal n\'a pas pu démarrer.</string>
+    <string name="limit_stopped_talking">%1$s a cessé de parler. Réessayez.</string>
+    <string name="limit_voice_could_not_answer">Le mode vocal n\'a pas pu répondre.</string>
+    <string name="limit_turn_not_kept">Impossible de garder cet échange dans la discussion. Libérez de l\'espace.</string>
+
+    <string name="runs_on_fallback">Tourne sur le %1$s : %2$s.</string>
+    <string name="runs_on_why_none">ce téléphone n\'a pas de %1$s</string>
+    <string name="runs_on_why_unavailable">le %1$s n\'est pas disponible ici</string>
+    <string name="runs_on_why_failed">le %1$s n\'a pas pu le charger</string>
+    <string name="runs_on_moves_after_reply">Passe sur le %1$s après cette réponse.</string>
+    <string name="runs_on_moves_next_message">Passe sur le %1$s au prochain message.</string>
+    <string name="runs_on_moves_fastest_after_reply">Passe sur la puce la plus rapide après cette réponse.</string>
+    <string name="runs_on_moves_fastest_next_message">Passe sur la puce la plus rapide au prochain message.</string>
+    <string name="runs_on_missing_chip">Ce téléphone n\'a pas de %1$s : les modèles tournent sur la puce la plus rapide capable de les exécuter.</string>
+    <string name="context_reloads_after_reply">Se recharge à %1$s après cette réponse.</string>
+    <string name="context_reloads_next_message">Se recharge à %1$s au prochain message.</string>
+    <string name="context_reloads_most_after_reply">Se recharge au maximum possible après cette réponse.</string>
+    <string name="context_reloads_most_next_message">Se recharge au maximum possible au prochain message.</string>
+</resources>

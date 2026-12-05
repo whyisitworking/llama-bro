@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_running">실행 중</string>
+
+    <string name="shell_this_week">이번 주</string>
+    <string name="shell_earlier">이전</string>
+
+    <string name="shell_preview">%1$s: %2$s</string>
+
+    <plurals name="shell_models_on_phone">
+        <item quantity="other">휴대전화에 %1$d개</item>
+    </plurals>
+    <plurals name="shell_models_downloading">
+        <item quantity="other">%1$d개 다운로드 중</item>
+    </plurals>
+
+    <string name="shell_rename">이름 변경</string>
+    <string name="shell_delete">삭제</string>
+    <string name="shell_delete_question">“%1$s” 채팅을 삭제할까요?</string>
+    <string name="shell_delete_detail">메시지와 그 안의 사진, 녹음이 모두 삭제돼요.</string>
+    <string name="shell_chat_name">채팅 이름</string>
+</resources>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_try_again">Erneut versuchen</string>
+    <string name="common_try_again_sentence">Versuch es noch einmal.</string>
+    <string name="common_remove">Entfernen</string>
+    <string name="common_save">Speichern</string>
+    <string name="common_reset">Zurücksetzen</string>
+    <string name="common_reply">Antwort</string>
+    <string name="common_switch_model">Modell wechseln</string>
+    <string name="common_stop_serving">Bereitstellung beenden</string>
+    <string name="common_start_a_chat">Chat starten</string>
+    <string name="common_start_new_chat">Neuen Chat starten</string>
+    <string name="common_new_chat">Neuer Chat</string>
+    <string name="common_get_a_model">Modell holen</string>
+    <string name="common_use_for_new_chats">Für neue Chats verwenden</string>
+    <string name="common_use_my_library">Meine Bibliothek nutzen</string>
+    <string name="common_smaller_size">Kleinere Größe</string>
+    <string name="common_another_size">Andere Größe</string>
+    <string name="common_reset_to_model_defaults">Auf Standardwerte des Modells zurücksetzen</string>
+    <string name="common_search_chats">Chats durchsuchen</string>
+    <string name="common_cancel">Abbrechen</string>
+    <string name="common_download_named">%1$s herunterladen</string>
+
+    <string name="common_chats">Chats</string>
+    <string name="common_models">Modelle</string>
+    <string name="common_library">Bibliothek</string>
+    <string name="common_server">Server</string>
+    <string name="common_settings">Einstellungen</string>
+    <string name="common_downloads">Downloads</string>
+    <string name="common_glass">Glass</string>
+
+    <string name="common_automatic">Automatisch</string>
+    <string name="common_default">Standard</string>
+    <string name="common_off">Aus</string>
+    <string name="common_on_this_phone">Auf diesem Telefon</string>
+    <string name="common_fits_this_phone">Passt auf dieses Telefon</string>
+    <string name="common_any_size">Jede Größe</string>
+    <string name="common_size">Größe</string>
+    <string name="common_sees_images">Sieht Bilder</string>
+    <string name="common_thinks_it_through">Denkt gründlich nach</string>
+    <string name="common_stopped">Angehalten</string>
+    <string name="common_arriving">Unterwegs</string>
+    <string name="common_downloading">Wird heruntergeladen</string>
+    <string name="common_reading">Wird gelesen</string>
+    <string name="common_throttling">Drosselung</string>
+    <string name="common_a_token_is_saved">Ein Token ist gespeichert</string>
+    <string name="common_search_index">Suchindex</string>
+    <string name="common_today">Heute</string>
+    <string name="common_server_running">Server läuft</string>
+
+    <string name="common_knob_temperature">Temperatur</string>
+    <string name="common_knob_top_p">Top P</string>
+    <string name="common_knob_top_k">Top K</string>
+    <string name="common_knob_min_p">Min P</string>
+    <string name="common_knob_presence_penalty">Präsenzstrafe</string>
+
+    <string name="common_you">Du</string>
+    <string name="common_model">Modell</string>
+    <string name="common_message">Nachricht</string>
+    <string name="common_voice_message">Sprachnachricht</string>
+    <string name="common_image">Bild</string>
+
+    <string name="common_whats_on_your_mind">Was beschäftigt dich?</string>
+    <string name="common_no_chats_yet">Noch keine Chats. Starte einen.</string>
+    <string name="common_no_chats_match">Keine passenden Chats.</string>
+
+    <string name="common_microphone_not_opened">Das Mikrofon konnte nicht geöffnet werden.</string>
+    <string name="common_message_not_sent">Die Nachricht konnte nicht gesendet werden.</string>
+    <string name="common_that_did_not_work">Das hat nicht geklappt.</string>
+    <string name="common_no_file_picker">Dieses Telefon hat keine Dateiauswahl.</string>
+    <string name="common_no_photo_picker">Dieses Telefon hat keine Fotoauswahl.</string>
+    <string name="common_library_rebuilding">Die Bibliothek wird neu aufgebaut.</string>
+</resources>

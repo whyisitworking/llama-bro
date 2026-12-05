@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="models_download_kept">%1$s सेव है</string>
+    <string name="models_download_after">%1$s के बाद</string>
+    <string name="models_download_waiting">शुरू होने का इंतज़ार</string>
+    <string name="models_cancel_arrived">%1$s: %2$s आ चुका है। रद्द करने पर यह मिट जाएगा।</string>
+    <string name="models_remove_part_arrived">%1$s: जितना हिस्सा आ चुका है, वह मिट जाएगा।</string>
+    <string name="models_remove_nothing_arrived">%1$s: अभी कुछ नहीं आया है।</string>
+    <string name="models_remove_download_title">यह डाउनलोड हटाएँ?</string>
+    <string name="models_cancel_download_title">डाउनलोड रद्द करें?</string>
+    <string name="models_cancel_download">डाउनलोड रद्द करें</string>
+
+    <string name="models_not_on_phone">इस फ़ोन पर नहीं है</string>
+    <string name="models_download">डाउनलोड करें</string>
+    <string name="models_quant_already_here">%1$s पहले से इस फ़ोन पर है।</string>
+    <string name="models_size_already_here">%1$s वाला साइज़ इस फ़ोन पर है।</string>
+    <string name="models_one_size_already_here">एक साइज़ इस फ़ोन पर है।</string>
+    <string name="models_not_for_chat_embedding">चैट के लिए नहीं: यह एम्बेडिंग मॉडल है</string>
+    <string name="models_not_for_chat">चैट के लिए नहीं: यह मॉडल बातचीत नहीं कर सकता</string>
+
+    <string name="models_remove_title">%1$s हटाएँ?</string>
+    <string name="models_remove_frees">इससे %1$s जगह खाली होगी। आप इसे Hugging Face से फिर से ले सकते हैं।</string>
+    <string name="models_stop_serving_title">%1$s हटाने के लिए उसे सर्व करना बंद करें?</string>
+    <string name="models_stop_serving_frees">Wi-Fi पर इसे इस्तेमाल कर रहे कंप्यूटरों का कनेक्शन टूट जाएगा। इसे हटाने से %1$s जगह खाली होगी।</string>
+    <string name="models_stop_and_remove">बंद करें और हटाएँ</string>
+    <string name="models_could_not_remove">%1$s नहीं हटाया जा सका।</string>
+    <string name="models_could_not_cancel">%1$s का डाउनलोड रद्द नहीं हो सका।</string>
+
+    <string name="models_opening">%1$s खुल रहा है…</string>
+    <string name="models_open_on_hub">Hugging Face पर खोलें</string>
+    <string name="models_sizes_not_read">इस मॉडल के साइज़ नहीं पढ़े जा सके।</string>
+    <string name="models_no_runnable_file">इस मॉडल में ऐसी कोई फ़ाइल नहीं है जिसे यह ऐप चला सके।</string>
+    <string name="models_other_sizes_need_network">दूसरे साइज़ के लिए नेटवर्क चाहिए।</string>
+    <string name="models_done">हो गया</string>
+    <string name="models_quant">क्वांट</string>
+    <string name="models_runs_here">यहाँ कैसा चलेगा</string>
+    <string name="models_on_phone">फ़ोन पर</string>
+    <string name="models_image_reader">इमेज रीडर</string>
+    <string name="models_included">शामिल</string>
+    <string name="models_page_overline">जानकारी</string>
+    <string name="models_page_source">सोर्स: %1$s</string>
+    <string name="models_tier_smaller">छोटा</string>
+    <string name="models_tier_recommended">सुझाया गया</string>
+    <string name="models_tier_best">सबसे अच्छी क्वालिटी</string>
+
+    <string name="models_purpose_quick">तुरंत जवाब</string>
+    <string name="models_purpose_writing">लिखना</string>
+    <string name="models_purpose_everyday">रोज़ की बातचीत</string>
+    <string name="models_purpose_deepest">सबसे गहरे जवाब</string>
+    <string name="models_purpose_talk">बोलकर बात</string>
+    <string name="models_about_quick">हल्का और तेज़, पलक झपकते जवाब देता है और तस्वीरें देख सकता है। लंबे या पेचीदा सवालों में यह चूक सकता है।</string>
+    <string name="models_about_writing">ध्यान से और सही लहजे में लिखता है, और तस्वीरें देख सकता है। यह थोड़ा धीमा है, और बहुत लंबी चैट इसकी मेमोरी भर सकती हैं।</string>
+    <string name="models_about_thinks">जवाब देने से पहले सवाल को कदम-दर-कदम सुलझाता है, और तस्वीरें देख सकता है। जवाब शुरू करने में इसे ज़्यादा समय लगता है।</string>
+    <string name="models_about_everyday">चैट, लिखने और छोटी-मोटी मदद के लिए एक दोस्ताना ऑल-राउंडर। यह तस्वीरें नहीं देख सकता और अपनी सोच ज़ाहिर नहीं करता।</string>
+    <string name="models_about_deepest">सुझाए गए मॉडलों में सबसे सोच-समझकर जवाब देता है, और तस्वीरें देख सकता है। यह इस फ़ोन के लिए भारी है, इसलिए धीरे जवाब देता है और लंबी चैट का कम हिस्सा याद रख पाता है।</string>
+    <string name="models_about_talk">सुनता है और कैप्शन के साथ बोलकर जवाब देता है, और टेक्स्ट से भी चैट कर सकता है। यह छोटा है, इसलिए इसके जवाब छोटे और सीधे होते हैं।</string>
+
+    <string name="models_fit_runs_great">बढ़िया चलेगा</string>
+    <string name="models_fit_runs_well">अच्छा चलेगा</string>
+    <string name="models_fit_slow_here">यहाँ धीमा</string>
+    <string name="models_fit_too_big">बहुत बड़ा</string>
+    <string name="models_fit_cant_chat">चैट नहीं कर सकता</string>
+    <string name="models_capability_thinks">सोचता है</string>
+    <string name="models_capability_talks">बोलता है</string>
+    <string name="models_capability_code">कोड लिखता है</string>
+    <string name="models_capability_embeddings">एम्बेडिंग</string>
+
+    <string name="models_whats_a_model">मॉडल क्या है?</string>
+    <string name="models_whats_a_model_text">मॉडल वह दिमाग है जो आपको जवाब देता है। यह एक फ़ाइल है जो इसी फ़ोन पर रहती है, इसलिए आप जो कहते हैं, वह यहीं रहता है।\n\nबड़े मॉडल बेहतर सोचते हैं, पर उन्हें ज़्यादा जगह चाहिए और जवाब देने में ज़्यादा समय लगता है। हर मॉडल पर बने निशान बताते हैं कि वह यहाँ कैसा चलेगा:</string>
+    <string name="models_got_it">ठीक है</string>
+
+    <string name="models_intro">बात करने के लिए कोई मॉडल चुनें। यह इसी फ़ोन पर, निजी तौर पर और ऑफ़लाइन चलता है।</string>
+    <string name="models_no_chat_models">इस फ़ोन पर अभी कोई चैट मॉडल नहीं है।</string>
+    <string name="models_no_matches">कोई मॉडल मेल नहीं खाता। छोटा नाम आज़माएँ।</string>
+    <string name="models_search_failed">अभी Hugging Face पर खोज नहीं हो सकी।</string>
+    <string name="models_offline">आप ऑफ़लाइन हैं, इसलिए Hugging Face पर खोज नहीं हो सकती।</string>
+    <string name="models_more_failed">और लोड नहीं हो सके।</string>
+    <string name="models_nothing_fits">कोई भी मॉडल इस फ़ोन के लिए काफ़ी छोटा नहीं है।</string>
+    <string name="models_search_hint">मॉडल खोजें</string>
+    <string name="models_search_filters">खोज फ़िल्टर</string>
+    <string name="models_filters_changed">बदला गया</string>
+    <string name="models_too_big_count">इस फ़ोन के लिए बहुत बड़े (%1$d)</string>
+    <string name="models_pick">इस फ़ोन के लिए चुनें</string>
+    <string name="models_or_pick">या अपनी ज़रूरत के हिसाब से चुनें</string>
+    <string name="models_add_one">किसी काम के लिए जोड़ें…</string>
+    <string name="models_from_catalog">कैटलॉग से</string>
+    <string name="models_have_every">सुझाए गए सभी मॉडल आपके पास हैं। और के लिए Hugging Face पर खोजें।</string>
+    <string name="models_from_hub">Hugging Face से</string>
+    <string name="models_free">%1$s खाली</string>
+    <string name="models_short_on_memory_sized">इस फ़ोन में सुझाए गए मॉडलों के लिए मेमोरी कम है। सबसे छोटा %1$s है, %2$s।</string>
+    <string name="models_short_on_memory">इस फ़ोन में सुझाए गए मॉडलों के लिए मेमोरी कम है। सबसे छोटा %1$s है।</string>
+
+    <string name="models_find_a_model">मॉडल ढूँढें</string>
+    <string name="models_downloads_intro">आप जो मॉडल लेते हैं, वे डाउनलोड होते समय यहाँ दिखते हैं।</string>
+    <string name="models_needs_you">आपका ध्यान चाहिए</string>
+    <string name="models_storage">स्टोरेज</string>
+    <string name="models_used">%1$s इस्तेमाल हुआ</string>
+    <string name="models_arrived">डाउनलोड पूरे</string>
+    <plurals name="models_and_more">
+        <item quantity="one">और %1$d</item>
+        <item quantity="other">और %1$d</item>
+    </plurals>
+    <string name="models_nothing_arriving">कोई डाउनलोड जारी नहीं</string>
+    <plurals name="models_arriving">
+        <item quantity="one">%1$d डाउनलोड जारी</item>
+        <item quantity="other">%1$d डाउनलोड जारी</item>
+    </plurals>
+    <plurals name="models_arriving_share">
+        <item quantity="one">%1$d डाउनलोड जारी · %2$d%%</item>
+        <item quantity="other">%1$d डाउनलोड जारी · %2$d%%</item>
+    </plurals>
+
+    <string name="models_reset_to_defaults">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="models_sort">क्रम</string>
+    <string name="models_sort_most_downloaded">सबसे ज़्यादा डाउनलोड</string>
+    <string name="models_sort_trending">ट्रेंडिंग</string>
+    <string name="models_sort_most_liked">सबसे ज़्यादा पसंद</string>
+    <string name="models_sort_newest">सबसे नए</string>
+    <string name="models_sort_recently_updated">हाल ही में अपडेट</string>
+    <string name="models_size_custom">कस्टम</string>
+    <string name="models_sees_images_note">सिर्फ़ वे मॉडल जिन पर इमेज समझने का टैग है।</string>
+    <string name="models_range_between">%1$s–%2$s B</string>
+    <string name="models_range_up_to">%1$s B तक</string>
+    <string name="models_range_from">%1$s B से</string>
+    <string name="models_range_not_numbers">दोनों साइज़ संख्या में डालें।</string>
+    <string name="models_range_not_positive">दोनों 0 से ज़्यादा होने चाहिए।</string>
+    <string name="models_range_reversed">“से” वाली संख्या “तक” वाली से ज़्यादा नहीं हो सकती।</string>
+    <string name="models_range_problem">%1$s फ़िलहाल %2$s ही खोजा जा रहा है।</string>
+    <string name="models_waiting_for_connection">कनेक्शन का इंतज़ार</string>
+    <string name="models_notification_downloading">%1$s डाउनलोड हो रहा है</string>
+</resources>

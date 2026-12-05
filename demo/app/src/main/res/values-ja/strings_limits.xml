@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limit_memory_warning">%1$sが空きメモリを超えるメモリを使用しています。Androidがバックグラウンドのアプリを終了する場合があります。</string>
+    <string name="limit_chip_fallback">%1$sは%2$sで実行中です（%3$s）。</string>
+    <string name="limit_insufficient_memory">%1$sに必要なメモリが、このスマートフォンの現在の空きメモリを超えています。</string>
+    <string name="limit_context_exceeded">このチャットは%1$sが扱える長さを超えています。</string>
+    <string name="limit_no_vision">%1$sは画像を認識できません。</string>
+    <string name="limit_cant_hear">%1$sはボイスメッセージを聞き取れないため、代わりにメモを受け取りました。</string>
+    <string name="limit_did_not_start">%1$sを起動できませんでした。もう一度お試しください。</string>
+    <string name="limit_microphone">Llama Broがあなたの声を聞き取るにはマイクが必要です。</string>
+    <string name="limit_open_settings">設定を開く</string>
+    <string name="limit_serving">%1$sをWi-Fiに提供中です。%2$sとチャットするには提供を停止してください。</string>
+    <string name="limit_library_not_searched">ライブラリを検索できなかったため、この返信にはライブラリが使われていません。</string>
+    <string name="limit_model_gone">%1$sはこのスマートフォンにもうありません。</string>
+    <string name="limit_connection_dropped">接続が切断されました。</string>
+    <string name="limit_hub_busy">Hugging Faceは現在混み合っています。</string>
+    <string name="limit_download_stopped">ダウンロードが停止しました。</string>
+    <string name="limit_needs_token">このモデルにはHugging Faceのトークンが必要です。</string>
+    <string name="limit_add_token">トークンを追加</string>
+    <string name="limit_file_damaged">Hugging Face上のこのモデルのファイルは破損しています。別の量子化をお試しください。</string>
+    <string name="limit_no_space">このスマートフォンには、このモデルを保存する空き容量がありません。</string>
+    <string name="limit_hub_refused">Hugging Faceからこのファイルを取得できませんでした。</string>
+    <string name="limit_document_needs_embedder">このドキュメントは長すぎてそのまま送信できません。検索するには%1$sをダウンロードしてください。</string>
+    <string name="limit_document_embedder_arriving">このドキュメントは長すぎてそのまま送信できません。%1$sが検索します。</string>
+    <string name="limit_document_searched">このドキュメントは長すぎてそのまま送信できません。代わりにモデルが検索します。</string>
+    <string name="limit_document_not_searched">ドキュメントを検索できませんでした。</string>
+    <string name="limit_unreadable_media">このチャットの写真または録音を読み込めませんでした。</string>
+    <string name="limit_microphone_taken">別のアプリまたは通話がマイクを使用しています。</string>
+    <string name="limit_microphone_rate">このスマートフォンのマイクの録音レートは音声モードに対応していません。</string>
+    <string name="limit_voice_did_not_start">音声を開始できませんでした。</string>
+    <string name="limit_stopped_talking">%1$sが話すのをやめました。もう一度お試しください。</string>
+    <string name="limit_voice_could_not_answer">音声ではそれに答えられませんでした。</string>
+    <string name="limit_turn_not_kept">このやり取りをチャットに保存できませんでした。空き容量を増やしてください。</string>
+
+    <string name="runs_on_fallback">%1$sで実行中です（%2$s）。</string>
+    <string name="runs_on_why_none">このスマートフォンには%1$sがありません</string>
+    <string name="runs_on_why_unavailable">ここでは%1$sを使用できません</string>
+    <string name="runs_on_why_failed">%1$sで読み込めませんでした</string>
+    <string name="runs_on_moves_after_reply">この返信の後、%1$sに切り替わります。</string>
+    <string name="runs_on_moves_next_message">次のメッセージから%1$sに切り替わります。</string>
+    <string name="runs_on_moves_fastest_after_reply">この返信の後、最速のチップに切り替わります。</string>
+    <string name="runs_on_moves_fastest_next_message">次のメッセージから最速のチップに切り替わります。</string>
+    <string name="runs_on_missing_chip">このスマートフォンには%1$sがないため、モデルは実行可能な最速のチップで動作します。</string>
+    <string name="context_reloads_after_reply">この返信の後、%1$sで再読み込みします。</string>
+    <string name="context_reloads_next_message">次のメッセージから%1$sで再読み込みします。</string>
+    <string name="context_reloads_most_after_reply">この返信の後、収まる最大のサイズで再読み込みします。</string>
+    <string name="context_reloads_most_next_message">次のメッセージから、収まる最大のサイズで再読み込みします。</string>
+</resources>

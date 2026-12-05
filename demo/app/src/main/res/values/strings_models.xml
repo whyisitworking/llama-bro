@@ -116,6 +116,7 @@
     <!-- section labels -->
     <string name="models_pick">Pick for this phone</string>
     <string name="models_or_pick">Or pick by what you want</string>
+    <!-- a heading over the tasks a model could be added for: "Everyday chat", "Deepest answers" -->
     <string name="models_add_one">Add one for…</string>
     <string name="models_from_catalog">From the catalog</string>
     <string name="models_have_every">You have every suggestion. Search Hugging Face for more.</string>
