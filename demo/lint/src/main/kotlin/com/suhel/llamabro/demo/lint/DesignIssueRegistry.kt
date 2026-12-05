@@ -6,7 +6,7 @@ import com.android.tools.lint.detector.api.CURRENT_API
 import com.android.tools.lint.detector.api.Issue
 
 class DesignIssueRegistry : IssueRegistry() {
-    override val issues: List<Issue> = DesignTokensDetector.ISSUES
+    override val issues: List<Issue> = DesignTokensDetector.ISSUES + HardcodedTextDetector.ISSUE
 
     override val api: Int = CURRENT_API
 
