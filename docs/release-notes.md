@@ -6,8 +6,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
-## 2.2.0-alpha
+## 2.2.1-alpha
 
+2.2.0-alpha was tagged but not released: its release run stopped at a test that showed the first fix below.
+
+- **Demo: Settings saves your choices in the order you make them** (F228). Two quick choices of one setting, such as
+  NPU and then Automatic, could be saved in the wrong order, keeping the first and reloading the model.
 - **llama.cpp b12979** (D256, F218): Hexagon 2.0 (8-bit integer matrix multiply and flash attention on the NPU), MTP
   on Qwen3.5 through upstream's delta-net replay, prompt-cache and sliding-window cache fixes, and OpenCL kernels for
   speculative verify. Patches 0001 and 0007 are dropped: upstream now does what they did. Replies on the NPU can
