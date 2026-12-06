@@ -5258,17 +5258,13 @@ pass before anything was built on it (D25, the PA plan).
     quickstart). Chips: "runs only on Qualcomm Snapdragon" (repository); on Android the quickstart asks for a
     Snapdragon 8 Elite or 8 Elite Gen 5, with the llama.cpp runtime on Hexagon NPU, Adreno GPU (OpenCL) or CPU.
     Beyond chat, from the Android pages: vision-language models (home, API reference); the API reference shows
-    tool definitions passed to `applyChatTemplate()` and a `ChatTemplateGrammar` for tool grammar, no prose around
-    them, which the cell states as tool definitions in the chat template; `GenerationConfig` has an `audioPaths`
-    field with no prose. The audio-input tutorial (`/en/tutorials/audio-input`) says "Transcribe and reason over
-    audio on-device with an audio-capable VLM, in the GenieX CLI, local server, and Python SDK" and does not mention
-    Android, so the cell says the API has an audio field and the tutorial is not for Android. Embeddings are not
-    stated on any page read. The repository's platform table lists a
-    "Local server" for Windows ARM64 only (its Android row lists the Android SDK), so no server is credited to GenieX
-    on Android. The repository also lists an OpenAI-compatible server among the SDK's interfaces (CLI, Python,
-    Kotlin/Java, Docker). LiteRT-LM's CLI page says "Start a local server that emulates OpenAI endpoints"; the
-    overview text as fetched has no mention of a server. Neither server is counted: the table covers what runs in an
-    Android app, and the README says so beneath the table. Platforms: Android, Windows ARM64, Linux ARM64
+    tool definitions passed to `applyChatTemplate()` and a `ChatTemplateGrammar` for tool grammar, with no prose around
+    them; `GenerationConfig` has an `audioPaths` field, also with no prose. The audio-input tutorial
+    (`/en/tutorials/audio-input`) says "Transcribe and reason over audio on-device with an audio-capable VLM, in the
+    GenieX CLI, local server, and Python SDK" and does not mention Android. Embeddings are not stated on any page
+    read. The repository's platform table lists "Local server" in the Windows ARM64 row, and its Android row lists
+    the Android SDK. LiteRT-LM's CLI page says "Start a local server that emulates OpenAI endpoints"; the overview
+    text as fetched has no mention of a server. Platforms: Android, Windows ARM64, Linux ARM64
     (home). Phones: no tested devices on any page read. Status: "developer preview"; BSD 3-Clause (home, repository).
   - **Llamatik** (page: [repository](https://github.com/llamatik/Llamatik)). Models: GGUF for language and vision
     models. Chips: native builds are CPU-only except macOS (Metal); Vulkan is a build option for Android; no NPU
