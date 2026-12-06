@@ -34,7 +34,7 @@
 #                  every decision or finding link in the sources has its anchor
 #                  (tests/anchor-links-test.py), that every resource is loaded by its name from the root
 #                  (tests/resource-paths-test.py, F213), and every benchmark number in README.md and BENCHMARKS.md against
-#                  research/bench/results.json (bench.py check-readme)
+#                  research/bench/results.json (bench.py check-readme), and dep-sizes.py's measuring (tests/dep-sizes-test.py)
 #   device         (--device) phone tests: native, UI, acceptance per model and per acceptance-app flavor (cpu, gpu, full,
 #                  noskel), and each flavor's minified (R8) build
 #   device-contract (--device) the C API vs upstream llama-server on the phone's NPU (tests/device-contract/run.sh)
@@ -187,7 +187,7 @@ step_scripts() {
         bash "$sdk/scripts/tests/bench-sh-test.sh" &&
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&
         python3 "$sdk/scripts/tests/resource-paths-test.py" &&
-        python3 "$sdk/scripts/tests/story-test.py" &&
+        python3 "$sdk/scripts/tests/story-test.py" && python3 "$sdk/scripts/tests/dep-sizes-test.py" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/README.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/BENCHMARKS.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json" &&

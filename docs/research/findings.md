@@ -2440,6 +2440,9 @@ emulator (`DEMO_DEVICE=emulator-5554`, API 35: API 37's image breaks Compose's t
 
 <a id="f79"></a>
 ### F79. Sizes at the end of P2: the core AAR has 20.5 MB of native code, the NPU AAR adds 5.1 MB and the GPU AAR 3.9 MB; a sample APK with all three is 30.2 MB
+
+> **Partly superseded by F230** (2026-12-06): the AAR file sizes in the table are now measured per module there. The native-code breakdown and the APK sizes still stand as of 2026-11-07.
+
 - **Finding** (release builds, stripped, arm64-v8a, 2026-11-07, after D38 dropped `libomp.so`):
 
   | Artifact | File | Native code inside | Biggest parts |
@@ -5201,10 +5204,42 @@ pass before anything was built on it (D25, the PA plan).
   dark).
 - **Means:** D264. The translations are machine-written and unreviewed by native speakers.
 
+<a id="f230"></a>
+### F230. Release AAR sizes of the eight library modules, measured: the core downloads at 9.8 MB and installs at 23.3 MB; the pure-Kotlin modules are each under half a megabyte
+
+- **Finding:** download is the AAR file's size, installed is the sum of the uncompressed sizes of its entries
+  (1 MB = 1,000,000 bytes):
+
+  | Module | Download | Installed |
+  |---|---|---|
+  | `llamabro` | 9.8 MB | 23.3 MB |
+  | `llamabro-hexagon` | 5.8 MB | 10.1 MB |
+  | `llamabro-opencl` | 1.1 MB | 4.4 MB |
+  | `llamabro-hub` | 0.41 MB | 0.44 MB |
+  | `llamabro-hub-work` | 0.04 MB | 0.05 MB |
+  | `llamabro-typed` | 0.05 MB | 0.06 MB |
+  | `llamabro-rag` | 0.23 MB | 0.25 MB |
+  | `llamabro-server` | 0.26 MB | 0.28 MB |
+
+- **Evidence:** `python3 sdk/scripts/dep-sizes.py measure sdk` on 2026-12-06, after `sdk/scripts/check.sh --only aar`
+  (PASS) on branch `readme-redesign` at e747caee plus the uncommitted `dep-sizes.py`, SDK version 2.3.0-alpha
+  (`gradle/libs.versions.toml:3`). The release AARs are `sdk/<module>/build/outputs/aar/<module>-release.aar`;
+  `sdk/build.gradle.kts:65` (`checkPureAars`) builds those of the modules without native code. Two lines were checked by
+  hand: `llamabro` is 9,778,197 bytes by `ls -l` and 23,257,230 bytes in 21 entries by `unzip -l`; `llamabro-rag` is
+  232,664 and 246,431 bytes in 5 entries.
+- **Not measured:** the size inside a minified app (R8, and the APK storing `.so` files uncompressed, F79); what each
+  module's own dependencies add (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`, and so on); a
+  published artifact from Maven Central, which may differ slightly from a local build; why the core grew since F79.
+- **Means:** these are the figures for the README's Size column, held by `dep-sizes.py check` within 5%. They supersede
+  F79's file sizes; the core's download is 9.8 MB against F79's 8.44 MB (2026-11-07), 1.3 MB more, cause not
+  investigated.
+- **Feeds:** F79.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F230 | Release AAR sizes of the eight library modules: core 9.8 MB download, 23.3 MB installed; pure-Kotlin modules under 0.5 MB | F79 |
 | F229 | The demo's English in ~860 literals; stored, assembled and number text needed more than a resource | D264 |
 | F228 | Settings saves on the app scope could land out of order; ordered now (2.2.1-alpha) | F226, F227 |
 | F227 | `AudioRoutesTest.speechErrorPassesStatus` failed once in CI; does not reproduce alone | F226 |
