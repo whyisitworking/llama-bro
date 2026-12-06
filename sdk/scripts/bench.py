@@ -4,6 +4,7 @@
   bench.py merge LINES.jsonl... META.json... -o research/bench/results.json
   bench.py charts [research/bench/results.json] -o assets/readme/
   bench.py check-readme README.md [research/bench/results.json]
+  bench.py check-images assets/readme/ [research/bench/results.json]
 
 merge takes every .jsonl file as BenchDeviceTest lines (one per arm and round; the phone script adds `restore` and a
 `build` field) and every .json file as a META.json from the phone script. Per arm it keeps the rounds with `ok`, and
@@ -13,6 +14,8 @@ different builds (sdkCommit, llamaCppBuild) and names them.
 charts writes stats, speed, drafting, latency, ladder, board (the four charts in one card) and tiles (three
 questions of one model), each as -light.svg and -dark.svg. With no results file it draws the same images in the
 "awaiting run" state.
+
+check-images draws every chart in memory and exits 1 naming each file in DIR that is missing or differs.
 
 check-readme reads every marker of the form
 
@@ -632,10 +635,9 @@ def chart_tiles(results, columns=3):
                                                         "Awaiting the benchmark run."), width
 
 
-def charts(results_path, out):
+def rendered_images(results_path):
+    """Every image as (file name, SVG text); `charts` writes them and `check-images` compares against them."""
     results = json.loads(Path(results_path).read_text()) if results_path else None
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
     images = (("stats", chart_stats), ("stats-narrow", lambda r: chart_stats(r, columns=2)),
               ("speed", chart_speed), ("drafting", chart_drafting), ("latency", chart_latency),
               ("ladder", chart_ladder), ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)),
@@ -643,8 +645,33 @@ def charts(results_path, out):
     for name, draw in images:
         d, height, title, desc, *width = draw(results)
         for theme in THEMES:
-            (out / f"{name}-{theme}.svg").write_text(d.render((width or [WIDTH])[0], height, title, desc, theme))
-    print(f"wrote {2 * len(images)} images" + ("" if results else ", awaiting the run"))
+            yield f"{name}-{theme}.svg", d.render((width or [WIDTH])[0], height, title, desc, theme)
+
+
+def charts(results_path, out):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for filename, text in rendered_images(results_path):
+        (out / filename).write_text(text)
+        count += 1
+    print(f"wrote {count} images" + ("" if results_path else ", awaiting the run"))
+
+
+def check_images(directory, results_path):
+    """Only the images bench.py draws are compared; other files in the folder (the demo's WebPs) are not its business."""
+    directory = Path(directory)
+    count = problems = 0
+    for filename, text in rendered_images(results_path):
+        count += 1
+        path = directory / filename
+        if not path.exists() or path.read_text() != text:
+            problems += 1
+            what = "is missing" if not path.exists() else "differs from the results"
+            print(f"check-images: {directory.as_posix()}/{filename} {what}; run bench.py charts", file=sys.stderr)
+    if problems:
+        sys.exit(1)
+    print(f"check-images: {count} images match")
 
 
 # check-readme
@@ -708,11 +735,16 @@ def main():
     r = commands.add_parser("check-readme", help="every bench: marker against the results (see above)")
     r.add_argument("readme")
     r.add_argument("results", nargs="?")
+    i = commands.add_parser("check-images", help="every image bench.py draws, committed in DIR, against the results")
+    i.add_argument("directory")
+    i.add_argument("results", nargs="?")
     args = parser.parse_args()
     if args.command == "merge":
         merge(args.inputs, args.out)
     elif args.command == "charts":
         charts(args.results, args.out)
+    elif args.command == "check-images":
+        check_images(args.directory, args.results)
     else:
         check_readme(args.readme, args.results)
 

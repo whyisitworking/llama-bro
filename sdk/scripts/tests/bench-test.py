@@ -146,6 +146,17 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(drafting.count('fill="url(#accent)"'), 1)
         self.assertRegex(drafting, r'data-arm="edit-ngram-mtp"[^>]*fill="url\(#accent\)"')
 
+    def test_check_images_catches_a_stale_image(self):
+        self.merged()
+        out = self.tmp / "img"
+        self.assertEqual(bench("charts", self.tmp / "results.json", "-o", out).returncode, 0)
+        self.assertEqual(bench("check-images", out, self.tmp / "results.json").returncode, 0)
+        stale = out / "stats-light.svg"
+        stale.write_text(stale.read_text().replace("</svg>", "<!-- old --></svg>"))
+        run = bench("check-images", out, self.tmp / "results.json")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("stats-light.svg differs", run.stderr)
+
     def test_awaiting_state_without_results(self):
         out = self.charts()
         self.assert_valid_images(out)

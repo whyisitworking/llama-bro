@@ -30,7 +30,8 @@
 #   scripts        the host scripts against stubs, no phone: device-preflight.sh (tests/device-preflight-test.sh), installed-guard.sh
 #                  (tests/installed-guard-test.sh),
 #                  bench.sh end to end (tests/bench-sh-test.sh) and bench.py's merge, charts and README check
-#                  (tests/bench-test.py), and that every decision or finding link in the sources has its anchor
+#                  (tests/bench-test.py), the committed chart images against the run (bench.py check-images), and that
+#                  every decision or finding link in the sources has its anchor
 #                  (tests/anchor-links-test.py), that every resource is loaded by its name from the root
 #                  (tests/resource-paths-test.py, F213), and every benchmark number in README.md and BENCHMARKS.md against
 #                  research/bench/results.json (bench.py check-readme)
@@ -188,7 +189,8 @@ step_scripts() {
         python3 "$sdk/scripts/tests/resource-paths-test.py" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/README.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/BENCHMARKS.md" "$root/research/bench/results.json" &&
-        python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json"
+        python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json" &&
+        python3 "$sdk/scripts/bench.py" check-images "$root/assets/readme" "$root/research/bench/results.json"
 }
 
 step_build() {
