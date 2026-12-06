@@ -325,19 +325,20 @@ class Panel:
         return self.title if shared else row[1]
 
 
-def bars(d, y, panels, results, shared=False, width=WIDTH):
+def bars(d, y, panels, results, shared=False, width=WIDTH, pad=PAD, footnotes=True):
     """Horizontal bars, each value printed at its bar's tip. Each panel has its own scale unless `shared`: two
-    measures never share an axis. `width` is the drawing's, for a column narrower than a chart. Returns the new y, the
-    footnotes and the description's sentences."""
+    measures never share an axis. `width` and `pad` are the drawing's, for a column narrower than a chart; without `footnotes` a
+    missing arm is said as "did not run" with no mark, for a drawing with no footer to hold them. Returns the new y,
+    the footnotes and the description's sentences."""
     rows = [r for p in panels for r in p.data()]
-    x0 = PAD + max(text_width(r[1], 17) for r in rows) + 16
+    x0 = pad + max(text_width(r[1], 17) for r in rows) + 16
     tips = {id(r): value_tip(r, p.unit) for p in panels for r in p.data()}
-    room = width - PAD - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
+    room = width - pad - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
                                       for r in rows)
     every = [r[2] for r in rows if r[2] is not None]
     notes, said, marks = [], [], {}
     for p in panels:
-        d.text(PAD, y + 18, p.title, 18, weight=600, tail=(f"   {p.aside}", "muted") if p.aside else None)
+        d.text(pad, y + 18, p.title, 18, weight=600, tail=(f"   {p.aside}", "muted") if p.aside else None)
         if p.aside:
             said.append(f"{p.title}, {p.aside}")
         y += 36
@@ -351,20 +352,21 @@ def bars(d, y, panels, results, shared=False, width=WIDTH):
                 if y > first:
                     d.line(x0 + 0.5, first, x0 + 0.5, y)
                     y += 8
-                d.text(PAD, y + 19, row[1], 16, "muted", weight=600)
+                d.text(pad, y + 19, row[1], 16, "muted", weight=600)
                 y += 28
                 first = y
                 continue
-            d.text(PAD, y + 21, row[1], 17)
+            d.text(pad, y + 21, row[1], 17)
             if results is None:
                 d.rect(x0, y + 6, room, 20, "track", rx=4)
                 d.text(x0 + room + 8, y + 21, PLACEHOLDER, 17, "muted")
             elif row[2] is None:
                 # an arm missing from two panels (its reading and its writing) is one failure, one footnote
                 if row[0] not in marks:
-                    marks[row[0]] = superscript(len(marks) + 1)
+                    marks[row[0]] = superscript(len(marks) + 1) if footnotes else ""
                     reason = missing_reason(results, row[0])
-                    notes.append(f"{marks[row[0]]} {p.name(row)}: {reason}")
+                    if footnotes:
+                        notes.append(f"{marks[row[0]]} {p.name(row)}: {reason}")
                     said.append(f"{p.name(row)} did not run: {reason}")
                 d.text(x0 + 10, y + 21, f"did not run{marks[row[0]]}", 17, "muted")
             else:
@@ -586,6 +588,9 @@ def chart_stats(results, columns=4):
     return d, height, "Llama Bro at a glance", about + "; ".join(said) + ".", width
 
 
+TILE_PAD = 16  # a wide tile's side margin
+
+
 def chart_tiles(results, columns=3):
     """Three questions of Qwen3.5 4B, each panel on its own scale with the accent on its fastest bar: side by side
     for a wide README, stacked for a phone. No header or footer: the README's sentence above and table below
@@ -601,21 +606,23 @@ def chart_tiles(results, columns=3):
     d = Drawing()
     if columns == 1:
         width = WIDTH
-        y = bars(d, PAD - 4, panels, results)[0]
+        y = bars(d, PAD - 4, panels, results, footnotes=False)[0]
         height = y - 20 + PAD
     else:
         width = 760
-        column, height = width / len(panels), 0
+        column, bottoms = width / len(panels), []
         for i, panel in enumerate(panels):
             part = Drawing()
-            y = bars(part, PAD - 4, [panel], results, width=column)[0]
+            # a third of the card is narrow: the margins give way to the bars
+            bottoms.append(bars(part, PAD - 4, [panel], results, width=column, pad=TILE_PAD, footnotes=False)[0] - 20)
             d.place(i * column, 0, part)
-            if i:
-                d.line(i * column + 0.5, PAD, i * column + 0.5, y - 20)
-            height = max(height, y - 20 + PAD)
+        height = max(bottoms) + PAD
+        for i in range(1, len(panels)):
+            d.line(i * column + 0.5, PAD, i * column + 0.5, max(bottoms))
     # the rows repeat across panels (NPU reads and NPU writes), so each value is said under its panel's title
-    said = [f"{p.title}: " + ", ".join(f"{r[1]} " + ("did not run" if r[2] is None else "".join(value_tip(r, p.unit)))
-                                       for r in p.data()) for p in panels]
+    said = [f"{p.title}: " + ", ".join(f"{r[1]} " + (f"did not run: {missing_reason(results, r[0])}" if r[2] is None
+                                                      else "".join(value_tip(r, p.unit))) for r in p.data())
+            for p in panels if results]
     about = ("Qwen3.5 4B: prompt reading and reply writing speed on the NPU, GPU and CPU, and code-edit drafting "
              "with and without speculation. ")
     return d, height, "Qwen3.5 4B on the phone", about + ("; ".join(said) + "." if results else

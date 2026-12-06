@@ -305,6 +305,44 @@ class BenchTest(unittest.TestCase):
                 self.assertIn(title, text)
             self.assertNotIn("LFM3-Omni", text)
 
+    def wide_tiles(self):
+        self.merged()
+        text = (self.charts(self.tmp / "results.json") / "tiles-light.svg").read_text()
+        return ET.fromstring(text), text
+
+    def test_tiles_dividers_span_the_same_height(self):
+        _, text = self.wide_tiles()
+        # a divider is a vertical line between columns, drawn outside the panels' groups
+        outside = re.sub(r"<g transform.*?</g>", "", text, flags=re.S)
+        dividers = re.findall(r'<path d="M(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)L\1 (\d+(?:\.\d+)?)"', outside)
+        self.assertEqual(len(dividers), 2, dividers)
+        self.assertEqual(len({(top, bottom) for _, top, bottom in dividers}), 1, dividers)
+
+    def test_tiles_bars_use_their_column(self):
+        _, text = self.wide_tiles()
+        column = 760 / 3
+        panels = re.findall(r'<g transform="translate\(([\d.]+) 0\)">(.*?)</g>', text, flags=re.S)
+        self.assertEqual(len(panels), 3)
+        for _, body in panels:
+            # a bar is its run plus the 4 px round of its end
+            runs = [float(run) + 4 for run in re.findall(r'<path data-arm="[\w-]+" d="M[\d.]+ [\d.]+h([\d.]+)a', body)]
+            self.assertGreaterEqual(max(runs), column / 3, runs)
+
+    def test_tiles_failed_arm_has_no_mark_pointing_at_nothing(self):
+        lines = [dict(line, ok=False, error="OpenCL backend: unsupported op X") if line["arm"] == "qwen-gpu" else line
+                 for line in fixture_lines()]
+        for line in lines:
+            if not line.get("ok", True):
+                line.pop("promptTps", None), line.pop("predictedTps", None)
+        out = self.tmp / "failed.json"
+        self.assertEqual(bench("merge", self.write_lines("failed.jsonl", lines), META, "-o", out).returncode, 0)
+        images = self.charts(out)
+        for name in ("tiles", "tiles-narrow"):
+            root = ET.parse(images / f"{name}-light.svg").getroot()
+            self.assertIn("did not run", "".join(root.itertext()))
+            self.assertNotRegex("".join(root.itertext()), "[¹²³⁴⁵⁶⁷⁸⁹]", name)
+            self.assertIn("unsupported op X", root.find(SVG + "desc").text, name)
+
     def test_text_is_legible_on_a_phone(self):
         self.merged()
         for out in (self.charts(self.tmp / "results.json"), self.charts()):
