@@ -17,12 +17,17 @@ check-readme reads every marker of the form
 
   <!-- bench:ARM.FIELD -->NUMBER<!-- /bench -->
   <!-- bench:ARM.FIELD/DIVISOR -->NUMBER<!-- /bench -->
+  <!-- bench:meta.FIELD -->TEXT<!-- /bench -->
 
 ARM is an arm of results.json (qwen-npu, edit-ngram-mtp, voice, restore, ...); FIELD is a top-level field
 (promptTps, predictedTps, loadMs, ...) or extra.NAME (extra.stopMs, extra.firstAudioMs, ...); DIVISOR, a whole
 number, converts units (firstAudioMs/1000 for seconds). NUMBER is digits with optional thousands commas and decimals;
 its number of decimals is the rounding: the arm's median, divided, rounded to those decimals, must equal it. Without
 a results file (before the first run) every marker must hold exactly the placeholder "—".
+
+meta.FIELD is the run's own detail (sdkCommit, llamaCppBuild, phone, soc, android, date), and TEXT is its exact text;
+phone and soc are compared with their display name (PHONE_NAMES, SOC_NAMES), else as reported, so the README names
+the phone as the charts do. A divisor makes no sense there and is a problem.
 """
 import argparse
 import json
@@ -613,6 +618,17 @@ def check_readme(readme, results_path):
         if results is None:
             if shown != PLACEHOLDER:
                 problems.append(f"{name} holds {shown!r}; before the run it must hold {PLACEHOLDER!r}")
+            continue
+        if arm == "meta":
+            detail = results["meta"].get(field) if field in META_KEYS else None
+            if divisor != 1:
+                problems.append(f"{name}: a run detail has no divisor")
+            elif not detail:
+                problems.append(f"{name}: the results have no such detail")
+            else:
+                expected = {"phone": PHONE_NAMES, "soc": SOC_NAMES}.get(field, {}).get(detail, detail)
+                if shown != expected:
+                    problems.append(f"{name} says {shown}, the results say {expected}")
             continue
         v = value(results, arm, field, divisor)
         if v is None:

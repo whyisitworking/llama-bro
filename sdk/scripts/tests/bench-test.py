@@ -193,6 +193,21 @@ class BenchTest(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("lfm-gpu.promptTps", run.stdout + run.stderr)
 
+    def test_check_readme_reads_the_runs_details(self):
+        self.merged()
+        readme = self.tmp / "README.md"
+        readme.write_text("<!-- bench:meta.llamaCppBuild -->b9123<!-- /bench --> on Android "
+                          "<!-- bench:meta.android -->16<!-- /bench -->, <!-- bench:meta.phone -->SM-S938B<!-- /bench -->")
+        self.assertEqual(bench("check-readme", readme, self.tmp / "results.json").returncode, 0)
+
+    def test_check_readme_catches_a_stale_detail(self):
+        self.merged()
+        readme = self.tmp / "README.md"
+        readme.write_text("<!-- bench:meta.llamaCppBuild -->b9000<!-- /bench -->")
+        run = bench("check-readme", readme, self.tmp / "results.json")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("meta.llamaCppBuild says b9000, the results say b9123", run.stderr)
+
     def test_no_serial_or_home_path_in_output(self):
         serial = "R5CX90ABCDE"
         home = str(Path.home())
