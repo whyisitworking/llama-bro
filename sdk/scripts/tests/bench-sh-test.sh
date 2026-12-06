@@ -57,12 +57,12 @@ no_trap() {  # no_trap: the ERR trap did not fire (every stop in the run was one
     ! grep -q "stopped at line" "$S/stdout"
 }
 untouched() {  # untouched: the seeded results and charts are still as seeded
-    [ "$(cat "$S/out/bench/results.json")" = OLD ] && [ "$(cat "$S/out/charts/speed-light.svg")" = OLD ]
+    [ "$(cat "$S/out/bench/results.json")" = OLD ] && [ "$(cat "$S/out/charts/stats-light.svg")" = OLD ]
 }
 
 # ---- missing_model: a file that is nowhere stops the mode before anything is installed, and names it
 fresh; rm "$S/models/LFM3-Omni-2B-Q4_K_M.gguf" "$S/models/Qwen3.5-4B-DFlash-Q8_0.gguf"
-echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/speed-light.svg"
+echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/stats-light.svg"
 run bash "$bench" speed; code=$?
 check "missing_model: exits nonzero" [ $code != 0 ]
 check "missing_model: names the missing file" grep -q "LFM3-Omni-2B-Q4_K_M.gguf" "$S/stdout"
@@ -80,7 +80,7 @@ echo "on the phone" > "$S/phone/files/LFM3-Omni-2B-Q4_K_M.gguf"
 run bash "$bench" speed; check "missing_model: a file only on the phone is enough" [ $? = 0 ]
 
 # ---- thermal_never_cools: the mode stops at the first arm, leaving results as they were
-fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/speed-light.svg"
+fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/stats-light.svg"
 run env STUB_THERMAL=3 bash "$bench" speed; code=$?
 check "thermal_never_cools: exits nonzero" [ $code != 0 ]
 check "thermal_never_cools: says why" grep -q "did not reach thermal status 1" "$S/stdout"
@@ -91,7 +91,7 @@ check "thermal_never_cools: no trap" no_trap
 run env STUB_THERMAL=1 bash "$bench" speed; check "thermal_never_cools: status 1 is cool enough" [ $? = 0 ]
 
 # ---- battery_never_cools: thermal status 0 but a battery at 47 °C stops the mode too (F219, D260)
-fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/speed-light.svg"
+fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/stats-light.svg"
 run env STUB_THERMAL=0 STUB_BATTERY=470 bash "$bench" speed; code=$?
 check "battery_never_cools: exits nonzero" [ $code != 0 ]
 check "battery_never_cools: says why" grep -q "a battery of 40 °C" "$S/stdout"
@@ -118,7 +118,7 @@ check "instrument_fails: the closing message counts both" \
     grep -q "^speed finished: 10 arm runs ok, 2 failed; failed in every round: lfm-gpu; wrote " "$S/stdout"
 check "instrument_fails: no trap" no_trap
 # every arm failing is an error with nothing published
-fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/speed-light.svg"
+fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/stats-light.svg"
 run env STUB_FAIL_ARM=all bash "$bench" speed; code=$?
 check "all_arms_fail: exits nonzero" [ $code != 0 ]
 check "all_arms_fail: says nothing to publish" grep -q "nothing to publish" "$S/stdout"
@@ -127,7 +127,7 @@ check "all_arms_fail: each arm said FAILED" bash -c '[ "$(grep -c "^  [a-z-]*, r
 check "all_arms_fail: no trap" no_trap
 
 # ---- thermal_keeps_lines: a stop after measured arms keeps their lines and publishes nothing
-fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/speed-light.svg"
+fresh; echo OLD > "$S/out/bench/results.json"; echo OLD > "$S/out/charts/stats-light.svg"
 run env STUB_HOT_AFTER=2 bash "$bench" speed; code=$?
 check "thermal_keeps_lines: exits nonzero" [ $code != 0 ]
 check "thermal_keeps_lines: the two measured lines are kept" bash -c '[ "$(grep -c . "$1/speed.jsonl.partial")" = 2 ] && grep -q sdkCommit "$1/speed.jsonl.partial"' _ "$S/work"
@@ -175,7 +175,7 @@ check "happy_two_rounds: round 2 reverses it" [ "$r2" = "lfm-cpu lfm-gpu lfm-npu
 check "happy_two_rounds: 12 arm runs" [ "$(instrument_calls)" = 12 ]
 check "happy_two_rounds: no results before the last arm" bash -c '! grep -q "watch: present" "$1"' _ "$S/stub.log"
 check "happy_two_rounds: results.json after the last arm" [ -f "$S/out/bench/results.json" ]
-check "happy_two_rounds: the charts" [ -f "$S/out/charts/speed-light.svg" ]
+check "happy_two_rounds: the charts" [ -f "$S/out/charts/stats-light.svg" ]
 check "happy_two_rounds: installed once, both APKs" bash -c \
     '[ "$(grep -c "^gradle" "$1")" = 1 ] && grep -q "installFullDebug .*installFullDebugAndroidTest" "$1"' _ "$S/stub.log"
 check "happy_two_rounds: models pushed" [ -f "$S/phone/files/Qwen3.5-4B-Q4_K_M.gguf" ]

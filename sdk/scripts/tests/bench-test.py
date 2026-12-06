@@ -3,6 +3,7 @@
 
 usage: python3 sdk/scripts/tests/bench-test.py
 """
+import importlib.util
 import json
 import os
 import re
@@ -20,7 +21,7 @@ FIXTURES = HERE / "fixtures" / "bench"
 LINES = FIXTURES / "lines.jsonl"
 META = FIXTURES / "meta.json"
 SVG = "{http://www.w3.org/2000/svg}"
-IMAGES = ["stats", "stats-narrow", "speed", "drafting", "latency", "ladder", "board", "board-narrow", "tiles", "tiles-narrow"]
+IMAGES = ["stats", "stats-narrow", "board", "board-narrow", "tiles", "tiles-narrow"]
 # a phone's README column, and the smallest text that reads there: body text 10 CSS px, footers and footnotes 9
 PHONE_WIDTH = 343
 WIDE_ONLY = {"stats", "board", "tiles"}  # the 1x4 strip, the two-column board, the three tiles side by side; phones get the -narrow ones
@@ -31,6 +32,17 @@ def bench(*args, env=None):
         [sys.executable, str(BENCH), *map(str, args)],
         capture_output=True, text=True, env={**os.environ, **(env or {})},
     )
+
+
+def standalone_chart(name, results_path, theme="light"):
+    """One of the four charts the board is composed of, drawn alone as the standalone image once was. No page shows it
+    now and `charts` no longer writes it, so the tests that read its content call the drawing function."""
+    spec = importlib.util.spec_from_file_location("bench_script", BENCH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    results = json.loads(Path(results_path).read_text())
+    d, height, title, desc, *width = getattr(module, f"chart_{name}")(results)
+    return d.render((width or [module.WIDTH])[0], height, title, desc, theme)
 
 
 def fixture_lines():
@@ -99,11 +111,7 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(arm["rounds"], 0)
         self.assertIn("unsupported op", arm["error"])
         self.assertNotIn("median", arm)
-        results_path = self.tmp / "results.json"
-        out = self.tmp / "charts"
-        run = bench("charts", results_path, "-o", out)
-        self.assertEqual(run.returncode, 0, run.stderr)
-        speed = (out / "speed-light.svg").read_text()
+        speed = standalone_chart("speed", self.tmp / "results.json")
         self.assertNotIn('data-arm="lfm-gpu"', speed)
         self.assertIn('data-arm="lfm-npu"', speed)
         self.assertIn("did not run", speed)
@@ -114,6 +122,14 @@ class BenchTest(unittest.TestCase):
         run = bench("charts", *([results] if results else []), "-o", out)
         self.assertEqual(run.returncode, 0, run.stderr)
         return out
+
+    def test_only_the_images_a_page_shows_are_written(self):
+        # the four charts live in the board; a standalone file of each shows on no page
+        self.merged()
+        for out in (self.charts(self.tmp / "results.json"), self.charts()):
+            written = sorted(path.name for path in out.iterdir())
+            self.assertEqual(written, sorted(f"{name}-{theme}.svg" for name in IMAGES for theme in ("light", "dark")))
+            self.assertFalse((out / "speed-light.svg").exists())
 
     def assert_valid_images(self, out):
         for name in IMAGES:
@@ -142,7 +158,7 @@ class BenchTest(unittest.TestCase):
         # the fastest decode carries the one accent; F163's fixed fact sits in the strip
         self.assertIn("138", (out / "stats-light.svg").read_text())
         self.assertIn("76 of 76", (out / "stats-light.svg").read_text())
-        drafting = (out / "drafting-light.svg").read_text()
+        drafting = standalone_chart("drafting", self.tmp / "results.json")
         self.assertEqual(drafting.count('fill="url(#accent)"'), 1)
         self.assertRegex(drafting, r'data-arm="edit-ngram-mtp"[^>]*fill="url\(#accent\)"')
 
@@ -250,7 +266,7 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(bench("merge", self.write_lines("odd.jsonl", lines), META, "-o", out).returncode, 0)
         charts = self.charts(out)
         self.assert_valid_images(charts)
-        speed = ET.parse(charts / "speed-light.svg").getroot()
+        speed = ET.fromstring(standalone_chart("speed", out))
         footnotes = [t for t in ("".join(e.itertext()) for e in speed.iter(SVG + "text")) if t.startswith("¹")]
         self.assertEqual(len(footnotes), 1)
         self.assertIn('boom <a & "q" $5', footnotes[0])
@@ -267,7 +283,7 @@ class BenchTest(unittest.TestCase):
                       "loadMs": 4000, "extra": {"cancelReturnMs": 3.0}})
         out = self.tmp / "results.json"
         self.assertEqual(bench("merge", self.write_lines("nofield.jsonl", lines), META, "-o", out).returncode, 0)
-        latency = (self.charts(out) / "latency-light.svg").read_text()
+        latency = standalone_chart("latency", out)
         self.assertNotIn('data-arm="stop"', latency)
         self.assertIn("Stop a reply did not run", latency)
 
@@ -289,7 +305,7 @@ class BenchTest(unittest.TestCase):
         out = self.tmp / "results.json"
         run = bench("merge", self.write_lines("ladder.jsonl", lines), META, "-o", out)
         self.assertEqual(run.returncode, 0, run.stderr)
-        ladder = (self.charts(out) / "ladder-light.svg").read_text()
+        ladder = standalone_chart("ladder", out)
         # six rows in each speed table and two in the search table, one accent each; Gemma's falls to the GPU
         self.assertEqual(ladder.count('fill="url(#accent)"'), 14)
         self.assertIn("Gemma 3 4B on NPU: unsupported op GLU", ladder)

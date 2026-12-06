@@ -11,8 +11,9 @@ merge takes every .jsonl file as BenchDeviceTest lines (one per arm and round; t
 writes the median and the [min, max] range of each number, `extra` included. It refuses lines or METAs from
 different builds (sdkCommit, llamaCppBuild) and names them.
 
-charts writes stats, speed, drafting, latency, ladder, board (the four charts in one card) and tiles (three
-questions of one model), each as -light.svg and -dark.svg. With no results file it draws the same images in the
+charts writes stats, board (the four charts in one card: the ladder, speed, drafting and waiting times) and tiles
+(three questions of one model), each wide and -narrow for a phone, as -light.svg and -dark.svg. The four charts are
+drawn only into the board; no page shows one alone. With no results file it draws the same images in the
 "awaiting run" state.
 
 check-images draws every chart in memory and exits 1 naming each file in DIR that is missing or differs.
@@ -639,8 +640,7 @@ def rendered_images(results_path):
     """Every image as (file name, SVG text); `charts` writes them and `check-images` compares against them."""
     results = json.loads(Path(results_path).read_text()) if results_path else None
     images = (("stats", chart_stats), ("stats-narrow", lambda r: chart_stats(r, columns=2)),
-              ("speed", chart_speed), ("drafting", chart_drafting), ("latency", chart_latency),
-              ("ladder", chart_ladder), ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)),
+              ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)),
               ("tiles", chart_tiles), ("tiles-narrow", lambda r: chart_tiles(r, columns=1)))
     for name, draw in images:
         d, height, title, desc, *width = draw(results)

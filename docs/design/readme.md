@@ -283,8 +283,8 @@ numbers. One link beneath: six models, search, waiting times and the method are 
 
 The three tiles are drawn as one image by `bench.py` (a new `tiles` chart beside `stats`), about 760 wide and a third
 of the earlier image's height, with a narrow variant that stacks them. Three separate images in a row would shrink to
-an unreadable 110 px each on a phone, and a README cannot restack them. `speed-*.svg` leaves the README and stays for
-the board.
+an unreadable 110 px each on a phone, and a README cannot restack them. `speed-*.svg` leaves the README; the speed chart
+is now drawn only into the board, and no standalone file is written.
 
 `bench-test.py` draws from a fixture into a temporary folder, so it cannot tell that a committed image is out of step
 with `results.json`. With the strip as the first thing on the page, the `scripts` step has a check
@@ -391,7 +391,7 @@ Documentation, Contributing and License.
 - `sdk/scripts/bench.py`: the `tiles` chart and its narrow variant, the `meta` marker, and the check of the committed
   images; `bench-test.py` covers each as it covers the others.
 - `assets/readme/`: the tiles and the timeline strip in light and dark, four phone shots and two clips; `speed-*`
-  stays for the board.
+  is no longer written; the board draws that chart.
 - `STORY.md`: new, holding the earlier timeline; a script and data file for the strip beside the other README scripts.
 - `CLAUDE.md`, "The README": rewritten to the page's order, its rules and its caps.
 - `CONTRIBUTING.md:214-218`: What's new keeps four releases; the dependency sizes are measured again at a release.
