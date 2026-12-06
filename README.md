@@ -52,7 +52,7 @@ One Kotlin API over llama.cpp's engine, running inside your app's process: no se
 <tr>
 <td><a href="#images">Images</a><br>Ask a question about a photo.</td>
 <td><a href="#transcription">Transcription</a><br>Speech to text, from a file or live from the microphone.</td>
-<td><a href="#voice">Voice</a><br>A spoken conversation that answers in <!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s.</td>
+<td><a href="#voice">Voice</a><br>A spoken conversation that starts replying <!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s after your turn is sent.</td>
 </tr>
 <tr>
 <td><a href="#models">Models</a><br>Any GGUF, by its Hugging Face name. Downloads resume and verify.</td>
@@ -68,7 +68,7 @@ One Kotlin API over llama.cpp's engine, running inside your app's process: no se
 
 ## Demo app
 
-A real app on Google Play, built on nothing but the SDK's public API. Six things it does.
+A real app on Google Play, built on nothing but the SDK's public API. Six things to try in it.
 
 <p align="center">
   <b>6</b> suggested models · <b>4</b> think levels · <b>3</b> chips · <b>9</b> languages · <b>0</b> accounts
@@ -120,7 +120,7 @@ Built with <code>llamabro-rag</code>.
 </td>
 </tr>
 <tr>
-<td width="180" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="demo/app/src/test/snapshots/Server-Serving-dark.png"><img src="demo/app/src/test/snapshots/Server-Serving-light.png" width="160" alt="A render of the demo app's Server page while serving a model on the Wi-Fi"></picture></td>
+<td width="180" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="demo/app/src/test/snapshots/Docked-Tall-dark.png"><img src="demo/app/src/test/snapshots/Docked-Tall-light.png" width="160" alt="A render of the demo app's docked view while serving: tokens a second in large type, the server's address, active requests and the last request"></picture></td>
 <td>
 <b>Your phone, serving your laptop.</b><br>
 One switch turns the phone into a model server for the machines on your Wi-Fi.
@@ -214,9 +214,8 @@ dependencies {
 // app/build.gradle.kts
 dependencies {
     implementation(platform("io.github.whyisitworking:llamabro-bom:2.3.0-alpha"))
-    implementation("io.github.whyisitworking:llamabro")
-    implementation("io.github.whyisitworking:llamabro-hexagon")
-    implementation("io.github.whyisitworking:llamabro-opencl")
+    implementation("io.github.whyisitworking:llamabro")       // the engine: enough to chat
+    implementation("io.github.whyisitworking:llamabro-hub")   // models by their Hugging Face name
 }
 ```
 

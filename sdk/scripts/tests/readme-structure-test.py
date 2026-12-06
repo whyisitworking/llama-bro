@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-README = (ROOT / "README.md").read_text()
+README = Path(sys.argv.pop(1) if len(sys.argv) > 1 and sys.argv[1].endswith(".md") else ROOT / "README.md").read_text()
 RELEASE_NOTES = (ROOT / "docs" / "release-notes.md").read_text()
 
 SECTIONS = ["Features", "Demo app", "What's new", "Installation", "Usage", "Performance", "Compared",
@@ -199,6 +199,14 @@ class ReadmeStructureTest(unittest.TestCase):
             self.assertRegex(performance, rf"<!-- bench:meta\.{field} -->.+?<!-- /bench -->")
         for name in re.findall(r'(?:src|srcset)="(assets/readme/[^"]+)"', README):
             self.assertTrue((ROOT / name).exists(), name)
+
+    def test_every_local_picture_exists(self):
+        # wherever it points: assets/readme/, the demo's committed renders, anywhere
+        paths = re.findall(r'(?:src|srcset)="([^"]+)"', README)
+        self.assertTrue(paths)
+        for path in paths:
+            if not path.startswith("http"):
+                self.assertTrue((ROOT / path).exists(), f"{path} does not exist")
 
 
 if __name__ == "__main__":
