@@ -18,7 +18,7 @@
 | [design/hands-free-tuning.md](design/hands-free-tuning.md) | Voice mode's hands-free listening and talking over a reply (D147, D191): what to try on the phone, what to listen for, which constants to change |
 | [design/server.md](design/server.md) | Serving a model to the Wi-Fi from a docked phone: `llamabro-server` and the demo's server mode |
 | [design/rag.md](design/rag.md) | Search over the person's own documents: `llamabro-rag` and the demo's library |
-| [design/readme.md](design/readme.md) | The root README's design: one job per section, one feature list, fixed sizes |
+| [design/readme.md](design/readme.md) | The root README's design: one job per section, one feature list, fixed sizes (D266) |
 | [../research/README.md](../research/README.md) | The experiments behind the findings: scripts, method and raw results |
 
 ## Conventions

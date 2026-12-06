@@ -214,5 +214,11 @@ release.
 ### After a release
 
 - Move the release notes' Unreleased entries under the new version.
-- In the README, update What's new (it keeps the last two releases) and the version in the installation snippets.
-- A milestone worth telling gets a row in the README's timeline.
+- In the README, update What's new: the release becomes the first row and the table keeps four. A republish with no
+  change of its own shares its predecessor's row. Update the version in the quick start and under Installation.
+- Measure the dependency sizes again with `python3 sdk/scripts/dep-sizes.py measure sdk` and update the `size:`
+  markers; the `aar` step checks them against the release AARs.
+- A turning point, not a release, gets a dot in `sdk/scripts/story.json` and a row in `STORY.md`; redraw the strip with
+  `python3 sdk/scripts/story.py draw -o assets/readme/`.
+- If the benchmarks were run again, redraw the charts with
+  `python3 sdk/scripts/bench.py charts research/bench/results.json -o assets/readme/`.

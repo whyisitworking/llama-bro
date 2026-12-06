@@ -1,7 +1,7 @@
 # The README: one page that sells in layers
 
-Status: approved by the owner (2026-12-06); build planned. The decision is recorded as a `D<n>` in
-[decisions.md](../decisions.md) when the build starts.
+Status: built (2026-12-06); four phone shots and two clips to come. Approved by the owner (2026-12-06); the decision
+is [D266](../decisions.md#d266).
 
 ## Intent
 
@@ -44,7 +44,7 @@ demo. An engineer judging the work should find the measurements and what Llama B
 | Every benchmark number is a `<!-- bench:ARM.FIELD -->N<!-- /bench -->` marker, checked against `research/bench/results.json` | `sdk/scripts/bench.py:603` (`check_readme`), `sdk/scripts/check.sh:189` |
 | The charts are drawn by `bench.py`, each in light and dark, narrow variants for a phone's 343 px column | `sdk/scripts/bench.py:583` (`charts`), `:59` |
 | Snippets are one to five lines of real public API, checked against the `.api` dumps | `CLAUDE.md`, "The README" |
-| Committed screenshots are limited to the curated README images; D132 allows two | [D132](../decisions.md#d132), [D263](../decisions.md#d263) |
+| Committed screenshots are limited to the curated README images; D132 allowed two, and D266 amends it for the demo's six pictures | [D132](../decisions.md#d132), [D263](../decisions.md#d263), [D266](../decisions.md#d266) |
 | The release workflow depends on the README's `releases/latest/download/llama-bro-demo.apk` link | `.github/workflows/release.yml:7`, `:110` |
 | `CLAUDE.md` fixes today's section order and sizes, and `CONTRIBUTING.md` tells a release to keep two What's new entries | `CLAUDE.md`, "The README"; `CONTRIBUTING.md:214-218` |
 
@@ -75,7 +75,9 @@ keep it honest.
 2. **One feature list.** Twelve features, named and ordered as below, in Features, in Usage and wherever the
    dependency table names a feature.
 3. **Features has no code. Usage has no selling.**
-4. **Numbers, not adjectives.** A claim of speed carries its number and its marker.
+4. **Numbers, not adjectives.** A claim of speed carries its number. A figure from a benchmark run is a marker; a
+   figure recorded in a finding or the release notes may be typed where its row links that record (F163's "+67%", the
+   release notes' "about 70%").
 5. **Fixed sizes.** Each section's cap is in the table below. Growth goes to the linked file.
 
 ## The twelve features
@@ -90,7 +92,7 @@ In this order, which is the grid read row by row.
 | 4 | Images | A question about a photo | `llamabro` | Pictures and speech |
 | 5 | Transcription | Speech to text, from a file or live | `llamabro` | Live transcription |
 | 6 | Voice | A spoken conversation, and text to speech | `llamabro` | A spoken conversation |
-| 7 | Models | Any GGUF by its Hugging Face name; downloads resume and verify | `llamabro-hub` | Downloading from Hugging Face |
+| 7 | Models | Any GGUF by its Hugging Face name; downloads resume and verify | `llamabro-hub`, `llamabro-hub-work` | Downloading from Hugging Face |
 | 8 | Search | Embeddings and rerank | `llamabro` | Embeddings and rerank |
 | 9 | Documents | Answers from your own files | `llamabro-rag` | Your own documents |
 | 10 | Speed | NPU, GPU or CPU, the first that works; drafting | `llamabro-hexagon`, `llamabro-opencl` | Faster chips |
@@ -98,7 +100,8 @@ In this order, which is the grid read row by row.
 | 12 | Testing | The real conversation in a JVM test | `llamabro-testing` | Testing your app |
 
 The typed `tool<In, Out>` and `generate<T>` are in `llamabro-typed` (`sdk/llamabro-typed/api`, lines 85 and 105); the
-core's own `tool` takes a schema string.
+core's own `tool` takes a schema string. The Models frame names two modules because `enqueueDownload` is in
+`llamabro-hub-work`; `llamabro-hub` holds the rest.
 
 ## The page, section by section
 
@@ -144,7 +147,7 @@ The two phone shots leave the top for Demo app. The Highlights list goes: the st
 
 One sentence: everything runs inside the app's process, with no server, no port, no API key and nothing leaving the
 phone. Then an HTML table of four rows by three columns. A card is the feature's name, linked to its Usage frame, and
-one sentence of at most fifteen words. Where a benchmark number exists the sentence carries it, in its marker: Voice
+at most fifteen words, in one or two short sentences. Where a benchmark number exists the sentence carries it, in its marker: Voice
 (`voice.extra.firstAudioMs/1000`), Search (`embed-npu`, `rerank-npu`), Speed (`edit-off`, `edit-ngram-mtp`).
 
 A three-column table is narrow on a phone. If the cards cannot be read on GitHub's mobile view, the fallback is two
@@ -152,8 +155,8 @@ columns by six rows in the same order; no other layout.
 
 ### 3. Demo app
 
-The section shows what the app does that a chat app usually cannot. Chat and Hugging Face search are not that, so
-they are not highlights. The six were chosen by asking what each of three readers cares about:
+The six were chosen as the things the three readers care about most, asked of each in turn. The page makes no
+comparison with other apps here.
 
 | Reader | Cares about | Highlights that answer it |
 |---|---|---|
@@ -161,7 +164,8 @@ they are not highlights. The six were chosen by asking what each of three reader
 | A developer | What the SDK can build; the phone as a server; the chips | 4, 5, and each row's "Built with" |
 | A business | No bill per message, data that stays on the device, a product that has shipped | 1, 3, and the opening sentence |
 
-**The parts, in order:** one sentence (a real app on Google Play, built only on the SDK's public API); a facts line of
+**The parts, in order:** one opening line ("A real app on Google Play, built on nothing but the SDK's public API. Six
+things to try in it."); a facts line of
 counts (suggested models, think levels, chips, languages, accounts: 6, 4, 3, 9, 0, each read from the app at build
 time); the two download buttons; six rows; one "Also" line for the rest (pictures, voice messages, dictation, think
 levels, edit and regenerate, glass, layouts, themes, languages).
@@ -175,7 +179,7 @@ one sentence, three details and "Built with", which names the SDK part behind it
 | 2 | Talk to it. Talk over it. | A pause sends the turn; speaking over a reply stops it; captions, turns kept in the chat | `model.voiceSession` | D147, D191, `demo/README.md` |
 | 3 | Ask your own documents. | A PDF, text or Markdown file in a chat; a library the model searches; sources shown | `llamabro-rag` | [rag.md](rag.md), `demo/README.md` |
 | 4 | Your phone, serving your laptop. | llama-server's API for curl, the OpenAI Python client and Claude Code; pairing approved on the phone; a docked view | `llamabro-server` | [server.md](server.md), F189 |
-| 5 | Pick the chip. | Automatic, NPU, GPU or CPU; where the model really runs and why; the NPU's reading speed against the CPU's | `DevicePolicy`, `loadReport` | D72, `qwen-npu` and `qwen-cpu` |
+| 5 | Pick the chip. | Automatic, NPU, GPU or CPU; where the model really runs and why; the NPU's and the CPU's measured reading speeds, each with its marker and no ratio | `DevicePolicy`, `loadReport` | D72, `qwen-npu` and `qwen-cpu` |
 | 6 | It knows what your phone can run. | Suggested by purpose; size before download, too-big ones apart; chat before the download ends | `llamabro-hub` | D130, `demo/README.md` |
 
 The voice row's number is the time from the turn being sent to the first audio (`voice.extra.firstAudioMs`), and says
@@ -184,7 +188,9 @@ so: hands-free listening waits for a pause before it sends.
 **Pictures.** Rows 1 and 2 use today's two phone shots and are meant to become short looping clips (a reply streaming
 with airplane mode on; talking over the voice), since a still shows neither. Rows 3 to 6 need a phone shot each. Until
 a row's shot exists it uses the app's committed test render of that screen (`demo/app/src/test/snapshots/`), so the
-section ships whole. Six pictures, two of them clips, amends D132, which allows two.
+section ships whole: `Library-Searching` for row 3, `Docked-Tall` for row 4, `Settings-Processor` for row 5 and
+`Models-Pick` for row 6. Row 4 shows the docked view and not `Server-Serving`, which is twice as tall. Six pictures,
+two of them clips, amends D132, which allowed two ([D266](../decisions.md#d266)).
 
 ### 4. What's new
 
@@ -274,7 +280,9 @@ reproducible byte for byte, stop and report.
 
 ### 8. Compared
 
-A table of Llama Bro against three other ways to run a model in an Android app. Rules:
+A table of Llama Bro against three other ways to run a model in an Android app: a label column and four project
+columns, six rows, built from F231. It counts what runs in an Android app, and one sentence beneath it names
+LiteRT-LM's command-line server and GenieX's local server for Windows on ARM64 as not counted. Rules:
 
 - A row is a capability a reader can check in the other project's own documentation; each cell about another project
   links to its source.
@@ -298,8 +306,8 @@ address served GenieX's and its docs did not resolve).
 **The rows**, six: models it loads; chips on Android; what it does beyond chat; platforms; phones named as tested;
 status and licence. The alternatives are ahead on platforms (all three), and LiteRT-LM on phones tested and stability.
 
-The research is a first reading, not the table: every cell is read again on its page and linked when the section is
-written, and what was found is recorded as a finding. Pages read on 2026-12-06:
+Every cell was read again on its page and is linked, and what was found is recorded as
+[F231](../research/findings.md#f231). Pages read on 2026-12-06:
 LiteRT-LM's [Android guide](https://developers.google.com/edge/litert-lm/android),
 [overview](https://developers.google.com/edge/litert-lm/overview) and
 [repository](https://github.com/google-ai-edge/LiteRT-LM); GenieX's [home](https://geniex.aihub.qualcomm.com/),
@@ -328,9 +336,10 @@ architecture, decisions and findings stay beneath.
 
 ### 11. FAQ
 
-Four questions, each answered in one sentence that ends in a link to the section holding the detail: which models
-work, whether it is ready for production, whether it needs the internet, whether it runs on an emulator. Each answer
-is written from the source it links to; the emulator answer needs checking against the build's ABI list first.
+Up to four questions, each answered in one sentence that ends in a link to the section holding the detail: which
+models work, whether it is ready for production, whether it needs the internet, whether it runs on an emulator. Each
+answer is written from the source it links to. The page ships with the first three; the emulator question waits until
+its answer is checked against the build's ABI list.
 
 ### 12. Story
 
@@ -353,7 +362,7 @@ Documentation, Contributing and License as today.
 
 ## Prose
 
-- A section's opening sentence is at most 25 words. A card's is at most fifteen.
+- A section's opening sentence is at most 25 words. A card is at most fifteen words in all.
 - Say what the app gains before how it works. "A reply shaped by your data class", then the grammar.
 - One name per thing, the feature list's. "Typed output", never also "structured output".
 - No sentence that only introduces the next thing.
@@ -365,9 +374,10 @@ Documentation, Contributing and License as today.
 - `assets/readme/`: the tiles and the timeline strip in light and dark, four phone shots and two clips; `speed-*`
   stays for the board.
 - `STORY.md`: new, holding today's timeline; a script and data file for the strip beside the other README scripts.
-- `CLAUDE.md`, "The README": rewritten to the five rules, the section table and the caps above.
+- `CLAUDE.md`, "The README": rewritten to the page's order, its rules and its caps.
 - `CONTRIBUTING.md:214-218`: What's new keeps four releases; the dependency sizes are measured again at a release.
-- `docs/decisions.md`: one decision for the redesign, amending D132 for the six pictures; one finding for the sizes.
+- `docs/decisions.md`: one decision for the redesign (D266), amending D132 for the six pictures; two findings, F230 for
+  the sizes and F231 for the comparison.
 - `docs/README.md`: a row for this document.
 
 ## Checks
@@ -384,9 +394,9 @@ Documentation, Contributing and License as today.
 ## Order of work
 
 The page merges without waiting for what depends on the owner. A section whose input is missing is left out, never
-stubbed: the Demo app rows without a phone shot use the app's test renders, and the Compared section is its own commit after
-the page, once each cell has been read again on its page. The four shots and the two clips each arrive later as
-their own commit.
+stubbed: the Demo app rows without a phone shot use the app's test renders, and the Compared section was its own
+commit after the page, once each cell had been read again on its page. The four shots and the two clips each arrive
+later as their own commit.
 
 ## Left to the builder
 
@@ -394,10 +404,11 @@ their own commit.
   for the owner to edit: it is their voice.
 - Which snippet represents each feature, chosen from today's (`README.md:70-250`) or the guide.
 - Whether the dependency sizes are held by a check in the `aar` step or by the release steps; a check is preferred.
-- Where the comparison sits if research finds fewer than three alternatives worth a column.
 - The stat strip's labels, as drawn today unless the owner asks for other words.
 
 ## Needs the owner
+
+Still to come, and the only things not built:
 
 - Four phone shots (Library, Server, Settings › Processor, Models) and two clips, taken on the owner's phone, each
   with a yes.

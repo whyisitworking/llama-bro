@@ -18,8 +18,8 @@ An Android SDK that runs llama.cpp's llama-server core in-process with a Kotlin 
 - `docs/`: architecture, decisions (`D<n>`), findings (`F<n>`), testing, publishing, release notes, the demo's design.
   `research/`: the experiments.
 - Root: `README.md` (the showcase, see below), `BENCHMARKS.md` (every benchmark number and its method), `ROADMAP.md`,
-  `CONTRIBUTING.md` (contributors first, maintainer steps at the end); `.github/`: CI, the release workflow, and the
-  issue and pull-request templates.
+  `STORY.md` (the maintainer's timeline), `CONTRIBUTING.md` (contributors first, maintainer steps at the end);
+  `.github/`: CI, the release workflow, and the issue and pull-request templates.
 
 ## Commands
 
@@ -91,24 +91,32 @@ change only when the owner says so, by an edit there. The owner's stages add the
 
 ## The README
 
-The README is the project's showcase, read top to bottom by a shrinking audience: hook and screenshots, highlights,
-what's new, examples by task, installation, hardware, performance, what the SDK built on llama.cpp, roadmap, known
-issues, then the maintainer's story as a timeline. Keep that order, and keep it from growing:
+The README is the project's showcase: one page that answers a visitor's questions in the order they ask them. Its
+design, with the reason for each part, is [docs/design/readme.md](docs/design/readme.md) (D266). Keep its shape:
 
-- Each section has a fixed size; the ones that can grow carry an HTML comment saying so (What's new keeps the last two
-  releases, Known issues at most four, the timeline one row per milestone). Detail goes to the linked file:
-  `BENCHMARKS.md`, `ROADMAP.md`, the release notes, the SDK guide (`sdk/README.md`). Adding something means adding a line or a row, never restructuring.
-- Every benchmark number is a `<!-- bench:ARM.FIELD -->N<!-- /bench -->` marker, never typed by hand; `check.sh`'s
-  scripts step checks both files against `research/bench/results.json`.
-- Snippets are one to five lines of real public API, checked against the `.api` dumps and sources. An API not in the
-  latest published version is labelled as in the next release. Gradle setup lives only under Installation, with the
-  version catalog first (aliases chosen so no accessor needs `asProvider()`).
-- Credit llama.cpp for its speed; claim what Llama Bro built (running the backends in an app, its fixes and patches),
-  each with its `F<n>` or `D<n>`.
-- Write like a person: plain sentences, plain noun headings, no emoji bullets, no hype. The story is the maintainer's,
-  in the first person.
-- After a release: Unreleased notes move under the version, What's new and the snippets' version update, and a milestone
-  worth telling gets a timeline row (CONTRIBUTING.md, "After a release").
+- **Order:** widest audience first. See it: the top (banner, pitch, badges, download buttons, stat strip), Features,
+  Demo app, What's new. Build with it: Installation, Usage. Judge it: Performance, Compared, Built on llama.cpp,
+  Status. Then FAQ, Story, documentation, contributing and licence.
+- **One job per section:** a heading, one sentence, the parts the design lists for it, one link to more. Adding
+  something means adding a row or a line, never a part. What doesn't fit goes to the linked file: `BENCHMARKS.md`,
+  `ROADMAP.md`, `STORY.md`, the release notes, the SDK guide (`sdk/README.md`).
+- **One feature list:** twelve features, named and ordered as in the design, in the Features grid and the Usage
+  frames. A thirteenth is the owner's decision.
+- **Features has no code; Usage has no selling.** A Usage frame is the module, one sentence, one snippet of at most
+  five lines of 100 characters, and a More line. Snippets are real public API, checked against the `.api` dumps; an
+  API not in the latest published version is labelled as in the next release. Gradle setup lives only in the quick
+  start and under Installation.
+- **Nothing that can go stale is typed by hand.** Benchmark numbers and the run's details are `bench:` markers,
+  dependency sizes are `size:` markers, and the charts and the story strip are drawn by `bench.py` and `story.py`.
+  A figure recorded in a finding or the release notes may be typed where its row links that record. `check.sh`
+  checks the markers and the images, and `readme-structure-test.py` holds the order, the feature list and every cap.
+- Credit llama.cpp for its speed; claim what Llama Bro built, each with its `F<n>` or `D<n>`. A statement about
+  another project carries its source and a date.
+- The Compared table counts what runs in an Android app. Each cell about another project links its page or says "not
+  stated", and the table is dated; re-read the pages before changing a cell.
+- Write like a person: plain sentences, plain noun headings, no emoji bullets, no hype. Only the story is in the
+  first person, and it is the maintainer's.
+- After a release: CONTRIBUTING.md, "After a release".
 
 ## Style
 
