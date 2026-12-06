@@ -10,7 +10,7 @@ merge takes every .jsonl file as BenchDeviceTest lines (one per arm and round; t
 writes the median and the [min, max] range of each number, `extra` included. It refuses lines or METAs from
 different builds (sdkCommit, llamaCppBuild) and names them.
 
-charts writes stats, speed, drafting, latency, ladder and board (the four charts in one card), each as -light.svg and -dark.svg. With no results file it draws the
+charts writes stats, speed, drafting, latency, ladder, board (the four charts in one card) and tiles (three questions of one model), each as -light.svg and -dark.svg. With no results file it draws the
 same images in the "awaiting run" state.
 
 check-readme reads every marker of the form
@@ -325,13 +325,14 @@ class Panel:
         return self.title if shared else row[1]
 
 
-def bars(d, y, panels, results, shared=False):
+def bars(d, y, panels, results, shared=False, width=WIDTH):
     """Horizontal bars, each value printed at its bar's tip. Each panel has its own scale unless `shared`: two
-    measures never share an axis. Returns the new y, the footnotes and the description's sentences."""
+    measures never share an axis. `width` is the drawing's, for a column narrower than a chart. Returns the new y, the
+    footnotes and the description's sentences."""
     rows = [r for p in panels for r in p.data()]
     x0 = PAD + max(text_width(r[1], 17) for r in rows) + 16
     tips = {id(r): value_tip(r, p.unit) for p in panels for r in p.data()}
-    room = WIDTH - PAD - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
+    room = width - PAD - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
                                       for r in rows)
     every = [r[2] for r in rows if r[2] is not None]
     notes, said, marks = [], [], {}
@@ -367,10 +368,10 @@ def bars(d, y, panels, results, shared=False):
                     said.append(f"{p.name(row)} did not run: {reason}")
                 d.text(x0 + 10, y + 21, f"did not run{marks[row[0]]}", 17, "muted")
             else:
-                width = max(room * row[2] / top, 6)
-                d.bar(x0, y + 6, width, 20, "url(#accent)" if row[2] == winner else "$bar", row[0])
+                length = max(room * row[2] / top, 6)
+                d.bar(x0, y + 6, length, 20, "url(#accent)" if row[2] == winner else "$bar", row[0])
                 shown, unit = tips[id(row)]
-                d.text(x0 + width + 8, y + 21, shown, 17, weight=600, tail=(unit, "muted"))
+                d.text(x0 + length + 8, y + 21, shown, 17, weight=600, tail=(unit, "muted"))
                 said.append(f"{p.name(row)} {shown}{unit}")
             y += 32
         d.line(x0 + 0.5, first, x0 + 0.5, y)
@@ -585,13 +586,50 @@ def chart_stats(results, columns=4):
     return d, height, "Llama Bro at a glance", about + "; ".join(said) + ".", width
 
 
+def chart_tiles(results, columns=3):
+    """Three questions of Qwen3.5 4B, each panel on its own scale with the accent on its fastest bar: side by side
+    for a wide README, stacked for a phone. No header or footer: the README's sentence above and table below
+    carry them."""
+    chips = [("npu", "NPU"), ("gpu", "GPU"), ("cpu", "CPU")]
+    panels = [Panel("Reading a prompt", "", "t/s", [(f"qwen-{c}", label, value(results, f"qwen-{c}", "promptTps"))
+                                                    for c, label in chips], "max"),
+              Panel("Writing a reply", "", "t/s", [(f"qwen-{c}", label, value(results, f"qwen-{c}", "predictedTps"))
+                                                   for c, label in chips], "max"),
+              Panel("Drafting a code edit", "", "t/s",
+                    [("edit-ngram-mtp", "On", value(results, "edit-ngram-mtp", "predictedTps")),
+                     ("edit-off", "Off", value(results, "edit-off", "predictedTps"))], "max")]
+    d = Drawing()
+    if columns == 1:
+        width = WIDTH
+        y = bars(d, PAD - 4, panels, results)[0]
+        height = y - 20 + PAD
+    else:
+        width = 760
+        column, height = width / len(panels), 0
+        for i, panel in enumerate(panels):
+            part = Drawing()
+            y = bars(part, PAD - 4, [panel], results, width=column)[0]
+            d.place(i * column, 0, part)
+            if i:
+                d.line(i * column + 0.5, PAD, i * column + 0.5, y - 20)
+            height = max(height, y - 20 + PAD)
+    # the rows repeat across panels (NPU reads and NPU writes), so each value is said under its panel's title
+    said = [f"{p.title}: " + ", ".join(f"{r[1]} " + ("did not run" if r[2] is None else "".join(value_tip(r, p.unit)))
+                                       for r in p.data()) for p in panels]
+    about = ("Qwen3.5 4B: prompt reading and reply writing speed on the NPU, GPU and CPU, and code-edit drafting "
+             "with and without speculation. ")
+    return d, height, "Qwen3.5 4B on the phone", about + ("; ".join(said) + "." if results else
+                                                        "Awaiting the benchmark run."), width
+
+
 def charts(results_path, out):
     results = json.loads(Path(results_path).read_text()) if results_path else None
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     images = (("stats", chart_stats), ("stats-narrow", lambda r: chart_stats(r, columns=2)),
               ("speed", chart_speed), ("drafting", chart_drafting), ("latency", chart_latency),
-              ("ladder", chart_ladder), ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)))
+              ("ladder", chart_ladder), ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)),
+              ("tiles", chart_tiles), ("tiles-narrow", lambda r: chart_tiles(r, columns=1)))
     for name, draw in images:
         d, height, title, desc, *width = draw(results)
         for theme in THEMES:

@@ -20,10 +20,10 @@ FIXTURES = HERE / "fixtures" / "bench"
 LINES = FIXTURES / "lines.jsonl"
 META = FIXTURES / "meta.json"
 SVG = "{http://www.w3.org/2000/svg}"
-IMAGES = ["stats", "stats-narrow", "speed", "drafting", "latency", "ladder", "board", "board-narrow"]
+IMAGES = ["stats", "stats-narrow", "speed", "drafting", "latency", "ladder", "board", "board-narrow", "tiles", "tiles-narrow"]
 # a phone's README column, and the smallest text that reads there: body text 10 CSS px, footers and footnotes 9
 PHONE_WIDTH = 343
-WIDE_ONLY = {"stats", "board"}  # the 1x4 strip and the two-column board; phones get the -narrow ones
+WIDE_ONLY = {"stats", "board", "tiles"}  # the 1x4 strip, the two-column board, the three tiles side by side; phones get the -narrow ones
 
 
 def bench(*args, env=None):
@@ -225,7 +225,7 @@ class BenchTest(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
         texts = [out.read_text()] + [run.stdout + run.stderr for run in runs]
         texts += [path.read_text() for path in sorted(self.tmp.glob("*/*.svg"))]
-        self.assertEqual(len(texts), 4 + 32)
+        self.assertEqual(len(texts), 4 + 4 * len(IMAGES))
         for text in texts:
             self.assertNotIn(serial, text)
             self.assertNotIn(home, text)
@@ -295,6 +295,15 @@ class BenchTest(unittest.TestCase):
                 self.assertIn(title, board, name)
             self.assertEqual(board.count("llama.cpp b9123"), 1, f"{name}: one footer for the four charts")
             self.assertEqual(board.count('id="accent"'), 1, f"{name}: one gradient")
+
+    def test_tiles_ask_three_questions_of_one_model(self):
+        self.merged()
+        out = self.charts(self.tmp / "results.json")
+        for name in ("tiles", "tiles-narrow"):
+            text = (out / f"{name}-light.svg").read_text()
+            for title in ("Reading a prompt", "Writing a reply", "Drafting a code edit"):
+                self.assertIn(title, text)
+            self.assertNotIn("LFM3-Omni", text)
 
     def test_text_is_legible_on_a_phone(self):
         self.merged()
