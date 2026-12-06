@@ -5254,31 +5254,37 @@ pass before anything was built on it (D25, the PA plan).
     and Swift and web "Early Preview"; licence Apache-2.0 (repository).
   - **GenieX** (pages: [home](https://geniex.aihub.qualcomm.com/), [Android quickstart](https://geniex.aihub.qualcomm.com/en/run/android/quickstart.md),
     [API reference](https://geniex.aihub.qualcomm.com/en/run/android/api-reference.md), [repository](https://github.com/qualcomm/GenieX)).
-    Models: any GGUF through a llama.cpp runtime, and Qualcomm AI Hub models pre-compiled per chipset (home,
+    Models: "almost any GGUF" through a llama.cpp runtime, and Qualcomm AI Hub models pre-compiled per chipset (home,
     quickstart). Chips: "runs only on Qualcomm Snapdragon" (repository); on Android the quickstart asks for a
     Snapdragon 8 Elite or 8 Elite Gen 5, with the llama.cpp runtime on Hexagon NPU, Adreno GPU (OpenCL) or CPU.
     Beyond chat, from the Android pages: vision-language models (home, API reference); the API reference shows
     tool definitions passed to `applyChatTemplate()` and a `ChatTemplateGrammar` for tool grammar, no prose around
     them, which the cell states as tool definitions in the chat template; `GenerationConfig` has an `audioPaths`
-    field with no description, so speech and embeddings are "not stated". The repository's platform table lists a
+    field with no prose. The audio-input tutorial (`/en/tutorials/audio-input`) says "Transcribe and reason over
+    audio on-device with an audio-capable VLM, in the GenieX CLI, local server, and Python SDK" and does not mention
+    Android, so the cell says the API has an audio field and the tutorial is not for Android. Embeddings are not
+    stated on any page read. The repository's platform table lists a
     "Local server" for Windows ARM64 only (its Android row lists the Android SDK), so no server is credited to GenieX
-    on Android. Platforms: Android, Windows ARM64, Linux ARM64
+    on Android. The repository also lists an OpenAI-compatible server among the SDK's interfaces (CLI, Python,
+    Kotlin/Java, Docker). LiteRT-LM's CLI page says "Start a local server that emulates OpenAI endpoints"; the
+    overview text as fetched has no mention of a server. Neither server is counted: the table covers what runs in an
+    Android app, and the README says so beneath the table. Platforms: Android, Windows ARM64, Linux ARM64
     (home). Phones: no tested devices on any page read. Status: "developer preview"; BSD 3-Clause (home, repository).
-  - **Llamatik** (page: [repository](https://github.com/llamatik/Llamatik); the earlier ferranpons address leads there). Models: GGUF for language and vision
+  - **Llamatik** (page: [repository](https://github.com/llamatik/Llamatik)). Models: GGUF for language and vision
     models. Chips: native builds are CPU-only except macOS (Metal); Vulkan is a build option for Android; no NPU
     mention. Beyond chat: built-in and custom tools, schema-constrained JSON, vision, on-device transcription,
     embeddings, local RAG, image generation through stable-diffusion.cpp ("Llamatik exposes Stable Diffusion
     through StableDiffusionBridge"; Llama Bro has none), and "The app can also act as a server for your other
     Llamatik devices", with approval per device; the page never says OpenAI-compatible. Platforms: Android, iOS, desktop (JVM), WASM. Phones:
     no test devices named. Status: the page says it is "already used in production apps"; code under MIT.
-- **Evidence:** the pages above, fetched 2026-12-06. Where the first reading made on the same day (design notes,
-  `docs/design/readme.md`, section 8) differed, this reading was used: the first reading of LiteRT-LM's phones (five Android, two
-  iPhones) stands against the overview's model table; an intermediate reading of four was wrong. GenieX's server and
-  tools, Llama Bro's embeddings and rerank, and Llamatik's image generation were corrected by a direct read of the
-  pages.
+- **Evidence:** read on 2026-12-06. As raw page text: LiteRT-LM's overview, GenieX's documentation home, Android API
+  reference and audio-input tutorial, GenieX's repository README, and Llamatik's repository README. Through a fetch
+  tool's summary only: LiteRT-LM's Android guide, repository and CLI page, and GenieX's Android quickstart. The
+  Llamatik repository is at `llamatik/Llamatik`.
 - **Not measured:** none of the three SDKs was installed or run, so nothing here says whether a listed feature works
   or how fast it is; no page of any project outside those listed was read (GenieX's models and platforms pages, and
-  LiteRT-LM's technical overview, were not); the fetch tool summarises pages, so a cell is only as exact as that
+  LiteRT-LM's technical overview, were not); the pages named above as summary-only were not read as raw text, so
+  the cells resting on them (LiteRT-LM's `.litertlm` files, Android backends and Kotlin stability; GenieX's Android chips) are only as exact as that
   summary. "Not stated" means the pages read do not say it, not that the project lacks it. The pages change; this is
   December 2026.
 - **Means:** GenieX also runs GGUF models on the Hexagon NPU from an Android app, so the README claims the work Llama
