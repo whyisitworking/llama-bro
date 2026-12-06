@@ -297,7 +297,7 @@ its amendments to know what holds now.
 | [D3](#d3-minimum-sdk-level) Minimum SDK level | 2026-11-03 | |
 | [D4](#d4-distribution) Distribution | 2026-11-03 | |
 | [D21](#d21-verification) Verification | 2026-11-04 | |
-| [D132](#d132-the-readme-shows-two-demo-screens-the-no-screenshots-rule-keeps-one-exception) The README shows two demo screens; the no-screenshots rule keeps one exception | 2026-11-21 | [D178](#d178), [D263](#d263) |
+| [D132](#d132-the-readme-shows-two-demo-screens-the-no-screenshots-rule-keeps-one-exception) The README shows two demo screens; the no-screenshots rule keeps one exception | 2026-11-21 | [D178](#d178), [D263](#d263), [D266](#d266) |
 | [D133](#d133-the-sdk-is-published-to-maven-central-through-the-central-portal-with-the-vanniktech-plugin) The SDK is published to Maven Central through the Central Portal, with the vanniktech plugin | 2026-11-21 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) |
 | [D134](#d134-arm64-v8a-is-the-only-abi) arm64-v8a is the only ABI | 2026-11-22 | |
 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) A BOM, `llamabro-bom`, keeps every module on one version | 2026-11-22 | |
@@ -311,6 +311,8 @@ its amendments to know what holds now.
 | [D263](#d263) The README's two screens are taken on the phone, dark, with real replies | 2026-12-05 | |
 | [D264](#d264) The demo speaks eight languages besides English; its words are string resources | 2026-12-06 | |
 | [D265](#d265) Replies can be reported from inside the app, to the developer's Google Form | 2026-12-06 | |
+| [D266](#d266) The README is one page that answers a visitor's questions in the order they ask them | 2026-12-06 | |
+| [D267](#d267) The banner is the logo beside the name in light and black, one image for each theme | 2026-12-06 | |
 
 ---
 
@@ -1875,7 +1877,7 @@ read those two from D125.
 <a id="d132"></a>
 ### D132. The README shows two demo screens; the no-screenshots rule keeps one exception
 
-Status: Decided (2026-11-21). Amended by D178, D263.
+Status: Decided (2026-11-21). Amended by D178, D263, D266.
 
 Context: the rewritten README led with the banner and the benchmark's numbers, and showed nothing of the app a reader
 would build on the SDK. The maintainer asked for two pictures of the demo on its first screen. `CLAUDE.md` forbade
@@ -4818,3 +4820,65 @@ Consequences: the privacy policy has a Reports section and no longer says nothin
 declares user-generated content collected, optional, for app functionality and moderation, and not shared. A report is
 the only thing the app ever sends the developer, and only when the person taps Send report. The form's owner reads the
 responses; the app cannot answer them.
+
+<a id="d266"></a>
+### D266. The README is one page that answers a visitor's questions in the order they ask them
+
+Status: Decided (2026-12-06, the owner's choices between sketches). Amends D132.
+
+Context: The README had the right material in the wrong shape: Usage was ten groups of twenty code blocks with no common
+frame, Performance one tall image, the demo's two screens at the top, and nothing took a reader from an empty project
+to a first reply. The audience is three readers, someone who wants the app, a developer and an evaluator, and the page
+served the developer first. The design, with the choices the owner made between sketches, is
+[docs/design/readme.md](design/readme.md).
+Decision:
+- The page runs from the widest audience to the narrowest: the top (banner, pitch, badges, download buttons, a strip of
+  four measured numbers), Features, Demo app, What's new; then Installation and Usage; then Performance, Compared, Built
+  on llama.cpp and Status; then FAQ, Story and the footer. Each section has one job and a cap.
+- One list of twelve features, in the same names and order in the Features grid and the Usage frames. A frame is the
+  module, one sentence, one snippet of at most five lines and a More line. Features has no code; Usage has no selling.
+- Compared counts what runs in an Android app, links each cell about another project to its page or says "not stated",
+  and is dated (F231). Nothing on the page says or implies that Llama Bro is the only project running the NPU from an
+  app.
+- Nothing that can go stale is typed: benchmark numbers and the run's details are `bench:` markers, dependency sizes
+  are `size:` markers (F230), and the charts and the story strip are drawn by `bench.py` and `story.py`. A figure
+  recorded in a finding or the release notes may be typed where its row links that record.
+- The long timeline moves to `STORY.md`; the page keeps a strip of six dots and five sentences.
+- Amends D132: the Demo app shows six pictures, not two. Until the owner's phone shots exist it shows the two phone
+  shots of D263 and four of the app's committed test renders (`Library-Searching`, `Docked-Tall`, `Settings-Processor`,
+  `Models-Pick`). The phone shots and two clips replace them one at a time, each taken with the owner's yes.
+Tests: `sdk/scripts/tests/readme-structure-test.py` holds the order, the feature list, the caps, every picture
+existing and the Compared table's shape; `bench.py check-readme` checks the numbers and the run's details;
+`bench.py check-images` and `story.py check` check the committed charts and the strip against `results.json` and
+`story.json`; `dep-sizes.py check` (the `aar` step) checks the `size:` markers against the release AARs;
+`anchor-links-test.py` checks the `D<n>` and `F<n>` links.
+Consequences: a change to the page that breaks its order, a cap or a marker fails `check.sh --only scripts`. After a
+release the What's new rows, the sizes and the story are updated as CONTRIBUTING.md says. The page names one phone, one
+model and one date for every speed, so a new run needs the charts redrawn.
+
+<a id="d267"></a>
+### D267. The banner is the logo beside the name in light and black, one image for each theme
+
+Status: Decided (2026-12-06, the owner's choice between six mocks).
+
+Context: The banner set the logo beside the name in a light serif on a flat navy rectangle. It was clean and said
+little, and on GitHub's light theme it was a dark slab. The owner asked for more feeling with two fixed points: the logo
+stays as it is, and the name gets a better typeface. A poster with the logo over spaced capitals was tried and set
+aside for this one.
+Decision:
+- The logo, unchanged, beside the name in Figtree: "Llama" in Light, "Bro" in Black, so the name's thin and solid
+  strokes answer the logo's line and fill. Figtree is the app's own typeface
+  (`demo/designsystem/src/main/res/font/figtree.ttf`), so the banner adds no font.
+- Two images, chosen by the reader's theme through `<picture>`: `assets/llama-bro-banner-dark.webp` and
+  `assets/llama-bro-banner-light.webp`, each 1600 by 640 with a transparent background. Nothing in either reaches the
+  image's edge, so the banner fades into the page whatever its colour, GitHub's dimmed theme included.
+- Dark: a wide navy and violet glow under the whole lockup, a trace of orange under the name, the name in near-white.
+- Light: the app's own light-theme logo (D191), the artwork with its haze cut under the traced outline in the ink
+  (`logo_llama_glow.webp`, `logo_llama_outline.xml`, as `Logo.kt` draws it), on a lavender wash with a trace of peach
+  under the name; the name in the same ink. A dark patch behind the dark logo was tried first and did not belong on a
+  light page.
+- No tagline: the line beneath the banner already says what the project is.
+Consequences: the two images are about 145 kB and 221 kB, against 15 kB for the opaque one: a smooth
+falloff into the page needs an alpha channel kept nearly exact. The repository's social preview image is the owner's to redo in the same style. A
+larger original of the logo, if one exists, would make a sharper banner; the repository's own artwork is 432 px. The
+dark image's logo was cut from the previous banner, and the light image's outline is the vector.

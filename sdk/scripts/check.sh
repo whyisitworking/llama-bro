@@ -30,10 +30,11 @@
 #   scripts        the host scripts against stubs, no phone: device-preflight.sh (tests/device-preflight-test.sh), installed-guard.sh
 #                  (tests/installed-guard-test.sh),
 #                  bench.sh end to end (tests/bench-sh-test.sh) and bench.py's merge, charts and README check
-#                  (tests/bench-test.py), and that every decision or finding link in the sources has its anchor
+#                  (tests/bench-test.py), the committed chart images against the run (bench.py check-images), and that
+#                  every decision or finding link in the sources has its anchor
 #                  (tests/anchor-links-test.py), that every resource is loaded by its name from the root
 #                  (tests/resource-paths-test.py, F213), and every benchmark number in README.md and BENCHMARKS.md against
-#                  research/bench/results.json (bench.py check-readme)
+#                  research/bench/results.json (bench.py check-readme), and dep-sizes.py's measuring (tests/dep-sizes-test.py)
 #   device         (--device) phone tests: native, UI, acceptance per model and per acceptance-app flavor (cpu, gpu, full,
 #                  noskel), and each flavor's minified (R8) build
 #   device-contract (--device) the C API vs upstream llama-server on the phone's NPU (tests/device-contract/run.sh)
@@ -186,9 +187,13 @@ step_scripts() {
         bash "$sdk/scripts/tests/bench-sh-test.sh" &&
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&
         python3 "$sdk/scripts/tests/resource-paths-test.py" &&
+        python3 "$sdk/scripts/tests/story-test.py" && python3 "$sdk/scripts/tests/dep-sizes-test.py" &&
+        python3 "$sdk/scripts/tests/readme-structure-test.py" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/README.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/BENCHMARKS.md" "$root/research/bench/results.json" &&
-        python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json"
+        python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json" &&
+        python3 "$sdk/scripts/bench.py" check-images "$root/assets/readme" "$root/research/bench/results.json" &&
+        python3 "$sdk/scripts/story.py" check "$root/assets/readme"
 }
 
 step_build() {
@@ -325,6 +330,8 @@ step_aar() {
         echo "--- llamabro-$b"
         bash "$sdk/scripts/check-aar.sh" "$sdk/llamabro-$b/build/outputs/aar/llamabro-$b-release.aar" "$core" || return 1
     done
+    # the README's size column is the release AARs just built
+    python3 "$sdk/scripts/dep-sizes.py" check "$root/README.md" "$sdk"
 }
 
 step_device() {

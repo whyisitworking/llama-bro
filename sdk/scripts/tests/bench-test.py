@@ -20,10 +20,10 @@ FIXTURES = HERE / "fixtures" / "bench"
 LINES = FIXTURES / "lines.jsonl"
 META = FIXTURES / "meta.json"
 SVG = "{http://www.w3.org/2000/svg}"
-IMAGES = ["stats", "stats-narrow", "speed", "drafting", "latency", "ladder", "board", "board-narrow"]
+IMAGES = ["stats", "stats-narrow", "speed", "drafting", "latency", "ladder", "board", "board-narrow", "tiles", "tiles-narrow"]
 # a phone's README column, and the smallest text that reads there: body text 10 CSS px, footers and footnotes 9
 PHONE_WIDTH = 343
-WIDE_ONLY = {"stats", "board"}  # the 1x4 strip and the two-column board; phones get the -narrow ones
+WIDE_ONLY = {"stats", "board", "tiles"}  # the 1x4 strip, the two-column board, the three tiles side by side; phones get the -narrow ones
 
 
 def bench(*args, env=None):
@@ -146,6 +146,17 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(drafting.count('fill="url(#accent)"'), 1)
         self.assertRegex(drafting, r'data-arm="edit-ngram-mtp"[^>]*fill="url\(#accent\)"')
 
+    def test_check_images_catches_a_stale_image(self):
+        self.merged()
+        out = self.tmp / "img"
+        self.assertEqual(bench("charts", self.tmp / "results.json", "-o", out).returncode, 0)
+        self.assertEqual(bench("check-images", out, self.tmp / "results.json").returncode, 0)
+        stale = out / "stats-light.svg"
+        stale.write_text(stale.read_text().replace("</svg>", "<!-- old --></svg>"))
+        run = bench("check-images", out, self.tmp / "results.json")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("stats-light.svg differs", run.stderr)
+
     def test_awaiting_state_without_results(self):
         out = self.charts()
         self.assert_valid_images(out)
@@ -193,6 +204,21 @@ class BenchTest(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("lfm-gpu.promptTps", run.stdout + run.stderr)
 
+    def test_check_readme_reads_the_runs_details(self):
+        self.merged()
+        readme = self.tmp / "README.md"
+        readme.write_text("<!-- bench:meta.llamaCppBuild -->b9123<!-- /bench --> on Android "
+                          "<!-- bench:meta.android -->16<!-- /bench -->, <!-- bench:meta.phone -->SM-S938B<!-- /bench -->")
+        self.assertEqual(bench("check-readme", readme, self.tmp / "results.json").returncode, 0)
+
+    def test_check_readme_catches_a_stale_detail(self):
+        self.merged()
+        readme = self.tmp / "README.md"
+        readme.write_text("<!-- bench:meta.llamaCppBuild -->b9000<!-- /bench -->")
+        run = bench("check-readme", readme, self.tmp / "results.json")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("meta.llamaCppBuild says b9000, the results say b9123", run.stderr)
+
     def test_no_serial_or_home_path_in_output(self):
         serial = "R5CX90ABCDE"
         home = str(Path.home())
@@ -210,7 +236,7 @@ class BenchTest(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
         texts = [out.read_text()] + [run.stdout + run.stderr for run in runs]
         texts += [path.read_text() for path in sorted(self.tmp.glob("*/*.svg"))]
-        self.assertEqual(len(texts), 4 + 32)
+        self.assertEqual(len(texts), 4 + 4 * len(IMAGES))
         for text in texts:
             self.assertNotIn(serial, text)
             self.assertNotIn(home, text)
@@ -280,6 +306,59 @@ class BenchTest(unittest.TestCase):
                 self.assertIn(title, board, name)
             self.assertEqual(board.count("llama.cpp b9123"), 1, f"{name}: one footer for the four charts")
             self.assertEqual(board.count('id="accent"'), 1, f"{name}: one gradient")
+
+    def test_tiles_ask_three_questions_of_one_model(self):
+        self.merged()
+        out = self.charts(self.tmp / "results.json")
+        for name in ("tiles", "tiles-narrow"):
+            text = (out / f"{name}-light.svg").read_text()
+            for title in ("Reading a prompt", "Writing a reply", "Drafting a code edit"):
+                self.assertIn(title, text)
+            self.assertNotIn("LFM3-Omni", text)
+
+    def wide_tiles(self):
+        self.merged()
+        text = (self.charts(self.tmp / "results.json") / "tiles-light.svg").read_text()
+        return ET.fromstring(text), text
+
+    def test_tiles_dividers_span_the_same_height(self):
+        _, text = self.wide_tiles()
+        # a divider is a vertical line between columns, drawn outside the panels' groups
+        outside = re.sub(r"<g transform.*?</g>", "", text, flags=re.S)
+        dividers = re.findall(r'<path d="M(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)L\1 (\d+(?:\.\d+)?)"', outside)
+        self.assertEqual(len(dividers), 2, dividers)
+        self.assertEqual(len({(top, bottom) for _, top, bottom in dividers}), 1, dividers)
+
+    def test_tiles_bars_use_their_column(self):
+        # the tightest case: a four-digit reading speed prints with a thousands comma, the widest value text
+        results = self.merged()
+        results["arms"]["qwen-npu"]["median"]["promptTps"] = 1701.4
+        path = self.tmp / "results.json"
+        path.write_text(json.dumps(results))
+        text = (self.charts(path) / "tiles-light.svg").read_text()
+        self.assertIn("1,701", text)
+        column = 760 / 3
+        panels = re.findall(r'<g transform="translate\(([\d.]+) 0\)">(.*?)</g>', text, flags=re.S)
+        self.assertEqual(len(panels), 3)
+        for _, body in panels:
+            # a bar is its run plus the 4 px round of its end
+            runs = [float(run) + 4 for run in re.findall(r'<path data-arm="[\w-]+" d="M[\d.]+ [\d.]+h([\d.]+)a', body)]
+            self.assertGreaterEqual(max(runs), column / 3, runs)
+
+    def test_tiles_failed_arm_has_no_mark_pointing_at_nothing(self):
+        lines = [dict(line, ok=False, error="OpenCL backend: unsupported op X") if line["arm"] == "qwen-gpu" else line
+                 for line in fixture_lines()]
+        for line in lines:
+            if not line.get("ok", True):
+                line.pop("promptTps", None), line.pop("predictedTps", None)
+        out = self.tmp / "failed.json"
+        self.assertEqual(bench("merge", self.write_lines("failed.jsonl", lines), META, "-o", out).returncode, 0)
+        images = self.charts(out)
+        for name in ("tiles", "tiles-narrow"):
+            root = ET.parse(images / f"{name}-light.svg").getroot()
+            self.assertIn("did not run", "".join(root.itertext()))
+            self.assertNotRegex("".join(root.itertext()), "[¹²³⁴⁵⁶⁷⁸⁹]", name)
+            self.assertIn("unsupported op X", root.find(SVG + "desc").text, name)
 
     def test_text_is_legible_on_a_phone(self):
         self.merged()

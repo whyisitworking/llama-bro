@@ -2440,6 +2440,8 @@ emulator (`DEMO_DEVICE=emulator-5554`, API 35: API 37's image breaks Compose's t
 
 <a id="f79"></a>
 ### F79. Sizes at the end of P2: the core AAR has 20.5 MB of native code, the NPU AAR adds 5.1 MB and the GPU AAR 3.9 MB; a sample APK with all three is 30.2 MB
+> **Partly superseded by F230** (2026-12-06): the AAR file sizes in the table are now measured per module there. The native-code breakdown and the APK sizes still stand as of 2026-11-07.
+
 - **Finding** (release builds, stripped, arm64-v8a, 2026-11-07, after D38 dropped `libomp.so`):
 
   | Artifact | File | Native code inside | Biggest parts |
@@ -5201,10 +5203,98 @@ pass before anything was built on it (D25, the PA plan).
   dark).
 - **Means:** D264. The translations are machine-written and unreviewed by native speakers.
 
+<a id="f230"></a>
+### F230. Release AAR sizes of the eight library modules, measured: the core downloads at 9.8 MB and installs at 23.3 MB; the pure-Kotlin modules are each under half a megabyte
+
+- **Finding:** download is the AAR file's size, installed is the sum of the uncompressed sizes of its entries
+  (1 MB = 1,000,000 bytes):
+
+  | Module | Download | Installed |
+  |---|---|---|
+  | `llamabro` | 9.8 MB | 23.3 MB |
+  | `llamabro-hexagon` | 5.8 MB | 10.1 MB |
+  | `llamabro-opencl` | 1.1 MB | 4.4 MB |
+  | `llamabro-hub` | 0.41 MB | 0.44 MB |
+  | `llamabro-hub-work` | 0.04 MB | 0.05 MB |
+  | `llamabro-typed` | 0.05 MB | 0.06 MB |
+  | `llamabro-rag` | 0.23 MB | 0.25 MB |
+  | `llamabro-server` | 0.26 MB | 0.28 MB |
+
+- **Evidence:** `python3 sdk/scripts/dep-sizes.py measure sdk` on 2026-12-06, after `sdk/scripts/check.sh --only aar`
+  (PASS) on branch `readme-redesign` with e747caee as head, SDK version 2.3.0-alpha (`gradle/libs.versions.toml:3`).
+  The script that prints the table is in 816958c0; the AARs do not depend on it. The release AARs are `sdk/<module>/build/outputs/aar/<module>-release.aar`;
+  `sdk/build.gradle.kts:65` (`checkPureAars`) builds those of the modules without native code. Two lines were checked by
+  hand: `llamabro` is 9,778,197 bytes by `ls -l` and 23,257,230 bytes in 21 entries by `unzip -l`; `llamabro-rag` is
+  232,664 and 246,431 bytes in 5 entries.
+- **Not measured:** the size inside a minified app (R8, and the APK storing `.so` files uncompressed, F79); what each
+  module's own dependencies add (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`, and so on); a
+  published artifact from Maven Central, which may differ slightly from a local build; why any size changed since F79.
+- **Means:** these are the figures for the README's Size column. They are held within 5% by `dep-sizes.py check`:
+  the README carries the `size:` markers and the `aar` step runs the check (`sdk/scripts/check.sh:334`, `step_aar`). They
+  supersede F79's file sizes, and four of them differ from it (F79's table, `findings.md:2449-2452`, measured
+  2026-11-07, the hub row 2026-11-09): `llamabro` 8.44 MB then, 9.8 MB now; `llamabro-hexagon` 2.97 then,
+  5.8 now; `llamabro-opencl` 0.94 then, 1.1 now; `llamabro-hub` 0.22 then, 0.41 now. The causes were not investigated.
+- **Feeds:** F79.
+
+<a id="f231"></a>
+### F231. Compared with LiteRT-LM, GenieX and Llamatik: what their own pages say for six rows, and that GenieX also runs GGUF models on the Hexagon NPU from an Android app
+
+- **Finding:** read on 2026-12-06 from each project's public pages through a fetch tool (page text summarised by the
+  tool, so the wording below is paraphrase, not quotation). Each cell of the README's Compared table is one line of
+  this list.
+  - **LiteRT-LM** (pages: [Android guide](https://developers.google.com/edge/litert-lm/android), [overview](https://developers.google.com/edge/litert-lm/overview),
+    [repository](https://github.com/google-ai-edge/LiteRT-LM)).
+    Models: the repository says a model runs from a single `.litertlm` file; the overview lists "a subset of models"
+    (Gemma, FunctionGemma, phi-4-mini, Qwen, EmbeddingGemma). Chips: the overview's support table lists CPU, GPU and
+    NPU for Android; no NPU vendor or chip is named. Beyond chat: function calling, vision and audio input, embeddings
+    (overview); the Android guide shows tools, `ImageFile` and `AudioBytes` content. Platforms: Android, iOS, web,
+    desktop, IoT (overview). Phones: the overview's tables put benchmark figures beside five Android phones (Samsung S24 Ultra,
+    S25 Ultra and S26 Ultra, Vivo X300 Pro, Pixel 11 Pro) and two iPhones (17 Pro, 18 Pro); the word "tested" does not
+    appear, and the page gives no compatibility list. Status: the overview marks the Kotlin API "Stable"
+    and Swift and web "Early Preview"; licence Apache-2.0 (repository).
+  - **GenieX** (pages: [home](https://geniex.aihub.qualcomm.com/), [Android quickstart](https://geniex.aihub.qualcomm.com/en/run/android/quickstart.md),
+    [API reference](https://geniex.aihub.qualcomm.com/en/run/android/api-reference.md), [repository](https://github.com/qualcomm/GenieX)).
+    Models: "almost any GGUF" through a llama.cpp runtime, and Qualcomm AI Hub models pre-compiled per chipset (home,
+    quickstart). Chips: "runs only on Qualcomm Snapdragon" (repository); on Android the quickstart asks for a
+    Snapdragon 8 Elite or 8 Elite Gen 5, with the llama.cpp runtime on Hexagon NPU, Adreno GPU (OpenCL) or CPU.
+    Beyond chat, from the Android pages: vision-language models (home, API reference); the API reference shows
+    tool definitions passed to `applyChatTemplate()` and a `ChatTemplateGrammar` for tool grammar, with no prose around
+    them; `GenerationConfig` has an `audioPaths` field, also with no prose. The audio-input tutorial
+    (`/en/tutorials/audio-input`) says "Transcribe and reason over audio on-device with an audio-capable VLM, in the
+    GenieX CLI, local server, and Python SDK" and does not mention Android. Embeddings are not stated on any page
+    read. The repository's platform table lists "Local server" in the Windows ARM64 row, and its Android row lists
+    the Android SDK. LiteRT-LM's CLI page says "Start a local server that emulates OpenAI endpoints"; the overview
+    text as fetched has no mention of a server. Platforms: Android, Windows ARM64, Linux ARM64
+    (home). Phones: no tested devices on any page read. Status: "developer preview"; BSD 3-Clause (home, repository).
+  - **Llamatik** (page: [repository](https://github.com/llamatik/Llamatik)). Models: GGUF for language and vision
+    models. Chips: native builds are CPU-only except macOS (Metal); Vulkan is a build option for Android; no NPU
+    mention. Beyond chat: built-in and custom tools, schema-constrained JSON, vision, on-device transcription,
+    embeddings, local RAG, image generation through stable-diffusion.cpp ("Llamatik exposes Stable Diffusion
+    through StableDiffusionBridge"; Llama Bro has none), and "The app can also act as a server for your other
+    Llamatik devices", with approval per device; the page never says OpenAI-compatible. Platforms: Android, iOS, desktop (JVM), WASM. Phones:
+    no test devices named. Status: the page says it is "already used in production apps"; code under MIT.
+- **Evidence:** read on 2026-12-06. As raw page text: LiteRT-LM's overview, GenieX's documentation home, Android API
+  reference and audio-input tutorial, GenieX's repository README, and Llamatik's repository README. Through a fetch
+  tool's summary only: LiteRT-LM's Android guide, repository and CLI page, and GenieX's Android quickstart. The
+  Llamatik repository is at `llamatik/Llamatik`.
+- **Not measured:** none of the three SDKs was installed or run, so nothing here says whether a listed feature works
+  or how fast it is; no page of any project outside those listed was read (GenieX's models and platforms pages, and
+  LiteRT-LM's technical overview, were not); the pages named above as summary-only were not read as raw text, so
+  the cells resting on them (LiteRT-LM's `.litertlm` files, Android backends and Kotlin stability; GenieX's Android chips) are only as exact as that
+  summary. "Not stated" means the pages read do not say it, not that the project lacks it. The pages change; this is
+  December 2026.
+- **Means:** GenieX also runs GGUF models on the Hexagon NPU from an Android app, so the README claims the work Llama
+  Bro did (the NPU in a normal release build, its fixes and measurements: [F36](#f36), [F62](#f62)), never that it
+  is the only project that does it. The alternatives are ahead on platforms (all three), LiteRT-LM on the phones with
+  figures and on a marked-stable API, and Llamatik on image generation. No row compares speed.
+- **Feeds:** the README's Compared section; `docs/design/readme.md` section 8.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F231 | Compared with LiteRT-LM, GenieX and Llamatik, from their own pages; GenieX also runs GGUF on the Hexagon NPU from an app | README Compared |
+| F230 | Release AAR sizes of the eight library modules: core 9.8 MB download, 23.3 MB installed; pure-Kotlin modules under 0.5 MB | F79 |
 | F229 | The demo's English in ~860 literals; stored, assembled and number text needed more than a resource | D264 |
 | F228 | Settings saves on the app scope could land out of order; ordered now (2.2.1-alpha) | F226, F227 |
 | F227 | `AudioRoutesTest.speechErrorPassesStatus` failed once in CI; does not reproduce alone | F226 |

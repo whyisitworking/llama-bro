@@ -4,25 +4,34 @@
   bench.py merge LINES.jsonl... META.json... -o research/bench/results.json
   bench.py charts [research/bench/results.json] -o assets/readme/
   bench.py check-readme README.md [research/bench/results.json]
+  bench.py check-images assets/readme/ [research/bench/results.json]
 
 merge takes every .jsonl file as BenchDeviceTest lines (one per arm and round; the phone script adds `restore` and a
 `build` field) and every .json file as a META.json from the phone script. Per arm it keeps the rounds with `ok`, and
 writes the median and the [min, max] range of each number, `extra` included. It refuses lines or METAs from
 different builds (sdkCommit, llamaCppBuild) and names them.
 
-charts writes stats, speed, drafting, latency, ladder and board (the four charts in one card), each as -light.svg and -dark.svg. With no results file it draws the
-same images in the "awaiting run" state.
+charts writes stats, speed, drafting, latency, ladder, board (the four charts in one card) and tiles (three
+questions of one model), each as -light.svg and -dark.svg. With no results file it draws the same images in the
+"awaiting run" state.
+
+check-images draws every chart in memory and exits 1 naming each file in DIR that is missing or differs.
 
 check-readme reads every marker of the form
 
   <!-- bench:ARM.FIELD -->NUMBER<!-- /bench -->
   <!-- bench:ARM.FIELD/DIVISOR -->NUMBER<!-- /bench -->
+  <!-- bench:meta.FIELD -->TEXT<!-- /bench -->
 
 ARM is an arm of results.json (qwen-npu, edit-ngram-mtp, voice, restore, ...); FIELD is a top-level field
 (promptTps, predictedTps, loadMs, ...) or extra.NAME (extra.stopMs, extra.firstAudioMs, ...); DIVISOR, a whole
 number, converts units (firstAudioMs/1000 for seconds). NUMBER is digits with optional thousands commas and decimals;
 its number of decimals is the rounding: the arm's median, divided, rounded to those decimals, must equal it. Without
 a results file (before the first run) every marker must hold exactly the placeholder "—".
+
+meta.FIELD is the run's own detail (sdkCommit, llamaCppBuild, phone, soc, android, date), and TEXT is its exact text;
+phone and soc are compared with their display name (PHONE_NAMES, SOC_NAMES), else as reported, so the README names
+the phone as the charts do. A divisor makes no sense there and is a problem.
 """
 import argparse
 import json
@@ -320,18 +329,20 @@ class Panel:
         return self.title if shared else row[1]
 
 
-def bars(d, y, panels, results, shared=False):
+def bars(d, y, panels, results, shared=False, width=WIDTH, pad=PAD, gap=16, footnotes=True):
     """Horizontal bars, each value printed at its bar's tip. Each panel has its own scale unless `shared`: two
-    measures never share an axis. Returns the new y, the footnotes and the description's sentences."""
+    measures never share an axis. `width`, `pad` and `gap` (label to bar) are the drawing's, for a column narrower
+    than a chart; without `footnotes` a missing arm is said as "did not run" with no mark, for a drawing with no
+    footer to hold them. Returns the new y, the footnotes and the description's sentences."""
     rows = [r for p in panels for r in p.data()]
-    x0 = PAD + max(text_width(r[1], 17) for r in rows) + 16
+    x0 = pad + max(text_width(r[1], 17) for r in rows) + gap
     tips = {id(r): value_tip(r, p.unit) for p in panels for r in p.data()}
-    room = WIDTH - PAD - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
+    room = width - pad - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
                                       for r in rows)
     every = [r[2] for r in rows if r[2] is not None]
     notes, said, marks = [], [], {}
     for p in panels:
-        d.text(PAD, y + 18, p.title, 18, weight=600, tail=(f"   {p.aside}", "muted") if p.aside else None)
+        d.text(pad, y + 18, p.title, 18, weight=600, tail=(f"   {p.aside}", "muted") if p.aside else None)
         if p.aside:
             said.append(f"{p.title}, {p.aside}")
         y += 36
@@ -345,27 +356,28 @@ def bars(d, y, panels, results, shared=False):
                 if y > first:
                     d.line(x0 + 0.5, first, x0 + 0.5, y)
                     y += 8
-                d.text(PAD, y + 19, row[1], 16, "muted", weight=600)
+                d.text(pad, y + 19, row[1], 16, "muted", weight=600)
                 y += 28
                 first = y
                 continue
-            d.text(PAD, y + 21, row[1], 17)
+            d.text(pad, y + 21, row[1], 17)
             if results is None:
                 d.rect(x0, y + 6, room, 20, "track", rx=4)
                 d.text(x0 + room + 8, y + 21, PLACEHOLDER, 17, "muted")
             elif row[2] is None:
                 # an arm missing from two panels (its reading and its writing) is one failure, one footnote
                 if row[0] not in marks:
-                    marks[row[0]] = superscript(len(marks) + 1)
+                    marks[row[0]] = superscript(len(marks) + 1) if footnotes else ""
                     reason = missing_reason(results, row[0])
-                    notes.append(f"{marks[row[0]]} {p.name(row)}: {reason}")
+                    if footnotes:
+                        notes.append(f"{marks[row[0]]} {p.name(row)}: {reason}")
                     said.append(f"{p.name(row)} did not run: {reason}")
                 d.text(x0 + 10, y + 21, f"did not run{marks[row[0]]}", 17, "muted")
             else:
-                width = max(room * row[2] / top, 6)
-                d.bar(x0, y + 6, width, 20, "url(#accent)" if row[2] == winner else "$bar", row[0])
+                length = max(room * row[2] / top, 6)
+                d.bar(x0, y + 6, length, 20, "url(#accent)" if row[2] == winner else "$bar", row[0])
                 shown, unit = tips[id(row)]
-                d.text(x0 + width + 8, y + 21, shown, 17, weight=600, tail=(unit, "muted"))
+                d.text(x0 + length + 8, y + 21, shown, 17, weight=600, tail=(unit, "muted"))
                 said.append(f"{p.name(row)} {shown}{unit}")
             y += 32
         d.line(x0 + 0.5, first, x0 + 0.5, y)
@@ -556,7 +568,7 @@ def chart_stats(results, columns=4):
              (accent, value(results, accent, "predictedTps"), "t/s", "Drafted code edit", "Qwen3.5 4B, NPU"),
              ("voice", value(results, "voice", "extra.firstAudioMs", 1000), "s", "First spoken audio",
               "LFM3-Omni 2B"),
-             ("contract", CONTRACT_CASES, f"of {CONTRACT_CASES}", "Contract cases", "same as llama-server")]
+             ("contract", CONTRACT_CASES, f"of {CONTRACT_CASES}", "Test cases", "match llama-server")]
     column = (width - 2 * PAD) / columns
     said = []
     for i, (arm, v, unit, label, sub) in enumerate(tiles):
@@ -580,18 +592,86 @@ def chart_stats(results, columns=4):
     return d, height, "Llama Bro at a glance", about + "; ".join(said) + ".", width
 
 
-def charts(results_path, out):
+TILE_PAD = 16  # a wide tile's side margin
+TILE_GAP = 8  # and its gap from a three-letter label to the bars
+
+
+def chart_tiles(results, columns=3):
+    """Three questions of Qwen3.5 4B, each panel on its own scale with the accent on its fastest bar: side by side
+    for a wide README, stacked for a phone. No header or footer: the README's sentence above and table below
+    carry them."""
+    chips = [("npu", "NPU"), ("gpu", "GPU"), ("cpu", "CPU")]
+    panels = [Panel("Reading a prompt", "", "t/s", [(f"qwen-{c}", label, value(results, f"qwen-{c}", "promptTps"))
+                                                    for c, label in chips], "max"),
+              Panel("Writing a reply", "", "t/s", [(f"qwen-{c}", label, value(results, f"qwen-{c}", "predictedTps"))
+                                                   for c, label in chips], "max"),
+              Panel("Drafting a code edit", "", "t/s",
+                    [("edit-ngram-mtp", "On", value(results, "edit-ngram-mtp", "predictedTps")),
+                     ("edit-off", "Off", value(results, "edit-off", "predictedTps"))], "max")]
+    d = Drawing()
+    if columns == 1:
+        width = WIDTH
+        y = bars(d, PAD - 4, panels, results, footnotes=False)[0]
+        height = y - 20 + PAD
+    else:
+        width = 760
+        column, bottoms = width / len(panels), []
+        for i, panel in enumerate(panels):
+            part = Drawing()
+            # a third of the card is narrow: the margins give way to the bars
+            bottoms.append(bars(part, PAD - 4, [panel], results, width=column, pad=TILE_PAD, gap=TILE_GAP,
+                              footnotes=False)[0] - 20)
+            d.place(i * column, 0, part)
+        height = max(bottoms) + PAD
+        for i in range(1, len(panels)):
+            d.line(i * column + 0.5, PAD, i * column + 0.5, max(bottoms))
+    # the rows repeat across panels (NPU reads and NPU writes), so each value is said under its panel's title
+    said = [f"{p.title}: " + ", ".join(f"{r[1]} " + (f"did not run: {missing_reason(results, r[0])}" if r[2] is None
+                                                      else "".join(value_tip(r, p.unit))) for r in p.data())
+            for p in panels if results]
+    about = ("Qwen3.5 4B: prompt reading and reply writing speed on the NPU, GPU and CPU, and code-edit drafting "
+             "with and without speculation. ")
+    return d, height, "Qwen3.5 4B on the phone", about + ("; ".join(said) + "." if results else
+                                                        "Awaiting the benchmark run."), width
+
+
+def rendered_images(results_path):
+    """Every image as (file name, SVG text); `charts` writes them and `check-images` compares against them."""
     results = json.loads(Path(results_path).read_text()) if results_path else None
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
     images = (("stats", chart_stats), ("stats-narrow", lambda r: chart_stats(r, columns=2)),
               ("speed", chart_speed), ("drafting", chart_drafting), ("latency", chart_latency),
-              ("ladder", chart_ladder), ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)))
+              ("ladder", chart_ladder), ("board", chart_board), ("board-narrow", lambda r: chart_board(r, 1)),
+              ("tiles", chart_tiles), ("tiles-narrow", lambda r: chart_tiles(r, columns=1)))
     for name, draw in images:
         d, height, title, desc, *width = draw(results)
         for theme in THEMES:
-            (out / f"{name}-{theme}.svg").write_text(d.render((width or [WIDTH])[0], height, title, desc, theme))
-    print(f"wrote {2 * len(images)} images" + ("" if results else ", awaiting the run"))
+            yield f"{name}-{theme}.svg", d.render((width or [WIDTH])[0], height, title, desc, theme)
+
+
+def charts(results_path, out):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for filename, text in rendered_images(results_path):
+        (out / filename).write_text(text)
+        count += 1
+    print(f"wrote {count} images" + ("" if results_path else ", awaiting the run"))
+
+
+def check_images(directory, results_path):
+    """Only the images bench.py draws are compared; other files in the folder (the demo's WebPs) are not its business."""
+    directory = Path(directory)
+    count = problems = 0
+    for filename, text in rendered_images(results_path):
+        count += 1
+        path = directory / filename
+        if not path.exists() or path.read_text() != text:
+            problems += 1
+            what = "is missing" if not path.exists() else "differs from the results"
+            print(f"check-images: {directory.as_posix()}/{filename} {what}; run bench.py charts", file=sys.stderr)
+    if problems:
+        sys.exit(1)
+    print(f"check-images: {count} images match")
 
 
 # check-readme
@@ -613,6 +693,17 @@ def check_readme(readme, results_path):
         if results is None:
             if shown != PLACEHOLDER:
                 problems.append(f"{name} holds {shown!r}; before the run it must hold {PLACEHOLDER!r}")
+            continue
+        if arm == "meta":
+            detail = results["meta"].get(field) if field in META_KEYS else None
+            if divisor != 1:
+                problems.append(f"{name}: a run detail has no divisor")
+            elif not detail:
+                problems.append(f"{name}: the results have no such detail")
+            else:
+                expected = {"phone": PHONE_NAMES, "soc": SOC_NAMES}.get(field, {}).get(detail, detail)
+                if shown != expected:
+                    problems.append(f"{name} says {shown}, the results say {expected}")
             continue
         v = value(results, arm, field, divisor)
         if v is None:
@@ -644,11 +735,16 @@ def main():
     r = commands.add_parser("check-readme", help="every bench: marker against the results (see above)")
     r.add_argument("readme")
     r.add_argument("results", nargs="?")
+    i = commands.add_parser("check-images", help="every image bench.py draws, committed in DIR, against the results")
+    i.add_argument("directory")
+    i.add_argument("results", nargs="?")
     args = parser.parse_args()
     if args.command == "merge":
         merge(args.inputs, args.out)
     elif args.command == "charts":
         charts(args.results, args.out)
+    elif args.command == "check-images":
+        check_images(args.directory, args.results)
     else:
         check_readme(args.readme, args.results)
 
