@@ -5,9 +5,9 @@ is [D266](../decisions.md#d266).
 
 ## Intent
 
-The README is the project's showcase. Today it has the right material and the wrong shape: Usage is ten groups
-holding twenty code blocks, one to four a group, with no common frame (`README.md:64-250`), Performance is one tall image (520 by 826), and nothing
-takes a reader from an empty project to a first reply.
+The README is the project's showcase. It had the right material and the wrong shape: Usage was ten groups holding
+twenty code blocks, one to four a group, with no common frame, Performance was one tall image (520 by 826), and nothing
+took a reader from an empty project to a first reply.
 
 The new page answers one question per section, in the order a visitor asks them. The top hooks anyone in ten seconds;
 each section below serves a narrower reader. A developer should be hooked by Features, convinced by Usage and able to
@@ -46,7 +46,7 @@ demo. An engineer judging the work should find the measurements and what Llama B
 | Snippets are one to five lines of real public API, checked against the `.api` dumps | `CLAUDE.md`, "The README" |
 | Committed screenshots are limited to the curated README images; D132 allowed two, and D266 amends it for the demo's six pictures | [D132](../decisions.md#d132), [D263](../decisions.md#d263), [D266](../decisions.md#d266) |
 | The release workflow depends on the README's `releases/latest/download/llama-bro-demo.apk` link | `.github/workflows/release.yml:7`, `:110` |
-| `CLAUDE.md` fixes today's section order and sizes, and `CONTRIBUTING.md` tells a release to keep two What's new entries | `CLAUDE.md`, "The README"; `CONTRIBUTING.md:214-218` |
+| The page's rules are in `CLAUDE.md`'s "The README" and the steps after a release in `CONTRIBUTING.md`; a change to the page's shape changes both | `CLAUDE.md`, "The README"; `CONTRIBUTING.md`, "After a release" |
 
 Nothing outside the README links to its anchors (searched 2026-12-06), so headings can be renamed freely.
 
@@ -77,7 +77,7 @@ keep it honest.
 3. **Features has no code. Usage has no selling.**
 4. **Numbers, not adjectives.** A claim of speed carries its number. A figure from a benchmark run is a marker; a
    figure recorded in a finding or the release notes may be typed where its row links that record (F163's "+67%", the
-   release notes' "about 70%").
+   release notes' "about 70%"). The Demo app's five counts are the one other typed figure, re-counted at a release.
 5. **Fixed sizes.** Each section's cap is in the table below. Growth goes to the linked file.
 
 ## The twelve features
@@ -134,10 +134,10 @@ developer's shortcut to it.
 
 ### 1. Top
 
-As today down to the badges: the banner, "Run open models inside your Android app.", two lines of description, the four
+Down to the badges: the banner, "Run open models inside your Android app.", two lines of description, the four
 badges. Then the Google Play badge and the APK button, which move up above the first image. Then the stat strip:
 `assets/readme/stats-{light,dark}.svg`, with `stats-narrow-*` for phones through `<picture>`, as `BENCHMARKS.md:8-13`
-does for the board. The strip already exists (`bench.py:547`) and is used nowhere. The row of jump links comes last and
+does for the board. The strip is drawn by `bench.py` (`stats`). The row of jump links comes last and
 drops to six, in the page's order: Features, Demo app, Installation, Usage, Performance, Story.
 
 The two phone shots leave the top for Demo app. The Highlights list goes: the strip carries its numbers, and the
@@ -145,10 +145,11 @@ The two phone shots leave the top for Demo app. The Highlights list goes: the st
 
 ### 2. Features
 
-One sentence: everything runs inside the app's process, with no server, no port, no API key and nothing leaving the
-phone. Then an HTML table of four rows by three columns. A card is the feature's name, linked to its Usage frame, and
-at most fifteen words, in one or two short sentences. Where a benchmark number exists the sentence carries it, in its marker: Voice
-(`voice.extra.firstAudioMs/1000`), Search (`embed-npu`, `rerank-npu`), Speed (`edit-off`, `edit-ngram-mtp`).
+One sentence: the engine runs inside the app's process, with no server, no port and no API key ("nothing leaves the
+device" is said in the top's pitch). Then an HTML table of four rows by three columns. A card is the feature's name,
+linked to its Usage frame, and at most fifteen words, in one or two short sentences. Where a benchmark number exists
+the card carries it, in its marker: Voice (`voice.extra.firstAudioMs/1000`), Search (`embed-npu`, `rerank-npu`), Speed
+(`edit-off`, `edit-ngram-mtp`).
 
 A three-column table is narrow on a phone. If the cards cannot be read on GitHub's mobile view, the fallback is two
 columns by six rows in the same order; no other layout.
@@ -166,8 +167,12 @@ comparison with other apps here.
 
 **The parts, in order:** one opening line ("A real app on Google Play, built on nothing but the SDK's public API. Six
 things to try in it."); a facts line of
-counts (suggested models, think levels, chips, languages, accounts: 6, 4, 3, 9, 0, each read from the app at build
-time); the two download buttons; six rows; one "Also" line for the rest (pictures, voice messages, dictation, think
+five counts of the app, typed by hand (6 suggested models, 4 think levels, 3 chips, 9 languages, 0 accounts), counted
+from the app's sources when the page was written and again at each release: the pinned models table in
+`demo/catalog/pin.md`, the levels in `demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`, the
+`DeviceKind` values in `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`, the demo's `values*` folders
+under `demo/app/src/main/res/`, and `PRIVACY.md` for accounts; the two download buttons; six rows; one "Also" line
+for the rest (pictures, voice messages, dictation, think
 levels, edit and regenerate, glass, layouts, themes, languages).
 
 **A row** is a two-column table row: a phone screen on the left, about 160 px wide, and on the right a claim in bold,
@@ -185,12 +190,13 @@ one sentence, three details and "Built with", which names the SDK part behind it
 The voice row's number is the time from the turn being sent to the first audio (`voice.extra.firstAudioMs`), and says
 so: hands-free listening waits for a pause before it sends.
 
-**Pictures.** Rows 1 and 2 use today's two phone shots and are meant to become short looping clips (a reply streaming
-with airplane mode on; talking over the voice), since a still shows neither. Rows 3 to 6 need a phone shot each. Until
-a row's shot exists it uses the app's committed test render of that screen (`demo/app/src/test/snapshots/`), so the
-section ships whole: `Library-Searching` for row 3, `Docked-Tall` for row 4, `Settings-Processor` for row 5 and
-`Models-Pick` for row 6. Row 4 shows the docked view and not `Server-Serving`, which is twice as tall. Six pictures,
-two of them clips, amends D132, which allowed two ([D266](../decisions.md#d266)).
+**Pictures.** Rows 1 and 2 use the two phone shots of D263 and are meant to become short looping clips (a reply
+streaming with airplane mode on; talking over the voice), since a still shows neither. Rows 3 to 6 need a phone shot
+each. Until a row's shot exists it uses the app's committed test render of that screen
+(`demo/app/src/test/snapshots/`), so the section ships whole: `Library-Searching` for row 3, `Docked-Tall` for row 4,
+`Settings-Processor` for row 5 and `Models-Pick` for row 6. Row 4 shows the docked view and not `Server-Serving`,
+which is twice as tall. Six pictures, two of them clips, amends D132, which allowed two
+([D266](../decisions.md#d266)).
 
 ### 4. What's new
 
@@ -200,7 +206,7 @@ notes, linked once beneath.
 
 ### 5. Installation
 
-Requirements in one line. The version catalog as today, then a `dependencies` block holding only what the quick start
+Requirements in one line. The version catalog, then a `dependencies` block holding only what the quick start
 needs (the BOM, `llamabro` and `llamabro-hub`, which holds `LlamaBroHub`), each line saying what it is for. The two
 folded variants (no catalog, KSP) stay. Then "Add the rest as you need it" and one table, which replaces Modules:
 
@@ -224,7 +230,7 @@ run on my users' phones" is asked together with "which backends do I add".
 
 **Quick start.** Two numbered steps and nothing else, since Installation is directly above and holds the
 dependencies: load a model by its Hugging Face name, then send a message and read the reply. It defines the names the
-frames use (`llama`, `hub`, `model`, `chat`), which replaces today's sentence asking the reader to assume them.
+frames use (`llama`, `hub`, `model`, `chat`), which replaces the earlier sentence asking the reader to assume them.
 
 **The frame**, twelve times, in the feature order:
 
@@ -239,9 +245,10 @@ More: <two to four named links into the guide>
 
 The module sits on the heading line as code, right after the name (GitHub cannot align it to the right), so the reader
 sees what to add without scrolling to Installation. A frame never has a second snippet or a paragraph after the code,
-and no snippet line is longer than 100 characters: the page's mock showed longer ones scrolling sideways on a laptop. What today's extra snippets show (chip choice, LoRA,
-`estimateFit`, context size, the 8-bit cache, `speak`, `transcriptionSession`, `endReasoning`, token counts) becomes
-named links on the More line; the guide already documents each.
+and no snippet line is longer than 100 characters: the page's mock showed longer ones scrolling sideways on a laptop.
+What the earlier page's extra snippets showed (chip choice, LoRA, `estimateFit`, context size, the 8-bit cache,
+`speak`, `transcriptionSession`, `endReasoning`, token counts) becomes named links on the More line; the guide already
+documents each.
 
 One sentence closes the section: every other llama-server route is one call, `model.rawRequest`, linked to the guide's
 "Without a conversation".
@@ -266,17 +273,18 @@ code edit; three bars each (NPU, GPU, CPU; for drafting, off and on), Qwen3.5 4B
 
 Every value comes from `results.json` or `BENCHMARKS.md`'s method section (`BENCHMARKS.md:88-99`), never from memory.
 The run's own values (Android version, llama.cpp build, commit, date) are in `results.json`'s `meta`, which
-`check_readme` cannot read today (`bench.py:148` reads only `arms`): the marker gains a `meta` form so they are checked
-like the numbers. One link beneath: six models, search, waiting times and the method are in `BENCHMARKS.md`.
+`check_readme` could not read (it read only `arms`): the marker gained a `meta` form so they are checked like the
+numbers. One link beneath: six models, search, waiting times and the method are in `BENCHMARKS.md`.
 
-The three tiles are drawn as one image by `bench.py` (a new `tiles` chart beside `stats`), about 760 wide and a third of
-today's height, with a narrow variant that stacks them. Three separate images in a row would shrink to an unreadable
-110 px each on a phone, and a README cannot restack them. `speed-*.svg` leaves the README and stays for the board.
+The three tiles are drawn as one image by `bench.py` (a new `tiles` chart beside `stats`), about 760 wide and a third
+of the earlier image's height, with a narrow variant that stacks them. Three separate images in a row would shrink to
+an unreadable 110 px each on a phone, and a README cannot restack them. `speed-*.svg` leaves the README and stays for
+the board.
 
-Nothing today compares the committed images with `results.json`: `bench-test.py` draws from a fixture into a temporary
-folder. With the strip as the first thing on the page, the `scripts` step gains a check that draws the charts from
-`results.json` and fails when a committed file under `assets/readme/` differs. If the drawing turns out not to be
-reproducible byte for byte, stop and report.
+`bench-test.py` draws from a fixture into a temporary folder, so it cannot tell that a committed image is out of step
+with `results.json`. With the strip as the first thing on the page, the `scripts` step has a check
+(`bench.py check-images`) that draws the charts from `results.json` and fails when a committed file under
+`assets/readme/` differs.
 
 ### 8. Compared
 
@@ -321,8 +329,8 @@ measured; the Compared table states who else does it.
 
 ### 9. Built on llama.cpp
 
-Today's "Under the hood" as a table of three columns: what broke, what Llama Bro did, the finding. Six rows chosen from
-today's seven bullets. The sentence crediting llama.cpp for the speed stays above it, and the links to the patches,
+A table of three columns: what broke, what Llama Bro did, the finding. Six rows, chosen from the seven bullets of the
+earlier "Under the hood". The sentence crediting llama.cpp for the speed stays above it, and the links to the patches,
 architecture, decisions and findings stay beneath.
 
 ### 10. Status
@@ -331,34 +339,34 @@ architecture, decisions and findings stay beneath.
 
 - **Use it when / look elsewhere when.** From facts already on the page: Android only until the roadmap's Kotlin
   Multiplatform step, arm64 only, one phone tested, an API that still changes between alphas.
-- **Known issues.** Today's three.
-- **Next.** Today's roadmap lines, with the link to `ROADMAP.md`.
+- **Known issues.** Three, as the earlier page listed them.
+- **Next.** The roadmap's lines, with the link to `ROADMAP.md`.
 
 ### 11. FAQ
 
-Up to four questions, each answered in one sentence that ends in a link to the section holding the detail: which
+Up to four questions, each answered in one sentence followed by a link to the section holding the detail: which
 models work, whether it is ready for production, whether it needs the internet, whether it runs on an emulator. Each
 answer is written from the source it links to. The page ships with the first three; the emulator question waits until
 its answer is checked against the build's ABI list.
 
 ### 12. Story
 
-Today's timeline tells its best rows twice: the NPU from an app, the eights and the 600 replies are also in "Built on
+The earlier timeline told its best rows twice: the NPU from an app, the eights and the 600 replies are also in "Built on
 llama.cpp". They are told once, there. The Story section keeps only the personal arc:
 
 - **A timeline strip**: one thin image, a line with six dated dots (the first reply, 1.2.3, stalled, the interview,
   rebuilt, 2.0.0-alpha), in light and dark with a narrow variant, drawn by a script from a small data file so a new
-  dot is one line. A dot without a date shows the words the timeline uses today ("later that year").
+  dot is one line. A dot without a date shows the words the timeline uses ("later that year").
 - **One paragraph** of at most five sentences in the owner's first person, built from the timeline's own words: the
   Mac, the phone, two weeks and seventeen releases, the stall, the interview, the rebuild.
-- **One link** to `STORY.md` at the repository's root, which takes today's fifteen-row timeline unchanged and is
+- **One link** to `STORY.md` at the repository's root, which takes the earlier fifteen-row timeline unchanged and is
   where the story grows.
 
 The strip gains a dot only for a turning point, never for a release.
 
 ### 13. Footer
 
-Documentation, Contributing and License as today.
+Documentation, Contributing and License.
 
 ## Prose
 
@@ -373,7 +381,7 @@ Documentation, Contributing and License as today.
   images; `bench-test.py` covers each as it covers the others.
 - `assets/readme/`: the tiles and the timeline strip in light and dark, four phone shots and two clips; `speed-*`
   stays for the board.
-- `STORY.md`: new, holding today's timeline; a script and data file for the strip beside the other README scripts.
+- `STORY.md`: new, holding the earlier timeline; a script and data file for the strip beside the other README scripts.
 - `CLAUDE.md`, "The README": rewritten to the page's order, its rules and its caps.
 - `CONTRIBUTING.md:214-218`: What's new keeps four releases; the dependency sizes are measured again at a release.
 - `docs/decisions.md`: one decision for the redesign (D266), amending D132 for the six pictures; two findings, F230 for
@@ -402,9 +410,9 @@ later as their own commit.
 
 - The exact words of each card, frame sentence and What's new line, within the caps. The story's paragraph is drafted
   for the owner to edit: it is their voice.
-- Which snippet represents each feature, chosen from today's (`README.md:70-250`) or the guide.
-- Whether the dependency sizes are held by a check in the `aar` step or by the release steps; a check is preferred.
-- The stat strip's labels, as drawn today unless the owner asks for other words.
+- The exact words of each card, frame sentence and What's new line stay within the caps, and the snippets stay real
+  public API; a later edit changes them under the rules above.
+- The stat strip's labels stay as `bench.py` draws them unless the owner asks for other words.
 
 ## Needs the owner
 
@@ -413,7 +421,8 @@ Still to come, and the only things not built:
 - Four phone shots (Library, Server, Settings › Processor, Models) and two clips, taken on the owner's phone, each
   with a yes.
 - The dates of the interview and NPUFun, if they are to appear.
-- A look at the rendered page on GitHub before it merges.
+
+The one check before the page reaches `main`: a look at the rendered page on GitHub.
 
 ## Size
 

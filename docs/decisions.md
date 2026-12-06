@@ -1876,7 +1876,7 @@ read those two from D125.
 <a id="d132"></a>
 ### D132. The README shows two demo screens; the no-screenshots rule keeps one exception
 
-Status: Decided (2026-11-21). Amended by D178, D263.
+Status: Decided (2026-11-21). Amended by D178, D263, D266.
 
 Context: the rewritten README led with the banner and the benchmark's numbers, and showed nothing of the app a reader
 would build on the SDK. The maintainer asked for two pictures of the demo on its first screen. `CLAUDE.md` forbade

@@ -104,11 +104,12 @@ design, with the reason for each part, is [docs/design/readme.md](docs/design/re
   frames. A thirteenth is the owner's decision.
 - **Features has no code; Usage has no selling.** A Usage frame is the module, one sentence, one snippet of at most
   five lines of 100 characters, and a More line. Snippets are real public API, checked against the `.api` dumps; an
-  API not in the latest published version is labelled as in the next release. Gradle setup lives only in the quick
-  start and under Installation.
+  API not in the latest published version is labelled as in the next release. Gradle setup lives only under
+  Installation.
 - **Nothing that can go stale is typed by hand.** Benchmark numbers and the run's details are `bench:` markers,
   dependency sizes are `size:` markers, and the charts and the story strip are drawn by `bench.py` and `story.py`.
-  A figure recorded in a finding or the release notes may be typed where its row links that record. `check.sh`
+  A figure recorded in a finding or the release notes may be typed where its row links that record; the Demo app's
+  five counts are the one other typed figure, re-counted at a release. `check.sh`
   checks the markers and the images, and `readme-structure-test.py` holds the order, the feature list and every cap.
 - Credit llama.cpp for its speed; claim what Llama Bro built, each with its `F<n>` or `D<n>`. A statement about
   another project carries its source and a date.
