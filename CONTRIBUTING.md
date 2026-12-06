@@ -215,7 +215,8 @@ release.
 
 - Move the release notes' Unreleased entries under the new version.
 - In the README, update What's new: the release becomes the first row and the table keeps four. A republish with no
-  change of its own shares its predecessor's row. Update the version in the quick start and under Installation.
+  change of its own shares its predecessor's row. Update the version under Installation: the version catalog and the
+  folded block without a catalog.
 - Measure the dependency sizes again with `python3 sdk/scripts/dep-sizes.py measure sdk` and update the `size:`
   markers; the `aar` step checks them against the release AARs.
 - A turning point, not a release, gets a dot in `sdk/scripts/story.json` and a row in `STORY.md`; redraw the strip with

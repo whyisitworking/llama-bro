@@ -110,7 +110,9 @@ design, with the reason for each part, is [docs/design/readme.md](docs/design/re
   dependency sizes are `size:` markers, and the charts and the story strip are drawn by `bench.py` and `story.py`.
   A figure recorded in a finding or the release notes may be typed where its row links that record; the Demo app's
   five counts are the one other typed figure, re-counted at a release. `check.sh`
-  checks the markers and the images, and `readme-structure-test.py` holds the order, the feature list and every cap.
+  checks the markers and the images, and `readme-structure-test.py` holds the order, the feature list and its links,
+  and every cap except three held elsewhere: the chart tiles (`bench.py`), the story's dots (`story.py`) and one row
+  per dependency (`dep-sizes.py`).
 - Credit llama.cpp for its speed; claim what Llama Bro built, each with its `F<n>` or `D<n>`. A statement about
   another project carries its source and a date.
 - The Compared table counts what runs in an Android app. Each cell about another project links its page or says "not

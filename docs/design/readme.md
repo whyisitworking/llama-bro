@@ -146,8 +146,8 @@ The two phone shots leave the top for Demo app. The Highlights list goes: the st
 
 ### 2. Features
 
-One sentence: the engine runs inside the app's process, with no server, no port and no API key ("nothing leaves the
-device" is said in the top's pitch). Then an HTML table of four rows by three columns. A card is the feature's name,
+One sentence: twelve things one Kotlin API does, each running inside the app's process. The pitch at the top already
+says there is no server, no port and no API key, and that nothing leaves the device. Then an HTML table of four rows by three columns. A card is the feature's name,
 linked to its Usage frame, and at most fifteen words, in one or two short sentences. Where a benchmark number exists
 the card carries it, in its marker: Voice (`voice.extra.firstAudioMs/1000`), Search (`embed-npu`, `rerank-npu`), Speed
 (`edit-off`, `edit-ngram-mtp`).
@@ -173,8 +173,8 @@ from the app's sources when the page was written and again at each release: the 
 `demo/catalog/pin.md`, the levels in `demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`, the
 `DeviceKind` values in `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`, the demo's language folders
 (`values` plus each `values-xx`, not `values-night`) under `demo/app/src/main/res/`, and `PRIVACY.md` for accounts; the
-two download buttons; six rows; one "Also" line for the rest (pictures, voice messages, dictation, think levels, edit
-and regenerate, glass, layouts, themes, languages).
+two download buttons; six rows; one "Also" line for the rest (pictures, voice messages, dictation, edit and regenerate,
+glass, layouts, themes); it leaves out the think levels and the languages, which the facts line counts.
 
 **A row** is a two-column table row: a phone screen on the left, about 160 px wide, and on the right a claim in bold,
 one sentence, three details and "Built with", which names the SDK part behind it.
@@ -188,8 +188,8 @@ one sentence, three details and "Built with", which names the SDK part behind it
 | 5 | Pick the chip. | Automatic, NPU, GPU or CPU; where the model really runs and why; the NPU's and the CPU's measured reading speeds, each with its marker and no ratio | `DevicePolicy`, `loadReport` | D72, `qwen-npu` and `qwen-cpu` |
 | 6 | It knows what your phone can run. | Suggested by purpose; size before download, too-big ones apart; chat before the download ends | `llamabro-hub` | D130, `demo/README.md` |
 
-The voice row's number is the time from the turn being sent to the first audio (`voice.extra.firstAudioMs`), and says
-so: hands-free listening waits for a pause before it sends.
+The voice row carries no figure: the Voice card and the stat strip give the time from the turn being sent to the first
+audio (`voice.extra.firstAudioMs`), and say so, since hands-free listening waits for a pause before it sends.
 
 **Pictures.** Rows 1 and 2 use the two phone shots of D263 and are meant to become short looping clips (a reply
 streaming with airplane mode on; talking over the voice), since a still shows neither. Rows 3 to 6 need a phone shot
@@ -218,8 +218,8 @@ folded variants (no catalog, KSP) stay. Then "Add the rest as you need it" and o
 | `llamabro-hexagon` | Your users have Snapdragon phones: the NPU | measured | `implementation` |
 | … one row for each of the eleven | | | |
 
-Size is the download size: what the dependency adds to the app's download, taken as the size of its release AAR at
-the published version, and recorded as a finding with the installed size beside it. A row that brings a large library
+Size is the module's own release AAR at the published version, in MB, without the libraries it brings
+([F230](../research/findings.md#f230), which records the installed size beside it). A row that brings a large library
 with it (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`) says so in "Add it when". The `ksp` and test
 rows show no size, since they do not ship in the app. [F79](../research/findings.md#f79) has figures from an earlier
 phase (the core: an 8.44 MB AAR, 20.5 MB of native code installed); they are not reused.
@@ -250,6 +250,10 @@ and no snippet line is longer than 100 characters: the page's mock showed longer
 What the earlier page's extra snippets showed (chip choice, LoRA, `estimateFit`, context size, the 8-bit cache,
 `speak`, `transcriptionSession`, `endReasoning`, token counts) becomes named links on the More line; the guide already
 documents each.
+
+The Chat frame's snippet shows the calls the quick start does not: `chat.ask` (wait for the whole reply),
+`chat.regenerate` and `chat.toJson`. The section opens with one sentence, "Load a model once; every feature after that
+is a call on it."
 
 One sentence closes the section: every other llama-server route is one call, `model.rawRequest`, linked to the guide's
 "Without a conversation".
@@ -322,7 +326,7 @@ LiteRT-LM's [Android guide](https://developers.google.com/edge/litert-lm/android
 [repository](https://github.com/google-ai-edge/LiteRT-LM); GenieX's [home](https://geniex.aihub.qualcomm.com/),
 [Android quickstart](https://geniex.aihub.qualcomm.com/en/run/android/quickstart.md) and
 [API reference](https://geniex.aihub.qualcomm.com/en/run/android/api-reference.md); Llamatik's
-[repository](https://github.com/ferranpons/Llamatik).
+[repository](https://github.com/llamatik/Llamatik).
 
 **What it means for the rest of the page.** GenieX also runs the NPU from an ordinary app, so no sentence on the page
 may say or imply that Llama Bro is the only one that does. "Built on llama.cpp" states what Llama Bro did and
@@ -375,6 +379,12 @@ Documentation, Contributing and License.
 - Say what the app gains before how it works. "A reply shaped by your data class", then the grammar.
 - One name per thing, the feature list's. "Typed output", never also "structured output".
 - No sentence that only introduces the next thing.
+- Nothing is said twice on the page: a figure or a fact has one home, and the other places link to it or leave it out.
+- `readme-structure-test.py` holds the sections' order, the twelve names and their links, the caps on cards (15
+  words), opening sentences (25 words), snippets (five lines of 100 characters), rows, FAQ and Status lists, the
+  story's five sentences, and the version in every literal outside What's new's rows. Three caps are held elsewhere:
+  the three chart tiles (one image, drawn and checked by `bench.py`), the story's six dots (`story.py check`) and one
+  row per dependency (`dep-sizes.py check`).
 
 ## What changes outside the README
 

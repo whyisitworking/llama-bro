@@ -5229,8 +5229,8 @@ pass before anything was built on it (D25, the PA plan).
 - **Not measured:** the size inside a minified app (R8, and the APK storing `.so` files uncompressed, F79); what each
   module's own dependencies add (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`, and so on); a
   published artifact from Maven Central, which may differ slightly from a local build; why any size changed since F79.
-- **Means:** these are the figures for the README's Size column. They will be held within 5% by `dep-sizes.py check`
-  once the README carries the `size:` markers and `check` is wired into the `aar` step; neither is done yet. They
+- **Means:** these are the figures for the README's Size column. They are held within 5% by `dep-sizes.py check`:
+  the README carries the `size:` markers and the `aar` step runs the check (`sdk/scripts/check.sh:334`, `step_aar`). They
   supersede F79's file sizes, and four of them differ from it (F79's table, `findings.md:2449-2452`, measured
   2026-11-07, the hub row 2026-11-09): `llamabro` 8.44 MB then, 9.8 MB now; `llamabro-hexagon` 2.97 then,
   5.8 now; `llamabro-opencl` 0.94 then, 1.1 now; `llamabro-hub` 0.22 then, 0.41 now. The causes were not investigated.
