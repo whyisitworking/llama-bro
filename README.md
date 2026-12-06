@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/llama-bro-banner.webp" width="100%" alt="Llama Bro: a llama's head drawn in one violet-to-orange line, above the name in spaced capitals">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/llama-bro-banner-dark.webp">
+    <img src="assets/llama-bro-banner-light.webp" width="100%" alt="Llama Bro: a llama's head drawn in one violet-to-orange line, beside the name">
+  </picture>
 </p>
 
 <h3 align="center">Run open models inside your Android app.</h3>

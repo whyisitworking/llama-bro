@@ -312,7 +312,7 @@ its amendments to know what holds now.
 | [D264](#d264) The demo speaks eight languages besides English; its words are string resources | 2026-12-06 | |
 | [D265](#d265) Replies can be reported from inside the app, to the developer's Google Form | 2026-12-06 | |
 | [D266](#d266) The README is one page that answers a visitor's questions in the order they ask them | 2026-12-06 | |
-| [D267](#d267) The banner is the logo over the name in spaced capitals | 2026-12-06 | |
+| [D267](#d267) The banner is the logo beside the name in light and black, one image for each theme | 2026-12-06 | |
 
 ---
 
@@ -4857,18 +4857,26 @@ release the What's new rows, the sizes and the story are updated as CONTRIBUTING
 model and one date for every speed, so a new run needs the charts redrawn.
 
 <a id="d267"></a>
-### D267. The banner is the logo over the name in spaced capitals
+### D267. The banner is the logo beside the name in light and black, one image for each theme
 
 Status: Decided (2026-12-06, the owner's choice between six mocks).
 
-Context: The banner set the logo beside the name in a light serif on flat navy. It was clean and said little. The
-owner asked for more feeling with two fixed points: the logo stays as it is, and the name gets a better typeface.
+Context: The banner set the logo beside the name in a light serif on a flat navy rectangle. It was clean and said
+little, and on GitHub's light theme it was a dark slab. The owner asked for more feeling with two fixed points: the logo
+stays as it is, and the name gets a better typeface. A poster with the logo over spaced capitals was tried and set
+aside for this one.
 Decision:
-- The logo is centred, unchanged and at the size it had, over "LLAMA BRO" in Figtree Bold capitals with wide spacing.
-  Figtree is the app's own typeface (`demo/designsystem/src/main/res/font/figtree.ttf`), so the banner adds no font.
-- Behind the logo a soft violet glow, and a fainter orange one at the bottom edge, both the logo's colours. No tagline:
-  the line beneath the banner already says what the project is.
-- The image is `assets/llama-bro-banner.webp`, 1600 by 640. It was composed from the previous banner's logo, cut from
-  its background, with the type at 80 px, 0.36 em letter-spacing, on `#05051c`.
-Consequences: the repository's social preview image is the owner's to redo in the same style. A larger original of the
-logo, if one exists, would make a sharper banner; the repository's own logo file is 432 px.
+- The logo, unchanged, beside the name in Figtree: "Llama" in Light, "Bro" in Black, so the name's thin and solid
+  strokes answer the logo's line and fill. Figtree is the app's own typeface
+  (`demo/designsystem/src/main/res/font/figtree.ttf`), so the banner adds no font.
+- Two images, chosen by the reader's theme through `<picture>`: `assets/llama-bro-banner-dark.webp` and
+  `assets/llama-bro-banner-light.webp`, each 1600 by 640 with a transparent background. Nothing in either reaches the
+  image's edge, so the banner fades into the page whatever its colour, GitHub's dimmed theme included.
+- Dark: a wide navy and violet glow under the whole lockup, a trace of orange under the name, the name in near-white.
+- Light: a dark stage behind the logo alone, since its white outline needs one, with a violet halo; the name in dark
+  ink on the page itself.
+- No tagline: the line beneath the banner already says what the project is.
+Consequences: the two images are about 200 kB and 115 kB, against 15 kB for the opaque one, because a smooth falloff
+needs a lossless alpha channel. The repository's social preview image is the owner's to redo in the same style. A
+larger original of the logo, if one exists, would make a sharper banner; the repository's own logo file is 432 px, and
+these were composed from the previous banner's.
