@@ -10,8 +10,9 @@ merge takes every .jsonl file as BenchDeviceTest lines (one per arm and round; t
 writes the median and the [min, max] range of each number, `extra` included. It refuses lines or METAs from
 different builds (sdkCommit, llamaCppBuild) and names them.
 
-charts writes stats, speed, drafting, latency, ladder, board (the four charts in one card) and tiles (three questions of one model), each as -light.svg and -dark.svg. With no results file it draws the
-same images in the "awaiting run" state.
+charts writes stats, speed, drafting, latency, ladder, board (the four charts in one card) and tiles (three
+questions of one model), each as -light.svg and -dark.svg. With no results file it draws the same images in the
+"awaiting run" state.
 
 check-readme reads every marker of the form
 
@@ -325,13 +326,13 @@ class Panel:
         return self.title if shared else row[1]
 
 
-def bars(d, y, panels, results, shared=False, width=WIDTH, pad=PAD, footnotes=True):
+def bars(d, y, panels, results, shared=False, width=WIDTH, pad=PAD, gap=16, footnotes=True):
     """Horizontal bars, each value printed at its bar's tip. Each panel has its own scale unless `shared`: two
-    measures never share an axis. `width` and `pad` are the drawing's, for a column narrower than a chart; without `footnotes` a
-    missing arm is said as "did not run" with no mark, for a drawing with no footer to hold them. Returns the new y,
-    the footnotes and the description's sentences."""
+    measures never share an axis. `width`, `pad` and `gap` (label to bar) are the drawing's, for a column narrower
+    than a chart; without `footnotes` a missing arm is said as "did not run" with no mark, for a drawing with no
+    footer to hold them. Returns the new y, the footnotes and the description's sentences."""
     rows = [r for p in panels for r in p.data()]
-    x0 = pad + max(text_width(r[1], 17) for r in rows) + 16
+    x0 = pad + max(text_width(r[1], 17) for r in rows) + gap
     tips = {id(r): value_tip(r, p.unit) for p in panels for r in p.data()}
     room = width - pad - x0 - 8 - max(text_width(tips[id(r)][0], 17, 600) + text_width(tips[id(r)][1], 17)
                                       for r in rows)
@@ -589,6 +590,7 @@ def chart_stats(results, columns=4):
 
 
 TILE_PAD = 16  # a wide tile's side margin
+TILE_GAP = 8  # and its gap from a three-letter label to the bars
 
 
 def chart_tiles(results, columns=3):
@@ -614,7 +616,8 @@ def chart_tiles(results, columns=3):
         for i, panel in enumerate(panels):
             part = Drawing()
             # a third of the card is narrow: the margins give way to the bars
-            bottoms.append(bars(part, PAD - 4, [panel], results, width=column, pad=TILE_PAD, footnotes=False)[0] - 20)
+            bottoms.append(bars(part, PAD - 4, [panel], results, width=column, pad=TILE_PAD, gap=TILE_GAP,
+                              footnotes=False)[0] - 20)
             d.place(i * column, 0, part)
         height = max(bottoms) + PAD
         for i in range(1, len(panels)):

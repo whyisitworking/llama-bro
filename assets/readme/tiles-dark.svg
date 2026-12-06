@@ -6,38 +6,38 @@
 <g transform="translate(0 0)">
 <text x="16" y="46" font-size="18" fill="#E3E3E6" font-weight="600">Reading a prompt</text>
 <text x="16" y="85" font-size="17" fill="#E3E3E6">NPU</text>
-<path data-arm="qwen-npu" d="M66.68 70h79.9433a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-79.9433z" fill="url(#accent)"/>
+<path data-arm="qwen-npu" d="M58.68 70h87.9433a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-87.9433z" fill="url(#accent)"/>
 <text x="158.623" y="85" font-size="17" fill="#E3E3E6" font-weight="600">1,701<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
 <text x="16" y="117" font-size="17" fill="#E3E3E6">GPU</text>
-<path data-arm="qwen-gpu" d="M66.68 102h5.09789a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-5.09789z" fill="#6E6E73"/>
-<text x="83.7779" y="117" font-size="17" fill="#E3E3E6" font-weight="600">184<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
+<path data-arm="qwen-gpu" d="M58.68 102h5.96494a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-5.96494z" fill="#6E6E73"/>
+<text x="76.6449" y="117" font-size="17" fill="#E3E3E6" font-weight="600">184<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
 <text x="16" y="149" font-size="17" fill="#E3E3E6">CPU</text>
-<path data-arm="qwen-cpu" d="M66.68 134h2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-2z" fill="#6E6E73"/>
-<text x="80.68" y="149" font-size="17" fill="#E3E3E6" font-weight="600">47.4<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
-<path d="M67.18 64L67.18 160" stroke="#2C2C2F" stroke-width="1"/>
+<path data-arm="qwen-cpu" d="M58.68 134h2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-2z" fill="#6E6E73"/>
+<text x="72.68" y="149" font-size="17" fill="#E3E3E6" font-weight="600">47.4<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
+<path d="M59.18 64L59.18 160" stroke="#2C2C2F" stroke-width="1"/>
 </g>
 <g transform="translate(253.333 0)">
 <text x="16" y="46" font-size="18" fill="#E3E3E6" font-weight="600">Writing a reply</text>
 <text x="16" y="85" font-size="17" fill="#E3E3E6">NPU</text>
-<path data-arm="qwen-npu" d="M66.68 70h90.2963a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-90.2963z" fill="url(#accent)"/>
+<path data-arm="qwen-npu" d="M58.68 70h98.2963a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-98.2963z" fill="url(#accent)"/>
 <text x="168.976" y="85" font-size="17" fill="#E3E3E6" font-weight="600">17.4<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
 <text x="16" y="117" font-size="17" fill="#E3E3E6">GPU</text>
-<path data-arm="qwen-gpu" d="M66.68 102h72.4125a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-72.4125z" fill="#6E6E73"/>
-<text x="151.093" y="117" font-size="17" fill="#E3E3E6" font-weight="600">14.1<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
+<path data-arm="qwen-gpu" d="M58.68 102h78.8953a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-78.8953z" fill="#6E6E73"/>
+<text x="149.575" y="117" font-size="17" fill="#E3E3E6" font-weight="600">14.1<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
 <text x="16" y="149" font-size="17" fill="#E3E3E6">CPU</text>
-<path data-arm="qwen-cpu" d="M66.68 134h61.032a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-61.032z" fill="#6E6E73"/>
-<text x="139.712" y="149" font-size="17" fill="#E3E3E6" font-weight="600">12.0<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
-<path d="M67.18 64L67.18 160" stroke="#2C2C2F" stroke-width="1"/>
+<path data-arm="qwen-cpu" d="M58.68 134h66.5492a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-66.5492z" fill="#6E6E73"/>
+<text x="137.229" y="149" font-size="17" fill="#E3E3E6" font-weight="600">12.0<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
+<path d="M59.18 64L59.18 160" stroke="#2C2C2F" stroke-width="1"/>
 </g>
 <g transform="translate(506.667 0)">
 <text x="16" y="46" font-size="18" fill="#E3E3E6" font-weight="600">Drafting a code edit</text>
 <text x="16" y="85" font-size="17" fill="#E3E3E6">On</text>
-<path data-arm="edit-ngram-mtp" d="M61.92 70h95.0563a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-95.0563z" fill="url(#accent)"/>
+<path data-arm="edit-ngram-mtp" d="M53.92 70h103.056a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-103.056z" fill="url(#accent)"/>
 <text x="168.976" y="85" font-size="17" fill="#E3E3E6" font-weight="600">156<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
 <text x="16" y="117" font-size="17" fill="#E3E3E6">Off</text>
-<path data-arm="edit-off" d="M61.92 102h7.05568a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-7.05568z" fill="#6E6E73"/>
-<text x="80.9757" y="117" font-size="17" fill="#E3E3E6" font-weight="600">17.4<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
-<path d="M62.42 64L62.42 128" stroke="#2C2C2F" stroke-width="1"/>
+<path data-arm="edit-off" d="M53.92 102h7.94856a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-7.94856z" fill="#6E6E73"/>
+<text x="73.8686" y="117" font-size="17" fill="#E3E3E6" font-weight="600">17.4<tspan fill="#98989D" font-weight="400"> t/s</tspan></text>
+<path d="M54.42 64L54.42 128" stroke="#2C2C2F" stroke-width="1"/>
 </g>
 <path d="M253.833 32L253.833 160" stroke="#2C2C2F" stroke-width="1"/>
 <path d="M507.167 32L507.167 160" stroke="#2C2C2F" stroke-width="1"/>

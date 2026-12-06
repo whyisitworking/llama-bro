@@ -319,7 +319,13 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(len({(top, bottom) for _, top, bottom in dividers}), 1, dividers)
 
     def test_tiles_bars_use_their_column(self):
-        _, text = self.wide_tiles()
+        # the tightest case: a four-digit reading speed prints with a thousands comma, the widest value text
+        results = self.merged()
+        results["arms"]["qwen-npu"]["median"]["promptTps"] = 1701.4
+        path = self.tmp / "results.json"
+        path.write_text(json.dumps(results))
+        text = (self.charts(path) / "tiles-light.svg").read_text()
+        self.assertIn("1,701", text)
         column = 760 / 3
         panels = re.findall(r'<g transform="translate\(([\d.]+) 0\)">(.*?)</g>', text, flags=re.S)
         self.assertEqual(len(panels), 3)
