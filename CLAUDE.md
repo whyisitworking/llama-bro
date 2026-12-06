@@ -67,7 +67,6 @@ change only when the owner says so, by an edit there. The owner's stages add the
 
 ## Rules that save time
 
-- Run a check once per change; debug on the smallest slice (one step, one test), then run the full check.
 - Never run model inference on an emulator. Journeys use a fake engine and run anywhere; real models need a device, and
   device runs are short and attended.
 - Do not commit device serials, home paths, tokens, screenshots, logs, model files or build output. Device scripts read
@@ -87,7 +86,6 @@ change only when the owner says so, by an edit there. The owner's stages add the
   its `<a id="d<n>"></a>` anchor on the line above; never renumber. Public SDK KDoc cites them as links to the entry on
   GitHub (`.../blob/main/docs/decisions.md#d<n>`, the short anchor); `sdk/scripts/tests/anchor-links-test.py` checks
   them. Internal code keeps bare IDs.
-- Behaviour follows upstream llama-server unless a measured finding says otherwise; cite the finding next to the deviation.
 
 ## The README
 
