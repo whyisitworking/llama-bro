@@ -223,6 +223,7 @@ release.
 - Count the Demo app's five figures again: suggested models (rows of the pins table in `demo/catalog/pin.md`), think
   levels (`demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`), chips (`DeviceKind` in
   `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`), languages (the language folders under
-  `demo/app/src/main/res/`: `values` plus each `values-xx`, not `values-night`) and accounts (`PRIVACY.md`). They are typed in the README's Demo app facts line.
+  `demo/app/src/main/res/`: `values` plus each `values-xx`, not `values-night`) and accounts (`PRIVACY.md`). They are
+  typed in the README's Demo app facts line.
 - If the benchmarks were run again, redraw the charts with
   `python3 sdk/scripts/bench.py charts research/bench/results.json -o assets/readme/`.

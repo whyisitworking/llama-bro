@@ -123,7 +123,7 @@ core's own `tool` takes a schema string. The Models frame names two modules beca
 | | **Meet it** | | | |
 | 11 | FAQ | Quick doubts | Questions with one-sentence answers | Four |
 | 12 | Story | Who built it, and why? | Timeline strip, one paragraph | Six dots, five sentences |
-| 13 | Footer | Where next? | Documentation, contributing, licence | Three headings: Documentation, Contributing, License |
+| 13 | Footer | Where next? | Documentation, Contributing, License | Three headings: Documentation, Contributing, License |
 
 The order runs from the widest audience to the narrowest. Everyone understands the first four sections; nothing after
 the first line of Gradle speaks to someone who is not a developer, so the demo comes before it. Installation sits
@@ -137,8 +137,9 @@ developer's shortcut to it.
 Down to the badges: the banner, "Run open models inside your Android app.", two lines of description, the four
 badges. Then the Google Play badge and the APK button, which move up above the first image. Then the stat strip:
 `assets/readme/stats-{light,dark}.svg`, with `stats-narrow-*` for phones through `<picture>`, as `BENCHMARKS.md:8-13`
-does for the board. The strip is drawn by `bench.py` (`stats`). The row of jump links comes last and
-drops to six, in the page's order: Features, Demo app, Installation, Usage, Performance, Story.
+does for the board. The strip is drawn by `bench.py` (`stats`), and its labels are the ones `bench.py` draws. The row
+of jump links comes last and drops to six, in the page's order: Features, Demo app, Installation, Usage, Performance,
+Story.
 
 The two phone shots leave the top for Demo app. The Highlights list goes: the strip carries its numbers, and the
 "inside your app's process" point becomes the Features section's one sentence.
@@ -410,7 +411,6 @@ later as their own commit.
 
 - The exact words of each card, frame sentence and What's new line, within the caps. The story's paragraph is drafted
   for the owner to edit: it is their voice.
-- The stat strip's labels stay as `bench.py` draws them unless the owner asks for other words.
 
 ## Needs the owner
 
