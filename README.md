@@ -5,280 +5,178 @@
 <h3 align="center">Run open models inside your Android app.</h3>
 
 <p align="center">
-  A Kotlin SDK built on llama.cpp. Load any GGUF model and chat, call tools, read images, listen and speak,<br>
-  on the phone's NPU, GPU or CPU, with nothing sent off the device.
+  A Kotlin SDK built on llama.cpp. Any GGUF model, on the phone's NPU, GPU or CPU.<br>
+  No server, no API key, nothing leaves the device.
 </p>
 
 <p align="center">
   <a href="https://central.sonatype.com/namespace/io.github.whyisitworking"><img src="https://img.shields.io/maven-central/v/io.github.whyisitworking/llamabro?color=7B44F6&label=Maven%20Central" alt="Maven Central"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-7B44F6" alt="License: Apache-2.0"></a>
-  <a href="#requirements"><img src="https://img.shields.io/badge/Android-10%2B%20%C2%B7%20arm64-7B44F6" alt="Android 10 and up, arm64"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Android-10%2B%20%C2%B7%20arm64-7B44F6" alt="Android 10 and up, arm64"></a>
   <a href="docs/decisions.md#d256"><img src="https://img.shields.io/badge/llama.cpp-b12979-7B44F6" alt="llama.cpp build b12979"></a>
 </p>
 
 <p align="center">
-  <a href="#highlights">Highlights</a> ·
-  <a href="#what-it-can-do">What it can do</a> ·
-  <a href="#the-demo-app">Demo app</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#supported-hardware">Hardware</a> ·
-  <a href="#performance">Performance</a> ·
-  <a href="#under-the-hood">Under the hood</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="#how-it-started">How it started</a>
+  <a href="https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="42" alt="Get it on Google Play"></a>
+  <a href="https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk"><img src="https://img.shields.io/badge/Download-the%20demo%20APK-F7883F?style=for-the-badge&logo=android&logoColor=white" alt="Download the demo APK"></a>
 </p>
 
 <p align="center">
-  <img src="assets/readme/demo-chat.webp" width="240" alt="The demo app's chat with Gemma 3 4B on a phone: the question &quot;How do I reverse a list in Kotlin?&quot; answered with numbered methods and a Kotlin code block, under the glass message bar">
-  <img src="assets/readme/demo-voice.webp" width="240" alt="The demo app's voice mode with LFM3 Omni 2B, listening: the glowing llama, &quot;Listening&quot;, and the microphone button">
-  <br>
-  <a href="https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk"><img src="https://img.shields.io/badge/Download-the%20demo%20APK-F7883F?style=for-the-badge&logo=android&logoColor=white" alt="Download the demo APK"></a>
-  <a href="https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="42" alt="Get it on Google Play"></a>
-  <br>
-  <sub>The <a href="demo/README.md">demo app</a>, built on the SDK. For arm64 phones on Android 10 and up.</sub>
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/stats-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="assets/readme/stats-narrow-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/stats-dark.svg">
+    <img src="assets/readme/stats-light.svg" width="100%" alt="Four measured numbers: how fast the NPU reads a prompt, how fast a code edit is drafted, how soon a spoken reply starts, and how many test cases answer exactly as upstream's llama-server">
+  </picture>
 </p>
 
-## Highlights
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#demo-app">Demo app</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#performance">Performance</a> ·
+  <a href="#story">Story</a>
+</p>
 
-- Qwen3.5 4B reads a 2,000-token prompt at **<!-- bench:qwen-npu.promptTps -->1,701<!-- /bench --> tokens a second** on
-  the Snapdragon 8 Elite's NPU, against <!-- bench:qwen-cpu.promptTps -->47.4<!-- /bench --> on its CPU. That's
-  llama.cpp's Hexagon backend, which Llama Bro runs inside an ordinary app.
-- A spoken conversation with LFM3-Omni 2B answers in
-  **<!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s**, entirely on the phone.
-- The engine runs inside your app's process: no server, no port, no API key, and nothing leaves the phone.
-- **76 of 76** test requests on the phone's NPU get the same answer, byte for byte, as upstream's `llama-server`.
+## Features
+
+One Kotlin API over llama.cpp's engine, running inside your app's process: no server, no port, no API key.
+
+<table>
+<tr>
+<td width="33%"><a href="#chat">Chat</a><br>Replies stream as they're written. Thinking, regenerate, save and restore.</td>
+<td width="33%"><a href="#tools">Tools</a><br>The model calls your Kotlin functions, and waits for approval when you say so.</td>
+<td width="33%"><a href="#typed-output">Typed output</a><br>A reply shaped by your data class. JSON that doesn't fit can't be written.</td>
+</tr>
+<tr>
+<td><a href="#images">Images</a><br>Ask a question about a photo.</td>
+<td><a href="#transcription">Transcription</a><br>Speech to text, from a file or live from the microphone.</td>
+<td><a href="#voice">Voice</a><br>A spoken conversation that answers in <!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s.</td>
+</tr>
+<tr>
+<td><a href="#models">Models</a><br>Any GGUF, by its Hugging Face name. Downloads resume and verify.</td>
+<td><a href="#search">Search</a><br>Embeddings and rerank: <!-- bench:embed-npu.extra.itemsPerSecond -->102<!-- /bench --> and <!-- bench:rerank-npu.extra.itemsPerSecond -->239<!-- /bench --> a second on the NPU.</td>
+<td><a href="#documents">Documents</a><br>Answers from your own files, searched on the phone.</td>
+</tr>
+<tr>
+<td><a href="#speed">Speed</a><br>NPU, GPU or CPU, the first that works. Drafting: <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to <!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> tokens a second.</td>
+<td><a href="#server">Server</a><br>llama-server's HTTP API for other devices on your Wi-Fi.</td>
+<td><a href="#testing">Testing</a><br>Your real conversation in a JVM test. No phone, no model.</td>
+</tr>
+</table>
+
+## Demo app
+
+A real app on Google Play, built on nothing but the SDK's public API. Six things it does.
+
+<p align="center">
+  <b>6</b> suggested models · <b>4</b> think levels · <b>3</b> chips · <b>9</b> languages · <b>0</b> accounts
+</p>
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="42" alt="Get it on Google Play"></a>
+  <a href="https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk"><img src="https://img.shields.io/badge/Download-the%20demo%20APK-F7883F?style=for-the-badge&logo=android&logoColor=white" alt="Download the demo APK"></a>
+</p>
+
+<table>
+<tr>
+<td width="180" valign="top"><img src="assets/readme/demo-chat.webp" width="160" alt="The demo app's chat with Gemma 3 4B: the question &quot;How do I reverse a list in Kotlin?&quot; answered with numbered methods and a Kotlin code block, under the glass message bar"></td>
+<td>
+<b>Turn on airplane mode. It still answers.</b><br>
+Everything runs on the phone, so there is nothing to sign in to and nothing to pay per message.
+<ul>
+<li>No account, no analytics, no ads</li>
+<li>Chats, voice, pictures and documents stay on the phone, out of cloud backups too</li>
+<li>Online only when you ask: to fetch a model, serve your Wi-Fi or send a report</li>
+</ul>
+Built with <code>llamabro</code>: the engine runs inside the app's process.
+</td>
+</tr>
+<tr>
+<td width="180" valign="top"><img src="assets/readme/demo-voice.webp" width="160" alt="The demo app's voice mode with LFM3 Omni 2B, listening: the glowing llama, &quot;Listening&quot;, and the microphone button"></td>
+<td>
+<b>Talk to it. Talk over it.</b><br>
+A spoken conversation with a model on the phone. It starts speaking <!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s after your turn is sent.
+<ul>
+<li>Hands-free: a pause sends your turn</li>
+<li>Speak over a reply and it stops to listen</li>
+<li>Captions as it speaks, and every turn kept in the chat to play again</li>
+</ul>
+Built with <code>model.voiceSession</code>.
+</td>
+</tr>
+<tr>
+<td width="180" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="demo/app/src/test/snapshots/Library-Searching-dark.png"><img src="demo/app/src/test/snapshots/Library-Searching-light.png" width="160" alt="A render of the demo app's Library screen while searching your documents"></picture></td>
+<td>
+<b>Ask your own documents.</b><br>
+The papers you can't paste into a website: a contract, a CV, a handbook.
+<ul>
+<li>Attach a PDF, text or Markdown file to a chat</li>
+<li>Or keep a library the model searches as it answers</li>
+<li>Every answer shows the passages it used</li>
+</ul>
+Built with <code>llamabro-rag</code>.
+</td>
+</tr>
+<tr>
+<td width="180" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="demo/app/src/test/snapshots/Server-Serving-dark.png"><img src="demo/app/src/test/snapshots/Server-Serving-light.png" width="160" alt="A render of the demo app's Server page while serving a model on the Wi-Fi"></picture></td>
+<td>
+<b>Your phone, serving your laptop.</b><br>
+One switch turns the phone into a model server for the machines on your Wi-Fi.
+<ul>
+<li>llama-server's API: curl, the OpenAI Python client and Claude Code connect as they are</li>
+<li>Pair from the laptop's browser; the phone approves</li>
+<li>A docked view for a phone on its charger: live speed and heat</li>
+</ul>
+Built with <code>llamabro-server</code>.
+</td>
+</tr>
+<tr>
+<td width="180" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="demo/app/src/test/snapshots/Settings-Processor-dark.png"><img src="demo/app/src/test/snapshots/Settings-Processor-light.png" width="160" alt="A render of the demo app's Settings page for the processor: automatic, NPU, GPU or CPU"></picture></td>
+<td>
+<b>Pick the chip.</b><br>
+The app runs a model on the phone's NPU, GPU or CPU, as you choose.
+<ul>
+<li>Automatic, NPU, GPU or CPU</li>
+<li>It says where the model really runs, and why</li>
+<li>Qwen3.5 4B reads a prompt at <!-- bench:qwen-npu.promptTps -->1,701<!-- /bench --> tokens a second on the NPU, against <!-- bench:qwen-cpu.promptTps -->47.4<!-- /bench --> on the CPU</li>
+</ul>
+Built with <code>DevicePolicy</code> and <code>loadReport</code>.
+</td>
+</tr>
+<tr>
+<td width="180" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="demo/app/src/test/snapshots/Models-Pick-dark.png"><img src="demo/app/src/test/snapshots/Models-Pick-light.png" width="160" alt="A render of the demo app's Models page, suggesting models by what you want them for"></picture></td>
+<td>
+<b>It knows what your phone can run.</b><br>
+No guessing at file names and sizes.
+<ul>
+<li>Models suggested by what you want them for</li>
+<li>Size shown before you download; too-big ones set apart</li>
+<li>The chat opens before the download ends, and downloads survive the app closing</li>
+</ul>
+Built with <code>llamabro-hub</code>.
+</td>
+</tr>
+</table>
+
+**Also:** pictures · voice messages · dictation · four think levels · edit and regenerate · frosted glass · two
+layouts · light and dark · nine languages. The [demo app's guide](demo/README.md) lists all of it.
 
 ## What's new
 
-<!-- the last two releases; older ones live in the release notes -->
-
-- **2.3.0-alpha** (December 6, 2026): the demo app in eight more languages (Hindi, Indonesian, Portuguese,
-  Spanish, German, French, Japanese and Korean), and a reply can be reported from inside the app. The SDK is
-  unchanged.
-- **2.2.1-alpha** (December 5, 2026): llama.cpp b12979 with Hexagon 2.0, so the NPU reads prompts about 70%
-  faster; count a prompt's tokens before sending; typed output fixed on Gemma 4; breaking changes in
-  `llamabro-server`. The demo attaches documents, records voice messages, titles chats, and has a new Models page.
+| Version | Date | What you get |
+|---|---|---|
+| **2.3.0-alpha** | Dec 6 | The demo app in eight more languages; report a reply from inside it. |
+| **2.2.1-alpha** | Dec 5 | llama.cpp b12979: the NPU reads prompts about 70% faster. |
+| **2.1.1-alpha**, **2.1.0-alpha** | Nov 26 | The phone as a server, and answers from your own documents. |
+| **2.0.0-alpha** | Nov 23 | Rebuilt on llama-server's own engine. On Maven Central. |
 
 Every change is in the [release notes](docs/release-notes.md).
 
-## What it can do
-
-Each snippet assumes `llama = LlamaBro.create(context)`, `hub = LlamaBroHub.create(context)`, a loaded `model` and
-`chat = model.conversation()`. The modules each one needs are under [Installation](#installation), and every group
-links to its full guide.
-
-### Get a model
-
-```kotlin
-// by its Hugging Face name: downloads once, resumes if cut off, verifies every file, then loads offline
-val model = llama.loadModel(hub.model("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"))
-
-// or a file already on the phone
-val local = llama.loadModel(ModelSource.file(path))
-```
-
-```kotlin
-val page = hub.search("qwen")                                       // browse Hugging Face
-val fit = llama.estimateFit(hub.model("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"))   // will it fit? reads only the headers
-
-WorkManager.getInstance(context).enqueueDownload(HfModel("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"))   // outlives your app
-```
-
-```kotlin
-model.loadReport.device     // Npu: it tried the NPU, then the GPU, then the CPU, and took the first that worked
-model.loadReport.attempts   // every chip it tried, and why it passed over the others
-```
-
-```kotlin
-llama.loadModel(source) { devicePolicy = DevicePolicy.Prefer(DeviceKind.Gpu) }   // that chip first, or Only(…)
-llama.loadModel(source) { loraAdapters = listOf(LoraAdapter(adapterPath, scale = 1f)) }   // your fine-tune on top
-```
-
-[Loading](sdk/README.md#loading) · [Hugging Face](sdk/README.md#downloading-from-hugging-face) ·
-[Background downloads](sdk/README.md#background-downloads) · [Faster chips](sdk/README.md#faster-chips)
-
-### Chat
-
-```kotlin
-chat.send("Explain Kotlin coroutines in one paragraph.").collect()   // streams into chat.reply as it's written
-val answer = chat.ask("Now show me one.").valueOrNull()             // or wait for the whole reply
-```
-
-```kotlin
-val long = model.conversation { autoCompact = true }   // older turns are summarised when the context fills up
-chat.endReasoning()                                     // stop thinking and answer now
-
-val saved = chat.toJson()                               // store it anywhere
-val restored = model.restoreConversation(saved)         // and carry on later
-```
-
-```kotlin
-val tutor = model.conversation { defaults { sampling { temperature = 0.3f }; reasoning { budgetTokens = 256 } } }
-chat.regenerate().collect()                      // a new reply in place of the last one
-val (used, size) = chat.contextUsage.value       // how much of the context the chat fills
-val cost = chat.countTokens("Will this fit?")    // before you send it
-```
-
-[A chat screen in five minutes](sdk/README.md#five-minutes-a-chat-screen) ·
-[Every conversation call](sdk/README.md#what-each-call-does)
-
-### Structured output and tools
-
-```kotlin
-@Serializable data class Event(val title: String, val day: String, val time: String?)
-
-val event = model.generate<Event>("Dinner with Priya at Olive, Friday 8pm").valueOrNull()
-```
-
-llama.cpp's grammar holds the reply to the class's JSON schema, so the model can't write JSON that doesn't fit.
-
-```kotlin
-val assistant = model.conversation {
-    tool<NoteQuery, List<Note>>("search_notes", "Searches the user's notes") { notes.search(it.text) }
-    tool<Reminder, Unit>("add_reminder", "Adds a reminder", requiresApproval = true) { reminders.add(it) }
-}
-assistant.ask("What did my landlord say about the deposit? Remind me to reply tomorrow.")
-```
-
-The conversation calls your function, sends the result back, and keeps going until the model answers. A tool marked
-`requiresApproval` stops the turn at `pendingApproval` instead, and `approve` or `deny` carries on.
-
-[Typed output and tools](sdk/README.md#typed-output-and-tools) · [Annotated toolboxes](sdk/README.md#annotated-toolboxes)
-
-### Search
-
-```kotlin
-val embedder = llama.loadModel(ModelSource.file(bgePath)) { task = ModelTask.Embedding() }
-val reranker = llama.loadModel(ModelSource.file(rerankerPath)) { task = ModelTask.Rerank }
-
-val vectors = embedder.embed(paragraphs)                     // one vector per paragraph
-val best = reranker.rerank(question, candidates, topN = 3)   // the closest matches, best first
-```
-
-On the NPU it computes <!-- bench:embed-npu.extra.itemsPerSecond -->102<!-- /bench --> embeddings or
-<!-- bench:rerank-npu.extra.itemsPerSecond -->239<!-- /bench --> reranks a second, without the text leaving the phone.
-
-[Embeddings and rerank](sdk/README.md#embeddings-and-rerank)
-
-### Your documents
-
-```kotlin
-val library = Library.open(FileSystem.SYSTEM, dir, embedder, EmbeddingFormat.of(embedder.info))
-library.add(Document(id = "handbook", title = "Handbook", text = text)).collect { progress -> }
-val librarian = model.conversation { tool(library.searchTool()) }   // the model searches the library when it needs it
-```
-
-[Your own documents](sdk/README.md#your-own-documents)
-
-### Serve on Wi-Fi
-
-```kotlin
-val server = LlamaBroServer(ServerConfig { host = "0.0.0.0"; apiKey = key }, models)
-server.start()   // llama-server's HTTP API, for the other machines on the network
-```
-
-[Serving on Wi-Fi](sdk/README.md#serving-on-wi-fi)
-
-### See and hear
-
-```kotlin
-chat.ask("What's the total on this receipt?", Content.Image(photoBytes))
-chat.ask("Reply to this voice note.", Content.Audio(clipBytes))
-
-val text = model.transcribe(MediaSource.file(recording.path)).text
-```
-
-```kotlin
-val dictation = model.transcriptionSession { language = "en" }
-dictation.append(pcm, 0, read)   // the words stream back on dictation.events as they're spoken
-```
-
-[Pictures and speech](sdk/README.md#pictures-and-speech) · [Live transcription](sdk/README.md#live-transcription)
-
-### Speak
-
-```kotlin
-model.speak("Your order has shipped.") { voice = "female" }
-    .collect { audio -> track.write(audio.pcm, 0, audio.pcm.size) }
-```
-
-```kotlin
-val voice = model.voiceSession { voice = "female"; language = "en"; instructions = "Answer briefly." }
-voice.append(pcm, 0, read)   // while the mic button is held
-voice.commit()               // on release: the reply plays as it's spoken, with captions
-```
-
-[Speech](sdk/README.md#speech) · [A spoken conversation](sdk/README.md#a-spoken-conversation)
-
-### Go faster
-
-```kotlin
-// drafting: code edits and rewrites that copy their input are written much faster
-llama.loadModel(source) { speculative = Speculative.Ngram(then = Speculative.Mtp(draftMax = 4)) }
-
-// the largest context this phone's free memory can hold (the default), or one you choose
-llama.loadModel(source) { contextSize = ContextSize.Auto }
-```
-
-```kotlin
-// a context cache in 8 bits: about half the memory, so ContextSize.Auto fits about twice the tokens
-llama.loadModel(source) { kvCacheType = KvCacheType.Q8_0 }
-```
-
-On a code edit, drafting takes Qwen3.5 4B on the NPU from <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to
-<!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> tokens a second.
-
-[Faster chips](sdk/README.md#faster-chips) · [Context size](sdk/README.md#context-size)
-
-### Ship it
-
-```kotlin
-// your real Conversation, tool loop included, in a JVM unit test: no phone, no model
-val fake = FakeLlamaBro { reply { content("Hello!") } }
-val viewModel = ChatViewModel(fake.llamaBro)
-```
-
-```kotlin
-// and everything else llama-server does, with the JSON its docs describe
-val completion = model.rawRequest(Endpoint.Infill, """{"input_prefix": "fun add(a: Int, b: Int) = ", "input_suffix": ""}""")
-    .first()
-```
-
-`Endpoint` covers llama-server's routes: completion, infill, tokenizing, LoRA adapters, metrics, and the OpenAI Responses and
-Anthropic Messages formats.
-
-[Testing your app](sdk/README.md#testing-your-app) · [Without a conversation](sdk/README.md#without-a-conversation)
-
-## The demo app
-
-The [demo app](demo/README.md) is a full chat app built on the SDK, and the quickest way to see what it can do on your
-phone. Get it on [Google Play](https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo), [download the APK](https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk),
-or build `:demo:app` from source.
-
-- **Models.** Six suggested models that fit your phone, Hugging Face search that shows how each file will run before
-  you download it, and downloads that carry on in the background and resume where they stopped.
-- **Chat.** Streaming replies with markdown and code, a fold for the model's thinking, four think levels, pictures, and
-  edit and regenerate.
-- **Voice.** Talk and hear a spoken reply with captions; talking over it interrupts. Tap the mic to dictate, or hold it to send a voice
-  message, and have a reply read aloud.
-- **Glass.** Frosted bars that blur the chat scrolling beneath them and light up under your finger, scaled to what your
-  phone can draw smoothly.
-- **Your setup.** Choose the chip under Settings › Processor, a sidebar of chats or a messaging-style list, and a light
-  or dark theme.
-
 ## Installation
 
-### Requirements
-
-- Android 10 (API 29) or later, on arm64-v8a
-- Kotlin 2.2 or later, and KSP 2.3 or later for `llamabro-typed-ksp`
-- The NPU backend runs on Snapdragon's Hexagon NPU and the GPU backend on Adreno. Without them, or on any other phone,
-  models run on the CPU.
-
-### With a version catalog
-
-Llama Bro is on Maven Central. The BOM keeps every module on one version, which the backends need, since they load
-native libraries built alongside the core's.
+On Maven Central. Android 10 or later on arm64-v8a, Kotlin 2.2 or later.
 
 ```toml
 # gradle/libs.versions.toml
@@ -298,21 +196,14 @@ llamabro-typed      = { module = "io.github.whyisitworking:llamabro-typed" }
 llamabro-typedKsp   = { module = "io.github.whyisitworking:llamabro-typed-ksp" }
 llamabro-testing    = { module = "io.github.whyisitworking:llamabro-testing" }
 llamabro-hubTesting = { module = "io.github.whyisitworking:llamabro-hub-testing" }
-
-[bundles]
-llamabro = ["llamabro-core", "llamabro-hexagon", "llamabro-opencl"]
 ```
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
     implementation(platform(libs.llamabro.bom))
-    implementation(libs.bundles.llamabro)   // the engine, the NPU and the GPU
-    implementation(libs.llamabro.hub)       // optional: Hugging Face search and downloads
-    implementation(libs.llamabro.typed)     // optional: typed replies and tools
-
-    testImplementation(platform(libs.llamabro.bom))
-    testImplementation(libs.llamabro.testing)
+    implementation(libs.llamabro.core)   // the engine: enough to chat
+    implementation(libs.llamabro.hub)    // models by their Hugging Face name
 }
 ```
 
@@ -347,22 +238,24 @@ ksp(libs.llamabro.typedKsp)
 
 </details>
 
-### Modules
+Add the rest as you need it. Size is what a dependency adds to your app's download, in MB: its release AAR at the
+published version ([F230](docs/research/findings.md#f230)).
 
-| Module | What it adds | Configuration |
-|---|---|---|
-| `llamabro` | The engine: chat, conversations with tools and compaction, images, transcription, speech, voice conversations, embeddings, rerank, and every llama-server route | `implementation` |
-| `llamabro-hexagon` | The Snapdragon Hexagon NPU | `implementation` |
-| `llamabro-opencl` | The Adreno GPU | `implementation` |
-| `llamabro-hub` | Hugging Face search, and downloads that resume and verify each file's SHA-256 | `implementation` |
-| `llamabro-hub-work` | Downloads that run in WorkManager and outlive your app's process | `implementation` |
-| `llamabro-server` | Serving a loaded model to other devices over HTTP with llama-server's API, off the network until the app opts in | `implementation` |
-| `llamabro-rag` | Asking your own documents: chunking, a folder index on the phone, hybrid keyword and vector search, and a search tool for a conversation | `implementation` |
-| `llamabro-typed` | Replies and tools typed by `@Serializable` classes | `implementation` |
-| `llamabro-typed-ksp` | Annotated toolboxes, checked when the app builds | `ksp` |
-| `llamabro-testing`, `llamabro-hub-testing` | `FakeLlamaBro` and `FakeLlamaBroHub`: the real API over a scripted engine and Hub | `testImplementation` |
+| Dependency | Add it when | Size (MB) | As |
+|---|---|--:|---|
+| `llamabro-bom` | Always. It keeps every module on one version. | | `platform` |
+| `llamabro` | Always. The engine, and every feature not listed below. | <!-- size:llamabro -->9.8<!-- /size --> | `implementation` |
+| `llamabro-hexagon` | Your users have Snapdragon phones: the NPU. | <!-- size:llamabro-hexagon -->5.8<!-- /size --> | `implementation` |
+| `llamabro-opencl` | The same phones' Adreno GPU. | <!-- size:llamabro-opencl -->1.1<!-- /size --> | `implementation` |
+| `llamabro-hub` | You download or search models on Hugging Face. | <!-- size:llamabro-hub -->0.41<!-- /size --> | `implementation` |
+| `llamabro-hub-work` | Downloads must outlive your app's process. Brings WorkManager. | <!-- size:llamabro-hub-work -->0.04<!-- /size --> | `implementation` |
+| `llamabro-typed` | You want replies or tools typed by your classes. | <!-- size:llamabro-typed -->0.05<!-- /size --> | `implementation` |
+| `llamabro-typed-ksp` | You declare tools with annotations. | | `ksp` |
+| `llamabro-rag` | The model answers from your documents. | <!-- size:llamabro-rag -->0.23<!-- /size --> | `implementation` |
+| `llamabro-server` | Other devices call the model over HTTP. Brings Ktor. | <!-- size:llamabro-server -->0.26<!-- /size --> | `implementation` |
+| `llamabro-testing`, `llamabro-hub-testing` | You unit-test code that uses the SDK. | | `testImplementation` |
 
-## Supported hardware
+### Supported hardware
 
 | Phone | Chip | NPU | GPU | CPU |
 |---|---|:-:|:-:|:-:|
@@ -374,85 +267,278 @@ On a chip that hasn't been tested, a backend that gives wrong output isn't caugh
 phones or pin them to the CPU ([Faster chips](sdk/README.md#faster-chips)). A report from your phone is the most useful
 issue you can open.
 
+## Usage
+
+Each frame below uses the names the quick start defines: `llama`, `hub`, `model` and `chat`.
+
+### Quick start
+
+1. Load a model by its Hugging Face name. It downloads once, then loads offline.
+
+```kotlin
+val llama = LlamaBro.create(context)
+val hub = LlamaBroHub.create(context)
+val model = llama.loadModel(hub.model("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"))
+```
+
+2. Chat.
+
+```kotlin
+val chat = model.conversation()
+chat.send("Explain Kotlin coroutines in one paragraph.").collect()   // streams into chat.reply
+```
+
+<a id="chat"></a>
+### Chat `llamabro`
+
+Replies stream into state your screen collects.
+
+```kotlin
+chat.send("Explain Kotlin coroutines in one paragraph.").collect()
+val answer = chat.ask("Now show me one.").valueOrNull()   // or wait for the whole reply
+```
+
+More: [a chat screen in five minutes](sdk/README.md#five-minutes-a-chat-screen) ·
+[every conversation call](sdk/README.md#what-each-call-does)
+
+<a id="tools"></a>
+### Tools `llamabro-typed`
+
+The model calls your functions and carries on with the result.
+
+```kotlin
+val assistant = model.conversation {
+    tool<NoteQuery, List<Note>>("search_notes", "Searches the user's notes") { search(it.text) }
+    tool<Reminder, Unit>("add_reminder", "Adds a reminder", requiresApproval = true) { remind(it) }
+}
+```
+
+More: [approval](sdk/README.md#typed-output-and-tools) · [annotated toolboxes](sdk/README.md#annotated-toolboxes)
+
+<a id="typed-output"></a>
+### Typed output `llamabro-typed`
+
+A reply shaped by your data class.
+
+```kotlin
+@Serializable data class Event(val title: String, val day: String, val time: String?)
+
+val event = model.generate<Event>("Dinner with Priya at Olive, Friday 8pm").valueOrNull()
+```
+
+More: [how the grammar holds the reply to the schema](sdk/README.md#typed-output-and-tools)
+
+<a id="images"></a>
+### Images `llamabro`
+
+Send a photo with the question.
+
+```kotlin
+chat.ask("What's the total on this receipt?", Content.Image(photoBytes))
+```
+
+More: [pictures and speech](sdk/README.md#pictures-and-speech)
+
+<a id="transcription"></a>
+### Transcription `llamabro`
+
+Speech to text, from a recording or as it's spoken.
+
+```kotlin
+val text = model.transcribe(MediaSource.file(recording.path)).text
+```
+
+More: [live transcription](sdk/README.md#live-transcription) ·
+[voice notes in a chat](sdk/README.md#pictures-and-speech)
+
+<a id="voice"></a>
+### Voice `llamabro`
+
+Speak to the model and hear it answer.
+
+```kotlin
+val voice = model.voiceSession {
+    voice = "female"; language = "en"; instructions = "Answer briefly."
+}
+voice.append(pcm, 0, read)   // while the mic button is held
+voice.commit()               // on release: the reply plays as it's spoken, with captions
+```
+
+More: [a spoken conversation](sdk/README.md#a-spoken-conversation) · [text to speech](sdk/README.md#speech)
+
+<a id="models"></a>
+### Models `llamabro-hub` `llamabro-hub-work`
+
+Search Hugging Face, check the fit, download in the background.
+
+```kotlin
+val page = hub.search("qwen")
+val fit = llama.estimateFit(hub.model("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"))   // reads only the headers
+WorkManager.getInstance(context).enqueueDownload(HfModel("unsloth/Qwen3.5-4B-GGUF:Q4_K_M"))
+```
+
+More: [loading a file](sdk/README.md#loading) · [Hugging Face](sdk/README.md#downloading-from-hugging-face) ·
+[background downloads](sdk/README.md#background-downloads)
+
+<a id="search"></a>
+### Search `llamabro`
+
+Turn text into vectors, or rank passages against a question.
+
+```kotlin
+val embedder = llama.loadModel(ModelSource.file(bgePath)) { task = ModelTask.Embedding() }
+val vectors = embedder.embed(paragraphs)   // one vector per paragraph
+```
+
+More: [embeddings and rerank](sdk/README.md#embeddings-and-rerank)
+
+<a id="documents"></a>
+### Documents `llamabro-rag`
+
+The model searches your files when it needs them.
+
+```kotlin
+val library = Library.open(FileSystem.SYSTEM, dir, embedder, EmbeddingFormat.of(embedder.info))
+library.add(Document(id = "handbook", title = "Handbook", text = text)).collect { progress -> }
+val librarian = model.conversation { tool(library.searchTool()) }
+```
+
+More: [your own documents](sdk/README.md#your-own-documents)
+
+<a id="speed"></a>
+### Speed `llamabro-hexagon` `llamabro-opencl`
+
+The fastest chip that works is picked for you; drafting speeds up edits.
+
+```kotlin
+model.loadReport.device   // Npu: it tried the NPU, then the GPU, then the CPU
+llama.loadModel(source) { speculative = Speculative.Ngram(then = Speculative.Mtp(draftMax = 4)) }
+```
+
+More: [choosing the chip](sdk/README.md#faster-chips) · [context size](sdk/README.md#context-size)
+
+<a id="server"></a>
+### Server `llamabro-server`
+
+Other devices on the Wi-Fi talk to the model on the phone.
+
+```kotlin
+val server = LlamaBroServer(ServerConfig { host = "0.0.0.0"; apiKey = key }, models)
+server.start()   // llama-server's HTTP API
+```
+
+More: [serving on Wi-Fi](sdk/README.md#serving-on-wi-fi)
+
+<a id="testing"></a>
+### Testing `llamabro-testing`
+
+Your view model against a scripted engine, in a JVM test.
+
+```kotlin
+val fake = FakeLlamaBro { reply { content("Hello!") } }
+val viewModel = ChatViewModel(fake.llamaBro)
+```
+
+More: [testing your app](sdk/README.md#testing-your-app)
+
+Every other llama-server route is one call, `model.rawRequest`: see
+[without a conversation](sdk/README.md#without-a-conversation).
+
 ## Performance
+
+Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a second.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/speed-dark.svg">
-    <img src="assets/readme/speed-light.svg" width="100%" alt="Speed on each chip, in tokens a second: Qwen3.5 4B and LFM3-Omni 2B reading a 2,000-token prompt and writing up to 128 tokens on the NPU, GPU and CPU of a OnePlus 13">
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/tiles-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="assets/readme/tiles-narrow-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/tiles-dark.svg">
+    <img src="assets/readme/tiles-light.svg" width="100%" alt="Qwen3.5 4B on the phone: reading a prompt and writing a reply on the NPU, GPU and CPU, and a code edit written with and without drafting">
   </picture>
 </p>
 
-Measured on a OnePlus 13 through the SDK's public API. Six models from 230M to 4B parameters, drafting, voice,
-search and waiting times are in [BENCHMARKS.md](BENCHMARKS.md), with how each number was measured.
+| Test bench | |
+|---|---|
+| Phone | <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, <!-- bench:meta.soc -->Snapdragon 8 Elite<!-- /bench --> |
+| Chips | Hexagon v79 NPU, Adreno 830 GPU |
+| System | Android <!-- bench:meta.android -->17<!-- /bench --> |
+| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro <!-- bench:meta.sdkCommit -->20345348<!-- /bench --> |
+| Model | Qwen3.5 4B, Q4_K_M |
+| Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds |
+| Drafting | A code edit, up to 256 tokens out; one run with drafting, one without |
+| Settings | Context 8,192, greedy sampling, thinking off, no prompt cache |
+| State | Thermal status 1 or lower |
+| Date | <!-- bench:meta.date -->2026-12-04<!-- /bench --> |
 
-## Under the hood
+Six models from 230M to 4B, search, waiting times and the method are in [BENCHMARKS.md](BENCHMARKS.md).
 
-The speed comes from llama.cpp's backends. Llama Bro's work is getting them into an app, and fixing what broke on
-the way.
+## Built on llama.cpp
 
-- **The NPU, inside an ordinary app.** llama.cpp's Hexagon backend ran from a shell. Llama Bro ships its NPU programs
-  in an AAR and loads them in a normal release build, with no root and no special signing
-  ([F36](docs/research/findings.md#f36), [F62](docs/research/findings.md#f62)).
-- **One line, +67% prompt speed.** With multi-token prediction on, the NPU fell back to a slow kernel. A one-line gate
-  in the Hexagon backend lets it keep the fast one ([F163](docs/research/findings.md#f163)).
-- **The GPU said "8888888…" to every question.** On the Adreno 830, Qwen3.5 answered with eights and Gemma 3 with
-  nothing. Six rounds of bisecting traced it to one OpenCL kernel, which the SDK now turns off ([F75](docs/research/findings.md#f75)).
-- **Speech entirely on the NPU.** LFM3-Omni's speech step hopped between the NPU and the CPU for every audio frame.
-  Rewriting part of its graph keeps it on the NPU, halves that step from 30 ms to 16 ms per frame, and speech runs
-  more than twice as fast as real time ([F156](docs/research/findings.md#f156)).
-- **A voice that knows when to stop.** In about 1 reply in 60, the voice model kept talking long after it had finished.
-  A guard tuned on 600 replies ends those, and leaves every clean reply untouched
-  ([F167](docs/research/findings.md#f167)).
-- **A context that fits.** llama.cpp's own memory check sees all of a phone's RAM as free. The SDK sizes the context
-  against the memory Android actually has available ([F33](docs/research/findings.md#f33),
-  [D33](docs/decisions.md#d33)).
-- **Same answers as the server.** Every build is checked against the `llama-server` binary from the same source, request
-  by request ([testing](docs/testing.md#host-steps)).
+The speed is llama.cpp's. Llama Bro's work is getting it into an app, and fixing what broke on the way.
 
-Every change to llama.cpp is a patch with its own measurement, listed in [`sdk/native/patches`](sdk/native/patches/README.md).
-The design is in the [architecture](docs/architecture.md), and every choice and measurement behind it is in the
-[decisions](docs/decisions.md) and [findings](docs/research/findings.md).
+| What broke | What Llama Bro did | Finding |
+|---|---|---|
+| The NPU backend ran from a shell, not from an app. | Ships its NPU programs in an AAR and loads them in a normal release build: no root, no special signing. | [F36](docs/research/findings.md#f36), [F62](docs/research/findings.md#f62) |
+| With multi-token prediction on, the NPU fell back to a slow kernel. | A one-line gate keeps the fast one: +67% prompt speed. | [F163](docs/research/findings.md#f163) |
+| The GPU answered "8888888…" to every question. | Six rounds of bisecting found one OpenCL kernel, now turned off. | [F75](docs/research/findings.md#f75) |
+| Speech hopped between NPU and CPU for every audio frame. | Part of the graph rewritten: 30 ms to 16 ms a frame, faster than real time. | [F156](docs/research/findings.md#f156) |
+| About 1 voice reply in 60 kept talking after it had finished. | A guard tuned on 600 replies ends those and leaves clean ones alone. | [F167](docs/research/findings.md#f167) |
+| llama.cpp saw all of a phone's RAM as free. | The context is sized against the memory Android really has. | [F33](docs/research/findings.md#f33), [D33](docs/decisions.md#d33) |
 
-## Roadmap
+Every change to llama.cpp is a patch with its own measurement, listed in
+[`sdk/native/patches`](sdk/native/patches/README.md). The design is in the [architecture](docs/architecture.md), and
+every choice and measurement behind it is in the [decisions](docs/decisions.md) and
+[findings](docs/research/findings.md).
 
-- **Now:** testing on more phones, starting with other Snapdragon generations, and sending the SDK's llama.cpp fixes
-  upstream.
-- **Later:** Kotlin Multiplatform, then iOS and Flutter.
+## Status
 
-More in [ROADMAP.md](ROADMAP.md).
+Alpha: it works and is measured, and the API still changes between releases.
 
-## Known issues
+**Use it when** you want any GGUF model and llama-server's features behind a Kotlin API. **Look elsewhere for now** if
+you need:
 
-<!-- at most four; the rest stay in the findings -->
+- iOS or Flutter. Kotlin Multiplatform is on the roadmap, later.
+- Phones that aren't arm64.
+- An NPU or GPU proven on your users' phones. One phone is tested so far.
+- An API that won't change.
+
+**Known issues**
 
 - Llama 3.2 3B repeats a tool call until the turn limit, as it does on upstream ([F27](docs/research/findings.md#f27)).
-- Any drafting aborts the OpenCL GPU backend, so the SDK never drafts on the GPU ([F80](docs/research/findings.md#f80));
-  upstream's open fix stops the abort, but every mode then measured slower there ([F222](docs/research/findings.md#f222)).
-- Vulkan runs on the Adreno 830 only with patches, and slower there than the CPU, so it isn't built
-  ([F174](docs/research/findings.md#f174)).
+- Drafting is never used on the GPU: it aborts the OpenCL backend ([F80](docs/research/findings.md#f80)).
+- Vulkan isn't built: on the Adreno 830 it is slower than the CPU ([F174](docs/research/findings.md#f174)).
 
-## How it started
+**Next**
 
-<!-- one row per milestone; newest at the bottom -->
+- Now: more phones, starting with other Snapdragon generations, and the SDK's llama.cpp fixes sent upstream.
+- Later: Kotlin Multiplatform, then iOS and Flutter. More in [ROADMAP.md](ROADMAP.md).
 
-| | |
-|--:|---|
-| **Early 2026** | **Hooked.** I was pulling open models from Hugging Face and running them on my Mac, and every road led to llama.cpp: almost every architecture, on almost every chip. I build Android apps for a living, and phones are powerful now. Could mine do this too? |
-| **March 11** | **Into an app.** Guides showed llama.cpp running on a phone through Termux or adb. They proved it could be done, but no normal person opens a terminal to talk to a model. I wanted it inside an app, so I wired llama.cpp in through the NDK. |
-| **Days later** | **The first reply.** A build loaded a model and printed an answer. I couldn't believe the phone in my hand could do that. |
-| **March 13–26** | **0.1 to 1.2.3.** Seventeen releases in two weeks. |
-| **April onward** | **Stalled.** The layer I'd written around llama.cpp was too thin to grow past the basics, and I'd started a new job. The project sat on my GitHub. |
-| **Later that year** | **An interview.** An interviewer lit up when I showed it to them, and it reminded me the project existed. I remembered exactly where v1 had broken down, so first I built a small proof of concept, NPUFun, to answer one question: can a phone's NPU run these models? On my OnePlus 13, it could. |
-| **November 3** | **Rebuilt.** Not a wrapper this time: llama-server's own engine runs inside the app's process and answers exactly as the server does. |
-| **November 5** | **The NPU, from an app.** The first answer from the NPU in an ordinary app, not a shell. |
-| **November 6** | **"8888888…"** The GPU's answer to every question, until I found the kernel behind it. |
-| **November 13** | **The cooler.** The phone ran so hot during benchmarks that it has worn a cooler on its back for every run since. |
-| **November 18** | **600 replies.** The voice model sometimes wouldn't stop talking. Going through 600 replies found the pattern. |
-| **November 23** | **2.0.0-alpha.** On Maven Central. |
-| **November 26** | **2.1.0-alpha.** The phone became a server: a laptop on the same Wi-Fi talks to the model it holds, and the model can answer from your own documents. |
-| **December 5** | **2.2.1-alpha.** llama.cpp's NPU backend moved to 8-bit math, and the phone read prompts about 70% faster overnight. |
-| **Next** | The [roadmap](#roadmap). |
+## FAQ
+
+**Which models work?** Any GGUF that llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench --> loads. See
+[Models](#models).
+
+**Is it ready for production?** It's an alpha, tested on one phone. See [Status](#status).
+
+**Does it need the internet?** Only to download a model. See [Models](#models).
+
+## Story
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/story-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="assets/readme/story-narrow-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/story-dark.svg">
+    <img src="assets/readme/story-light.svg" width="100%" alt="A timeline of six dates: the first reply, 1.2.3, stalled, an interview, rebuilt, and 2.0.0-alpha">
+  </picture>
+</p>
+
+I build Android apps for a living. In early 2026 I was running open models on my Mac and wanted them on my phone, inside
+an app, not a terminal. The first version took two weeks and seventeen releases, then stalled when I started a new job.
+Months later an interviewer lit up when I showed it to them, so I came back and rebuilt it: llama-server's own engine,
+inside the app, on the phone's NPU.
+
+The long version, with the cooler, is in [STORY.md](STORY.md).
 
 ## Documentation
 

@@ -188,6 +188,7 @@ step_scripts() {
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&
         python3 "$sdk/scripts/tests/resource-paths-test.py" &&
         python3 "$sdk/scripts/tests/story-test.py" && python3 "$sdk/scripts/tests/dep-sizes-test.py" &&
+        python3 "$sdk/scripts/tests/readme-structure-test.py" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/README.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/BENCHMARKS.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json" &&
@@ -329,6 +330,8 @@ step_aar() {
         echo "--- llamabro-$b"
         bash "$sdk/scripts/check-aar.sh" "$sdk/llamabro-$b/build/outputs/aar/llamabro-$b-release.aar" "$core" || return 1
     done
+    # the README's size column is the release AARs just built
+    python3 "$sdk/scripts/dep-sizes.py" check "$root/README.md" "$sdk"
 }
 
 step_device() {
