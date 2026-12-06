@@ -568,7 +568,7 @@ def chart_stats(results, columns=4):
              (accent, value(results, accent, "predictedTps"), "t/s", "Drafted code edit", "Qwen3.5 4B, NPU"),
              ("voice", value(results, "voice", "extra.firstAudioMs", 1000), "s", "First spoken audio",
               "LFM3-Omni 2B"),
-             ("contract", CONTRACT_CASES, f"of {CONTRACT_CASES}", "Contract cases", "same as llama-server")]
+             ("contract", CONTRACT_CASES, f"of {CONTRACT_CASES}", "Test cases", "match llama-server")]
     column = (width - 2 * PAD) / columns
     said = []
     for i, (arm, v, unit, label, sub) in enumerate(tiles):

@@ -359,7 +359,7 @@ its answer is checked against the build's ABI list.
 The earlier timeline told its best rows twice: the NPU from an app, the eights and the 600 replies are also in "Built on
 llama.cpp". They are told once, there. The Story section keeps only the personal arc:
 
-- **A timeline strip**: one thin image, a line with six dated dots (the first reply, 1.2.3, stalled, the interview,
+- **A timeline strip**: one thin image, a line with six dated dots (the first reply, v1.2.3, stalled, the interview,
   rebuilt, 2.0.0-alpha), in light and dark with a narrow variant, drawn by a script from a small data file so a new
   dot is one line. A dot without a date shows the words the timeline uses ("later that year").
 - **One paragraph** of at most five sentences in the owner's first person, built from the timeline's own words: the
