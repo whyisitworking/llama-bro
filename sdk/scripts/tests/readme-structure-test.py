@@ -16,8 +16,6 @@ RELEASE_NOTES = (ROOT / "docs" / "release-notes.md").read_text()
 
 SECTIONS = ["Features", "Demo app", "What's new", "Installation", "Usage", "Performance", "Compared",
             "Built on llama.cpp", "Status", "FAQ", "Story", "Documentation", "Contributing", "License"]
-# Compared is written by its own task; it is required once it exists, and nothing else is optional
-OPTIONAL = {"Compared"}
 FEATURES = ["Chat", "Tools", "Typed output", "Images", "Transcription", "Voice", "Models", "Search", "Documents",
             "Speed", "Server", "Testing"]
 SIZED = ["llamabro", "llamabro-hexagon", "llamabro-opencl", "llamabro-hub", "llamabro-hub-work", "llamabro-typed",
@@ -112,8 +110,7 @@ def bullets_after(label, text):
 class ReadmeStructureTest(unittest.TestCase):
     def test_sections_in_order(self):
         found = headings(README, 2)
-        expected = [s for s in SECTIONS if s not in OPTIONAL or s in found]
-        self.assertEqual(found, expected)
+        self.assertEqual(found, SECTIONS)
 
     def test_the_quick_start_has_no_gradle(self):
         usage = section("Usage")
@@ -162,6 +159,24 @@ class ReadmeStructureTest(unittest.TestCase):
         faq = [line for line in lines_of(section("FAQ")) if re.match(r"\*\*[^*]+\?\*\*", line)]
         self.assertLessEqual(len(faq), 4)
         self.assertLessEqual(len(bullets_after("Known issues", section("Status"))), 4)
+
+    def test_compared_is_a_dated_sourced_table(self):
+        body = section("Compared")
+        sentence = next(line for line in lines_of(body) if line.strip())
+        self.assertRegex(sentence, r"(January|February|March|April|May|June|July|August|September|October|November"
+                                   r"|December) \d{4}")
+        self.assertLessEqual(len(sentence.split()), 25)
+        header = next(line for line in lines_of(body) if line.startswith("|"))
+        # a label column, then Llama Bro and the three alternatives
+        self.assertEqual(len(header.strip().strip("|").split("|")), 5)
+        rows = table_data_rows(body)
+        self.assertLessEqual(len(rows), 6)
+        for row in rows:
+            self.assertEqual(len(row), 5, row)
+            for cell in row[2:]:
+                with self.subTest(cell):
+                    self.assertTrue(re.search(r"\]\(https?://", cell) or "not stated" in cell, cell)
+        self.assertRegex(body, r"(?i)not stated. means")
 
     def test_in_page_links_resolve(self):
         targets = set(re.findall(r'<a id="([^"]+)"', README))

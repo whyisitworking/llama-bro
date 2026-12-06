@@ -471,6 +471,21 @@ Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a 
 
 Six models from 230M to 4B, search, waiting times and the method are in [BENCHMARKS.md](BENCHMARKS.md).
 
+## Compared
+
+Three other projects for running a model in an Android app, as their own pages read in December 2026.
+
+| | Llama Bro | LiteRT-LM | GenieX | Llamatik |
+|---|---|---|---|---|
+| Models it loads | Any GGUF | `.litertlm` files ([repo](https://github.com/google-ai-edge/LiteRT-LM)) | Any GGUF, and AI Hub models compiled per chip ([home](https://geniex.aihub.qualcomm.com/)) | GGUF ([repo](https://github.com/ferranpons/Llamatik)) |
+| Chips on Android | CPU on arm64, Adreno GPU, Hexagon NPU | CPU, GPU and NPU; NPU chips not stated ([overview](https://developers.google.com/edge/litert-lm/overview)) | Snapdragon only: Hexagon NPU, Adreno GPU, CPU ([repo](https://github.com/qualcomm/GenieX)) | CPU, Vulkan as a build option; NPU not stated ([repo](https://github.com/ferranpons/Llamatik)) |
+| Beyond chat | Tools, typed output, images, transcription, voice, documents, a server | Tools, images, audio in, embeddings ([overview](https://developers.google.com/edge/litert-lm/overview)) | Images, an OpenAI-compatible server; tools, speech, embeddings not stated ([home](https://geniex.aihub.qualcomm.com/)) | Tools, JSON by schema, images, speech to text, embeddings, RAG, a server ([repo](https://github.com/ferranpons/Llamatik)) |
+| Platforms | Android | Android, iOS, web, desktop, IoT ([overview](https://developers.google.com/edge/litert-lm/overview)) | Android, Windows ARM64, Linux ARM64 ([home](https://geniex.aihub.qualcomm.com/)) | Android, iOS, desktop, WASM ([repo](https://github.com/ferranpons/Llamatik)) |
+| Phones named as tested | One | Four phones in benchmark tables, not called tests ([overview](https://developers.google.com/edge/litert-lm/overview)) | not stated | not stated |
+| Status and licence | Alpha, Apache-2.0 | Kotlin API marked stable, Apache-2.0 ([overview](https://developers.google.com/edge/litert-lm/overview)) | Developer preview, BSD 3-Clause ([home](https://geniex.aihub.qualcomm.com/)) | Says it is used in production apps, MIT ([repo](https://github.com/ferranpons/Llamatik)) |
+
+"Not stated" means the project's pages do not say it, not that the project lacks it. None of the three was run here.
+
 ## Built on llama.cpp
 
 The speed is llama.cpp's. Llama Bro's work is getting it into an app, and fixing what broke on the way.

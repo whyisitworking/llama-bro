@@ -5236,10 +5236,54 @@ pass before anything was built on it (D25, the PA plan).
   5.8 now; `llamabro-opencl` 0.94 then, 1.1 now; `llamabro-hub` 0.22 then, 0.41 now. The causes were not investigated.
 - **Feeds:** F79.
 
+<a id="f231"></a>
+### F231. Compared with LiteRT-LM, GenieX and Llamatik: what their own pages say for six rows, and that GenieX also runs GGUF models on the Hexagon NPU from an Android app
+
+- **Finding:** read on 2026-12-06 from each project's public pages through a fetch tool (page text summarised by the
+  tool, so the wording below is paraphrase, not quotation). Each cell of the README's Compared table is one line of
+  this list.
+  - **LiteRT-LM** (pages: [Android guide](https://developers.google.com/edge/litert-lm/android), [overview](https://developers.google.com/edge/litert-lm/overview),
+    [repository](https://github.com/google-ai-edge/LiteRT-LM)).
+    Models: the repository says a model runs from a single `.litertlm` file; the overview lists "a subset of models"
+    (Gemma, FunctionGemma, phi-4-mini, Qwen, EmbeddingGemma). Chips: the overview's support table lists CPU, GPU and
+    NPU for Android; no NPU vendor or chip is named. Beyond chat: function calling, vision and audio input, embeddings
+    (overview); the Android guide shows tools, `ImageFile` and `AudioBytes` content. Platforms: Android, iOS, web,
+    desktop, IoT (overview). Phones: the benchmark tables name Pixel 11 Pro and S26 Ultra (Android), iPhone 18 Pro and
+    iPhone 17 Pro; the word "tested" does not appear on the page. Status: the overview marks the Kotlin API "Stable"
+    and Swift and web "Early Preview"; licence Apache-2.0 (repository).
+  - **GenieX** (pages: [home](https://geniex.aihub.qualcomm.com/), [Android quickstart](https://geniex.aihub.qualcomm.com/en/run/android/quickstart.md),
+    [API reference](https://geniex.aihub.qualcomm.com/en/run/android/api-reference.md), [repository](https://github.com/qualcomm/GenieX)).
+    Models: any GGUF through a llama.cpp runtime, and Qualcomm AI Hub models pre-compiled per chipset (home,
+    quickstart). Chips: "runs only on Qualcomm Snapdragon" (repository); on Android the quickstart asks for a
+    Snapdragon 8 Elite or 8 Elite Gen 5, with the llama.cpp runtime on Hexagon NPU, Adreno GPU (OpenCL) or CPU.
+    Beyond chat: vision-language models and an OpenAI-compatible server (home, repository). Tools, speech and
+    embeddings are not named as features; the API reference shows tool definitions passed to `applyChatTemplate()` and
+    an `audioPaths` field, with no description of either as a feature. Platforms: Android, Windows ARM64, Linux ARM64
+    (home). Phones: no tested devices on any page read. Status: "developer preview"; BSD 3-Clause (home, repository).
+  - **Llamatik** (page: [repository](https://github.com/ferranpons/Llamatik)). Models: GGUF for language and vision
+    models. Chips: native builds are CPU-only except macOS (Metal); Vulkan is a build option for Android; no NPU
+    mention. Beyond chat: built-in and custom tools, schema-constrained JSON, vision, on-device transcription,
+    embeddings, local RAG, a server in a separate repository. Platforms: Android, iOS, desktop (JVM), WASM. Phones:
+    no test devices named. Status: the page says it is "already used in production apps"; code under MIT.
+- **Evidence:** the pages above, fetched 2026-12-06. Where the first reading made on the same day (design notes,
+  `docs/design/readme.md`, section 8) differed, this reading was used: LiteRT-LM's phones were first read as five
+  Android phones and two iPhones, and the overview names four phones, not described as tested.
+- **Not measured:** none of the three SDKs was installed or run, so nothing here says whether a listed feature works
+  or how fast it is; no page of any project outside those listed was read (GenieX's models and platforms pages, and
+  LiteRT-LM's technical overview, were not); the fetch tool summarises pages, so a cell is only as exact as that
+  summary. "Not stated" means the pages read do not say it, not that the project lacks it. The pages change; this is
+  December 2026.
+- **Means:** GenieX also runs GGUF models on the Hexagon NPU from an Android app, so the README claims the work Llama
+  Bro did (the NPU in a normal release build, its fixes and measurements: [F36](#f36), [F62](#f62)), never that it
+  is the only project that does it. The alternatives are ahead on platforms (all three), and LiteRT-LM on the phones
+  named and on a marked-stable API. No row compares speed.
+- **Feeds:** the README's Compared section; `docs/design/readme.md` section 8.
+
 ## Index by ID
 
 | ID | Short name | Feeds |
 |---|---|---|
+| F231 | Compared with LiteRT-LM, GenieX and Llamatik, from their own pages; GenieX also runs GGUF on the Hexagon NPU from an app | README Compared |
 | F230 | Release AAR sizes of the eight library modules: core 9.8 MB download, 23.3 MB installed; pure-Kotlin modules under 0.5 MB | F79 |
 | F229 | The demo's English in ~860 literals; stored, assembled and number text needed more than a resource | D264 |
 | F228 | Settings saves on the app scope could land out of order; ordered now (2.2.1-alpha) | F226, F227 |
