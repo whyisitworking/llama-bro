@@ -33,6 +33,7 @@
   <img src="assets/readme/demo-voice.webp" width="240" alt="The demo app's voice mode with LFM3 Omni 2B, listening: the glowing llama, &quot;Listening&quot;, and the microphone button">
   <br>
   <a href="https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk"><img src="https://img.shields.io/badge/Download-the%20demo%20APK-F7883F?style=for-the-badge&logo=android&logoColor=white" alt="Download the demo APK"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo"><img src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-7B44F6?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get the demo app on Google Play"></a>
   <br>
   <sub>The <a href="demo/README.md">demo app</a>, built on the SDK. For arm64 phones on Android 10 and up.</sub>
 </p>
@@ -251,8 +252,8 @@ Anthropic Messages formats.
 ## The demo app
 
 The [demo app](demo/README.md) is a full chat app built on the SDK, and the quickest way to see what it can do on your
-phone. [Download the APK](https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk), or
-build `:demo:app` from source.
+phone. Get it on [Google Play](https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo), [download the APK](https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk),
+or build `:demo:app` from source.
 
 - **Models.** Six suggested models that fit your phone, Hugging Face search that shows how each file will run before
   you download it, and downloads that carry on in the background and resume where they stopped.
