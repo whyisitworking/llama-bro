@@ -4896,12 +4896,14 @@ Decision:
 - The Demo app section is a table of two rows by three: six screens of one shape, each over a caption of at most six
   words that names the screen and adds what the picture cannot show. The facts line, the download buttons and one
   link to the demo's guide stay; the claims, the details and the "Built with" lines go.
-- Its pictures are six images in `assets/readme/`: the two phone shots of D263 and four of the app's committed test
-  renders cropped to the same shape, each replaced by a phone shot as the owner takes it.
+- Its pictures are in `assets/readme/`, a dark and a light image of one shape for each screen, chosen by the reader's
+  theme: in dark, the two phone shots of D263 and four of the app's committed test renders cropped to the same shape;
+  in light, six test renders, since the phone shots exist only in dark. Each is replaced by a phone shot as the owner
+  takes it.
 - Copy across the page uses fewer words in a professional tone: noun phrases that name the thing, no slogans, nothing
   addressed to the reader to coax, nothing that explains what a picture or a snippet already shows. The dependency
   table's column is "Purpose"; "Built on llama.cpp" lists a problem and its fix.
 Tests: `sdk/scripts/tests/readme-structure-test.py` holds the six screens, one picture a cell and the caption's six
-words, beside the caps D266 named.
+words and its dark source, beside the caps D266 named.
 Consequences: a screen's link to the SDK part behind it is left to the Features grid. The design is
 [docs/design/readme.md](design/readme.md).

@@ -183,12 +183,15 @@ most six words beneath it. The table has no fixed widths, so it scales with the 
 A caption names what the screen is and adds what the picture cannot show (that the chat is offline, that the voice can
 be interrupted). It is a noun phrase, never a slogan and never an explanation of the picture.
 
-**Pictures.** Six images of one shape in `assets/readme/`, dark in both themes: `demo-chat.webp` and `demo-voice.webp`
-are the phone shots of D263; `demo-library.webp`, `demo-server.webp`, `demo-processor.webp` and `demo-models.webp` are
-the app's committed test renders (`Library-Searching`, `Docked-Tall`, `Settings-Processor`, `Models-Pick` under
-`demo/app/src/test/snapshots/`) cropped to the phone shots' shape and corners. Each is replaced by a phone shot as the
-owner takes it; the chat and voice screens are meant to become short looping clips. Six pictures amends D132, which
-allowed two ([D266](../decisions.md#d266), [D268](../decisions.md#d268)).
+**Pictures.** Each screen is two images of one shape in `assets/readme/`, chosen by the reader's theme through
+`<picture>`, so nothing moves when the theme changes. Dark: `demo-chat.webp` and `demo-voice.webp` are the phone shots
+of D263; `demo-library.webp`, `demo-server.webp`, `demo-processor.webp` and `demo-models.webp` are the app's committed
+test renders (`Library-Searching`, `Docked-Tall`, `Settings-Processor`, `Models-Pick` under
+`demo/app/src/test/snapshots/`) cropped to the phone shots' shape and corners. Light: the same four renders in their
+light variants, with `Chat-Document-Reading` for the chat and the design system's `VoiceMode-Listening` for the voice,
+as `demo-<screen>-light.webp`; the phone shots exist only in dark, so the light chat shows another conversation. Each
+is replaced by a phone shot as the owner takes it; the chat and voice screens are meant to become short looping
+clips. Twelve pictures amends D132, which allowed two ([D266](../decisions.md#d266), [D268](../decisions.md#d268)).
 
 ### 4. What's new
 

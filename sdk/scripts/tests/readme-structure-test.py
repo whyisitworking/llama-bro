@@ -182,6 +182,8 @@ class ReadmeStructureTest(unittest.TestCase):
         self.assertEqual(len(cells), 6, "the Demo app shows six screens")
         for cell in cells:
             self.assertEqual(len(re.findall(r"<img\b", cell)), 1, cell[:60])
+            # the screen follows the reader's theme: a dark source beside the light picture
+            self.assertRegex(cell, r'<source media="\(prefers-color-scheme: dark\)" srcset="[^"]+"', cell[:60])
             caption = re.sub(r"<[^>]+>", " ", cell).split()
             self.assertTrue(1 <= len(caption) <= 6, f"a caption is at most six words: {' '.join(caption)}")
         self.assertNotIn("<li>", demo, "the gallery carries no lists")
