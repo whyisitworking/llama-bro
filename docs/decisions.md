@@ -311,8 +311,9 @@ its amendments to know what holds now.
 | [D263](#d263) The README's two screens are taken on the phone, dark, with real replies | 2026-12-05 | |
 | [D264](#d264) The demo speaks eight languages besides English; its words are string resources | 2026-12-06 | |
 | [D265](#d265) Replies can be reported from inside the app, to the developer's Google Form | 2026-12-06 | |
-| [D266](#d266) The README is one page that answers a visitor's questions in the order they ask them | 2026-12-06 | |
+| [D266](#d266) The README is one page that answers a visitor's questions in the order they ask them | 2026-12-06 | [D268](#d268) |
 | [D267](#d267) The banner is the logo beside the name in light and black, one image for each theme | 2026-12-06 | |
+| [D268](#d268) The README's Demo app is a gallery, and its copy is brief and plain | 2026-12-06 | |
 
 ---
 
@@ -4824,7 +4825,7 @@ responses; the app cannot answer them.
 <a id="d266"></a>
 ### D266. The README is one page that answers a visitor's questions in the order they ask them
 
-Status: Decided (2026-12-06, the owner's choices between sketches). Amends D132.
+Status: Decided (2026-12-06, the owner's choices between sketches). Amends D132. Amended by D268.
 
 Context: The README had the right material in the wrong shape: Usage was ten groups of twenty code blocks with no common
 frame, Performance one tall image, the demo's two screens at the top, and nothing took a reader from an empty project
@@ -4882,3 +4883,25 @@ Consequences: the two images are about 145 kB and 221 kB, against 15 kB for the 
 falloff into the page needs an alpha channel kept nearly exact. The repository's social preview image is the owner's to redo in the same style. A
 larger original of the logo, if one exists, would make a sharper banner; the repository's own artwork is 432 px. The
 dark image's logo was cut from the previous banner, and the light image's outline is the vector.
+
+<a id="d268"></a>
+### D268. The README's Demo app is a gallery, and its copy is brief and plain
+
+Status: Decided (2026-12-06, the owner's choice). Amends D266.
+
+Context: D266's Demo app set each screen beside a claim, a sentence, three details and the SDK part behind it. The
+words restated what the screens showed, and the claims were written as slogans. The owner asked for a gallery with a
+few words under each screen, in a professional tone, and then for the same standard across the page.
+Decision:
+- The Demo app section is a table of two rows by three: six screens of one shape, each over a caption of at most six
+  words that names the screen and adds what the picture cannot show. The facts line, the download buttons and one
+  link to the demo's guide stay; the claims, the details and the "Built with" lines go.
+- Its pictures are six images in `assets/readme/`: the two phone shots of D263 and four of the app's committed test
+  renders cropped to the same shape, each replaced by a phone shot as the owner takes it.
+- Copy across the page uses fewer words in a professional tone: noun phrases that name the thing, no slogans, nothing
+  addressed to the reader to coax, nothing that explains what a picture or a snippet already shows. The dependency
+  table's column is "Purpose"; "Built on llama.cpp" lists a problem and its fix.
+Tests: `sdk/scripts/tests/readme-structure-test.py` holds the six screens, one picture a cell and the caption's six
+words, beside the caps D266 named.
+Consequences: a screen's link to the SDK part behind it is left to the Features grid. The design is
+[docs/design/readme.md](design/readme.md).

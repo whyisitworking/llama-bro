@@ -176,11 +176,15 @@ class ReadmeStructureTest(unittest.TestCase):
     def test_caps(self):
         news = table_data_rows(section("What's new"))
         self.assertLessEqual(len(news), 4)
+        # the Demo app is a gallery: six screens, each one picture over a caption of at most six words
         demo = section("Demo app")
-        rows = re.findall(r"<tr>(.*?)</tr>", demo, re.S)
-        self.assertEqual(len(rows), 6)
-        for row in rows:
-            self.assertEqual(row.count("<li>"), 3)
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", demo, re.S)
+        self.assertEqual(len(cells), 6, "the Demo app shows six screens")
+        for cell in cells:
+            self.assertEqual(len(re.findall(r"<img\b", cell)), 1, cell[:60])
+            caption = re.sub(r"<[^>]+>", " ", cell).split()
+            self.assertTrue(1 <= len(caption) <= 6, f"a caption is at most six words: {' '.join(caption)}")
+        self.assertNotIn("<li>", demo, "the gallery carries no lists")
         self.assertLessEqual(len(table_data_rows(section("Built on llama.cpp"))), 6)
         faq = [line for line in lines_of(section("FAQ")) if re.match(r"\*\*[^*]+\?\*\*", line)]
         self.assertLessEqual(len(faq), 4)
@@ -249,7 +253,7 @@ class ReadmeStructureTest(unittest.TestCase):
 
     def test_each_status_list_is_at_most_four_items(self):
         status = section("Status")
-        for label in ["Look elsewhere", "Known issues", "Next"]:
+        for label in ["Not yet suited", "Known issues", "Next"]:
             with self.subTest(label):
                 self.assertLessEqual(len(bullets_after(label, status)), MAX_STATUS_ITEMS)
 

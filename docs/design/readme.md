@@ -60,7 +60,7 @@ Each was put to the owner as a choice between sketches. The picks:
 | First visual | The four-number strip | Code first (says nothing to a non-developer); the two phone shots (presents an app, not an SDK); a looping clip (waits on a recording) |
 | Features | A grid of cards, three across | Four groups of bullets (reads as a list); one twelve-row table (too much at once) |
 | Performance | Three small charts and a test bench | Tables only (no graph); one wide chart; charts plus the numbers table (longest) |
-| Demo app | Six highlights, each a screen beside a claim, three details and the SDK part behind it | Four shots and five lines (the owner: "a half-hearted effort"); three acts of three screens; a wall of eight; a tour by feature. All of these order the app by screen, and so lead with chat and search, which every such app has |
+| Demo app | A gallery of six screens, a few words under each | Four shots and five lines (the owner: "a half-hearted effort"); six highlights, each a screen beside a claim, three details and the SDK part behind it (built first; the owner: "stating the obvious"); three acts of three screens; a wall of eight; a tour by feature |
 | Order | Widest audience first: see it, build with it, judge it, meet it. Demo app above Installation, Installation directly above Usage | Usage before Installation, as first designed (the owner: "the installation should move up"); Installation moved alone, which puts a version catalog on the second screen and the demo almost seven screens down; demo and Performance both before Installation, which puts the first Kotlin six screens down |
 | Story | Five sentences under a timeline strip; the full timeline in its own file | The fifteen-row table trimmed, folded or unchanged (the owner: "let's not bore people"); three moments as cards; no story section |
 | Additions | All four: dependency sizes, "use it when", a comparison, a short FAQ | |
@@ -110,7 +110,7 @@ core's own `tool` takes a schema string. The Models frame names two modules beca
 | | **See it** (everyone) | | | |
 | 1 | Top | What is it? | Banner, pitch, badges, two buttons, the stat strip, a row of jump links | One screen |
 | 2 | Features | What can it do? | The grid | Twelve cards, no code |
-| 3 | Demo app | Can I see it, and why this one? | Facts line, six highlights | Six rows, three details each |
+| 3 | Demo app | Can I see it? | Facts line, a gallery of six screens | Six screens, a caption of six words each |
 | 4 | What's new | Is it alive? | Release table | Four rows |
 | | **Build with it** (developers) | | | |
 | 5 | Installation | What do I add, and will it run? | Version catalog, dependency table, hardware table | One row per dependency |
@@ -147,7 +147,8 @@ The two phone shots leave the top for Demo app. The Highlights list goes: the st
 ### 2. Features
 
 One sentence: twelve things one Kotlin API does, each running inside the app's process. The pitch at the top already
-says there is no server, no port and no API key, and that nothing leaves the device. Then an HTML table of four rows by three columns. A card is the feature's name,
+says there is no server, no port and no API key, and that nothing leaves the device. Then an HTML table of four rows by
+three columns. A card is the feature's name,
 linked to its Usage frame, and at most fifteen words, in one or two short sentences. Where a benchmark number exists
 the card carries it, in its marker: Voice (`voice.extra.firstAudioMs/1000`), Search (`embed-npu`, `rerank-npu`), Speed
 (`edit-off`, `edit-ngram-mtp`).
@@ -157,47 +158,37 @@ columns by six rows in the same order; no other layout.
 
 ### 3. Demo app
 
-The six were chosen as the things the three readers care about most, asked of each in turn. The page makes no
-comparison with other apps here.
+A gallery: the pictures carry the section, and each caption adds only what its picture cannot show.
 
-| Reader | Cares about | Highlights that answer it |
-|---|---|---|
-| Someone using the app | Privacy, speaking to it, their own files, not having to understand models | 1, 2, 3, 6 |
-| A developer | What the SDK can build; the phone as a server; the chips | 4, 5, and each row's "Built with" |
-| A business | No bill per message, data that stays on the device, a product that has shipped | 1, 3, and the opening sentence |
-
-**The parts, in order:** one opening line ("A real app on Google Play, built on nothing but the SDK's public API. Six
-things to try in it."); a facts line of
-five counts of the app, typed by hand (6 suggested models, 4 think levels, 3 chips, 9 languages, 0 accounts), counted
-from the app's sources when the page was written and again at each release: the pinned models table in
-`demo/catalog/pin.md`, the levels in `demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`, the
+**The parts, in order:** one opening sentence (a chat app on Google Play, built on the SDK's public API alone); a facts
+line of five counts of the app, typed by hand (6 suggested models, 4 thinking levels, 3 processors, 9 languages, 0
+accounts), counted from the app's sources when the page was written and again at each release: the pinned models table
+in `demo/catalog/pin.md`, the levels in `demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`, the
 `DeviceKind` values in `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`, the demo's language folders
 (`values` plus each `values-xx`, not `values-night`) under `demo/app/src/main/res/`, and `PRIVACY.md` for accounts; the
-two download buttons; six rows; one "Also" line for the rest (pictures, voice messages, dictation, edit and regenerate,
-glass, layouts, themes); it leaves out the think levels and the languages, which the facts line counts.
+two download buttons; the gallery; one link to the demo's own guide.
 
-**A row** is a two-column table row: a phone screen on the left, about 160 px wide, and on the right a claim in bold,
-one sentence, three details and "Built with", which names the SDK part behind it.
+**The gallery** is a table of two rows by three. A cell is one screen at the cell's full width and a caption of at
+most six words beneath it. The table has no fixed widths, so it scales with the page and stays three across on a phone.
 
-| # | Claim | Details | Built with | Source |
-|--:|---|---|---|---|
-| 1 | Turn on airplane mode. It still answers. | No account, analytics or ads; everything stays on the phone and out of cloud backups; online only when asked | `llamabro`, in-process | `PRIVACY.md` |
-| 2 | Talk to it. Talk over it. | A pause sends the turn; speaking over a reply stops it; captions, turns kept in the chat | `model.voiceSession` | D147, D191, `demo/README.md` |
-| 3 | Ask your own documents. | A PDF, text or Markdown file in a chat; a library the model searches; sources shown | `llamabro-rag` | [rag.md](rag.md), `demo/README.md` |
-| 4 | Your phone, serving your laptop. | llama-server's API for curl, the OpenAI Python client and Claude Code; pairing approved on the phone; a docked view | `llamabro-server` | [server.md](server.md), F189 |
-| 5 | Pick the chip. | Automatic, NPU, GPU or CPU; where the model really runs and why; the NPU's and the CPU's measured reading speeds, each with its marker and no ratio | `DevicePolicy`, `loadReport` | D72, `qwen-npu` and `qwen-cpu` |
-| 6 | It knows what your phone can run. | Suggested by purpose; size before download, too-big ones apart; chat before the download ends | `llamabro-hub` | D130, `demo/README.md` |
+| # | Screen | Caption | Reader it speaks to |
+|--:|---|---|---|
+| 1 | Chat | Offline chat, fully on-device | Someone using the app; a business |
+| 2 | Voice | Hands-free voice with interruption | Someone using the app |
+| 3 | Library | On-device document search | Someone using the app; a business |
+| 4 | Server, docked | llama-server API over Wi-Fi | A developer |
+| 5 | Processor | Choice of NPU, GPU or CPU | A developer |
+| 6 | Models | Models matched to device memory | Someone using the app |
 
-The voice row carries no figure: the Voice card and the stat strip give the time from the turn being sent to the first
-audio (`voice.extra.firstAudioMs`), and say so, since hands-free listening waits for a pause before it sends.
+A caption names what the screen is and adds what the picture cannot show (that the chat is offline, that the voice can
+be interrupted). It is a noun phrase, never a slogan and never an explanation of the picture.
 
-**Pictures.** Rows 1 and 2 use the two phone shots of D263 and are meant to become short looping clips (a reply
-streaming with airplane mode on; talking over the voice), since a still shows neither. Rows 3 to 6 need a phone shot
-each. Until a row's shot exists it uses the app's committed test render of that screen
-(`demo/app/src/test/snapshots/`), so the section ships whole: `Library-Searching` for row 3, `Docked-Tall` for row 4,
-`Settings-Processor` for row 5 and `Models-Pick` for row 6. Row 4 shows the docked view and not `Server-Serving`,
-which is twice as tall. Six pictures, two of them clips, amends D132, which allowed two
-([D266](../decisions.md#d266)).
+**Pictures.** Six images of one shape in `assets/readme/`, dark in both themes: `demo-chat.webp` and `demo-voice.webp`
+are the phone shots of D263; `demo-library.webp`, `demo-server.webp`, `demo-processor.webp` and `demo-models.webp` are
+the app's committed test renders (`Library-Searching`, `Docked-Tall`, `Settings-Processor`, `Models-Pick` under
+`demo/app/src/test/snapshots/`) cropped to the phone shots' shape and corners. Each is replaced by a phone shot as the
+owner takes it; the chat and voice screens are meant to become short looping clips. Six pictures amends D132, which
+allowed two ([D266](../decisions.md#d266), [D268](../decisions.md#d268)).
 
 ### 4. What's new
 
@@ -211,7 +202,7 @@ Requirements in one line. The version catalog, then a `dependencies` block holdi
 needs (the BOM, `llamabro` and `llamabro-hub`, which holds `LlamaBroHub`), each line saying what it is for. The two
 folded variants (no catalog, KSP) stay. Then "Add the rest as you need it" and one table, which replaces Modules:
 
-| Dependency | Add it when | Size | As |
+| Dependency | Purpose | Size | As |
 |---|---|--:|---|
 | `llamabro-bom` | Always: it keeps every module on one version | | `platform` |
 | `llamabro` | Always: the engine and every feature not listed below | measured | `implementation` |
@@ -220,7 +211,7 @@ folded variants (no catalog, KSP) stay. Then "Add the rest as you need it" and o
 
 Size is the module's own release AAR at the published version, in MB, without the libraries it brings
 ([F230](../research/findings.md#f230), which records the installed size beside it). A row that brings a large library
-with it (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`) says so in "Add it when". The `ksp` and test
+with it (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`) says so in "Purpose". The `ksp` and test
 rows show no size, since they do not ship in the app. [F79](../research/findings.md#f79) has figures from an earlier
 phase (the core: an 8.44 MB AAR, 20.5 MB of native code installed); they are not reused.
 
@@ -252,8 +243,8 @@ What the earlier page's extra snippets showed (chip choice, LoRA, `estimateFit`,
 documents each.
 
 The Chat frame's snippet shows the calls the quick start does not: `chat.ask` (wait for the whole reply),
-`chat.regenerate` and `chat.toJson`. The section opens with one sentence, "Load a model once; every feature after that
-is a call on it."
+`chat.regenerate` and `chat.toJson`. The section opens with one sentence, "Load a model once; each feature is a call on
+it."
 
 One sentence closes the section: every other llama-server route is one call, `model.rawRequest`, linked to the guide's
 "Without a conversation".
@@ -334,7 +325,7 @@ measured; the Compared table states who else does it.
 
 ### 9. Built on llama.cpp
 
-A table of three columns: what broke, what Llama Bro did, the finding. Six rows, chosen from the seven bullets of the
+A table of three columns: the problem, the fix, the finding. Six rows, chosen from the seven bullets of the
 earlier "Under the hood". The sentence crediting llama.cpp for the speed stays above it, and the links to the patches,
 architecture, decisions and findings stay beneath.
 
@@ -342,7 +333,7 @@ architecture, decisions and findings stay beneath.
 
 "Alpha" in one sentence, then three lists of at most four lines:
 
-- **Use it when / look elsewhere when.** From facts already on the page: Android only until the roadmap's Kotlin
+- **Suited to / not yet suited to.** From facts already on the page: Android only until the roadmap's Kotlin
   Multiplatform step, arm64 only, one phone tested, an API that still changes between alphas.
 - **Known issues.** Three, as the earlier page listed them.
 - **Next.** The roadmap's lines, with the link to `ROADMAP.md`.
@@ -376,7 +367,9 @@ Documentation, Contributing and License.
 ## Prose
 
 - A section's opening sentence is at most 25 words. A card is at most fifteen words in all.
-- Say what the app gains before how it works. "A reply shaped by your data class", then the grammar.
+- Fewer words, in a professional tone: a noun phrase that names the thing ("Streaming replies, reasoning, regeneration
+  and saved conversations"), never a slogan, a tease addressed to the reader, or an explanation of what a picture or a
+  snippet already shows.
 - One name per thing, the feature list's. "Typed output", never also "structured output".
 - No sentence that only introduces the next thing.
 - Nothing is said twice on the page: a figure or a fact has one home, and the other places link to it or leave it out.
