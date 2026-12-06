@@ -123,7 +123,7 @@ core's own `tool` takes a schema string. The Models frame names two modules beca
 | | **Meet it** | | | |
 | 11 | FAQ | Quick doubts | Questions with one-sentence answers | Four |
 | 12 | Story | Who built it, and why? | Timeline strip, one paragraph | Six dots, five sentences |
-| 13 | Footer | Where next? | Documentation, contributing, licence | As today |
+| 13 | Footer | Where next? | Documentation, contributing, licence | Three headings: Documentation, Contributing, License |
 
 The order runs from the widest audience to the narrowest. Everyone understands the first four sections; nothing after
 the first line of Gradle speaks to someone who is not a developer, so the demo comes before it. Installation sits
@@ -170,10 +170,10 @@ things to try in it."); a facts line of
 five counts of the app, typed by hand (6 suggested models, 4 think levels, 3 chips, 9 languages, 0 accounts), counted
 from the app's sources when the page was written and again at each release: the pinned models table in
 `demo/catalog/pin.md`, the levels in `demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`, the
-`DeviceKind` values in `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`, the demo's `values*` folders
-under `demo/app/src/main/res/`, and `PRIVACY.md` for accounts; the two download buttons; six rows; one "Also" line
-for the rest (pictures, voice messages, dictation, think
-levels, edit and regenerate, glass, layouts, themes, languages).
+`DeviceKind` values in `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`, the demo's language folders
+(`values` plus each `values-xx`, not `values-night`) under `demo/app/src/main/res/`, and `PRIVACY.md` for accounts; the
+two download buttons; six rows; one "Also" line for the rest (pictures, voice messages, dictation, think levels, edit
+and regenerate, glass, layouts, themes, languages).
 
 **A row** is a two-column table row: a phone screen on the left, about 160 px wide, and on the right a claim in bold,
 one sentence, three details and "Built with", which names the SDK part behind it.
@@ -410,8 +410,6 @@ later as their own commit.
 
 - The exact words of each card, frame sentence and What's new line, within the caps. The story's paragraph is drafted
   for the owner to edit: it is their voice.
-- The exact words of each card, frame sentence and What's new line stay within the caps, and the snippets stay real
-  public API; a later edit changes them under the rules above.
 - The stat strip's labels stay as `bench.py` draws them unless the owner asks for other words.
 
 ## Needs the owner
