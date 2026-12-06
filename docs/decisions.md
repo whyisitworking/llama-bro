@@ -4873,10 +4873,12 @@ Decision:
   `assets/llama-bro-banner-light.webp`, each 1600 by 640 with a transparent background. Nothing in either reaches the
   image's edge, so the banner fades into the page whatever its colour, GitHub's dimmed theme included.
 - Dark: a wide navy and violet glow under the whole lockup, a trace of orange under the name, the name in near-white.
-- Light: a dark stage behind the logo alone, since its white outline needs one, with a violet halo; the name in dark
-  ink on the page itself.
+- Light: the app's own light-theme logo (D191), the artwork with its haze cut under the traced outline in the ink
+  (`logo_llama_glow.webp`, `logo_llama_outline.xml`, as `Logo.kt` draws it), on a lavender wash with a trace of peach
+  under the name; the name in the same ink. A dark patch behind the dark logo was tried first and did not belong on a
+  light page.
 - No tagline: the line beneath the banner already says what the project is.
-Consequences: the two images are about 200 kB and 115 kB, against 15 kB for the opaque one, because a smooth falloff
-needs a lossless alpha channel. The repository's social preview image is the owner's to redo in the same style. A
-larger original of the logo, if one exists, would make a sharper banner; the repository's own logo file is 432 px, and
-these were composed from the previous banner's.
+Consequences: the two images are about 145 kB and 221 kB, against 15 kB for the opaque one: a smooth
+falloff into the page needs an alpha channel kept nearly exact. The repository's social preview image is the owner's to redo in the same style. A
+larger original of the logo, if one exists, would make a sharper banner; the repository's own artwork is 432 px. The
+dark image's logo was cut from the previous banner, and the light image's outline is the vector.
