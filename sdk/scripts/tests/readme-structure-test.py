@@ -16,12 +16,20 @@ RELEASE_NOTES = (ROOT / "docs" / "release-notes.md").read_text()
 
 SECTIONS = ["Features", "Demo app", "What's new", "Installation", "Usage", "Performance", "Compared",
             "Built on llama.cpp", "Status", "FAQ", "Story", "Documentation", "Contributing", "License"]
+FEATURE_IDS = ["chat", "tools", "typed-output", "images", "transcription", "voice", "models", "search", "documents",
+               "speed", "server", "testing"]
 FEATURES = ["Chat", "Tools", "Typed output", "Images", "Transcription", "Voice", "Models", "Search", "Documents",
             "Speed", "Server", "Testing"]
 SIZED = ["llamabro", "llamabro-hexagon", "llamabro-opencl", "llamabro-hub", "llamabro-hub-work", "llamabro-typed",
          "llamabro-rag", "llamabro-server"]
 MAX_SNIPPET_LINES = 5
 MAX_CODE_COLUMNS = 100
+MAX_CARD_WORDS = 15
+MAX_OPENING_WORDS = 25
+MAX_STORY_SENTENCES = 5
+MAX_STATUS_ITEMS = 4
+OPENS_WITH_PROSE = ["Features", "Demo app", "Installation", "Usage", "Performance", "Compared", "Built on llama.cpp",
+                    "Status"]
 
 
 def lines_of(text):
@@ -74,6 +82,24 @@ def frames():
     return [f for f in result if not f[0].startswith("### Quick start")]
 
 
+def plain(text):
+    """Prose as a reader counts it: markers, tags and link targets gone, link text kept, code marks dropped."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    return re.sub(r"\s+", " ", text.replace("`", "")).strip()
+
+
+def sentences(text):
+    return [s for s in re.split(r"(?<=[.!?])\s+", plain(text)) if s]
+
+
+def opening_sentence(name):
+    """The first sentence of the section's first prose paragraph."""
+    paragraph = next(p for p in re.split(r"\n\s*\n", section(name)) if p.strip())
+    return sentences(paragraph)[0]
+
+
 def fenced_blocks(text):
     return re.findall(r"^```[^\n]*\n(.*?)^```", text, re.M | re.S)
 
@@ -97,7 +123,7 @@ def table_data_rows(text):
 def bullets_after(label, text):
     """The `- ` items of the list that follows the bold label `**label**`."""
     lines = lines_of(text)
-    start = next(i for i, line in enumerate(lines) if line.startswith(f"**{label}"))
+    start = next(i for i, line in enumerate(lines) if f"**{label}" in line)
     items = []
     for line in lines[start + 1:]:
         if line.startswith("- "):
@@ -188,11 +214,44 @@ class ReadmeStructureTest(unittest.TestCase):
 
     def test_versions_are_the_latest_release(self):
         released = re.findall(r"^## (\d+\.\d+\.\d+-alpha)", RELEASE_NOTES, re.M)[0]
-        for block in fenced_blocks(README):
-            for version in re.findall(r"\d+\.\d+\.\d+-alpha", block):
-                self.assertEqual(version, released)
+        # every literal, in a fence or inline, except What's new's rows, which name the past releases,
+        # and a picture's alt text, which names the dates of a story
+        without_history = "\n".join(re.sub(r'alt="[^"]*"', "", line) for line in lines_of(README)
+                                    if not re.match(r"\| \*\*\d", line))
+        versions = re.findall(r"\d+\.\d+\.\d+-alpha", without_history)
+        self.assertTrue(versions)
+        for version in versions:
+            self.assertEqual(version, released)
         first = table_data_rows(section("What's new"))[0][0]
         self.assertIn(released, first)
+
+    def test_a_feature_card_is_at_most_fifteen_words(self):
+        cards = re.findall(r'<td[^>]*><a href="#[^"]+">[^<]+</a><br>(.*?)</td>', section("Features"), re.S)
+        self.assertEqual(len(cards), len(FEATURES))
+        for name, card in zip(FEATURES, cards):
+            with self.subTest(name):
+                self.assertLessEqual(len(plain(card).split()), MAX_CARD_WORDS, plain(card))
+
+    def test_a_feature_card_links_its_own_frame(self):
+        links = re.findall(r'<td[^>]*><a href="#([^"]+)">([^<]+)</a><br>', section("Features"))
+        self.assertEqual([name for _, name in links], FEATURES)
+        self.assertEqual([target for target, _ in links], FEATURE_IDS)
+
+    def test_a_section_opens_with_a_sentence_of_at_most_twenty_five_words(self):
+        for name in OPENS_WITH_PROSE:
+            with self.subTest(name):
+                opening = opening_sentence(name)
+                self.assertLessEqual(len(opening.split()), MAX_OPENING_WORDS, opening)
+
+    def test_the_story_is_at_most_five_sentences(self):
+        paragraph = next(p for p in re.split(r"\n\s*\n", section("Story")) if p.startswith("I "))
+        self.assertLessEqual(len(sentences(paragraph)), MAX_STORY_SENTENCES)
+
+    def test_each_status_list_is_at_most_four_items(self):
+        status = section("Status")
+        for label in ["Look elsewhere", "Known issues", "Next"]:
+            with self.subTest(label):
+                self.assertLessEqual(len(bullets_after(label, status)), MAX_STATUS_ITEMS)
 
     def test_the_apk_link_is_unchanged(self):
         # the release workflow depends on it (.github/workflows/release.yml)

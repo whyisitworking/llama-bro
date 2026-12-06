@@ -41,7 +41,7 @@
 
 ## Features
 
-One Kotlin API over llama.cpp's engine, running inside your app's process: no server, no port, no API key.
+Twelve things one Kotlin API does, each running inside your app's process.
 
 <table>
 <tr>
@@ -56,7 +56,7 @@ One Kotlin API over llama.cpp's engine, running inside your app's process: no se
 </tr>
 <tr>
 <td><a href="#models">Models</a><br>Any GGUF, by its Hugging Face name. Downloads resume and verify.</td>
-<td><a href="#search">Search</a><br>Embeddings and rerank: <!-- bench:embed-npu.extra.itemsPerSecond -->102<!-- /bench --> and <!-- bench:rerank-npu.extra.itemsPerSecond -->239<!-- /bench --> a second on the NPU.</td>
+<td><a href="#search">Search</a><br><!-- bench:embed-npu.extra.itemsPerSecond -->102<!-- /bench --> embeddings or <!-- bench:rerank-npu.extra.itemsPerSecond -->239<!-- /bench --> reranks a second on the NPU.</td>
 <td><a href="#documents">Documents</a><br>Answers from your own files, searched on the phone.</td>
 </tr>
 <tr>
@@ -97,7 +97,7 @@ Built with <code>llamabro</code>: the engine runs inside the app's process.
 <td width="180" valign="top"><img src="assets/readme/demo-voice.webp" width="160" alt="The demo app's voice mode with LFM3 Omni 2B, listening: the glowing llama, &quot;Listening&quot;, and the microphone button"></td>
 <td>
 <b>Talk to it. Talk over it.</b><br>
-A spoken conversation with a model on the phone. It starts speaking <!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s after your turn is sent.
+A spoken conversation with a model on the phone, with no button to hold.
 <ul>
 <li>Hands-free: a pause sends your turn</li>
 <li>Speak over a reply and it stops to listen</li>
@@ -160,8 +160,8 @@ Built with <code>llamabro-hub</code>.
 </tr>
 </table>
 
-**Also:** pictures · voice messages · dictation · four think levels · edit and regenerate · frosted glass · two
-layouts · light and dark · nine languages. The [demo app's guide](demo/README.md) lists all of it.
+**Also:** pictures · voice messages · dictation · edit and regenerate · frosted glass · two layouts · light and dark.
+The [demo app's guide](demo/README.md) lists all of it.
 
 ## What's new
 
@@ -237,8 +237,8 @@ ksp(libs.llamabro.typedKsp)
 
 </details>
 
-Add the rest as you need it. Size is what a dependency adds to your app's download, in MB: its release AAR at the
-published version ([F230](docs/research/findings.md#f230)).
+Add the rest as you need it. Size is the module's own release AAR at the published version, in MB, without the libraries it brings
+([F230](docs/research/findings.md#f230)).
 
 | Dependency | Add it when | Size (MB) | As |
 |---|---|--:|---|
@@ -268,7 +268,7 @@ issue you can open.
 
 ## Usage
 
-Each frame below uses the names the quick start defines: `llama`, `hub`, `model` and `chat`.
+Load a model once; every feature after that is a call on it.
 
 ### Quick start
 
@@ -290,11 +290,12 @@ chat.send("Explain Kotlin coroutines in one paragraph.").collect()   // streams 
 <a id="chat"></a>
 ### Chat `llamabro`
 
-Replies stream into state your screen collects.
+Wait for a whole reply, make a new one, or save the chat and carry on later.
 
 ```kotlin
-chat.send("Explain Kotlin coroutines in one paragraph.").collect()
-val answer = chat.ask("Now show me one.").valueOrNull()   // or wait for the whole reply
+val answer = chat.ask("Now show me one.").valueOrNull()   // waits for the whole reply
+chat.regenerate().collect()                                // a new reply in place of the last one
+val saved = chat.toJson()                                  // store it anywhere
 ```
 
 More: [a chat screen in five minutes](sdk/README.md#five-minutes-a-chat-screen) ·
