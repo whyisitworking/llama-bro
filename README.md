@@ -33,7 +33,7 @@
   <img src="assets/readme/demo-voice.webp" width="240" alt="The demo app's voice mode with LFM3 Omni 2B, listening: the glowing llama, &quot;Listening&quot;, and the microphone button">
   <br>
   <a href="https://github.com/whyisitworking/llama-bro/releases/latest/download/llama-bro-demo.apk"><img src="https://img.shields.io/badge/Download-the%20demo%20APK-F7883F?style=for-the-badge&logo=android&logoColor=white" alt="Download the demo APK"></a>
-  <a href="https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo"><img src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-7B44F6?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get the demo app on Google Play"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.suhel.llamabro.demo"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="42" alt="Get it on Google Play"></a>
   <br>
   <sub>The <a href="demo/README.md">demo app</a>, built on the SDK. For arm64 phones on Android 10 and up.</sub>
 </p>
@@ -480,3 +480,4 @@ demo/scripts/check.sh           # the demo app
 Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Built on
 [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) by Georgi Gerganov and its contributors. The demo bundles
 Figtree and Source Serif 4 under the SIL Open Font License.
+Google Play and the Google Play logo are trademarks of Google LLC.
