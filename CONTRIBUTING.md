@@ -84,6 +84,9 @@ A map of the repository is in [CLAUDE.md](CLAUDE.md#map), and how the pieces fit
 
 ## Making a change
 
+[AGENTS.md](AGENTS.md) is the method this project works by: how to research, plan, commit, test and record a change.
+Most coding agents read it on their own; if you work with one that doesn't, point it there.
+
 1. **Branch** from `main`, named for what the change does.
 2. **Keep it focused.** One change per pull request. Add or update tests with the code: behaviour without a test isn't
    finished.
