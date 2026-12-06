@@ -2440,7 +2440,6 @@ emulator (`DEMO_DEVICE=emulator-5554`, API 35: API 37's image breaks Compose's t
 
 <a id="f79"></a>
 ### F79. Sizes at the end of P2: the core AAR has 20.5 MB of native code, the NPU AAR adds 5.1 MB and the GPU AAR 3.9 MB; a sample APK with all three is 30.2 MB
-
 > **Partly superseded by F230** (2026-12-06): the AAR file sizes in the table are now measured per module there. The native-code breakdown and the APK sizes still stand as of 2026-11-07.
 
 - **Finding** (release builds, stripped, arm64-v8a, 2026-11-07, after D38 dropped `libomp.so`):
@@ -5222,17 +5221,19 @@ pass before anything was built on it (D25, the PA plan).
   | `llamabro-server` | 0.26 MB | 0.28 MB |
 
 - **Evidence:** `python3 sdk/scripts/dep-sizes.py measure sdk` on 2026-12-06, after `sdk/scripts/check.sh --only aar`
-  (PASS) on branch `readme-redesign` at e747caee plus the uncommitted `dep-sizes.py`, SDK version 2.3.0-alpha
-  (`gradle/libs.versions.toml:3`). The release AARs are `sdk/<module>/build/outputs/aar/<module>-release.aar`;
+  (PASS) on branch `readme-redesign` with e747caee as head, SDK version 2.3.0-alpha (`gradle/libs.versions.toml:3`).
+  The script that prints the table is in 816958c0; the AARs do not depend on it. The release AARs are `sdk/<module>/build/outputs/aar/<module>-release.aar`;
   `sdk/build.gradle.kts:65` (`checkPureAars`) builds those of the modules without native code. Two lines were checked by
   hand: `llamabro` is 9,778,197 bytes by `ls -l` and 23,257,230 bytes in 21 entries by `unzip -l`; `llamabro-rag` is
   232,664 and 246,431 bytes in 5 entries.
 - **Not measured:** the size inside a minified app (R8, and the APK storing `.so` files uncompressed, F79); what each
   module's own dependencies add (Ktor for `llamabro-server`, WorkManager for `llamabro-hub-work`, and so on); a
-  published artifact from Maven Central, which may differ slightly from a local build; why the core grew since F79.
-- **Means:** these are the figures for the README's Size column, held by `dep-sizes.py check` within 5%. They supersede
-  F79's file sizes; the core's download is 9.8 MB against F79's 8.44 MB (2026-11-07), 1.3 MB more, cause not
-  investigated.
+  published artifact from Maven Central, which may differ slightly from a local build; why any size changed since F79.
+- **Means:** these are the figures for the README's Size column. They will be held within 5% by `dep-sizes.py check`
+  once the README carries the `size:` markers and `check` is wired into the `aar` step; neither is done yet. They
+  supersede F79's file sizes, and four of them differ from it (F79's table, `findings.md:2449-2452`, measured
+  2026-11-07, the hub row 2026-11-09): `llamabro` 8.44 MB then, 9.8 MB now; `llamabro-hexagon` 2.97 then,
+  5.8 now; `llamabro-opencl` 0.94 then, 1.1 now; `llamabro-hub` 0.22 then, 0.41 now. The causes were not investigated.
 - **Feeds:** F79.
 
 ## Index by ID
