@@ -5248,26 +5248,34 @@ pass before anything was built on it (D25, the PA plan).
     (Gemma, FunctionGemma, phi-4-mini, Qwen, EmbeddingGemma). Chips: the overview's support table lists CPU, GPU and
     NPU for Android; no NPU vendor or chip is named. Beyond chat: function calling, vision and audio input, embeddings
     (overview); the Android guide shows tools, `ImageFile` and `AudioBytes` content. Platforms: Android, iOS, web,
-    desktop, IoT (overview). Phones: the benchmark tables name Pixel 11 Pro and S26 Ultra (Android), iPhone 18 Pro and
-    iPhone 17 Pro; the word "tested" does not appear on the page. Status: the overview marks the Kotlin API "Stable"
+    desktop, IoT (overview). Phones: the overview's tables put benchmark figures beside five Android phones (Samsung S24 Ultra,
+    S25 Ultra and S26 Ultra, Vivo X300 Pro, Pixel 11 Pro) and two iPhones (17 Pro, 18 Pro); the word "tested" does not
+    appear, and the page gives no compatibility list. Status: the overview marks the Kotlin API "Stable"
     and Swift and web "Early Preview"; licence Apache-2.0 (repository).
   - **GenieX** (pages: [home](https://geniex.aihub.qualcomm.com/), [Android quickstart](https://geniex.aihub.qualcomm.com/en/run/android/quickstart.md),
     [API reference](https://geniex.aihub.qualcomm.com/en/run/android/api-reference.md), [repository](https://github.com/qualcomm/GenieX)).
     Models: any GGUF through a llama.cpp runtime, and Qualcomm AI Hub models pre-compiled per chipset (home,
     quickstart). Chips: "runs only on Qualcomm Snapdragon" (repository); on Android the quickstart asks for a
     Snapdragon 8 Elite or 8 Elite Gen 5, with the llama.cpp runtime on Hexagon NPU, Adreno GPU (OpenCL) or CPU.
-    Beyond chat: vision-language models and an OpenAI-compatible server (home, repository). Tools, speech and
-    embeddings are not named as features; the API reference shows tool definitions passed to `applyChatTemplate()` and
-    an `audioPaths` field, with no description of either as a feature. Platforms: Android, Windows ARM64, Linux ARM64
+    Beyond chat, from the Android pages: vision-language models (home, API reference); the API reference shows
+    tool definitions passed to `applyChatTemplate()` and a `ChatTemplateGrammar` for tool grammar, no prose around
+    them, which the cell states as tool definitions in the chat template; `GenerationConfig` has an `audioPaths`
+    field with no description, so speech and embeddings are "not stated". The repository's platform table lists a
+    "Local server" for Windows ARM64 only (its Android row lists the Android SDK), so no server is credited to GenieX
+    on Android. Platforms: Android, Windows ARM64, Linux ARM64
     (home). Phones: no tested devices on any page read. Status: "developer preview"; BSD 3-Clause (home, repository).
-  - **Llamatik** (page: [repository](https://github.com/ferranpons/Llamatik)). Models: GGUF for language and vision
+  - **Llamatik** (page: [repository](https://github.com/llamatik/Llamatik); the earlier ferranpons address leads there). Models: GGUF for language and vision
     models. Chips: native builds are CPU-only except macOS (Metal); Vulkan is a build option for Android; no NPU
     mention. Beyond chat: built-in and custom tools, schema-constrained JSON, vision, on-device transcription,
-    embeddings, local RAG, a server in a separate repository. Platforms: Android, iOS, desktop (JVM), WASM. Phones:
+    embeddings, local RAG, image generation through stable-diffusion.cpp ("Llamatik exposes Stable Diffusion
+    through StableDiffusionBridge"; Llama Bro has none), and "The app can also act as a server for your other
+    Llamatik devices", with approval per device; the page never says OpenAI-compatible. Platforms: Android, iOS, desktop (JVM), WASM. Phones:
     no test devices named. Status: the page says it is "already used in production apps"; code under MIT.
 - **Evidence:** the pages above, fetched 2026-12-06. Where the first reading made on the same day (design notes,
-  `docs/design/readme.md`, section 8) differed, this reading was used: LiteRT-LM's phones were first read as five
-  Android phones and two iPhones, and the overview names four phones, not described as tested.
+  `docs/design/readme.md`, section 8) differed, this reading was used: the first reading of LiteRT-LM's phones (five Android, two
+  iPhones) stands against the overview's model table; an intermediate reading of four was wrong. GenieX's server and
+  tools, Llama Bro's embeddings and rerank, and Llamatik's image generation were corrected by a direct read of the
+  pages.
 - **Not measured:** none of the three SDKs was installed or run, so nothing here says whether a listed feature works
   or how fast it is; no page of any project outside those listed was read (GenieX's models and platforms pages, and
   LiteRT-LM's technical overview, were not); the fetch tool summarises pages, so a cell is only as exact as that
@@ -5275,8 +5283,8 @@ pass before anything was built on it (D25, the PA plan).
   December 2026.
 - **Means:** GenieX also runs GGUF models on the Hexagon NPU from an Android app, so the README claims the work Llama
   Bro did (the NPU in a normal release build, its fixes and measurements: [F36](#f36), [F62](#f62)), never that it
-  is the only project that does it. The alternatives are ahead on platforms (all three), and LiteRT-LM on the phones
-  named and on a marked-stable API. No row compares speed.
+  is the only project that does it. The alternatives are ahead on platforms (all three), LiteRT-LM on the phones with
+  figures and on a marked-stable API, and Llamatik on image generation. No row compares speed.
 - **Feeds:** the README's Compared section; `docs/design/readme.md` section 8.
 
 ## Index by ID
