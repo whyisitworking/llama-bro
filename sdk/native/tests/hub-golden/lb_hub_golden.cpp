@@ -125,8 +125,9 @@ int main(int argc, char ** argv) {
     if (mode == "self-test") return lb_upstream_resolution_main();
     if (mode == "cases") {
         const auto result = cases_json();
-        if (result["plan_cases"].size() != 18 || result["real_repos"].size() != 172) {
-            fprintf(stderr, "unexpected upstream resolution table sizes\n");
+        if (result["plan_cases"].size() != 22 || result["real_repos"].size() != 172) {
+            fprintf(stderr, "unexpected upstream resolution table sizes: %zu plan cases, %zu real repos\n",
+                    result["plan_cases"].size(), result["real_repos"].size());
             return 1;
         }
         puts(result.dump(2).c_str());

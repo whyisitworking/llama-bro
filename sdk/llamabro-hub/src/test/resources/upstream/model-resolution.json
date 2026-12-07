@@ -1,5 +1,5 @@
 {
-  "llama_cpp": "b12979",
+  "llama_cpp": "b13046",
   "plan_cases": [
     {
       "name": "flat exact tag",
@@ -360,6 +360,88 @@
       "primary": "model-IQ4_XS.gguf",
       "model_files": [
         "model-IQ4_XS.gguf"
+      ],
+      "mmproj": "",
+      "mtp": "",
+      "dflash": "",
+      "eagle3": "",
+      "dspark": ""
+    },
+    {
+      "name": "q4k default",
+      "files": [
+        "model-BF16.gguf",
+        "model-Q4_K.gguf",
+        "model-Q8_0.gguf"
+      ],
+      "hf_repo": "test/repo",
+      "hf_file": "",
+      "sidecars": false,
+      "order_dependent": false,
+      "primary": "model-Q4_K.gguf",
+      "model_files": [
+        "model-Q4_K.gguf"
+      ],
+      "mmproj": "",
+      "mtp": "",
+      "dflash": "",
+      "eagle3": "",
+      "dspark": ""
+    },
+    {
+      "name": "q4k tag",
+      "files": [
+        "model-BF16.gguf",
+        "model-Q4_K.gguf",
+        "model-Q8_0.gguf"
+      ],
+      "hf_repo": "test/repo:Q4_K",
+      "hf_file": "",
+      "sidecars": false,
+      "order_dependent": false,
+      "primary": "model-Q4_K.gguf",
+      "model_files": [
+        "model-Q4_K.gguf"
+      ],
+      "mmproj": "",
+      "mtp": "",
+      "dflash": "",
+      "eagle3": "",
+      "dspark": ""
+    },
+    {
+      "name": "kq default",
+      "files": [
+        "model-Q4_K.gguf",
+        "model-Q4_K_M.gguf"
+      ],
+      "hf_repo": "test/repo",
+      "hf_file": "",
+      "sidecars": false,
+      "order_dependent": false,
+      "primary": "model-Q4_K_M.gguf",
+      "model_files": [
+        "model-Q4_K_M.gguf"
+      ],
+      "mmproj": "",
+      "mtp": "",
+      "dflash": "",
+      "eagle3": "",
+      "dspark": ""
+    },
+    {
+      "name": "kq q4_k tag",
+      "files": [
+        "model-Q4_K.gguf",
+        "model-Q4_K_M.gguf"
+      ],
+      "hf_repo": "test/repo:Q4_K",
+      "hf_file": "",
+      "sidecars": false,
+      "order_dependent": false,
+      "primary": "model-Q4_K.gguf",
+      "model_files": [
+        "model-Q4_K.gguf"
       ],
       "mmproj": "",
       "mtp": "",
@@ -1136,7 +1218,7 @@
       "plans": [
         {
           "tag": "",
-          "primary": "audio-flamingo-3-q8_0.gguf",
+          "primary": "audio-flamingo-3-q4_k.gguf",
           "parts": 1,
           "mmproj": "",
           "mtp": "",
@@ -3336,7 +3418,7 @@
       "plans": [
         {
           "tag": "",
-          "primary": "GLM-4.7-Flash-Q8_0.gguf",
+          "primary": "GLM-4.7-Flash-Q4_K.gguf",
           "parts": 1,
           "mmproj": "",
           "mtp": "",
@@ -4692,7 +4774,7 @@
       "plans": [
         {
           "tag": "",
-          "primary": "Agents-A1-abliterated-Q8_0.gguf",
+          "primary": "Agents-A1-abliterated-Q4_K.gguf",
           "parts": 1,
           "mmproj": "mmproj-model-bf16.gguf",
           "mtp": "",
@@ -7794,7 +7876,7 @@
       "plans": [
         {
           "tag": "",
-          "primary": "Spark-X2.5-4B-abliterated-BF16.gguf",
+          "primary": "Spark-X2.5-4B-abliterated-FIT-COMPACT-2.43GiB-Q4_K.gguf",
           "parts": 1,
           "mmproj": "",
           "mtp": "",

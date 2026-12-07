@@ -67,7 +67,7 @@ internal fun splitFiles(all: List<RepoFile>, file: RepoFile): List<RepoFile> {
 
 /** Port of download.cpp's find_best_model, including listing-order ties. */
 internal fun findBestModel(files: List<RepoFile>, tag: String): RepoFile? {
-    val tags = if (tag.isNotEmpty()) listOf(tag) else listOf("Q4_K_M", "Q8_0")
+    val tags = if (tag.isNotEmpty()) listOf(tag) else listOf("Q4_K_M", "Q4_K", "Q8_0")
     for (wanted in tags) {
         // the tag starts at a token boundary, so ":F16" does not pick a BF16 file (upstream #31620, #31639)
         val pattern = Regex("(^|[-./])" + wanted + "[.-]", RegexOption.IGNORE_CASE)

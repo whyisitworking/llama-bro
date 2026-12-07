@@ -51,7 +51,7 @@ typedef bool (*lb_progress_cb)(void * user, float progress);
 // event has returned, whether or not the request was freed meanwhile; after that the bridge never touches it.
 typedef void (*lb_request_cb)(void * user, lb_event event, int http_status, const char * data, size_t len);
 
-// "llamabro <ver> llama.cpp b12979": a static string, never freed.
+// "llamabro <ver> llama.cpp b13046": a static string, never freed.
 const char * lb_version(void);
 // Frees every char* this API returns (error_json, out_json, lb_runtime_devices' and lb_runtime_backends' strings); NULL
 // is fine.

@@ -4907,3 +4907,23 @@ Tests: `sdk/scripts/tests/readme-structure-test.py` holds the six screens, one p
 words and its dark source, beside the caps D266 named.
 Consequences: a screen's link to the SDK part behind it is left to the Features grid. The design is
 [docs/design/readme.md](design/readme.md).
+
+<a id="d269"></a>
+### D269. llama.cpp is pinned at b13046 (upstream master on 2026-12-07)
+
+Status: Decided (2026-12-07). Amends D256.
+
+Context: The owner asked for the newest upstream build. Tag b13046 (`90cbf22e9`) is 67 commits after b12979. For the
+SDK it brings a batch past `n_batch` or `n_ubatch` returned as an error instead of an abort (#30523), a media marker
+the request's own text can't fake (#33933, #33555), schemas whose `oneOf`/`anyOf` share the root keeping their
+properties (#33897), two Qwen3-Coder tool parser fixes (#33701, #33772), and Hexagon kernel work on Gated Delta Net,
+FlashAttention, GLU and mixed quant types (#33831, #33741, #33581, #33861). The rest is backends we don't build and
+the web client.
+Decision: The submodule moves to `90cbf22e9`, named b13046. Patches 0002, 0003, 0005, 0008 and 0009 apply unchanged;
+#30432 and #30722 are still unmerged. The bridge's copies of `server.cpp` helpers and the demo's and SDK's ports of
+the web client are unchanged upstream, so only their citations move. The hub follows upstream's default quant order,
+now Q4_K_M, then Q4_K, then Q8_0 (#33686): a repository with a bare Q4_K and no Q4_K_M loads Q4_K by default, where it
+loaded Q8_0 before.
+Tests: `PlanGoldenTest` and `FileChoiceGoldenTest` against upstream's model-resolution table at b13046 (three fail
+without the Q4_K port); `lb-hub-golden`'s guard on the table's size follows upstream's 22 plan cases.
+Consequences: Speed statements measured at b12979 stay as measured until retested.

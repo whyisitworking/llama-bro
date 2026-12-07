@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The pause and speech detectors against upstream's own cases (b12979 ui/lib/voice/tests/pauses.test.ts and
+ * The pause and speech detectors against upstream's own cases (b13046 ui/lib/voice/tests/pauses.test.ts and
  * speech-detector.test.ts), levels given as upstream gives them (0..1, turned into dBFS by levelToDb).
  */
 class PausesTest {

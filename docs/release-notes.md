@@ -6,6 +6,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **llama.cpp b13046** (D269): text in a request can no longer pose as an image or audio marker; JSON schemas whose
+  `oneOf` or `anyOf` share the root schema keep their properties in typed output; Qwen3-Coder's tool calls parse a
+  named tool choice and empty string arguments. All patches ship unchanged.
+- **The hub picks Q4_K when a repository has no Q4_K_M** (D269), as llama-server now does; such repositories loaded
+  Q8_0 before. A tag such as `:Q8_0` still picks that file.
+
 ## 2.3.0-alpha
 
 No change to the SDK's API or behaviour; the modules are republished at the new version.
