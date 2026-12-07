@@ -5545,21 +5545,28 @@ pass before anything was built on it (D25, the PA plan).
   and each is re-taken from upstream at the new pin, never from the SDK's own output.
 
 <a id="f233"></a>
-### F233. b13046 against b12979 on one phone, one day: NPU prefill faster; Qwen3.5's CPU decode sometimes 3-4 times slower, not root-caused
+### F233. b13046 against b12979 on one phone, one day: NPU prefill faster; Qwen3.5's CPU decode swings with the phone's load on both pins
 
 - **Finding:** `bench.sh speed`, two rounds a pin, then the `qwen-cpu` arm alone, alternating pins:
   - **NPU prefill is faster at b13046:** Qwen3.5 4B 1642-1687 to 1873-1895 tokens/s (about +13%), LFM3-Omni 2B
     4472-4500 to 4631-4632 (about +3%). NPU decode is unchanged (Qwen 17.2-17.4, LFM 42.1-42.3 on both).
   - **The GPU arms are unchanged** within their round-to-round spread.
-  - **Qwen3.5's CPU decode** (tokens/s): b12979 11.2, 12.1, 12.1, 10.7, 11.2; b13046 2.0, 4.5, 3.4, 12.2, 10.4. b13046
-    reaches b12979's speed, but three of its five runs were 3-4 times slower, and no b12979 run was. LFM3-Omni's CPU
-    decode had one slow round at b12979 (9.9 against 29.5-31.1).
+  - **Qwen3.5's CPU decode is no slower at b13046.** The first ten runs looked like a regression (tokens/s: b12979
+    11.2, 12.1, 12.1, 10.7, 11.2; b13046 2.0, 4.5, 3.4, 12.2, 10.4). Twelve more, alternating pins three at a time with
+    a sampler on the phone, were slow on both: b12979 5.0, 5.8, 1.8, 1.2, 5.3, 1.2; b13046 5.3, 2.2, 5.7, 5.5, 5.4, 5.8.
+  - **Why it swings:** decode runs eight threads on the eight cores (upstream's default thread count; the SDK sets
+    none). Any other load takes a core, and two decode threads then share one, so every token waits for the slowest:
+    the sampler's own `top` (about 40% of a core) or a phone service (`com.oplus.phonemanager`, up to 32%) was enough.
+    The slowest runs (1.2-2.2) also ran at lower clocks (6-core cluster about 1.83 GHz against about 2.1 in the
+    5-tokens/s runs). All evening the 2-core cluster ran at about 1.69 of its 4.32 GHz.
 - **Evidence:** OnePlus 13 (SM8750, Android 17), 2026-12-07, the acceptance app's full flavor, each arm a fresh process
   and load, after thermal status 1 or lower and the battery at 40.0 °C or less. b13046 at 9a6b6e8e, b12979 at main's
-  9af22fd3 in a separate worktree. No upstream change between the pins touches Qwen3.5's CPU path: #29143 acts only
-  with a `d2t` tensor, #31736 only with SVE, which this CPU lacks (it reports i8mm and bf16); #33734 changes other
-  architectures.
-- **Not measured:** the cause. Not checked: which cores the decode threads ran on, CPU frequency, other apps' load,
-  more runs per pin. Five runs a pin can't rule out chance.
-- **Means:** The NPU result supports the upgrade. The CPU decode result is open: a regression or the phone's state.
-  The README's numbers stay at b12979 until the bench is re-run in full.
+  9af22fd3 in a separate worktree. The sampler took each cluster's frequency and the busiest threads (`top -H`) every
+  second. No upstream change between the pins touches Qwen3.5's CPU path: #29143 acts only with a `d2t` tensor,
+  #31736 only with SVE, which this CPU lacks (it reports i8mm and bf16), #33734 changes other architectures, and the
+  `sgemm` change is s390's.
+- **Not measured:** why the clocks were capped (the phone was charging over USB); whether fewer threads than cores
+  decode faster or steadier on a busy phone.
+- **Means:** The upgrade doesn't slow the CPU. A CPU decode number from this phone depends on what else runs, so
+  `qwen-cpu` needs more rounds than the NPU and GPU arms before two numbers can be compared. The README's numbers stay
+  at b12979 until the bench is re-run in full.
