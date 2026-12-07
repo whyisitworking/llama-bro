@@ -5543,3 +5543,23 @@ pass before anything was built on it (D25, the PA plan).
   completion prompt); speed, which `--perf` measures.
 - **Means:** The NPU's greedy output is tied to the build, as at b12979 (F218). Every pin moves these two references,
   and each is re-taken from upstream at the new pin, never from the SDK's own output.
+
+<a id="f233"></a>
+### F233. b13046 against b12979 on one phone, one day: NPU prefill faster; Qwen3.5's CPU decode sometimes 3-4 times slower, not root-caused
+
+- **Finding:** `bench.sh speed`, two rounds a pin, then the `qwen-cpu` arm alone, alternating pins:
+  - **NPU prefill is faster at b13046:** Qwen3.5 4B 1642-1687 to 1873-1895 tokens/s (about +13%), LFM3-Omni 2B
+    4472-4500 to 4631-4632 (about +3%). NPU decode is unchanged (Qwen 17.2-17.4, LFM 42.1-42.3 on both).
+  - **The GPU arms are unchanged** within their round-to-round spread.
+  - **Qwen3.5's CPU decode** (tokens/s): b12979 11.2, 12.1, 12.1, 10.7, 11.2; b13046 2.0, 4.5, 3.4, 12.2, 10.4. b13046
+    reaches b12979's speed, but three of its five runs were 3-4 times slower, and no b12979 run was. LFM3-Omni's CPU
+    decode had one slow round at b12979 (9.9 against 29.5-31.1).
+- **Evidence:** OnePlus 13 (SM8750, Android 17), 2026-12-07, the acceptance app's full flavor, each arm a fresh process
+  and load, after thermal status 1 or lower and the battery at 40.0 °C or less. b13046 at 9a6b6e8e, b12979 at main's
+  9af22fd3 in a separate worktree. No upstream change between the pins touches Qwen3.5's CPU path: #29143 acts only
+  with a `d2t` tensor, #31736 only with SVE, which this CPU lacks (it reports i8mm and bf16); #33734 changes other
+  architectures.
+- **Not measured:** the cause. Not checked: which cores the decode threads ran on, CPU frequency, other apps' load,
+  more runs per pin. Five runs a pin can't rule out chance.
+- **Means:** The NPU result supports the upgrade. The CPU decode result is open: a regression or the phone's state.
+  The README's numbers stay at b12979 until the bench is re-run in full.
