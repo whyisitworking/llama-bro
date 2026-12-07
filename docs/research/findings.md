@@ -5522,3 +5522,24 @@ pass before anything was built on it (D25, the PA plan).
 | F61 | Backends load by name from config; failures reported with ggml's reason, never fatal | D24, P2 T2–T6 |
 | F60 | Unmap patch v2: mmap's speed, one copy, load-time peak; draft crashed on tied embeddings | F50, D30, §8, D10, P5 |
 
+
+<a id="f232"></a>
+### F232. At b13046 the Hexagon kernel changes move NPU greedy output again; the SDK still matches upstream
+
+- **Finding:** Two Hexagon device tests failed on their b12979 references of upstream's NPU reply:
+  `DeviceChoiceDeviceTest.autoPicksTheNpuAndMatchesTheShellRun` (16 greedy tokens of a story) and
+  `DflashDeviceTest.dflashMatchesUpstreamJsonAndDrafts` (a JSON list with DFlash). Upstream llama-server at b13046 on
+  HTP0 gives the SDK's new replies byte for byte, with the same flags and requests. The 67 commits include five Hexagon
+  kernel changes (#33831, #33741, #33581, #33861, #33565); which of them moves the output was not bisected.
+- **Evidence:** OnePlus 13, 2026-12-07, thermal status 0, battery 39-40 °C. The b13046 device tools from
+  `build-device-tools.sh`, with `device-contract`'s flags (`-c 8192 -np 1 --cache-ram 1024 --ctx-checkpoints 8
+  --load-mode none --fit off -b 512 -ub 512 -dev HTP0 -ngl 99`). The story twice, identical. DFlash with
+  `-md Qwen3.5-4B-DFlash-Q8_0.gguf --spec-type draft-dflash --spec-draft-n-max 15`: `draft_n` 494. With upstream's
+  default draft limit of 3 the reply differs from both (`draft_n` 204): the reference must use the SDK's
+  `DFlash().draftMax` of 15. `check.sh --device --only device` then passed with both references re-taken.
+  `device-contract` (the C API against upstream on HTP0), `device-speech`, `hub-device` and `hub-resume` passed on the
+  first run.
+- **Not measured:** whether the new replies are better or worse (the story now opens with a thinking block on a raw
+  completion prompt); speed, which `--perf` measures.
+- **Means:** The NPU's greedy output is tied to the build, as at b12979 (F218). Every pin moves these two references,
+  and each is re-taken from upstream at the new pin, never from the SDK's own output.

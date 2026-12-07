@@ -34,7 +34,8 @@ import java.io.File
 
 /**
  * Compares SDK DFlash on HTP0 with upstream llama-server's greedy DFlash JSON reply on HTP0 at the pinned build (F73,
- * F218).
+ * F218, F232). Upstream runs with `--spec-draft-n-max 15`, the SDK's `DFlash().draftMax`: its own default of 3 drafts
+ * other batches, which change the NPU's reply.
  */
 @RunWith(AndroidJUnit4::class)
 class DflashDeviceTest {
