@@ -113,7 +113,7 @@ class DeviceChoiceDeviceTest {
             assertReport(m.loadReport, DeviceKind.Npu, "HTP0", "hexagon")
             // upstream llama-server's reply from the shell on HTP0 at the pinned build (F36; NPU output is
             // deterministic, F4); Hexagon 2.0's 8-bit matmul and f16 lowering changed it at b12979 (F218), the
-            // Hexagon kernel changes again at b13046 (F232)
+            // Hexagon kernel changes again at b13046 (F232); unchanged at b13151 (F235)
             assertEquals("\n\n<think>\nHere's a thinking process that leads to the story above:\n\n", m.greedy16())
         }
     }

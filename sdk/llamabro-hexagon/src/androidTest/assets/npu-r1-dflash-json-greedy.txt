@@ -1,16 +1,17 @@
 [
   {
-    "name": "CPU",
-    "cmake_flag": "None specified (default)",
+    "name": "CPU Build",
+    "cmake_flag": "-DGGML_CPU=ON",
     "platforms": [
       "Linux",
       "Windows",
       "macOS",
-      "ARM64 Windows"
+      "Android",
+      "iOS"
     ]
   },
   {
-    "name": "OpenBLAS",
+    "name": "BLAS Build (OpenBLAS)",
     "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS",
     "platforms": [
       "Linux",
@@ -19,8 +20,8 @@
     ]
   },
   {
-    "name": "BLIS",
-    "cmake_flag": "See BLIS.md for details",
+    "name": "BLAS Build (BLIS)",
+    "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=BLIS",
     "platforms": [
       "Linux",
       "macOS",
@@ -28,11 +29,5 @@
     ]
   },
   {
-    "name": "AMD AOCL-BLAS",
-    "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=AOCL_mt",
-    "platforms": [
-      "Linux"
-    ]
-  },
-  {
-    "name": "
+    "name": "BLAS Build (AMD AOCL-BLAS)",
+    "cmake_flag": "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=AOCL_mt
