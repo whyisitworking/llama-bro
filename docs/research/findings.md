@@ -5570,3 +5570,24 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The upgrade doesn't slow the CPU. A CPU decode number from this phone depends on what else runs, so
   `qwen-cpu` needs more rounds than the NPU and GPU arms before two numbers can be compared. The README's numbers stay
   at b12979 until the bench is re-run in full.
+
+<a id="f234"></a>
+### F234. A headless emulator renders in software, and one chat-screen test raced its own scripted reply there
+
+- **Finding:** `ChatScreenTest.scrollingUpDuringAReplyStopsFollowingIt` failed on an emulator started with
+  `-no-window`: its last line presses Stop, and the button was gone. Without `-gpu host`, `-no-window` makes the
+  emulator draw with SwiftShader and llvmpipe, and the test then took about 21 s. Its scripted reply was 400 lines at
+  40 ms each, about 16 s, so the reply ended before the test reached its last line. The test raced a clock of its
+  own; nothing in the app was wrong.
+- **Evidence:** 2026-12-11, AVD `Demo_API35` (arm64, API 35), on the branch for b13151. Software rendering
+  (`gles_mode_selected:swangle`, `vulkan_mode_selected:lavapipe` in the emulator's log): the test failed in both full
+  device runs and in 5 of 5 runs alone, 20.6 to 21.0 s, three at the branch head and two at the pin-only commit
+  `ba431a4d`, which has none of the stage's Kotlin changes. With `-gpu host` (`gles_mode_selected:host`, Apple M5):
+  3 of 3 passed in 8.4 to 10.2 s. The first emulator of the day also played noise through the Mac's speakers during
+  the monkey step, then hung (its main loop silent for 15 s) and exited; it had been started without `-no-audio`, and
+  its streams had just been muted over adb.
+- **Not measured:** whether muting the streams caused the hang; whether any other device test is as close to a
+  clock of its own.
+- **Means:** The scripted reply of that test now stays open until the test stops it (`longReply(untilStopped)`), so
+  it no longer depends on how fast the device draws. An emulator for the device steps is started with `-no-audio`,
+  and with `-gpu host` when it has no window ([docs/testing.md](../testing.md)).

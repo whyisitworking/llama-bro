@@ -79,6 +79,10 @@ demo/scripts/check.sh --device --real                   # plus the real-model ru
 demo/scripts/check.sh --only ds,quality                 # a slice, by step name
 ```
 
+An emulator for the device steps is started with `-no-audio`, so the app's speech and tones stay off the Mac's
+speakers, and with `-gpu host` when it has no window: `-no-window` alone renders in software, about twice as slow
+(F234).
+
 `--perf` and `--real` need `--device`. A step that outlasts its time limit fails with "timed out after N min": 30 minutes for a host step, and about three times a device step's usual time (15 minutes for `device`, 12 for `journey` and `monkey`). A device step also leaves a thread dump, logcat and the top activity in `demo/build/check/<step>-timeout`. Gradle stops any demo test task after 10 minutes, and any SDK test task after 25 (about three times the retrieval evaluation's 455 s, the longest), with its test process, also when it is run directly. `DEMO_STEP_TIMEOUT_MIN` changes every limit, `DEMO_STEP_TIMEOUT_MIN_<STEP>` one (0: none); a value that isn't a whole number stops `check.sh` before any step runs. The step names are `unit lint assemble ds quality scripts device journey monkey coverage map perf real`.
 
 | Step | What it proves | Needs |

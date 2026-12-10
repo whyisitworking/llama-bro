@@ -307,14 +307,20 @@ class ChatScreenTest {
         compose.onAllNodesWithText("Starting to write", substring = true).assertCountEquals(1)
     }
 
-    /** A reply of [lines] short paragraphs, taller than the screen, arriving one every 40 ms. */
-    private fun longReply(lines: Int) {
+    /**
+     * A reply of [lines] short paragraphs, taller than the screen, arriving one every 40 ms. With [untilStopped] it
+     * then stays open until the test stops it, so a test that ends by pressing Stop finds the button however slowly
+     * the device draws: on an emulator rendering in software the 400 lines were out before the test reached its last
+     * line (F234).
+     */
+    private fun longReply(lines: Int, untilStopped: Boolean = false) {
         script = {
             flow {
                 repeat(lines) {
                     emit(ChatEvent.ContentDelta("line $it\n\n"))
                     delay(40)
                 }
+                if (untilStopped) awaitCancellation()
             }
         }
     }
@@ -344,7 +350,7 @@ class ChatScreenTest {
     }
 
     @Test fun scrollingUpDuringAReplyStopsFollowingIt() {
-        longReply(400)
+        longReply(400, untilStopped = true)
         onPhone(swift)
         show()
         ask("Write a lot")
