@@ -4950,3 +4950,20 @@ Tests: `contract` (the C API against upstream llama-server, 76 of 76 requests id
 `server-contract`, `native`, `hub-golden`, `jvm` and `e2e` pass at b13151. `tools-ui` fails on this commit alone:
 upstream's `compaction.ts` imports code the golden generator could not load, which D272's commit fixes.
 Consequences: Speed statements measured at b13046 stay as measured until retested.
+
+<a id="d271"></a>
+### D271. Freeing a model asks the server's loop to stop once
+
+Status: Decided (2026-12-10).
+
+Context: `lb_model_free` can run before the model's worker thread has reached `start_loop()`: `lb_model_load`
+returns as soon as the load is reported. Up to b13046 `start_loop()` set the queue's running flag on entry, so a
+`terminate()` that came first was lost, and the bridge repeated it every 20 ms until the loop had exited, with a flag
+and a condition variable to know when. Upstream #33901 (in the pin since b13151, D270) starts the flag as true and
+leaves it alone in `start_loop()`, so a stop asked first makes the loop return at once.
+Decision: `lb_model_free` calls `terminate()` once and joins the worker. The retry, its interval and the
+`loop_exited` flag are removed.
+Tests: the native `queue_keeps_a_stop_asked_before_its_loop` stops upstream's `server_queue` before starting its
+loop and checks the loop returns; with b13046's `running = true` put back in `start_loop()` it fails at its check.
+`model_free_right_after_load` frees three models straight after their load, 15 rounds without a failure.
+Consequences: an upstream change that loses an early stop again fails the native step instead of hanging a free.

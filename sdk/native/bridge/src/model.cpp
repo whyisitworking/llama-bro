@@ -17,7 +17,6 @@
 
 #include <algorithm>
 #include <cerrno>
-#include <chrono>
 #include <cstdio>
 #include <cstring>
 #if defined(__ANDROID__)
@@ -31,8 +30,6 @@ namespace {
 constexpr size_t kMetaFirstRead = 256;
 // the bridge's buffer for llama_model_desc, which cuts the description to fit
 constexpr size_t kDescSize = 256;
-// lb_model_free asks the loop to stop this often until it has (see there)
-constexpr std::chrono::milliseconds kTerminateRetry{20};
 
 void finish_load(lb_model * m, lb_status st, const std::string & error) {
     std::lock_guard<std::mutex> lk(m->mtx);
@@ -115,11 +112,7 @@ void worker_main(lb_model * m) {
     m->loading.store(false);
     finish_load(m, LB_OK, "");
 
-    m->ctx_server.start_loop();  // returns after terminate()
-
-    std::lock_guard<std::mutex> lk(m->mtx);
-    m->loop_exited = true;
-    m->cv.notify_all();
+    m->ctx_server.start_loop();  // returns after terminate(), at once when lb_model_free asked first
 }
 
 // A GGUF metadata key or value, any length (llama_model_meta_*_by_index return the full length, like snprintf)
@@ -271,16 +264,9 @@ void lb_model_free(lb_model * m) {
     if (!m) return;
     lb_model_cancel_all_requests(m);
 
-    // start_loop() sets its running flag on entry, so a terminate() that lands before it would be lost
-    // (server-queue.cpp start_loop/terminate): repeat until the loop has exited
-    std::unique_lock<std::mutex> lk(m->mtx);
-    while (!m->loop_exited) {
-        lk.unlock();
-        m->ctx_server.terminate();
-        lk.lock();
-        m->cv.wait_for(lk, kTerminateRetry, [m] { return m->loop_exited; });
-    }
-    lk.unlock();
+    // the worker may not have reached start_loop() yet: the queue keeps a stop asked before its loop starts
+    // (upstream #33901, in the pin since b13151), so asking once is enough (D271)
+    m->ctx_server.terminate();
     m->worker.join();
     delete m;  // the handle lb_model_load released from its unique_ptr; the C API hands it back here
 #if defined(__ANDROID__)

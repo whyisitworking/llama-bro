@@ -39,7 +39,6 @@ struct lb_model {
     enum { LOADING, READY, FAILED } state = LOADING;
     lb_status load_status = LB_OK;
     std::string load_error;
-    bool loop_exited = false;
 
     // in-flight requests (request.cpp); guarded by mtx
     std::set<lb_request *> requests;

@@ -7,6 +7,7 @@
 #include "common.h"
 #include "ggml-backend.h"
 #include "gguf.h"
+#include "server-queue.h"
 
 #include <cerrno>
 #include <cstdio>
@@ -22,6 +23,7 @@
 #include <vector>
 #include <cstring>
 #include <functional>
+#include <future>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -391,6 +393,22 @@ static void model_free_right_after_load() {
         lb_model * model = load_test_model({{"n_ctx", 512}});
         lb_model_free(model);
     }
+}
+
+// lb_model_free stops the server's loop by asking once, also when the worker has not reached start_loop() yet. That
+// rests on the queue keeping a stop asked before its loop starts (upstream #33901, in the pin since b13151; D271).
+// Before it, start_loop() set the running flag again and this loop would wait for tasks: the second terminate() below
+// then ends it, so the check fails instead of the test hanging.
+static void queue_keeps_a_stop_asked_before_its_loop() {
+    server_queue queue;
+    queue.on_new_task([](server_task &&, bool) { return true; });
+    queue.on_update_slots([] {});
+    queue.terminate();
+    std::future<void> loop = std::async(std::launch::async, [&queue] { queue.start_loop(); });
+    const bool returned = loop.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+    if (!returned) queue.terminate();
+    loop.get();
+    LB_CHECK(returned);
 }
 
 // A load stops when its progress callback returns false (D67, F145): LB_ERR_CANCELLED, nothing returned, and the
@@ -2855,6 +2873,7 @@ int main(int argc, char ** argv) {
         {"short_of_memory_is_an_answer_then_a_load_error", short_of_memory_is_an_answer_then_a_load_error},
         {"attachment_unreadable_path_is_the_requests_400", attachment_unreadable_path_is_the_requests_400},
         {"model_free_right_after_load", model_free_right_after_load},
+        {"queue_keeps_a_stop_asked_before_its_loop", queue_keeps_a_stop_asked_before_its_loop},
         {"load_stops_when_progress_says_false", load_stops_when_progress_says_false},
         {"load_stops_midway", load_stops_midway},
         {"load_stops_after_the_weights", load_stops_after_the_weights},

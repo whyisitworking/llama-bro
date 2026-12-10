@@ -202,7 +202,9 @@ if(LB_BUILD_TESTS)
     enable_testing()
     add_executable(lb-tests bridge/tests/lb_tests.cpp)
     target_include_directories(lb-tests PRIVATE bridge/src)
-    target_link_libraries(lb-tests PRIVATE llamabro llama-common)
+    # server-context: queue_keeps_a_stop_asked_before_its_loop drives upstream's server_queue itself
+    target_include_directories(lb-tests SYSTEM PRIVATE ${LB_LLAMA_DIR}/tools/server)
+    target_link_libraries(lb-tests PRIVATE llamabro llama-common server-context)
     add_dependencies(lb-tests llama-server)
 
     # a device-less ggml backend for the backend-loading tests, next to the CPU variants
