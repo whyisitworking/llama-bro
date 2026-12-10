@@ -20,6 +20,42 @@ public data class ContextUsage(public val used: Int, public val size: Int) {
 }
 
 /**
+ * What fills a conversation's context, in tokens, told apart the way tools/ui's context gauge does
+ * ([Conversation.contextBreakdown],
+ * [D274](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d274)). The server reports only the
+ * whole, so the system prompt and the tools are counted as text with the model's tokenizer and the messages are what
+ * is left of it: the parts are close, not exact.
+ * @property systemPrompt the system prompt; 0 without one.
+ * @property tools the definitions of the conversation's tools, as the model is given them; 0 without tools.
+ * @property messages everything else in use: what the last request measured, less the two parts above. 0 before the
+ *   first reply.
+ * @property free the room left.
+ * @property size the context size.
+ */
+public data class ContextBreakdown(
+    public val systemPrompt: Int,
+    public val tools: Int,
+    public val messages: Int,
+    public val free: Int,
+    public val size: Int,
+) {
+    /** The tokens in use: before the first reply, the system prompt and the tools the context will open with. */
+    public val used: Int get() = systemPrompt + tools + messages
+
+    internal companion object {
+        /**
+         * tools/ui `useContextBreakdown`: [usage] split into the counted [systemPrompt] and [tools] and the rest.
+         * Before the first turn nothing is in the context yet, and the fixed parts are what it will open with.
+         */
+        fun of(usage: ContextUsage, systemPrompt: Int, tools: Int): ContextBreakdown {
+            val fixed = systemPrompt + tools
+            val used = maxOf(usage.used, fixed)
+            return ContextBreakdown(systemPrompt, tools, used - fixed, maxOf(0, usage.size - used), usage.size)
+        }
+    }
+}
+
+/**
  * What a [Conversation]'s context holds, as its requests measured it: every reply and pre-encode reports its timings
  * here. It also knows when that number no longer describes the history: after a compaction nothing has measured the
  * shortened history yet, so [tokens] is unknown until the next request does (tools/ui `contextTokensOf`, where a

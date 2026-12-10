@@ -6,9 +6,12 @@ import com.suhel.llamabro.internal.ErrorMapping
 import com.suhel.llamabro.internal.Media
 import kotlinx.coroutines.flow.single
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 /**
  * How many tokens [request]'s prompt takes, with its tools, its pictures and its clips
@@ -30,5 +33,20 @@ public suspend fun Model.countTokens(request: ChatRequest): Int {
             .jsonObject
             .getValue("input_tokens")
             .jsonPrimitive.int
+    }
+}
+
+/**
+ * How many tokens [text] takes with the model's tokenizer (`POST /tokenize`, as tools/ui's TokenizeService counts a
+ * part of the context): the text alone, with no chat template and no special tokens. It reads only the tokenizer.
+ */
+internal suspend fun Model.tokenCount(text: String): Int {
+    val reply = request(Endpoint.Tokenize, buildJsonObject { put("content", text) }.toString(), emptyList())
+    return ErrorMapping.readReply("token count") {
+        Json
+            .parseToJsonElement(reply.single())
+            .jsonObject
+            .getValue("tokens")
+            .jsonArray.size
     }
 }

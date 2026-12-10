@@ -17,7 +17,9 @@ import com.suhel.llamabro.chat.RequestOptions
 import com.suhel.llamabro.chat.Tool
 import com.suhel.llamabro.chat.ToolCall
 import com.suhel.llamabro.countTokens
+import com.suhel.llamabro.internal.ChatJson
 import com.suhel.llamabro.internal.ErrorMapping
+import com.suhel.llamabro.tokenCount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -199,6 +201,32 @@ public class Conversation internal constructor(
         val history = MediaPrep.readHistory(_messages) { model.read(it) }
         val messages = requestMessages(CompactionPlanner.modelView(history + user))
         return model.countTokens(request(messages, settings.defaults.copy(options)))
+    }
+
+    /** The tokens of the system prompt and of the tools, counted once: neither changes while a conversation lives. */
+    @Volatile
+    private var fixedParts: Pair<Int, Int>? = null
+
+    /**
+     * What fills the context now, part by part: the system prompt, the tools, the messages and the room left
+     * (tools/ui's context gauge,
+     * [D274](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d274)). The whole is
+     * [contextUsage]. The system prompt and the tools' definitions are counted with the model's tokenizer the first
+     * time this is called (two `POST /tokenize` requests, which read only the tokenizer and can run while an
+     * operation does); later calls reuse the counts.
+     */
+    public suspend fun contextBreakdown(): ContextBreakdown {
+        val (systemPrompt, tools) =
+            fixedParts ?: run {
+                val system = (_messages.value.firstOrNull() as? Message.System)?.text.orEmpty()
+                val definitions = settings.tools.tools
+                Pair(
+                    // tools/ui counts neither a blank system prompt nor an empty tool list
+                    if (system.isBlank()) 0 else model.tokenCount(system),
+                    if (definitions.isEmpty()) 0 else model.tokenCount(ChatJson.tools(definitions).toString()),
+                ).also { fixedParts = it }
+            }
+        return ContextBreakdown.of(meter.usage.value, systemPrompt, tools)
     }
 
     /**

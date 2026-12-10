@@ -6,6 +6,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **`Conversation.contextBreakdown()`** (D274) says what fills the context, as Llama Chat's context gauge does: the
+  system prompt and the tools, counted with the model's tokenizer, the messages and the room left.
 - **`autoCompact` compacts before the context is full** (D273), as Llama Chat's "Compact automatically" now does: at
   80% of the context (`autoCompactBudgetPercent`), before a message goes out, between the requests of a tool loop
   and after a turn's answer. A flow whose turn ends at the budget completes after the summary is written, which is

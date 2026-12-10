@@ -65,7 +65,8 @@ fun ChatScreen(vm: ChatViewModel) {
 
 `send` returns a cold `Flow`: it does nothing until collected, and Android Studio warns when its result is unused.
 Collect it to stream the reply's events (below), or call `ask(text)`, which collects for you and returns the reply.
-`contextUsage` says how many tokens of the context are used. The demo chat app ([demo](../demo)) is this with a full
+`contextUsage` says how many tokens of the context are used, and `contextBreakdown()` what fills it: the system
+prompt, the tools, the messages and the room left. The demo chat app ([demo](../demo)) is this with a full
 UI; its `ChatEngine` is the part that talks to `Conversation`.
 
 ### What each call does

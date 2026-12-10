@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
@@ -58,6 +59,49 @@ class HostTokenCountTest {
                         assertEquals("$pictures pictures, thinking $thinks", done.usage!!.promptTokens, counted)
                     }
                 }
+            } finally {
+                model.closeAndJoin()
+            }
+        }
+
+    /**
+     * The parts of a conversation's context on the real core (D274): the system prompt and the tools are counted by
+     * the tokenizer, and with the messages they add up to what the turn measured.
+     */
+    @Test
+    fun aBreakdownsPartsAddUpToWhatTheTurnMeasured() =
+        runBlocking {
+            val lib = System.getProperty("llamabro.host.lib")
+            val gguf = System.getProperty("llamabro.host.model")
+            assumeTrue("host end-to-end runs from sdk/scripts/check.sh", lib != null && gguf != null)
+            val model =
+                LlamaBro(LlamaBroRuntime(JniEngine, tempDir(), lib, LlamaBroConfig.Default))
+                    .loadModel(ModelSource.file(gguf!!)) { contextSize = ContextSize.Fixed(HostTestSupport.CONTEXT) }
+            try {
+                val chat =
+                    model.conversation("Be brief.") {
+                        defaults {
+                            sampling { maxTokens = 1 }
+                            reasoning { enableThinking = false }
+                        }
+                        tool(
+                            "get_weather",
+                            "The weather in a city",
+                            """{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}""",
+                        ) { "sunny" }
+                    }
+                val (before, took) = measureTimedValue { chat.contextBreakdown() }
+                assertTrue("$before", before.systemPrompt in 1..10 && before.tools > 10)
+                assertEquals(0, before.messages)
+
+                chat.send("Hello").filterIsInstance<ChatEvent.Done>().single()
+                val after = chat.contextBreakdown()
+                val usage = chat.contextUsage.value
+                println("D274 before=$before counted in $took; after=$after usage=$usage")
+                assertEquals(before.systemPrompt to before.tools, after.systemPrompt to after.tools)
+                assertTrue("$after", after.messages > 0)
+                assertEquals(usage.used, after.used)
+                assertEquals(usage.size - usage.used, after.free)
             } finally {
                 model.closeAndJoin()
             }

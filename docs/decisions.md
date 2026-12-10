@@ -5046,3 +5046,30 @@ room ignored, pending messages not counted, the size kept after a compaction) ea
 Consequences: an app that already set `autoCompact = true` now sees a compaction at 80% of the context, where it
 saw one only when the context was full; with the after-run compaction a flow can stay open for the length of a
 summary after its `Done`.
+
+<a id="d274"></a>
+### D274. `Conversation.contextBreakdown()` says what fills the context
+
+Status: Decided (2026-12-10).
+
+Context: `contextUsage` gave an app the tokens in use and the context size. At b13151 Llama Chat's context gauge
+breaks that down (#33964): the system prompt and each group of tools are counted as text with the model's tokenizer
+through `/tokenize`, the messages are what is left of the whole the server reports, and the rest is free. Before the
+first turn the fixed parts are what the context will open with.
+Decision: `suspend fun Conversation.contextBreakdown(): ContextBreakdown` returns the system prompt, the tools, the
+messages, the free room and the size, with the same arithmetic. A blank system prompt and an empty tool list are not
+counted, as upstream.
+- It counts when asked, not in the background: two `/tokenize` requests on the first call, reused afterwards, since
+  neither part changes while a conversation lives. Upstream estimates at four characters a token until a loaded
+  model has counted; a `Conversation` always has a loaded model, so there is no estimate and no flag for one.
+- One number for the tools: upstream has a row for each source (the browser's, the server's, each MCP server), and a
+  `Conversation` has one registry.
+- No demo screen shows it yet; that needs a picture and the owner's approval.
+Tests: `ContextBreakdownTest` (the parts before and after a reply, each fixed part counted once and as the model is
+given it, nothing counted without a system prompt or tools, the two bounds). On the real core,
+`HostTokenCountTest.aBreakdownsPartsAddUpToWhatTheTurnMeasured`: with Qwen3.5 4B a three-token system prompt and
+one tool of 42 tokens were counted in 19 ms on the development Mac, and after one turn the parts sum to the turn's
+275 tokens.
+Consequences: the parts are close, not exact. The chat template's own text for tools is neither the system prompt
+nor a definition, so it counts as messages: 230 tokens after a one-word message and a one-token reply in that run.
+The time of the two counts on a phone is not measured.

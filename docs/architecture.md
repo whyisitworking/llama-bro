@@ -430,7 +430,7 @@ Typed output and typed tools live in their own module, `llamabro-typed` (package
 - `messages: StateFlow<List<Message>>`, the full history including the system message and compaction nodes
 - `reply: StateFlow<Message.Assistant?>`, the reply being streamed
 - `isBusy: StateFlow<Boolean>`
-- `contextUsage: StateFlow<ContextUsage>`, derived from timings (prompt, cached and predicted tokens)
+- `contextUsage: StateFlow<ContextUsage>`, derived from timings (prompt, cached and predicted tokens), and `contextBreakdown()`, which splits it into the system prompt, the tools, the messages and the room left (D274)
 - `pendingApproval: StateFlow<ToolCall?>`, the call waiting for `approve` or `deny` (section 6.2)
 
 Operations:
