@@ -456,7 +456,7 @@ Who owns what. `Conversation` is the facade: its operations (the ones above, `co
 | `PreEncoder` | The background pre-encode (section 6.4): the `n_predict: 0` request when every slot is idle, and its timings into `contextUsage`. |
 | `MediaPrep` | A message's media before it enters the history: the checks, and reading each descriptor once into bytes (D84). |
 
-The model holds the one `PreEncodeSlot` its conversations share, so a chat request in any conversation cancels a pre-encode another started, and closing the model ends it. `contextUsage` is `ContextUsage.of(timings, contextSize)` for a reply and for a pre-encode alike, and both read the timings with `ChatStreamDecoder`'s reader.
+The model holds the one `PreEncodeSlot` its conversations share, so a chat request in any conversation cancels a pre-encode another started, and closing the model ends it. `contextUsage` is `ContextUsage.of(timings, contextSize)` for a reply and for a pre-encode alike, and both read the timings with `ChatStreamDecoder`'s reader. Both report to the conversation's `ContextMeter`, which also knows that a compaction leaves the size unknown until the next request (D273).
 
 ### 6.2 Tools run automatically
 
@@ -948,7 +948,7 @@ Deliberately not part of the SDK, with the reason:
 | Router mode | Needs subprocesses; load several `Model`s instead |
 | llama-server's built-in tools and MCP | Kotlin tools cover the need |
 | Context shift | Not supported for multimodal or hybrid models; compaction is a client feature (D13) |
-| Compaction before the context is full | `Conversation` compacts when asked, as the web client does, or once a send meets `ContextExceeded` with `autoCompact` (D136); `contextUsage` lets an app set its own threshold |
+| Compaction before the context is full | `Conversation` compacts when asked, or by itself with `autoCompact`, as the web client does: at a budget of the context, and once more when a send still meets `ContextExceeded` (D136, D273); `contextUsage` lets an app set its own threshold |
 | Low-level control (logits, KV edits, Kotlin samplers, per-token callbacks) | Outside llama-server's surface |
 | Vulkan | Fails on the test phone's GPU driver at the pin; with upstream's pending fixes it runs, but slower than the CPU (D31, D112, F64, F174) |
 | Training and fine-tuning | Outside llama-server's surface |
