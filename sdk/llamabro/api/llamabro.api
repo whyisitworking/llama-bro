@@ -1388,15 +1388,17 @@ public final class com/suhel/llamabro/chat/Message$Assistant : com/suhel/llamabr
 }
 
 public final class com/suhel/llamabro/chat/Message$Compaction : com/suhel/llamabro/chat/Message {
-	public fun <init> (Ljava/lang/String;I)V
-	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILcom/suhel/llamabro/chat/ToolActivity;)V
+	public synthetic fun <init> (Ljava/lang/String;ILcom/suhel/llamabro/chat/ToolActivity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()I
-	public final fun copy (Ljava/lang/String;I)Lcom/suhel/llamabro/chat/Message$Compaction;
-	public static synthetic fun copy$default (Lcom/suhel/llamabro/chat/Message$Compaction;Ljava/lang/String;IILjava/lang/Object;)Lcom/suhel/llamabro/chat/Message$Compaction;
+	public final fun component3 ()Lcom/suhel/llamabro/chat/ToolActivity;
+	public final fun copy (Ljava/lang/String;ILcom/suhel/llamabro/chat/ToolActivity;)Lcom/suhel/llamabro/chat/Message$Compaction;
+	public static synthetic fun copy$default (Lcom/suhel/llamabro/chat/Message$Compaction;Ljava/lang/String;ILcom/suhel/llamabro/chat/ToolActivity;ILjava/lang/Object;)Lcom/suhel/llamabro/chat/Message$Compaction;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getKeptSteps ()I
 	public final fun getSummary ()Ljava/lang/String;
+	public final fun getToolActivity ()Lcom/suhel/llamabro/chat/ToolActivity;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1699,6 +1701,29 @@ public final class com/suhel/llamabro/chat/Tool {
 
 public final class com/suhel/llamabro/chat/Tool$Companion {
 	public final fun function (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/suhel/llamabro/chat/Tool;
+}
+
+public final class com/suhel/llamabro/chat/ToolActivity {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()I
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/util/Map;)Lcom/suhel/llamabro/chat/ToolActivity;
+	public static synthetic fun copy$default (Lcom/suhel/llamabro/chat/ToolActivity;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/util/Map;ILjava/lang/Object;)Lcom/suhel/llamabro/chat/ToolActivity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommandCount ()I
+	public final fun getCommands ()Ljava/util/List;
+	public final fun getModified ()Ljava/util/List;
+	public final fun getRead ()Ljava/util/List;
+	public final fun getSearched ()Ljava/util/List;
+	public final fun getTools ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/suhel/llamabro/chat/ToolCall {

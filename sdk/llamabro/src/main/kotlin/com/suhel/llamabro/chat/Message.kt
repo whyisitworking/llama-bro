@@ -39,8 +39,14 @@ public sealed interface Message {
      * Never sent as-is: the model sees the summary framed as a user message, then the kept steps, then what
      * follows the node.
      * @property summary the summary of everything before the kept steps.
+     * @property keptSteps the steps before the node the model still reads as written.
+     * @property toolActivity what the tool calls the summary replaced acted on; the model reads it after the summary.
      */
-    public data class Compaction(public val summary: String, public val keptSteps: Int = 0) : Message
+    public data class Compaction(
+        public val summary: String,
+        public val keptSteps: Int = 0,
+        public val toolActivity: ToolActivity = ToolActivity(),
+    ) : Message
 
     /** Short ways to write a message. */
     public companion object {

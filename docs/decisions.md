@@ -4967,3 +4967,39 @@ Tests: the native `queue_keeps_a_stop_asked_before_its_loop` stops upstream's `s
 loop and checks the loop returns; with b13046's `running = true` put back in `start_loop()` it fails at its check.
 `model_free_right_after_load` frees three models straight after their load, 15 rounds without a failure.
 Consequences: an upstream change that loses an early stop again fails the native step instead of hanging a free.
+
+<a id="d272"></a>
+### D272. A compaction records its tool activity, keeps its steps within a fifth of the context, and asks for a sectioned summary
+
+Status: Decided (2026-12-10). Amends D13.
+
+Context: Llama Chat changed its compaction at b13151 (#33898), and `Conversation` copies that algorithm (D13, F26).
+A compaction node now holds what the tool calls it summarised acted on, sorted in code: files modified, files read,
+searches, the last ten commands and their count, and every other tool by name and count. The node before it passes
+its list on, and the model reads the list after the summary. The default prompt asks for set sections and leaves
+those lists to the code. The steps kept as written are capped at 20% of the model's context, sized at four
+characters a token, so one long step no longer stays whole beside its summary.
+Decision: The SDK ports all three, checked against upstream's own code.
+- `Message.Compaction` gains `toolActivity: ToolActivity`, saved by `toJson` as `tool_activity` and read back; a
+  conversation saved before has none, which reads as empty.
+- The sorting is the harness's own (`ui/lib/harness`, `collectToolActivity` with no app resolver): llama-server's
+  seven built-in tools sort by name into files, searches and commands, and any other tool is counted under its name.
+  Llama Chat adds resolvers for its browser tools; the SDK has no such tools and adds none. An app's own file or
+  search tools therefore appear by name and count, without their paths.
+- `Compaction.DEFAULT_PROMPT` is upstream's new prompt, word for word.
+- `compact(preservedSteps)` and `canCompact(preservedSteps)` keep at most that many steps, fewer when they pass the
+  share. `Message.Compaction.keptSteps` is the number kept.
+- Not ported: `pathUnder`, which makes a path relative to a conversation's working directory. A `Conversation` has
+  none, and upstream leaves a path as given without one.
+Tests: `CompactionGoldenTest` replays 200 seeded message lists with tool calls through upstream's `toolActivityOf`,
+`formatToolActivity`, `sliceAtLastCompaction`, `estimateTokens` and `keptSteps` and the Kotlin port, and compares
+each result; seven single-line changes to the port (first commands kept instead of last, lenient JSON, raw control
+characters, key order, no token share, tool calls not counted, no activity in the summary) each fail it.
+`ConversationCompactTest` checks the node a compaction stores, the request the next send makes, the carry-over to a
+second compaction, the saved form and the share; both new tests fail without the wiring in `Compactor`.
+`gen-compaction-golden.mjs` loads upstream's code through `hooks.mjs`, which stands in three small modules for ones
+that import the whole web client and fails the run if upstream's `parseToolCalls` no longer matches its copy.
+Consequences: an app with file or command tools under other names gets a summary whose prompt says the files are
+listed after it, while the list holds only the tools' names. Letting an app say what kind each of its tools is
+(upstream's `resolvers`) would be new public API and is not decided here. The demo's compaction row does not show
+the list.

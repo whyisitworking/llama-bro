@@ -6,6 +6,12 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **A compaction keeps what its tool calls acted on** (D272), as Llama Chat now does: `Message.Compaction.toolActivity`
+  lists the files modified and read, the searches and the commands of llama-server's built-in tools, and every other
+  tool by name and count. The model reads it after the summary, and the next compaction carries it over.
+  `Compaction.DEFAULT_PROMPT` is upstream's new sectioned prompt. `compact(preservedSteps)` now keeps at most that
+  many steps, and fewer when they would take more than a fifth of the model's context. `Message.Compaction` has a
+  third constructor parameter; code that builds one with two still compiles.
 - **llama.cpp b13151** (D269, D270): text in a request can no longer pose as an image or audio marker; JSON schemas
   whose `oneOf` or `anyOf` share the root schema keep their properties in typed output; Qwen3-Coder's tool calls parse
   a named tool choice and empty string arguments. A request that fails while decoding no longer leaves its prompt in

@@ -3,6 +3,7 @@ package com.suhel.llamabro.conversation
 import com.suhel.llamabro.MediaSource
 import com.suhel.llamabro.chat.Content
 import com.suhel.llamabro.chat.Message
+import com.suhel.llamabro.chat.ToolActivity
 import com.suhel.llamabro.chat.ToolCall
 import com.suhel.llamabro.internal.ChatJson
 import com.suhel.llamabro.internal.Media
@@ -115,6 +116,7 @@ internal object ConversationJson {
                     put("role", "compaction")
                     put("summary", m.summary)
                     put("kept", m.keptSteps)
+                    if (m.toolActivity != ToolActivity()) put("tool_activity", toolActivityJson(m.toolActivity))
                 }
             }
         }
@@ -167,6 +169,32 @@ internal object ConversationJson {
             put("arguments", call.argumentsJson)
         }
 
+    /** A compaction's tool activity, under the names tools/ui stores it by. */
+    private fun toolActivityJson(a: ToolActivity): JsonObject =
+        buildJsonObject {
+            put("modified", strings(a.modified))
+            put("read", strings(a.read))
+            put("searched", strings(a.searched))
+            put("commands", strings(a.commands))
+            put("commandCount", a.commandCount)
+            put("tools", buildJsonObject { a.tools.forEach { (name, n) -> put(name, n) } })
+        }
+
+    private fun strings(items: List<String>): JsonArray = buildJsonArray { items.forEach { add(JsonPrimitive(it)) } }
+
+    private fun JsonObject.strings(key: String): List<String> =
+        (this[key] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+
+    private fun toolActivity(o: JsonObject): ToolActivity =
+        ToolActivity(
+            modified = o.strings("modified"),
+            read = o.strings("read"),
+            searched = o.strings("searched"),
+            commands = o.strings("commands"),
+            commandCount = o["commandCount"]?.jsonPrimitive?.int ?: 0,
+            tools = (o["tools"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.int },
+        )
+
     private fun message(o: JsonObject): Message =
         when (val role = o.stringOrNull("role")) {
             "system" -> Message.System(o.need("text"))
@@ -199,7 +227,13 @@ internal object ConversationJson {
 
             "tool" -> Message.ToolResult(o.need("tool_call_id"), o.need("content"))
 
-            "compaction" -> Message.Compaction(o.need("summary"), o["kept"]?.jsonPrimitive?.int ?: 0)
+            "compaction" -> {
+                Message.Compaction(
+                    o.need("summary"),
+                    o["kept"]?.jsonPrimitive?.int ?: 0,
+                    (o["tool_activity"] as? JsonObject)?.let(::toolActivity) ?: ToolActivity(),
+                )
+            }
 
             else -> throw IllegalArgumentException("unknown message role: $role")
         }

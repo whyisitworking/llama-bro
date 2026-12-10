@@ -476,14 +476,16 @@ public class Conversation internal constructor(
     }
 
     /**
-     * Summarises the history before the last [preservedSteps] steps, the way tools/ui does
-     * (stores/chat/index.svelte.ts compaction). The summary request is the chat's own request cut before the preserved
-     * steps plus [instruction], so the server reuses its cached prefix. On success a [Message.Compaction] is appended
-     * and the shortened history is pre-encoded in the background (cancelled by the next send).
+     * Summarises the history before the last steps, the way tools/ui does (stores/chat/index.svelte.ts compaction). It
+     * keeps at most [preservedSteps] steps as written, and fewer when they would take more than a fifth of the model's
+     * context ([D272](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d272)). The summary
+     * request is the chat's own request cut before the kept steps plus [instruction], so the server reuses its cached
+     * prefix. On success a [Message.Compaction] is appended, with what the summarised tool calls acted on, and the
+     * shortened history is pre-encoded in the background (cancelled by the next send).
      *
      * @throws com.suhel.llamabro.LlamaBroException.CompactionTruncated if the summary hit the output limit; the
      *   history is unchanged.
-     * @throws IllegalStateException if no step lies before the preserved ones (nothing to compact), or a tool call of
+     * @throws IllegalStateException if no step lies before the kept ones (nothing to compact), or a tool call of
      *   the last reply still has no result (waiting for approval, or a manual tool): approve, deny or answer it first.
      */
     @CheckResult
@@ -496,8 +498,8 @@ public class Conversation internal constructor(
     }
 
     /**
-     * Whether [compact] with [preservedSteps] has anything to summarise (tools/ui `canCompactMessages`), e.g. to
-     * enable a Compact button. A step is a user message, or an assistant message with its tool results. False while a
+     * Whether [compact] with [preservedSteps] has anything to summarise (tools/ui `canCompact`), e.g. to enable a
+     * Compact button. A step is a user message, or an assistant message with its tool results. False while a
      * tool call of the last reply has no result, since a compaction would drop it
      * ([D62](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d62)).
      */

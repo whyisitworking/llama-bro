@@ -3,6 +3,8 @@ package com.suhel.llamabro
 import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.chat.FinishReason
 import com.suhel.llamabro.chat.Message
+import com.suhel.llamabro.chat.ToolActivity
+import com.suhel.llamabro.chat.ToolCall
 import com.suhel.llamabro.conversation.Compaction
 import com.suhel.llamabro.conversation.ContextUsage
 import kotlinx.coroutines.CompletableDeferred
@@ -427,5 +429,105 @@ class ConversationCompactTest {
             restored.send("x").toList()
             val bodies = h.chatBodies
             assertEquals(bodies[bodies.size - 2], bodies.last())
+        }
+
+    @Test
+    fun aCompactionKeepsWhatItsToolCallsActedOnAndTheNextOneCarriesItOver() =
+        runTest {
+            val h = harness(Replies.text("S"), Replies.text("a4"), Replies.text("S2"))
+            val chat =
+                h.model.conversation(
+                    history =
+                        listOf(
+                            Message.user("u1"),
+                            Message.Assistant(
+                                null,
+                                toolCalls =
+                                    listOf(
+                                        ToolCall("c1", "read_file", """{"path":"src/a.kt"}"""),
+                                        ToolCall("c2", "get_weather", """{"city":"Paris"}"""),
+                                    ),
+                            ),
+                            Message.ToolResult("c1", "fun a()"),
+                            Message.ToolResult("c2", "sunny"),
+                            Message.Assistant("a1"),
+                            Message.user("u2"),
+                            Message.Assistant(
+                                null,
+                                toolCalls =
+                                    listOf(
+                                        ToolCall("c3", "edit_file", """{"path":"src/a.kt"}"""),
+                                        ToolCall("c4", "exec_shell_command", """{"command":"./gradlew test"}"""),
+                                    ),
+                            ),
+                            Message.ToolResult("c3", "ok"),
+                            Message.ToolResult("c4", "passed"),
+                            Message.Assistant("a2"),
+                            Message.user("u3"),
+                            Message.Assistant("a3"),
+                        ),
+                )
+            chat.compact(preservedSteps = 2).toList()
+            // a file read and then edited is listed once, as modified
+            val activity =
+                ToolActivity(
+                    modified = listOf("src/a.kt"),
+                    commands = listOf("./gradlew test"),
+                    commandCount = 1,
+                    tools = mapOf("get_weather" to 1),
+                )
+            assertEquals(Message.Compaction("S", 2, activity), chat.messages.value.last())
+
+            chat.send("u4").toList()
+            val framed =
+                Compaction.CONTEXT_TEMPLATE.replace(
+                    Compaction.SUMMARY_PLACEHOLDER,
+                    "S\n\nTool activity so far:\n- Files modified: src/a.kt\n- Commands run: `./gradlew test`\n" +
+                        "- Other tools: get_weather",
+                )
+            assertEquals(
+                listOf(
+                    """{"role":"user","content":${Json.encodeToString(JsonPrimitive(framed))}}""",
+                    """{"role":"user","content":"u3"}""",
+                    """{"role":"assistant","content":"a3"}""",
+                    """{"role":"user","content":"u4"}""",
+                ),
+                messagesOf(h.chatBodies.last()),
+            )
+
+            // no call since the first compaction: the second node holds what the first recorded
+            chat.compact(preservedSteps = 0).toList()
+            assertEquals(Message.Compaction("S2", 0, activity), chat.messages.value.last())
+            assertEquals(
+                chat.messages.value,
+                h.model
+                    .restoreConversation(chat.toJson())
+                    .messages.value,
+            )
+        }
+
+    @Test
+    fun aCompactionKeepsOnlyTheStepsThatFitTheirShareOfTheContext() =
+        runTest {
+            val h = harness(Replies.text("S"))
+            // a fifth of the fake model's 8192 tokens is 1638, about 6552 characters: one long reply fits, two do not
+            val long = "x".repeat(5000)
+            val chat =
+                h.model.conversation(
+                    history =
+                        listOf(
+                            Message.user("u1"),
+                            Message.Assistant("a1"),
+                            Message.user("u2"),
+                            Message.Assistant(long),
+                            Message.user("u3"),
+                            Message.Assistant(long),
+                        ),
+                )
+            assertTrue(chat.canCompact(preservedSteps = 6))
+            chat.compact(preservedSteps = 4).toList()
+            assertEquals(Message.Compaction("S", 2), chat.messages.value.last())
+            // the reply too long to keep is summarised with what came before it
+            assertEquals(5, messagesOf(h.chatBodies.single()).size)
         }
 }

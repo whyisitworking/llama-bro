@@ -31,9 +31,22 @@ internal class Compactor(
     private val onCompletionId: (String?) -> Unit,
     private val preEncoder: PreEncoder,
 ) {
-    /** Whether a compaction keeping [preservedSteps] has anything to summarise and nothing unanswered to drop. */
-    fun canCompact(preservedSteps: Int): Boolean =
-        CompactionPlanner.canCompact(history(), preservedSteps) && unansweredToolCalls(history()).isEmpty()
+    /**
+     * The steps a compaction of [view] keeps as written (tools/ui `stepsToKeep`): at most [preservedSteps], and only
+     * as many as fit in the context's share for them.
+     */
+    private fun stepsToKeep(view: List<Message>, preservedSteps: Int): Int =
+        CompactionPlanner.stepsToKeep(view, preservedSteps, model.info.contextSize)
+
+    /**
+     * Whether a compaction keeping at most [preservedSteps] has anything to summarise and nothing unanswered to
+     * drop.
+     */
+    fun canCompact(preservedSteps: Int): Boolean {
+        val view = CompactionPlanner.modelView(history())
+        return CompactionPlanner.cutIndex(view, stepsToKeep(view, preservedSteps)) != null &&
+            unansweredToolCalls(history()).isEmpty()
+    }
 
     /** The compaction itself, inside an operation; [streamSummary] false keeps the summary out of [out]. */
     suspend fun compact(
@@ -47,9 +60,10 @@ internal class Compactor(
             "can't compact: tool calls ${unanswered.map { it.id }} have no result; approve, deny or answer them first"
         }
         val source = CompactionPlanner.modelView(history())
+        val kept = stepsToKeep(source, preservedSteps)
         val cut =
-            CompactionPlanner.cutIndex(source, preservedSteps)
-                ?: error("nothing to compact: no step before the $preservedSteps preserved ones")
+            CompactionPlanner.cutIndex(source, kept)
+                ?: error("nothing to compact: no step before the $kept kept ones")
         // the request the chat sends, cut before the preserved steps, plus the instruction as a user message
         val req = request(requestMessages(source.subList(0, cut)) + Message.user(instruction), options())
         val summary = StringBuilder()
@@ -76,7 +90,8 @@ internal class Compactor(
         // a summary the output limit cut is no summary (tools/ui COMPACTION.FINISH_CUT): roll back
         if (d.reason == FinishReason.Length) throw LlamaBroException.CompactionTruncated()
         if (summary.isNotBlank()) {
-            append(Message.Compaction(summary.toString(), preservedSteps))
+            // what the summarised calls acted on stays beside the summary, after what the node before it recorded
+            append(Message.Compaction(summary.toString(), kept, ToolActivities.of(source.subList(0, cut))))
             if (streamSummary) preEncoder.start(requestMessages(CompactionPlanner.modelView(history())))
         }
         if (streamSummary) out.emit(d)
