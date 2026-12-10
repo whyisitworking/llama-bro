@@ -38,7 +38,7 @@ The SDK adds two kinds of things on top of llama-server:
 
 ### 1.2 The baseline is upstream
 
-The baseline for every behaviour and default is upstream llama.cpp at the pinned build `b13046` (D269): llama-server (`tools/server`) and its web client, Llama Chat (`ui/apps/chat`; `tools/ui` before b12479, and still called `tools/ui` in this document). A behaviour or default that differs from upstream must win an A/B test on a device against the upstream behaviour. Ideas are judged by measured results, not by where they came from (D10, D18). Examples of where upstream won: the sampler order and penalty behaviour (D18, F12-F15), and the sleep mode, which the SDK keeps off because a failed reload aborts the process.
+The baseline for every behaviour and default is upstream llama.cpp at the pinned build `b13151` (D270): llama-server (`tools/server`) and its web client, Llama Chat (`ui/apps/chat`; `tools/ui` before b12479, and still called `tools/ui` in this document). A behaviour or default that differs from upstream must win an A/B test on a device against the upstream behaviour. Ideas are judged by measured results, not by where they came from (D10, D18). Examples of where upstream won: the sampler order and penalty behaviour (D18, F12-F15), and the sleep mode, which the SDK keeps off because a failed reload aborts the process.
 
 The SDK deviates from upstream in these places, each justified by a measurement or a decision:
 
@@ -82,7 +82,7 @@ The engine runs in the application's process (D5). Core opens no socket (an app 
  |  C++ bridge              |        also: llamabro-typed (+ -ksp), llamabro-hub-work,
  |                          |              llamabro-server, llamabro-rag
  |                          |        test-only: llamabro-testing, llamabro-hub-testing
- |  llama.cpp b13046        |
+ |  llama.cpp b13151        |
  +--------------------------+
 ```
 
@@ -196,7 +196,7 @@ The alternative, a custom pipeline over `libllama`, would give full control but 
 ## 4. Request path
 
 ```
- Kotlin                               native                                 llama.cpp b13046
+ Kotlin                               native                                 llama.cpp b13151
  ------                               ------                                 ----------------
  model.chat(request)
    |  ChatRequest -> JSON body

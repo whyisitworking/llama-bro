@@ -94,7 +94,7 @@ sealed interface DictationResult {
 }
 
 /**
- * Speech to text into the message bar (D140), as llama.cpp's web client dictates (b13046 ui/lib/voice/src/session.ts):
+ * Speech to text into the message bar (D140), as llama.cpp's web client dictates (b13151 ui/lib/voice/src/session.ts):
  * the microphone's audio goes to a realtime transcription session when the model has one, and the text streams in (or
  * comes a piece at each pause); a model without one, or whose session fails, gets each piece transcribed over
  * `transcribe`. When the person stops, a recording cut into pieces is transcribed once more as a whole, punctuated by

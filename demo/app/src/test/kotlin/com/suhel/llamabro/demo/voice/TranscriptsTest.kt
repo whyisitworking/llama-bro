@@ -3,7 +3,7 @@ package com.suhel.llamabro.demo.voice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Transcript cleaning and joining against upstream's own cases (b13046 ui/lib/voice/tests/transcript.test.ts). */
+/** Transcript cleaning and joining against upstream's own cases (b13151 ui/lib/voice/tests/transcript.test.ts). */
 class TranscriptsTest {
     @Test
     fun leavesPlainTextAsItIs() {

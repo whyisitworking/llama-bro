@@ -1,4 +1,4 @@
-From: upstream PR #30722 (head 5fc64138), unmerged at b13046 (F223, D262)
+From: upstream PR #30722 (head 5fc64138), unmerged at b13151 (F223, D262)
 Subject: chat : gate thinking on enable_thinking in gemma4 schema grammar
 
 diff --git a/common/parsers/gemma4.cpp b/common/parsers/gemma4.cpp

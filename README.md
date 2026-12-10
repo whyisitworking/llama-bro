@@ -16,7 +16,7 @@
   <a href="https://central.sonatype.com/namespace/io.github.whyisitworking"><img src="https://img.shields.io/maven-central/v/io.github.whyisitworking/llamabro?color=7B44F6&label=Maven%20Central" alt="Maven Central"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-7B44F6" alt="License: Apache-2.0"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Android-10%2B%20%C2%B7%20arm64-7B44F6" alt="Android 10 and up, arm64"></a>
-  <a href="docs/decisions.md#d269"><img src="https://img.shields.io/badge/llama.cpp-b13046-7B44F6" alt="llama.cpp build b13046"></a>
+  <a href="docs/decisions.md#d270"><img src="https://img.shields.io/badge/llama.cpp-b13151-7B44F6" alt="llama.cpp build b13151"></a>
 </p>
 
 <p align="center">
@@ -178,7 +178,7 @@ Modules. Size is each module's release AAR in MB, excluding transitive dependenc
 |---|---|--:|---|
 | `llamabro-bom` | Aligns module versions. | | `platform` |
 | `llamabro` | Engine: chat, tools, media, voice, embeddings. Required. | <!-- size:llamabro -->9.8<!-- /size --> | `implementation` |
-| `llamabro-hexagon` | Snapdragon Hexagon NPU backend. | <!-- size:llamabro-hexagon -->5.8<!-- /size --> | `implementation` |
+| `llamabro-hexagon` | Snapdragon Hexagon NPU backend. | <!-- size:llamabro-hexagon -->6.1<!-- /size --> | `implementation` |
 | `llamabro-opencl` | Adreno GPU backend (OpenCL). | <!-- size:llamabro-opencl -->1.1<!-- /size --> | `implementation` |
 | `llamabro-hub` | Hugging Face search and downloads. | <!-- size:llamabro-hub -->0.41<!-- /size --> | `implementation` |
 | `llamabro-hub-work` | Background downloads, through WorkManager. | <!-- size:llamabro-hub-work -->0.04<!-- /size --> | `implementation` |

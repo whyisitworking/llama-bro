@@ -6,9 +6,11 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
-- **llama.cpp b13046** (D269): text in a request can no longer pose as an image or audio marker; JSON schemas whose
-  `oneOf` or `anyOf` share the root schema keep their properties in typed output; Qwen3-Coder's tool calls parse a
-  named tool choice and empty string arguments. All patches ship unchanged.
+- **llama.cpp b13151** (D269, D270): text in a request can no longer pose as an image or audio marker; JSON schemas
+  whose `oneOf` or `anyOf` share the root schema keep their properties in typed output; Qwen3-Coder's tool calls parse
+  a named tool choice and empty string arguments. A request that fails while decoding no longer leaves its prompt in
+  the cache for the next one, and a long conversation with a hybrid model (the LFM3 family) holds fewer saved states.
+  All patches ship unchanged. The Hexagon AAR is 6.1 MB, up from 5.8 MB.
 - **The NPU reads prompts faster** (F233): about 13% for Qwen3.5 4B and 3% for LFM3-Omni 2B, with the same reply
   speed. Replies on the NPU can differ from b12979's at the same seed, as upstream's do (F232).
 - **The hub picks Q4_K when a repository has no Q4_K_M** (D269), as llama-server now does; such repositories loaded

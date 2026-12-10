@@ -203,7 +203,7 @@ lb_result<raw_buffer> read_path(const char * path) {
     return out;
 }
 
-// WAV, MP3 or FLAC by their first bytes: the formats llama.cpp decodes (b13046 tools/mtmd/mtmd-helper.cpp
+// WAV, MP3 or FLAC by their first bytes: the formats llama.cpp decodes (b13151 tools/mtmd/mtmd-helper.cpp
 // audio_helpers::is_audio_file); anything else it would try as an image. One addition, as Kotlin's Media.isAudio: an
 // MPEG sync word must also be layer I-III, since an ADTS AAC header has the sync word with layer bits 00, passes
 // upstream's check, then fails to decode.

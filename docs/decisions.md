@@ -4927,3 +4927,26 @@ loaded Q8_0 before.
 Tests: `PlanGoldenTest` and `FileChoiceGoldenTest` against upstream's model-resolution table at b13046 (three fail
 without the Q4_K port); `lb-hub-golden`'s guard on the table's size follows upstream's 22 plan cases.
 Consequences: Speed statements measured at b12979 stay as measured until retested.
+
+<a id="d270"></a>
+### D270. llama.cpp is pinned at b13151 (upstream master on 2026-12-09)
+
+Status: Decided (2026-12-10). Amends D269.
+
+Context: The owner asked for the newest upstream build and for the features it adds. Tag b13151 (`f7c9e791e`) is 105
+commits after b13046. For the SDK it brings a stop request kept when it lands before the server's loop starts
+(#33901), old context checkpoints thinned by the min-step spacing (#34101), a slot's cached prompt cleared after a
+failed decode (#33777), `MUL_MAT` chunks rounded to an even size so the two-row i8mm kernels stay in use (#33541),
+OpenCL's driver threads kept off the slow cores (#26437) and a new order of its FlashAttention paths (#34148), and
+Hexagon fixes and kernels (#34016, #34144). Llama Chat gains a list of the tools a compaction summarised, a sectioned
+summary prompt and compaction at a context budget (#33898), and a breakdown of what fills the context (#33964). The
+rest is backends we don't build and the web client.
+Decision: The submodule moves to `f7c9e791e`, named b13151. Patches 0002, 0003, 0005, 0008 and 0009 apply unchanged;
+#30432 and #30722 are still unmerged. The bridge's copies of `server.cpp` helpers and the demo's ports of the web
+client are unchanged upstream, so only their citations move. The compaction port stays cited at b13046 until it
+follows upstream's changes (D272). The Hexagon AAR grows from 5.8 MB to 6.1 MB with upstream's new kernels, and the
+README's size follows.
+Tests: `contract` (the C API against upstream llama-server, 76 of 76 requests identical on Qwen3.5 4B),
+`server-contract`, `native`, `hub-golden`, `jvm` and `e2e` pass at b13151. `tools-ui` fails on this commit alone:
+upstream's `compaction.ts` imports code the golden generator could not load, which D272's commit fixes.
+Consequences: Speed statements measured at b13046 stay as measured until retested.

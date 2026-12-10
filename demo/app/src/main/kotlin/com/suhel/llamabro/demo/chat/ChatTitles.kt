@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 typealias TitleAsker = suspend (Model, String) -> String?
 
 /**
- * Upstream's title request (D220, `generateTitle` in b13046's `ui/apps/chat/src/lib/services/chat.service.ts`): one
+ * Upstream's title request (D220, `generateTitle` in b13151's `ui/apps/chat/src/lib/services/chat.service.ts`): one
  * user message, no system prompt or history, thinking off and no sampling of ours. The token limit is ours, since a
  * small model can loop (F113).
  */
@@ -72,7 +72,7 @@ internal object ChatTitle {
     private val prefix = Regex("^(Title:|Subject:|Topic:)\\s*", RegexOption.IGNORE_CASE)
     private val quotes = Regex("^\"|\"$")
 
-    /** Upstream's prompt, word for word (`title-generation.constants.ts`, b13046). */
+    /** Upstream's prompt, word for word (`title-generation.constants.ts`, b13151). */
     fun prompt(exchange: Exchange): String =
         "Based on the following interaction, generate a short, concise title (maximum 6-8 words) that captures the " +
             "main topic. Return ONLY the title text, nothing else. Do not use quotes.\n\n" +

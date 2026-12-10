@@ -7,7 +7,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /*
- * Where dictation cuts the recording into pieces, ported from llama.cpp's web client (b13046
+ * Where dictation cuts the recording into pieces, ported from llama.cpp's web client (b13151
  * ui/lib/voice/src/speech-detector.ts, pauses.ts, levels.ts, with their constants and tests): the same rules and
  * numbers, so the demo's text keeps up with the speaker as upstream's does (D140).
  */
