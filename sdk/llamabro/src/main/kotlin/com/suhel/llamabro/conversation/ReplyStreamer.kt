@@ -12,14 +12,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Streams one model request of a [Conversation] into its state: the reply as it arrives ([reply]), the finished
- * assistant message into the history ([append]), and the context in use from the reply's timings ([contextUsage]).
+ * assistant message into the history ([append]), and the context in use from the reply's timings ([meter]).
  * It owns how a reply is folded from its events, and what a stop or an error keeps of it, so the agent loop sees only
  * whole replies.
  */
 internal class ReplyStreamer(
     private val model: Model,
     private val reply: MutableStateFlow<Message.Assistant?>,
-    private val contextUsage: MutableStateFlow<ContextUsage>,
+    private val meter: ContextMeter,
     /** Where the stream's completion id goes while it runs (`endReasoning`), and null once it ends. */
     private val completionId: (String?) -> Unit,
     private val append: (Message) -> Unit,
@@ -76,7 +76,7 @@ internal class ReplyStreamer(
 
             is ChatEvent.Done -> {
                 draft.done = ev
-                ev.timings?.let { contextUsage.value = ContextUsage.of(it, model.info.contextSize) }
+                ev.timings?.let(meter::measured)
             }
 
             else -> Unit

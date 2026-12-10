@@ -8,7 +8,6 @@ import com.suhel.llamabro.internal.Attachments
 import com.suhel.llamabro.internal.ChatJson
 import com.suhel.llamabro.internal.ChatStreamDecoder
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -22,17 +21,17 @@ import kotlinx.serialization.json.put
 /**
  * A [Conversation]'s background pre-encode (tools/ui triggerPreEncode / triggerCompactionPreEncode): after a
  * compaction, or a reply with `preEncodeAfterReply`, it sends the history the next turn will send so the server
- * encodes it ahead of that turn. It builds the request and reads its timings into [contextUsage]; the model's
+ * encodes it ahead of that turn. It builds the request and reads its timings into [meter]; the model's
  * [com.suhel.llamabro.internal.PreEncodeSlot] runs it, one per model, so any chat request cancels it.
  */
 internal class PreEncoder(
     private val model: Model,
     private val registry: ToolRegistry,
-    private val contextUsage: MutableStateFlow<ContextUsage>,
+    private val meter: ContextMeter,
 ) {
     /**
      * When every slot is idle, re-submits [messages] with `n_predict: 0` (chat.service.ts preEncode: messages, tools,
-     * no sampling) so the server encodes the prompt ahead of the next turn. The timings update [contextUsage].
+     * no sampling) so the server encodes the prompt ahead of the next turn. The timings update [meter].
      */
     fun start(messages: List<Message>) {
         val media = Attachments()
@@ -48,9 +47,7 @@ internal class PreEncoder(
                 if (!allSlotsIdle()) return@start
                 model.request(Endpoint.ChatCompletions, body, media.all).collect { response ->
                     val t = runCatching { (Json.parseToJsonElement(response) as JsonObject)["timings"] as? JsonObject }
-                    t.getOrNull()?.let {
-                        contextUsage.value = ContextUsage.of(ChatStreamDecoder.timingsOf(it), model.info.contextSize)
-                    }
+                    t.getOrNull()?.let { meter.measured(ChatStreamDecoder.timingsOf(it)) }
                 }
             } catch (e: CancellationException) {
                 throw e

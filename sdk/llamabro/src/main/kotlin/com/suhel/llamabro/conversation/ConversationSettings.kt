@@ -11,5 +11,6 @@ internal class ConversationSettings(
     val maxTurns: Int,
     val preEncodeAfterReply: Boolean,
     val autoCompact: Boolean,
+    val autoCompactBudgetPercent: Int,
     val tools: ToolRegistry,
 )

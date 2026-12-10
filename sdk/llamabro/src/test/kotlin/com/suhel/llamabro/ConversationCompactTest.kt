@@ -131,7 +131,8 @@ class ConversationCompactTest {
                 events.filterIsInstance<ChatEvent.ContentDelta>().joinToString("") { it.delta },
             )
             assertEquals(1, events.filterIsInstance<ChatEvent.Done>().size)
-            assertTrue(chat.messages.value.any { it == Message.Compaction("the summary", 10) })
+            // after an overflow only the latest step stays as written: the sizes that let the request out were wrong
+            assertTrue(chat.messages.value.any { it == Message.Compaction("the summary", 1) })
             assertEquals(Message.Assistant("the answer"), chat.messages.value.last())
         }
 
@@ -175,7 +176,8 @@ class ConversationCompactTest {
         runTest {
             val engine = FakeEngine()
             val model = testLlamaBro(engine).loadModel(ModelSource.file("/m.gguf"))
-            engine.answers(null)
+            // the one step is all there is to summarise, as in tools/ui, and its summary request overflows too
+            engine.answers(null, null)
             val chat = model.conversation { autoCompact = true }
             val e = runCatching { chat.send("a very long document").toList() }.exceptionOrNull()
             assertTrue("$e", e is LlamaBroException.ContextExceeded)
@@ -529,5 +531,153 @@ class ConversationCompactTest {
             assertEquals(Message.Compaction("S", 2), chat.messages.value.last())
             // the reply too long to keep is summarised with what came before it
             assertEquals(5, messagesOf(h.chatBodies.single()).size)
+        }
+
+    /** Twelve steps, so a compaction that keeps the default ten has two to summarise. */
+    private val twelveSteps = (1..6).flatMap { listOf(Message.user("u$it"), Message.Assistant("a$it")) }
+
+    private val summaryInstruction =
+        """{"role":"user","content":${Json.encodeToString(JsonPrimitive(Compaction.DEFAULT_PROMPT))}}"""
+
+    private val framedSummary =
+        """{"role":"user","content":${
+            Json.encodeToString(
+                JsonPrimitive(Compaction.CONTEXT_TEMPLATE.replace(Compaction.SUMMARY_PLACEHOLDER, "S")),
+            )
+        }}"""
+
+    // The fake model's context is 8192 tokens, so the default budget of 80% is 6553.
+
+    @Test
+    fun atItsBudgetAConversationCompactsBeforeTheNextMessageGoesOut() =
+        runTest {
+            val h =
+                harness(
+                    Replies.text("b1", timings = Replies.timings(6400, 0, 40)),
+                    Replies.text("S"),
+                    Replies.text("b2"),
+                )
+            val chat = h.model.conversation(history = twelveSteps) { autoCompact = true }
+            chat.send("q1").toList()
+            assertEquals(1, h.chatBodies.size)
+            // 6440 measured, and about 151 tokens for the message: past 6553
+            val question = "q2 " + "x".repeat(600)
+            val events = chat.send(question).toList()
+
+            assertEquals(3, h.chatBodies.size)
+            assertEquals(summaryInstruction, messagesOf(h.chatBodies[1]).last())
+            // the message goes out after the summary, with the ten steps kept as written
+            val sent = messagesOf(h.chatBodies[2])
+            assertEquals(framedSummary, sent.first())
+            assertEquals(12, sent.size)
+            assertEquals("b2", events.filterIsInstance<ChatEvent.ContentDelta>().joinToString("") { it.delta })
+            assertEquals(
+                listOf(Message.Compaction("S", 10), Message.user(question), Message.Assistant("b2")),
+                chat.messages.value.takeLast(3),
+            )
+        }
+
+    @Test
+    fun belowItsBudgetOrWithAutoCompactOffNothingIsCompacted() =
+        runTest {
+            val question = "q2 " + "x".repeat(600)
+            val below = harness(Replies.text("b1", timings = Replies.timings(6000, 0, 40)), Replies.text("b2"))
+            below.model.conversation(history = twelveSteps) { autoCompact = true }.also {
+                it.send("q1").toList()
+                it.send(question).toList()
+                assertTrue(it.messages.value.none { m -> m is Message.Compaction })
+            }
+            val off = harness(Replies.text("b1", timings = Replies.timings(6400, 0, 40)), Replies.text("b2"))
+            off.model.conversation(history = twelveSteps).also {
+                it.send("q1").toList()
+                it.send(question).toList()
+                assertTrue(it.messages.value.none { m -> m is Message.Compaction })
+            }
+        }
+
+    @Test
+    fun aLowerBudgetCompactsSooner() =
+        runTest {
+            val h =
+                harness(
+                    Replies.text("b1", timings = Replies.timings(4100, 0, 40)),
+                    Replies.text("S"),
+                    Replies.text("b2"),
+                )
+            val chat =
+                h.model.conversation(history = twelveSteps) {
+                    autoCompact = true
+                    autoCompactBudgetPercent = 50
+                }
+            chat.send("q1").toList()
+            // half of 8192 is 4096: the reply alone is past it, so the run compacts as it ends
+            assertEquals(Message.Compaction("S", 10), chat.messages.value.last())
+            val e = runCatching { h.model.conversation { autoCompactBudgetPercent = 0 } }.exceptionOrNull()
+            assertTrue("$e", e is IllegalArgumentException)
+        }
+
+    @Test
+    fun atItsBudgetAConversationCompactsBetweenTheRequestsOfAToolLoop() =
+        runTest {
+            val h =
+                harness(
+                    Replies.toolCalls(Triple("c1", "lookup", "{}"), timings = Replies.timings(6400, 0, 20)),
+                    Replies.text("S"),
+                    Replies.text("done", timings = Replies.timings(900, 0, 5)),
+                )
+            val chat =
+                h.model.conversation(history = twelveSteps) {
+                    autoCompact = true
+                    // about 250 tokens, which the reply's timings have not counted: 6420 measured, 6670 with it
+                    tool("lookup", "Looks things up", """{"type":"object"}""") { "r".repeat(1000) }
+                }
+            val events = chat.send("q").toList()
+
+            assertEquals(3, h.chatBodies.size)
+            assertEquals(summaryInstruction, messagesOf(h.chatBodies[1]).last())
+            // the next request reads from the summary and still holds the call and its result as written
+            val next = messagesOf(h.chatBodies[2])
+            assertEquals(framedSummary, next.first())
+            assertTrue(next.last(), next.last().startsWith("""{"role":"tool""""))
+            assertEquals(1, events.filterIsInstance<ChatEvent.Done>().size)
+            assertEquals(
+                listOf("Compaction", "Assistant"),
+                chat.messages.value
+                    .takeLast(2)
+                    .map { it::class.simpleName },
+            )
+        }
+
+    @Test
+    fun atItsBudgetAConversationCompactsAfterARunAndPreEncodesTheShorterHistory() =
+        runTest {
+            val h = harness(Replies.text("b1", timings = Replies.timings(6600, 0, 40)), Replies.text("S"))
+            val chat = h.model.conversation(history = twelveSteps) { autoCompact = true }
+            val events = chat.send("q1").toList()
+
+            // the answer is the reply; the summary is history, written after the reply's Done
+            assertEquals("b1", events.filterIsInstance<ChatEvent.ContentDelta>().joinToString("") { it.delta })
+            assertTrue(events.last() is ChatEvent.Done)
+            assertEquals(Message.Compaction("S", 10), chat.messages.value.last())
+            assertEquals(framedSummary, messagesOf(h.awaitPreEncode().body).first())
+        }
+
+    @Test
+    fun aCompactionAtTheBudgetThatFailsIsSkipped() =
+        runTest {
+            val h =
+                harness(
+                    Replies.text("b1", timings = Replies.timings(6400, 0, 40)),
+                    Replies.text("cut off", finish = "length"),
+                    Replies.text("b2"),
+                )
+            val chat = h.model.conversation(history = twelveSteps) { autoCompact = true }
+            chat.send("q1").toList()
+            val question = "q2 " + "x".repeat(600)
+            chat.send(question).toList()
+            // the summary was cut by the output limit: the history stays whole and the message still goes out
+            assertEquals(3, h.chatBodies.size)
+            assertTrue(chat.messages.value.none { it is Message.Compaction })
+            assertEquals(Message.Assistant("b2"), chat.messages.value.last())
         }
 }

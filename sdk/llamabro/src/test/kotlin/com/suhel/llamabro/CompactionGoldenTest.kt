@@ -119,6 +119,8 @@ class CompactionGoldenTest {
         assertEquals(Compaction.DEFAULT_PRESERVED_STEPS, int(golden, "defaultPreservedSteps"))
         assertEquals(Compaction.RETAINED_CONTEXT_PERCENT, int(golden, "retainedContextPercent"))
         assertEquals(Compaction.CHARS_PER_TOKEN, int(golden, "charsPerToken"))
+        assertEquals(Compaction.DEFAULT_BUDGET_PERCENT, int(golden, "defaultBudgetPercent"))
+        assertEquals(Compaction.OVERFLOW_KEPT_STEPS, int(golden, "overflowKeptSteps"))
     }
 
     @Test
@@ -140,6 +142,25 @@ class CompactionGoldenTest {
                 int(c, "kept"),
                 CompactionPlanner.keptSteps(view, int(c, "maxSteps"), tailTokens),
             )
+            assertEquals(
+                "case $i: kept steps after an overflow",
+                int(c, "overflowKept"),
+                CompactionPlanner.overflowKeptSteps(view, int(c, "kept")),
+            )
+        }
+    }
+
+    @Test
+    fun everyThresholdCaseMatchesUpstream() {
+        val cases = golden["thresholdCases"] as JsonArray
+        assertEquals(200, cases.size)
+        cases.forEachIndexed { i, c ->
+            c as JsonObject
+            val threshold =
+                CompactionPlanner.threshold(int(c, "contextTotal"), int(c, "budgetPercent"), int(c, "maxTokens"))
+            assertEquals("case $i: threshold", int(c, "threshold"), threshold)
+            // ui/apps/chat `shouldAutoCompact`
+            assertEquals("case $i: compacts", c["compact"]!!.jsonPrimitive.boolean, int(c, "used") >= threshold)
         }
     }
 

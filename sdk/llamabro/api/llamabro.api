@@ -1787,6 +1787,7 @@ public final class com/suhel/llamabro/chat/Usage {
 }
 
 public final class com/suhel/llamabro/conversation/Compaction {
+	public static final field DEFAULT_BUDGET_PERCENT I
 	public static final field DEFAULT_PRESERVED_STEPS I
 	public static final field DEFAULT_PROMPT Ljava/lang/String;
 	public static final field INSTANCE Lcom/suhel/llamabro/conversation/Compaction;
@@ -1839,10 +1840,12 @@ public final class com/suhel/llamabro/conversation/Conversation {
 public final class com/suhel/llamabro/conversation/Conversation$Builder {
 	public final fun defaults (Lkotlin/jvm/functions/Function1;)V
 	public final fun getAutoCompact ()Z
+	public final fun getAutoCompactBudgetPercent ()I
 	public final fun getDefaults ()Lcom/suhel/llamabro/chat/RequestOptions;
 	public final fun getMaxTurns ()I
 	public final fun getPreEncodeAfterReply ()Z
 	public final fun setAutoCompact (Z)V
+	public final fun setAutoCompactBudgetPercent (I)V
 	public final fun setDefaults (Lcom/suhel/llamabro/chat/RequestOptions;)V
 	public final fun setMaxTurns (I)V
 	public final fun setPreEncodeAfterReply (Z)V

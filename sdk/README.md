@@ -30,7 +30,7 @@ class ChatViewModel(private val llama: LlamaBro, private val path: String) : Vie
         viewModelScope.launch {
             val m = llama.loadModel(ModelSource.file(path)).also { model = it }
             _chat.value = m.conversation(system = "You are a helpful assistant.") {
-                autoCompact = true                             // summarise older turns when the context fills
+                autoCompact = true                             // summarise older turns at 80% of the context
             }
         }
     }

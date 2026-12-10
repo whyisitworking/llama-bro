@@ -5003,3 +5003,46 @@ Consequences: an app with file or command tools under other names gets a summary
 listed after it, while the list holds only the tools' names. Letting an app say what kind each of its tools is
 (upstream's `resolvers`) would be new public API and is not decided here. The demo's compaction row does not show
 the list.
+
+<a id="d273"></a>
+### D273. `autoCompact` compacts at a budget of the context, as Llama Chat's "Compact automatically" does
+
+Status: Decided (2026-12-10). Amends D136.
+
+Context: D136 gave `Conversation` an `autoCompact` that only reacted: a request that met `ContextExceeded` was
+compacted with the defaults and sent again. tools/ui then left compaction to the person. At b13151 Llama Chat has its
+own switch (#33898, off by default): a conversation is compacted once it reaches a budget of the model's context, 80%
+by default and no later than leaves room for a reply of Max tokens. It checks before a message goes out, between the
+steps of a run and when a run ends, and a run the context still overflows is compacted keeping at most its latest
+step and run again once.
+Decision: `autoCompact` follows it, and stays off by default.
+- `Conversation.Builder.autoCompactBudgetPercent`, 1 to 100, default `Compaction.DEFAULT_BUDGET_PERCENT` (80). The
+  threshold is upstream's `compactionThreshold`, with the request's `maxTokens` as the reply's room.
+- The size compared is what the last reply or pre-encode measured, plus four characters a token for what it has not
+  read: the message about to go out, or the tool results since the last reply. `ContextMeter` owns that number and
+  forgets it at a compaction, as upstream reads none from a compaction node without timings; a restored conversation
+  has none until its first reply.
+- Before a `send`'s message is appended, and before each request of a flow but its first, a conversation at its
+  threshold compacts and the request reads from the summary. After a reply without tool calls it compacts too, after
+  the flow's `Done`, and pre-encodes the shortened history; the flow completes when that is written.
+- A compaction at the budget that fails (a summary cut by the output limit, say) is skipped: the request that
+  follows may still fit, and the overflow rule below still applies. Upstream goes on the same way.
+- After `ContextExceeded` the one compaction keeps at most the latest step (`overflowKeptSteps`), where D136 kept
+  the default ten: the sizes that let the request go out were guessed too low. A history of one step is summarised
+  whole, as upstream does.
+Not ported, and still different from upstream:
+- A reply the server stopped at the end of the context (`finish_reason` `length` with the context full). Upstream
+  drops it, compacts and runs again. Here its text has already reached the app as events, which nothing can take
+  back, so the flow ends with `Done(Length)` as before.
+- A reply cut by the output limit in the middle of a tool call. Upstream runs none of its calls and reports an error;
+  the agent loop here is unchanged and not examined in this stage.
+Tests: `ConversationCompactTest` has one test for each point (`atItsBudgetAConversationCompactsBeforeTheNextMessageGoesOut`,
+`…BetweenTheRequestsOfAToolLoop`, `…AfterARunAndPreEncodesTheShorterHistory`), for a lower budget, for a failed
+compaction and for nothing happening below the budget or with the switch off; `autoCompactSummarisesAndAnswersInTheSameSend`
+now expects one kept step. `CompactionGoldenTest.everyThresholdCaseMatchesUpstream` replays 200 threshold cases and
+the kept steps after an overflow from upstream's code. `ContextMeterTest` covers the forgotten size. Eight
+single-line changes (each check removed, the failure not skipped, the usual steps kept after an overflow, the reply's
+room ignored, pending messages not counted, the size kept after a compaction) each fail one of them.
+Consequences: an app that already set `autoCompact = true` now sees a compaction at 80% of the context, where it
+saw one only when the context was full; with the after-run compaction a flow can stay open for the length of a
+summary after its `Done`.

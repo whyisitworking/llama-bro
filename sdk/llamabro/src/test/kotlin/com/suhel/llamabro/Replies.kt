@@ -34,6 +34,7 @@ internal object Replies {
         vararg calls: Triple<String, String, String>,
         id: String = "chatcmpl-1",
         content: String = "",
+        timings: String = timings(10, 0, 3),
     ): List<String> {
         val out = mutableListOf(chunk(id, "{\"role\":\"assistant\",\"content\":null}"))
         if (content.isNotEmpty()) out += chunk(id, "{\"content\":${q(content)}}")
@@ -50,7 +51,7 @@ internal object Replies {
                     chunk(id, "{\"tool_calls\":[{\"index\":$i,\"function\":{\"arguments\":${q(it)}}}]}")
             }
         }
-        out += chunk(id, "{}", finish = "tool_calls", extra = timings(10, 0, 3))
+        out += chunk(id, "{}", finish = "tool_calls", extra = timings)
         out += "data: [DONE]\n\n"
         return out
     }

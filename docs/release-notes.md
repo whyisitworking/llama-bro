@@ -6,6 +6,11 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## Unreleased
 
+- **`autoCompact` compacts before the context is full** (D273), as Llama Chat's "Compact automatically" now does: at
+  80% of the context (`autoCompactBudgetPercent`), before a message goes out, between the requests of a tool loop
+  and after a turn's answer. A flow whose turn ends at the budget completes after the summary is written, which is
+  after its `Done`. A request that still overflows is compacted keeping only its latest step, where ten were kept
+  before. Off by default, as before.
 - **A compaction keeps what its tool calls acted on** (D272), as Llama Chat now does: `Message.Compaction.toolActivity`
   lists the files modified and read, the searches and the commands of llama-server's built-in tools, and every other
   tool by name and count. The model reads it after the summary, and the next compaction carries it over.

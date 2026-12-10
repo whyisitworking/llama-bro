@@ -39,6 +39,12 @@ public object Compaction {
      */
     public const val DEFAULT_PRESERVED_STEPS: Int = 10
 
+    /**
+     * Share of the model's context, in percent, a conversation may fill before it compacts itself
+     * (`Conversation.Builder.autoCompactBudgetPercent`).
+     */
+    public const val DEFAULT_BUDGET_PERCENT: Int = 80
+
     internal const val SUMMARY_PLACEHOLDER: String = "{{SUMMARY}}"
 
     /** How the model sees a compaction node. */
@@ -54,6 +60,14 @@ public object Compaction {
      * too, however few steps there are.
      */
     internal const val RETAINED_CONTEXT_PERCENT: Int = 20
+
+    /**
+     * Steps a compaction keeps as written after the context overflowed a run: their sizes were guessed too low, so
+     * all but the latest are summarised.
+     */
+    internal const val OVERFLOW_KEPT_STEPS: Int = 1
+
+    internal const val PERCENT: Int = 100
 }
 
 /**
@@ -194,5 +208,23 @@ internal object CompactionPlanner {
      * most [maxSteps], within the context's share for them.
      */
     fun stepsToKeep(view: List<Message>, maxSteps: Int, contextSize: Int): Int =
-        keptSteps(view, maxSteps, contextSize * Compaction.RETAINED_CONTEXT_PERCENT / 100)
+        keptSteps(view, maxSteps, contextSize * Compaction.RETAINED_CONTEXT_PERCENT / Compaction.PERCENT)
+
+    /**
+     * ui/apps/chat `overflowKeptSteps`: the steps a compaction keeps once the context overflowed a run: at most
+     * [Compaction.OVERFLOW_KEPT_STEPS] of the [kept] the sizes allowed, so the summary reads a prefix an earlier
+     * request fit, and none when [view] has no other step to summarise.
+     */
+    fun overflowKeptSteps(view: List<Message>, kept: Int): Int =
+        maxOf(0, minOf(kept, Compaction.OVERFLOW_KEPT_STEPS, stepStarts(view).size - 1))
+
+    /**
+     * ui/apps/chat `compactionThreshold`: the context, in tokens, at which a conversation is compacted on its own: its
+     * [budgetPercent] of the [contextSize], and no later than leaves room for a response of [maxTokens] (0 for no
+     * limit). A [budgetPercent] outside 1 to 100 is refused when the conversation is built.
+     */
+    fun threshold(contextSize: Int, budgetPercent: Int, maxTokens: Int): Int {
+        val budget = (contextSize.toLong() * budgetPercent / Compaction.PERCENT).toInt()
+        return if (maxTokens in 1 until contextSize) minOf(budget, contextSize - maxTokens) else budget
+    }
 }

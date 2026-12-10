@@ -61,10 +61,10 @@ public class Conversation internal constructor(
     /** The full history, including the system message (first) and compaction nodes. */
     public val messages: StateFlow<List<Message>> = _messages.asStateFlow()
 
-    private val _contextUsage = MutableStateFlow(ContextUsage(0, model.info.contextSize))
+    private val meter = ContextMeter(model.info.contextSize)
 
     /** Tokens in use of the context, from the last reply's timings. */
-    public val contextUsage: StateFlow<ContextUsage> = _contextUsage.asStateFlow()
+    public val contextUsage: StateFlow<ContextUsage> = meter.usage
 
     private val _reply = MutableStateFlow<Message.Assistant?>(null)
 
@@ -83,9 +83,9 @@ public class Conversation internal constructor(
     @Volatile
     private var completionId: String? = null
 
-    private val streamer = ReplyStreamer(model, _reply, _contextUsage, { completionId = it }, ::append)
+    private val streamer = ReplyStreamer(model, _reply, meter, { completionId = it }, ::append)
 
-    private val preEncoder = PreEncoder(model, settings.tools, _contextUsage)
+    private val preEncoder = PreEncoder(model, settings.tools, meter)
 
     private val compactor =
         Compactor(
@@ -107,7 +107,19 @@ public class Conversation internal constructor(
             append = ::append,
             chat = { out, options -> streamer.stream(out, request(requestMessages(), options)) },
             awaitClosed = model::awaitClosed,
-            afterAnswer = { if (settings.preEncodeAfterReply) preEncoder.start(requestMessages()) },
+            // the tool results since the last reply are not in its measure yet
+            beforeNextRequest = { out, options ->
+                out.compactAtBudget(
+                    options,
+                    Compactor.Why.BeforeRequest,
+                    pending = _messages.value.takeLastWhile { it !is Message.Assistant },
+                )
+            },
+            afterAnswer = { out, options ->
+                // a compaction pre-encodes the shortened history itself
+                val compacted = out.compactAtBudget(options, Compactor.Why.AfterRun)
+                if (!compacted && settings.preEncodeAfterReply) preEncoder.start(requestMessages())
+            },
         )
 
     // computed from the history and the registry, so a restored conversation (whose builder is filled before it is
@@ -153,6 +165,7 @@ public class Conversation internal constructor(
         val opts = settings.defaults.copy(options)
         return exclusive {
             val user = Message.User(MediaPrep.forMessage(model, parts))
+            compactAtBudget(opts, Compactor.Why.BeforeRequest, pending = listOf(user))
             append(user)
             try {
                 turns(opts)
@@ -386,14 +399,37 @@ public class Conversation internal constructor(
             }
 
         /**
-         * When a send, resume, regenerate, approve or deny finds the history too long for the context
-         * (`ContextExceeded`), [compact] it with the defaults and send again, once, in the same flow (default off, as
-         * tools/ui leaves it to the person). The summary isn't streamed as the reply: it appears in [messages] as a
-         * [Message.Compaction]. When there is nothing to compact ([canCompact] is false) or the history is still too
-         * long, the flow fails with `ContextExceeded` as it would without this.
+         * Lets the conversation [compact] itself with the defaults, as tools/ui's "Compact automatically" does
+         * (default off, as there;
+         * [D273](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d273)). The summary isn't
+         * streamed as the reply: it appears in [messages] as a [Message.Compaction].
+         *
+         * At its budget ([autoCompactBudgetPercent] of the context, as the last request measured it), it compacts
+         * before a [send]'s message goes out, between the requests of a tool loop, and after a turn ended with an
+         * answer. That last compaction runs after the flow's `Done`, so the flow completes, and [isBusy] turns
+         * false, once the summary is written. A compaction of this kind that fails is skipped.
+         *
+         * When a send, resume, regenerate, approve or deny still finds the history too long for the context
+         * (`ContextExceeded`), it compacts once, keeping at most the latest step as written, and sends again in the
+         * same flow. With nothing to compact ([canCompact] is false), or a history still too long, the flow fails
+         * with `ContextExceeded` as it would without this.
          * @throws IllegalStateException when set after the conversation is created.
          */
         public var autoCompact: Boolean = false
+            set(value) {
+                synchronized(lock) {
+                    checkOpen()
+                    field = value
+                }
+            }
+
+        /**
+         * With [autoCompact] on, the share of the model's context, in percent from 1 to 100, the conversation may
+         * fill before it compacts itself (default [Compaction.DEFAULT_BUDGET_PERCENT], as tools/ui). The threshold
+         * also leaves room for a reply of the request's `maxTokens` when that is set.
+         * @throws IllegalStateException when set after the conversation is created.
+         */
+        public var autoCompactBudgetPercent: Int = Compaction.DEFAULT_BUDGET_PERCENT
             set(value) {
                 synchronized(lock) {
                     checkOpen()
@@ -417,17 +453,21 @@ public class Conversation internal constructor(
 
         /**
          * The settings the conversation keeps; the builder is closed from here on.
-         * @throws IllegalArgumentException if [maxTurns] is below 1.
+         * @throws IllegalArgumentException if [maxTurns] is below 1 or [autoCompactBudgetPercent] isn't 1 to 100.
          */
         internal fun build(): ConversationSettings =
             synchronized(lock) {
                 require(maxTurns >= 1) { "maxTurns must be at least 1, was $maxTurns" }
+                require(autoCompactBudgetPercent in 1..Compaction.PERCENT) {
+                    "autoCompactBudgetPercent must be from 1 to 100, was $autoCompactBudgetPercent"
+                }
                 created = true
                 ConversationSettings(
                     defaults,
                     maxTurns,
                     preEncodeAfterReply,
                     autoCompact,
+                    autoCompactBudgetPercent,
                     ToolRegistry(entries.toMap()),
                 )
             }
@@ -494,7 +534,7 @@ public class Conversation internal constructor(
         instruction: String = Compaction.DEFAULT_PROMPT,
     ): Flow<ChatEvent> {
         require(preservedSteps >= 0) { "preservedSteps must be >= 0" }
-        return exclusive { compactor.compact(this, preservedSteps, instruction, streamSummary = true) }
+        return exclusive { compactor.compact(this, preservedSteps, instruction, Compactor.Why.Asked) }
     }
 
     /**
@@ -526,21 +566,51 @@ public class Conversation internal constructor(
         }
     }
 
-    /** The agent loop, with one compaction and retry on `ContextExceeded` when [Builder.autoCompact] is on. */
+    /**
+     * The agent loop, with one compaction and retry on `ContextExceeded` when [Builder.autoCompact] is on. That
+     * compaction keeps at most the latest step as written (tools/ui `recoverFromOverflow`): the sizes that let the
+     * request go out were guessed too low.
+     */
     private suspend fun FlowCollector<ChatEvent>.turns(options: RequestOptions, from: Int = 0) {
         // one count for the flow: the run after the compaction goes on from the replies already had
         val made = Turns()
         try {
             loop.run(this, options, from, made)
         } catch (e: LlamaBroException.ContextExceeded) {
-            if (!settings.autoCompact || !compactor.canCompact(Compaction.DEFAULT_PRESERVED_STEPS)) throw e
-            compactor.compact(
-                this,
-                Compaction.DEFAULT_PRESERVED_STEPS,
-                Compaction.DEFAULT_PROMPT,
-                streamSummary = false,
-            )
+            val why = Compactor.Why.Overflow
+            if (!settings.autoCompact || !compactor.canCompact(Compaction.DEFAULT_PRESERVED_STEPS, why)) throw e
+            compactor.compact(this, Compaction.DEFAULT_PRESERVED_STEPS, Compaction.DEFAULT_PROMPT, why)
             loop.run(this, options, turns = made)
+        }
+    }
+
+    /**
+     * With [Builder.autoCompact] on, compacts the history once it has reached its budget of the context (tools/ui
+     * `compactBeforeSend`, `compactBeforeStep` and `autoCompactAfterRun`,
+     * [D273](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d273)): what the last request
+     * measured, plus an estimate of the [pending] messages it has not read. Nothing happens while no request has
+     * measured the history as it is, or with nothing to compact. A compaction that fails leaves the history as it
+     * was, since the request that follows may still fit. Returns whether it compacted.
+     */
+    private suspend fun FlowCollector<ChatEvent>.compactAtBudget(
+        options: RequestOptions,
+        why: Compactor.Why,
+        pending: List<Message> = emptyList(),
+    ): Boolean {
+        val used = meter.tokens?.takeIf { settings.autoCompact } ?: return false
+        val threshold =
+            CompactionPlanner.threshold(
+                model.info.contextSize,
+                settings.autoCompactBudgetPercent,
+                options.sampling.maxTokens ?: 0,
+            )
+        val due = used + CompactionPlanner.estimateTokens(pending) >= threshold
+        if (!due || !compactor.canCompact(Compaction.DEFAULT_PRESERVED_STEPS, why)) return false
+        return try {
+            compactor.compact(this, Compaction.DEFAULT_PRESERVED_STEPS, Compaction.DEFAULT_PROMPT, why)
+            true
+        } catch (_: LlamaBroException) {
+            false
         }
     }
 
@@ -563,6 +633,7 @@ public class Conversation internal constructor(
     /** Atomic: [toJson], which isn't behind [busy], may replace a history descriptor at the same time. */
     private fun append(m: Message) {
         _messages.update { it + m }
+        if (m is Message.Compaction) meter.compacted()
     }
 
     /**
