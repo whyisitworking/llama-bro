@@ -190,12 +190,13 @@ be interrupted). It is a noun phrase, never a slogan and never an explanation of
 
 **Pictures.** Each screen is two images of one shape in `assets/readme/`, chosen by the reader's theme through
 `<picture>`, so nothing moves when the theme changes. Dark: `demo-chat.webp` and `demo-voice.webp` are the phone shots
-of D263; `demo-library.webp`, `demo-server.webp`, `demo-processor.webp` and `demo-models.webp` are the app's committed
-test renders (`Library-Searching`, `Docked-Tall`, `Settings-Processor`, `Models-Pick` under
-`demo/app/src/test/snapshots/`) cropped to the phone shots' shape and corners. Light: the same four renders in their
-light variants, with `Chat-Document-Reading` for the chat and the design system's `VoiceMode-Listening` for the voice,
-as `demo-<screen>-light.webp`; the phone shots exist only in dark, so the light chat shows another conversation. Each
-is replaced by a phone shot as the owner takes it; the chat and voice screens are meant to become short looping
+of D263, and `demo-processor.webp` is the phone's Settings › Processor with Automatic chosen and the NPU on offer
+(D280); `demo-library.webp`, `demo-server.webp` and `demo-models.webp` are the app's committed test renders
+(`Library-Searching`, `Docked-Tall`, `Models-Pick` under `demo/app/src/test/snapshots/`) cropped to the phone shots'
+shape and corners. Light: the same three renders in their light variants, the Processor shot taken again in light,
+with `Chat-Document-Reading` for the chat and the design system's `VoiceMode-Listening` for the voice, as
+`demo-<screen>-light.webp`; the chat and voice shots exist only in dark, so the light chat shows another conversation.
+Each render is replaced by a phone shot, in both themes, as the owner takes it; the chat and voice screens are meant to become short looping
 clips. Twelve pictures amends D132, which allowed two ([D266](../decisions.md#d266), [D268](../decisions.md#d268)).
 
 ### 4. What's new
@@ -428,7 +429,7 @@ later as their own commit.
 
 Still to come, and the only things not built:
 
-- Four phone shots (Library, Server, Settings › Processor, Models) and two clips, taken on the owner's phone, each
+- Three phone shots (Library, Server, Models) and two clips, taken on the owner's phone, each
   with a yes.
 - The dates of the interview and NPUFun, if they are to appear.
 

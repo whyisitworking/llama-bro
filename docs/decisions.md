@@ -5214,3 +5214,20 @@ Tests: `bench-test.py` `test_check_readme_reads_a_range`; `readme-structure-test
 `sdk/native/llama.build`, so an upgrade fails the check until the row and its finding are brought up to date.
 Consequences: the pages show that the CPU's rounds range widely, LFM3-Omni's writing from 3.5 to 34.6 tokens a
 second. The cooler's effect on the numbers is not measured.
+
+<a id="d280"></a>
+### D280. The README's Processor picture is the phone's own screen, in both themes
+
+Status: Decided (2026-12-12). Amends D268.
+
+Context: the gallery's Processor picture was the app's test render of a phone with no NPU: NPU chosen, marked "Not on
+this phone", over the note "This phone has no NPU", under the caption "Choice of NPU, GPU or CPU". It contradicted
+the page's pitch. The phone shot was already on the list of pictures to come.
+Decision: `assets/readme/demo-processor.webp` and `demo-processor-light.webp` are Settings › Processor on the OnePlus
+13, in the Play build 2.3.0-alpha, with Automatic chosen and the NPU on offer, taken once in dark and once in light
+with the owner's yes for each. They are framed as D263's shots are: the status bar cropped, 720 pixels of screen,
+rounded corners, a hairline edge, WebP under 70 kB.
+Consequences: this is the first phone shot in light; the chat and voice shots stay dark only. The app's
+`Settings-Processor` test render is unchanged, since the app must draw that state. Three phone shots (Library,
+Server, Models) and the two clips are still to come.
+
