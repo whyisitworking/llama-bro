@@ -4887,7 +4887,9 @@ Decision:
   light page.
 - No tagline: the line beneath the banner already says what the project is.
 Consequences: the two images are about 145 kB and 221 kB, against 15 kB for the opaque one: a smooth
-falloff into the page needs an alpha channel kept nearly exact. The repository's social preview image is the owner's to redo in the same style. A
+falloff into the page needs an alpha channel kept nearly exact. The repository's social preview (2026-12-11, the
+owner's choice of line) is the dark banner on an opaque navy, 1280 by 640, with "On-device AI for Android, built on
+llama.cpp." under it in Figtree: a shared link often shows the image alone, so there it carries a line. A
 larger original of the logo, if one exists, would make a sharper banner; the repository's own artwork is 432 px. The
 dark image's logo was cut from the previous banner, and the light image's outline is the vector.
 
