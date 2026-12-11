@@ -178,26 +178,24 @@ most six words beneath it. The table has no fixed widths, so it scales with the 
 
 | # | Screen | Caption | Reader it speaks to |
 |--:|---|---|---|
-| 1 | Chat | Offline chat, fully on-device | Someone using the app; a business |
-| 2 | Voice | Hands-free voice with interruption | Someone using the app |
-| 3 | Library | On-device document search | Someone using the app; a business |
-| 4 | Server, docked | llama-server API over Wi-Fi | A developer |
-| 5 | Processor | Choice of NPU, GPU or CPU | A developer |
-| 6 | Models | Models matched to device memory | Someone using the app |
+| 1 | Document chat, with its sources | Answers from your documents | Someone using the app; a business |
+| 2 | Photo chat | Reads a photo, offline | Someone using the app |
+| 3 | Thinking, opened | Reasoning you can read | Someone using the app; a developer |
+| 4 | Voice | Hands-free voice with interruption | Someone using the app |
+| 5 | Reply details | Runs on the NPU | A developer |
+| 6 | Server, serving | llama-server API over Wi-Fi | A developer |
 
 A caption names what the screen is and adds what the picture cannot show (that the chat is offline, that the voice can
 be interrupted). It is a noun phrase, never a slogan and never an explanation of the picture.
 
-**Pictures.** Each screen is two images of one shape in `assets/readme/`, chosen by the reader's theme through
-`<picture>`, so nothing moves when the theme changes. Dark: `demo-chat.webp` and `demo-voice.webp` are the phone shots
-of D263, and `demo-processor.webp` is the phone's Settings › Processor with Automatic chosen and the NPU on offer
-(D280); `demo-library.webp`, `demo-server.webp` and `demo-models.webp` are the app's committed test renders
-(`Library-Searching`, `Docked-Tall`, `Models-Pick` under `demo/app/src/test/snapshots/`) cropped to the phone shots'
-shape and corners. Light: the same three renders in their light variants, the Processor shot taken again in light,
-with `Chat-Document-Reading` for the chat and the design system's `VoiceMode-Listening` for the voice, as
-`demo-<screen>-light.webp`; the chat and voice shots exist only in dark, so the light chat shows another conversation.
-Each render is replaced by a phone shot, in both themes, as the owner takes it; the chat and voice screens are meant to become short looping
-clips. Twelve pictures amends D132, which allowed two ([D266](../decisions.md#d266), [D268](../decisions.md#d268)).
+**Pictures.** Each screen is two images of one shape in `assets/readme/`, `demo-<screen>.webp` for dark and
+`demo-<screen>-light.webp` for light, chosen by the reader's theme through `<picture>`, so nothing moves when the
+theme changes. All twelve are taken on the owner's phone, in the Play build, with the models' own replies
+([D281](../decisions.md#d281)): `documents` (a question answered from an imported sample document, its passages
+listed), `photo` (a question about a drawn sample menu), `thinking` (a reply with its reasoning opened), `voice`
+(voice mode, listening), `npu` (a reply's details: the model, the chip it ran on, its speed) and `server` (serving,
+with the address, the masked key and the ways to connect). Each is framed as D263's shots are. The chat and voice
+screens are meant to become short looping clips. Twelve pictures amends D132, which allowed two ([D266](../decisions.md#d266), [D268](../decisions.md#d268)).
 
 ### 4. What's new
 
@@ -429,8 +427,7 @@ later as their own commit.
 
 Still to come, and the only things not built:
 
-- Three phone shots (Library, Server, Models) and two clips, taken on the owner's phone, each
-  with a yes.
+- Two clips (chat and voice), taken on the owner's phone, each with a yes.
 - The dates of the interview and NPUFun, if they are to appear.
 
 The one check before the page reaches `main`: a look at the rendered page on GitHub.

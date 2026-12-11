@@ -5231,3 +5231,25 @@ Consequences: this is the first phone shot in light; the chat and voice shots st
 `Settings-Processor` test render is unchanged, since the app must draw that state. Three phone shots (Library,
 Server, Models) and the two clips are still to come.
 
+<a id="d281"></a>
+### D281. The README's gallery shows the app at work: six phone shots in both themes
+
+Status: Decided (2026-12-12, the owner's choice). Amends D268; supersedes D280's picture.
+
+Context: D268's gallery showed one screen for each area of the app, four of them test renders: a chat, voice, the
+Library, the docked server, the Processor settings and the Models page. A settings list and a model list say little
+to a visitor. The owner asked for more screenshots and for the choice of screens to be thought through again.
+Fourteen screens were then taken on the OnePlus 13, each in dark and light.
+Decision:
+- The gallery's six are the screens that show the app doing something: a document chat with its sources ("Answers
+  from your documents"), a photo chat ("Reads a photo, offline"), a reply with its reasoning opened ("Reasoning you
+  can read"), voice mode ("Hands-free voice with interruption"), a reply's details ("Runs on the NPU") and the server
+  while serving ("llama-server API over Wi-Fi"). The owner chose the six and their captions.
+- All twelve pictures are phone shots from the Play build 2.3.0-alpha, with the models' own replies: Qwen3.5 4B for
+  the chats (17.3 tokens a second on the NPU in the details shot) and LFM3 Omni 2B for voice. The documents and the
+  photo are samples made for the shots. Framing is D263's; two pictures are compressed harder to stay under 70 kB.
+- The test renders leave the README. The Library, Models, Processor, docked, thinking-levels, plain-chat and
+  empty-chat shots were taken too and are kept outside the repository for the demo page and the launch.
+Consequences: the pictures show the phone's address on its own Wi-Fi (a private one) in the server shot. Two captions
+are short verb phrases where D268 asked for noun phrases; the owner approved them as written. Retaking a picture
+needs the phone and the owner's yes. The Processor shot of D280 is no longer in the README.

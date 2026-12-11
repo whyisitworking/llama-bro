@@ -84,14 +84,14 @@ A chat app on Google Play, built on the SDK's public API alone.
 
 <table>
 <tr>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-chat.webp"><img src="assets/readme/demo-chat-light.webp" width="100%" alt="The demo app's chat screen, with a question and its answer"></picture><br><sub>Offline chat, fully on-device</sub></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-voice.webp"><img src="assets/readme/demo-voice-light.webp" width="100%" alt="The demo app's voice mode, listening: the llama logo and the microphone button"></picture><br><sub>Hands-free voice with interruption</sub></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-library.webp"><img src="assets/readme/demo-library-light.webp" width="100%" alt="The demo app's Library: a search of three imported documents and the search index"></picture><br><sub>On-device document search</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-documents.webp"><img src="assets/readme/demo-documents-light.webp" width="100%" alt="The demo app answering a question from an imported document, with the passages it used listed under the reply"></picture><br><sub>Answers from your documents</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-photo.webp"><img src="assets/readme/demo-photo-light.webp" width="100%" alt="The demo app reading a photo of a café menu and naming its cheapest item"></picture><br><sub>Reads a photo, offline</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-thinking.webp"><img src="assets/readme/demo-thinking-light.webp" width="100%" alt="The demo app showing a model's reasoning above its answer"></picture><br><sub>Reasoning you can read</sub></td>
 </tr>
 <tr>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-server.webp"><img src="assets/readme/demo-server-light.webp" width="100%" alt="The demo app's docked view while serving: tokens a second in large type, the server's address, active requests and the last request"></picture><br><sub>llama-server API over Wi-Fi</sub></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-processor.webp"><img src="assets/readme/demo-processor-light.webp" width="100%" alt="The demo app's Processor settings: automatic, NPU, GPU or CPU"></picture><br><sub>Choice of NPU, GPU or CPU</sub></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-models.webp"><img src="assets/readme/demo-models-light.webp" width="100%" alt="The demo app's Models page, suggesting models by what you want them for"></picture><br><sub>Models matched to device memory</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-voice.webp"><img src="assets/readme/demo-voice-light.webp" width="100%" alt="The demo app's voice mode, listening: the llama logo and the microphone button"></picture><br><sub>Hands-free voice with interruption</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-npu.webp"><img src="assets/readme/demo-npu-light.webp" width="100%" alt="The demo app's reply details: the model, that it ran on the NPU, and its speed"></picture><br><sub>Runs on the NPU</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-server.webp"><img src="assets/readme/demo-server-light.webp" width="100%" alt="The demo app serving a model: the address, the key, the server's status and ways to connect"></picture><br><sub>llama-server API over Wi-Fi</sub></td>
 </tr>
 </table>
 
