@@ -224,7 +224,9 @@ class ReadmeStructureTest(unittest.TestCase):
         shipped = (ROOT / "sdk" / "native" / "llama.build").read_text().strip()
         named = re.findall(r"badge/llama\.cpp-(b\d+)-", README) + re.findall(r'alt="llama\.cpp build (b\d+)"', README)
         named += re.findall(r"\bb\d{4,}\b", section("FAQ"))
-        self.assertGreaterEqual(len(named), 3)
+        # Performance names the run's build in a bench: marker and, beside it, the build shipped since
+        named += re.findall(r"\bb\d{4,}\b", re.sub(r"<!--\s*bench:.*?<!--\s*/bench\s*-->", "", section("Performance")))
+        self.assertGreaterEqual(len(named), 4)
         self.assertEqual(set(named), {shipped})
         self.assertNotIn("bench:meta", section("FAQ"))
 

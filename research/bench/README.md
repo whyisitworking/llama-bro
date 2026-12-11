@@ -41,7 +41,8 @@ A mode runs every arm once per round, one round by default (`LB_BENCH_ROUNDS` se
 starts from a fresh process and a fresh model load. The arm order reverses in every second round, so that no arm always
 runs on the warmest phone; with three rounds, the first and the third run in the same order. Before each arm the script
 reads the phone's thermal status and waits until it is 1 or lower, for up to ten minutes; if the phone does not cool,
-the mode stops. The reported number is the median over the rounds
+the mode stops. The published runs are made with a cooler on the phone's back; a phone without one was not measured.
+The reported number is the median over the rounds
 that succeeded, and the range is kept beside it. An arm that failed in a round, including one whose run crashed or
 wrote no line, is recorded as failed with the runner's message, the other arms go on, and `results.json` names it. A
 mode in which every arm failed publishes nothing.

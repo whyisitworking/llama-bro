@@ -5188,3 +5188,29 @@ Decision:
 Tests: `readme-structure-test.py` holds the paragraph to five sentences; it now has five.
 Consequences: the paragraph is at its cap, so a later addition replaces a sentence. The story strip's six dots are
 unchanged.
+
+<a id="d279"></a>
+### D279. The benchmark pages say how far the rounds spread, that the phone wears a cooler, and what build shipped since
+
+Status: Decided (2026-12-11).
+
+Context: A review of the pages as a sceptical reader sees them found three things the record held and the pages did
+not say. `results.json` keeps every number's lowest and highest round, and the pages showed only medians, though the
+CPU's rounds differ widely (F233). `STORY.md` says the phone has worn a cooler for every run since November 13, and
+`README.md` and `BENCHMARKS.md` gave only its thermal status. The published run is on b12979, and the SDK has shipped
+newer builds since without the page saying how they compare. `BENCHMARKS.md` also said every benchmark ran once, under
+a table of three-round medians, and nothing on the page said what the strip's 76 cases are.
+Decision:
+- `BENCHMARKS.md` lists the lowest and highest round of each number in its three-round table, cited with `:min` and
+  `:max` markers that `check-readme` holds to the run, and says which benchmarks ran three rounds and which one.
+- Both pages and `research/bench/README.md` say the runs are made with a cooler on the phone, and that a phone
+  without one was not measured.
+- The README's test bench names, beside the run's build, the build the SDK ships and the finding that compared them
+  (F235 at b13151), and gains a row saying what the 76 matching cases are, with F163, F235 and `docs/testing.md`.
+- The published run is repeated when the owner decides, on the phone; until then D275's arm-by-arm comparison is
+  the link between it and the shipped build.
+Tests: `bench-test.py` `test_check_readme_reads_a_range`; `readme-structure-test.py`
+`test_the_shipped_llama_cpp_build_is_llama_build`, which now also holds the build named in Performance to
+`sdk/native/llama.build`, so an upgrade fails the check until the row and its finding are brought up to date.
+Consequences: the pages show that the CPU's rounds range widely, LFM3-Omni's writing from 3.5 to 34.6 tokens a
+second. The cooler's effect on the numbers is not measured.

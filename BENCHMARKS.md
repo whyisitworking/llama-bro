@@ -28,7 +28,19 @@ Reading a prompt of about 2,000 tokens and writing a reply of up to 128 tokens, 
 | LFM3-Omni 2B | GPU | <!-- bench:lfm-gpu.promptTps -->485<!-- /bench --> | <!-- bench:lfm-gpu.predictedTps -->35.0<!-- /bench --> | <!-- bench:lfm-gpu.loadMs/1000 -->10.0<!-- /bench --> |
 | LFM3-Omni 2B | CPU | <!-- bench:lfm-cpu.promptTps -->166<!-- /bench --> | <!-- bench:lfm-cpu.predictedTps -->34.4<!-- /bench --> | <!-- bench:lfm-cpu.loadMs/1000 -->2.9<!-- /bench --> |
 
-Each number in this table is the median of three rounds. Qwen3.5 4B loads on the GPU in about the same time in the
+Each number in this table is the median of three rounds. Their lowest and highest rounds:
+
+| Model | Chip | Reading | Writing |
+|---|---|--:|--:|
+| Qwen3.5 4B | NPU | <!-- bench:qwen-npu.promptTps:min -->1,697<!-- /bench --> to <!-- bench:qwen-npu.promptTps:max -->1,703<!-- /bench --> | <!-- bench:qwen-npu.predictedTps:min -->17.4<!-- /bench --> to <!-- bench:qwen-npu.predictedTps:max -->17.4<!-- /bench --> |
+| Qwen3.5 4B | GPU | <!-- bench:qwen-gpu.promptTps:min -->140<!-- /bench --> to <!-- bench:qwen-gpu.promptTps:max -->187<!-- /bench --> | <!-- bench:qwen-gpu.predictedTps:min -->14.0<!-- /bench --> to <!-- bench:qwen-gpu.predictedTps:max -->15.6<!-- /bench --> |
+| Qwen3.5 4B | CPU | <!-- bench:qwen-cpu.promptTps:min -->42.6<!-- /bench --> to <!-- bench:qwen-cpu.promptTps:max -->59.0<!-- /bench --> | <!-- bench:qwen-cpu.predictedTps:min -->11.1<!-- /bench --> to <!-- bench:qwen-cpu.predictedTps:max -->13.0<!-- /bench --> |
+| LFM3-Omni 2B | NPU | <!-- bench:lfm-npu.promptTps:min -->4,505<!-- /bench --> to <!-- bench:lfm-npu.promptTps:max -->4,549<!-- /bench --> | <!-- bench:lfm-npu.predictedTps:min -->42.3<!-- /bench --> to <!-- bench:lfm-npu.predictedTps:max -->42.6<!-- /bench --> |
+| LFM3-Omni 2B | GPU | <!-- bench:lfm-gpu.promptTps:min -->367<!-- /bench --> to <!-- bench:lfm-gpu.promptTps:max -->486<!-- /bench --> | <!-- bench:lfm-gpu.predictedTps:min -->32.9<!-- /bench --> to <!-- bench:lfm-gpu.predictedTps:max -->36.9<!-- /bench --> |
+| LFM3-Omni 2B | CPU | <!-- bench:lfm-cpu.promptTps:min -->72.7<!-- /bench --> to <!-- bench:lfm-cpu.promptTps:max -->167.3<!-- /bench --> | <!-- bench:lfm-cpu.predictedTps:min -->3.5<!-- /bench --> to <!-- bench:lfm-cpu.predictedTps:max -->34.6<!-- /bench --> |
+
+The NPU repeats closely from round to round; the CPU's numbers move with what else the phone is doing
+([F233](docs/research/findings.md#f233)). Qwen3.5 4B loads on the GPU in about the same time in the
 six-model run below, timed once: <!-- bench:ladder-qwen4b-gpu.loadMs/1000 -->17.8<!-- /bench --> s.
 
 ### Six models, 230M to 4B
@@ -94,6 +106,8 @@ Qwen3.5 4B on the NPU, writing at most 256 tokens, in tokens per second.
   ([`SlotCacheDeviceTest`](sdk/acceptance/backends/src/androidTest/kotlin/com/suhel/llamabro/sample/SlotCacheDeviceTest.kt))
   lets the SDK pick the chip. The code edit's reply is mostly copied from its prompt, where n-gram drafting gains most.
 - Q4_K_M models, except Gemma 3 4B (Unsloth's UD-Q4_K_XL of Google's QAT release) and the F16 search models; the
-  DFlash draft and LFM3-Omni's projector are Q8_0. Each ran once, on a phone at thermal status 1 or lower.
+  DFlash draft and LFM3-Omni's projector are Q8_0. The two-models table ran three rounds and every other
+  benchmark one, on a phone at thermal status 1 or lower with a cooler on its back, as for every run since
+  November 13 ([STORY.md](STORY.md)). A phone without a cooler was not measured.
 - [`bench.sh`](sdk/scripts/bench.sh) runs it and [`bench.py`](sdk/scripts/bench.py) draws the charts; the requests
   and what the numbers do not cover are in [research/bench](research/bench/README.md#what-each-arm-asks).

@@ -394,12 +394,13 @@ Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a 
 | Phone | <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, <!-- bench:meta.soc -->Snapdragon 8 Elite<!-- /bench -->, <!-- bench:meta.ramGb -->16<!-- /bench --> GB RAM |
 | Processors | Hexagon v79 NPU, Adreno 830 GPU |
 | System | Android <!-- bench:meta.android -->17<!-- /bench --> |
-| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench --> |
+| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13151, compared with this run arm by arm: none slower ([F235](docs/research/findings.md#f235)) |
 | Model | Qwen3.5 4B, Q4_K_M |
-| Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds |
+| Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds, whose [lowest and highest](BENCHMARKS.md#two-models-on-each-chip) are listed |
 | Speculative decoding (drafting) | A code edit, up to 256 tokens out; one run with it, one without |
 | Settings | Context 8,192, greedy sampling, thinking off, no prompt cache |
-| Phone's state | Thermal status 1 or lower, on Android's own scale |
+| Phone's state | Thermal status 1 or lower, on Android's own scale, with a cooler on the phone's back |
+| Matching upstream | 76 requests answered exactly as llama-server built from the same source answers them, on the NPU ([F163](docs/research/findings.md#f163), [F235](docs/research/findings.md#f235)); what they ask is in [docs/testing.md](docs/testing.md) |
 | Date | <!-- bench:meta.date -->2026-12-04<!-- /bench --> |
 
 More models, search, latency and method: [BENCHMARKS.md](BENCHMARKS.md).
