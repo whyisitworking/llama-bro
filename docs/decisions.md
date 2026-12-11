@@ -5135,5 +5135,6 @@ Decision:
   the owner's word on 2026-12-11; it was not read from the phone. The next run replaces it with a measured one.
 Tests: `bench-sh-test.sh` ("the META names the phone and build": the stub phone reports 15,524,012 kB and the META
 says 16); `bench-test.py` (`test_median_and_range` expects `ramGb` in the merged details).
-Consequences: one hand-added figure stays in the record until the next run. A phone sold in a size outside the list
-gets an empty `ramGb`, and a marker citing it then fails `check-readme`.
+Consequences: one hand-added figure stays in the record until the next run. A phone that does not report its
+memory, or one larger than the list, gets an empty `ramGb` (`bench-sh-test.sh`, "an unread MemTotal records no
+RAM"); the strip then leaves the memory out, and a marker citing it fails `check-readme`.

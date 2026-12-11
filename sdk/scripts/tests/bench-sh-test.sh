@@ -291,9 +291,12 @@ check "no_llama_tag: llamaCppBuild is the short commit" python3 -c \
     'import json, sys; assert json.load(open(sys.argv[1]))["llamaCppBuild"] == sys.argv[2]' "$S/work/META.json" "$llama_head"
 git_ -C "$L" tag b99999
 fresh
-run bash "$T/sdk/scripts/bench.sh" speed
+STUB_NO_MEMINFO=1 run bash "$T/sdk/scripts/bench.sh" speed
 check "no_llama_tag: with a tag, the tag" python3 -c \
     'import json, sys; assert json.load(open(sys.argv[1]))["llamaCppBuild"] == "b99999"' "$S/work/META.json"
+# a phone that did not say its memory is recorded with none, never as the smallest size (D276)
+check "no_meminfo: an unread MemTotal records no RAM" python3 -c \
+    'import json, sys; assert json.load(open(sys.argv[1]))["ramGb"] == ""' "$S/work/META.json"
 rm -rf "$L/.git" "$L/f"
 fresh
 run bash "$T/sdk/scripts/bench.sh" speed; code=$?

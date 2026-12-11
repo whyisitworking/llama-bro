@@ -225,7 +225,9 @@ elif cmd == "build":  # FILE: "SDK_COMMIT LLAMACPP_BUILD" of the first line that
 elif cmd == "meta":  # OUT SDK LLAMACPP PHONE SOC ANDROID DATE MEMTOTAL_KB
     out, sdk, llama, phone, soc, android, date, mem_kb = sys.argv[2:10]
     # the size the phone is sold as: the kernel reports a little less than it (D276)
-    ram = next((str(gb) for gb in (1, 2, 3, 4, 6, 8, 12, 16, 24, 32) if int(mem_kb or 0) <= gb << 20), "")
+    # a phone that did not answer is recorded with none
+    kb = int(mem_kb or 0)
+    ram = next((str(gb) for gb in (1, 2, 3, 4, 6, 8, 12, 16, 24, 32) if 0 < kb <= gb << 20), "")
     meta = {"sdkCommit": sdk, "llamaCppBuild": llama, "phone": phone, "soc": soc, "ramGb": ram, "android": android,
             "date": date}
     with open(out, "w") as f:

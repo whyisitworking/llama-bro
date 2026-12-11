@@ -27,7 +27,7 @@ case "$*" in
     "shell getprop ro.product.model") printf 'Stub Phone\r\n' ;;
     "shell getprop ro.soc.model") printf 'STUB8\r\n' ;;
     "shell getprop ro.build.version.release") printf '16\r\n' ;;
-    "shell cat /proc/meminfo") printf 'MemTotal:       15524012 kB\r\nMemFree:          412345 kB\r\n' ;;
+    "shell cat /proc/meminfo") [ -n "${STUB_NO_MEMINFO:-}" ] || printf 'MemTotal:       15524012 kB\r\nMemFree:          412345 kB\r\n' ;;
     "shell pm list instrumentation") printf 'instrumentation:other.test/androidx.test.runner.AndroidJUnitRunner (target=other)\r\ninstrumentation:com.suhel.llamabro.sample.test/androidx.test.runner.AndroidJUnitRunner (target=com.suhel.llamabro.sample)\r\n' ;;
     "shell am force-stop "*) ;;
     "shell pm path "*) [ -n "${STUB_INSTALLED_APK:-}" ] && printf 'package:/data/app/base.apk\r\n' ;;
