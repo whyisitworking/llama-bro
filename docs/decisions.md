@@ -5253,3 +5253,24 @@ Decision:
 Consequences: the pictures show the phone's address on its own Wi-Fi (a private one) in the server shot. Two captions
 are short verb phrases where D268 asked for noun phrases; the owner approved them as written. Retaking a picture
 needs the phone and the owner's yes. The Processor shot of D280 is no longer in the README.
+
+<a id="d282"></a>
+### D282. The Play listing's graphics: eight light phone shots, straight-on under one large headline, and the README's banner as the cover
+
+Status: Decided (2026-12-12, the owner's choice).
+
+Context: the listing showed six dark screenshots on a flat navy ground under serif headlines, and a navy cover with
+the name in the same serif. Both predated the README's banner (D267). The owner asked for light screenshots, a more
+considered framing and the banner as the cover. The listings of ChatGPT, Gemini, Meta AI and Grok, read on Google
+Play on 2026-12-12, all set a short headline over a whole phone seen straight-on, on a quiet ground.
+Decision:
+- Eight screenshots of 1080 by 1920, in this order: documents, photo, thinking, voice, NPU, server, models, the empty
+  chat. Each is D281's light phone shot, whole, in an even dark bezel, under a two-line headline in the banner's
+  Figtree (a light line over a bold one). The ground is off-white with the banner's purple drifting to its orange
+  across the set, so neighbouring screenshots join.
+- The cover is the README's light banner on the same off-white, at 1024 by 500.
+- A tilted phone was drawn and set aside: it shrinks and slants the screen's text.
+Consequences: the graphics sit on the default listing (en-IN) and show for all nine languages, with English
+headlines. They were uploaded with `playpub listings push --images` on 2026-12-12 after a dry run; the listing's
+text and the icon were not changed. The files and the pages that draw them are kept outside the repository.
+
