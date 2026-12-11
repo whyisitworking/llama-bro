@@ -5138,3 +5138,32 @@ says 16); `bench-test.py` (`test_median_and_range` expects `ramGb` in the merged
 Consequences: one hand-added figure stays in the record until the next run. A phone that does not report its
 memory, or one larger than the list, gets an empty `ramGb` (`bench-sh-test.sh`, "an unread MemTotal records no
 RAM"); the strip then leaves the memory out, and a marker citing it fails `check-readme`.
+
+<a id="d277"></a>
+### D277. The README's stat strip follows a chat: reads, writes, starts speaking, matches upstream, on a named phone
+
+Status: Decided (2026-12-11), approved by the owner from pictures in light and dark. Amends D266's strip; its place
+on the page and its four tiles stay.
+
+Context: The strip's tiles were prompt reading (1,701 t/s), a drafted code edit (156 t/s), the first spoken audio and
+the match count. A review of the page as its visitors see it found that the two largest numbers were the most
+favourable ones: the first is reading, not writing, the second is the best case of one run
+(`BENCHMARKS.md`, "How they were measured"), and the speed of a plain reply (17.4 t/s) was not on the first screen.
+The strip also did not say what phone the numbers came from.
+Decision:
+- The tiles are, in a chat's order: Reads (prompt reading, Qwen3.5 4B on the NPU), Writes (the same arm's reply
+  speed, with the drafted code edit as the line under it), Starts speaking (the first audio, LFM3-Omni 2B) and
+  Matches upstream (the contract cases, F163).
+- The accent moves from the drafted edit to the match count, the one claim that is Llama Bro's own.
+- A centred line under the tiles names the phone, its chip and its memory (D276).
+- Spacing: the wide strip is 800 units, so a number ends as far before the next divider as its tile starts after
+  its own; a rule sits 22 units under the text above it, between a phone's two rows and above the device line.
+- The Features card's speed line says what the two numbers are: a code edit, without and with drafting.
+Rejected: keeping the tiles and adding a line under two of them (the strip stays four unrelated test results);
+human units such as seconds to read a prompt (a derived figure, and the match count would go); one tile per
+question with the engine's size (needs a two-number tile, and the drafted edit leaves the first screen).
+Tests: `bench-test.py` `test_charts_are_valid_xml_in_both_themes` (the four labels, the drafted line and the device
+line, in both layouts; it fails on the old strip) and `test_awaiting_state_without_results` (no accent before a
+run); `bench.py check-images` holds the committed images to the run.
+Consequences: the largest drafting number is one line smaller on the first screen. The strip is 58 units taller.
+The numbers are still those of the 2026-12-04 run on llama.cpp b12979.

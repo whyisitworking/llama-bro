@@ -156,8 +156,14 @@ class BenchTest(unittest.TestCase):
         out = self.charts(self.tmp / "results.json")
         self.assert_valid_images(out)
         # the fastest decode carries the one accent; F163's fixed fact sits in the strip
-        self.assertIn("138", (out / "stats-light.svg").read_text())
         self.assertIn("76 of 76", (out / "stats-light.svg").read_text())
+        for name in ("stats", "stats-narrow"):
+            # D277: reading, writing (the drafted edit under it, not as a headline), speaking, matching upstream,
+            # and under the tiles the phone, its chip and its memory
+            shown = " ".join("".join(t.itertext()) for t in ET.parse(out / f"{name}-light.svg").getroot().iter(SVG + "text"))
+            for part in ("Reads", "Writes", "138 with drafting", "Starts speaking", "Matches upstream",
+                         "SM-S938B · Snapdragon 8 Elite · 12 GB RAM"):
+                self.assertIn(part, shown, name)
         drafting = standalone_chart("drafting", self.tmp / "results.json")
         self.assertEqual(drafting.count('fill="url(#accent)"'), 1)
         self.assertRegex(drafting, r'data-arm="edit-ngram-mtp"[^>]*fill="url\(#accent\)"')

@@ -141,6 +141,11 @@ does for the board. The strip is drawn by `bench.py` (`stats`), and its labels a
 of jump links comes last and drops to six, in the page's order: Features, Demo app, Installation, Usage, Performance,
 Story.
 
+The strip's four tiles follow a chat (D277): how fast the model reads a prompt, how fast it writes a reply, how soon
+a spoken reply starts, and how many test cases match upstream's llama-server. The reply speed is a headline, and the
+drafted code edit, a best case, is the line under it. The accent is under the match count, the one claim that is
+Llama Bro's own. Under the tiles a centred line names the phone, its chip and its memory.
+
 The two phone shots leave the top for Demo app. The Highlights list goes: the strip carries its numbers, and the
 "inside your app's process" point becomes the Features section's one sentence.
 

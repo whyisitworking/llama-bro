@@ -29,7 +29,7 @@
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/stats-narrow-dark.svg">
     <source media="(max-width: 600px)" srcset="assets/readme/stats-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/stats-dark.svg">
-    <img src="assets/readme/stats-light.svg" width="100%" alt="Four measured numbers: how fast the NPU reads a prompt, how fast a code edit is drafted, how soon a spoken reply starts, and how many test cases answer exactly as upstream's llama-server">
+    <img src="assets/readme/stats-light.svg" width="100%" alt="Four measured numbers: how fast the NPU reads a prompt, how fast it writes a reply, how soon a spoken reply starts, and how many test cases answer exactly as upstream's llama-server, with the phone they were measured on">
   </picture>
 </p>
 
@@ -63,7 +63,7 @@ Twelve capabilities behind one Kotlin API, all in-process.
 <td><a href="#documents">Documents</a><br>Retrieval over local documents, with hybrid search.</td>
 </tr>
 <tr>
-<td><a href="#speed">Speed</a><br>NPU, GPU or CPU with automatic fallback. Speculative decoding: <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to <!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> tokens a second.</td>
+<td><a href="#speed">Speed</a><br>NPU, GPU or CPU with fallback. Speculative decoding: a code edit, <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to <!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> t/s.</td>
 <td><a href="#server">Server</a><br>llama-server's HTTP API, served over Wi-Fi.</td>
 <td><a href="#testing">Testing</a><br>A scripted engine for JVM unit tests.</td>
 </tr>

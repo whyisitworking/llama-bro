@@ -558,38 +558,52 @@ def chart_board(results, columns=2):
 
 
 def chart_stats(results, columns=4):
-    """The headline numbers: a 1x4 strip for wide screens, or 2x2 for a phone, where a strip's labels would be
-    too small to read."""
+    """The headline numbers, one for each thing a chat does (D277): a 1x4 strip for wide screens, or 2x2 for a
+    phone, where a strip's labels would be too small to read. Under them, the phone they were measured on."""
     d = Drawing()
-    accent = "edit-ngram-mtp"
-    width, rows = (760, 1) if columns == 4 else (480, 2)
-    tile_h = 104
-    height = 2 * PAD + rows * tile_h + (rows - 1) * 28
-    tiles = [("qwen-npu", value(results, "qwen-npu", "promptTps"), "t/s", "Prompt reading", "Qwen3.5 4B, NPU"),
-             (accent, value(results, accent, "predictedTps"), "t/s", "Drafted code edit", "Qwen3.5 4B, NPU"),
-             ("voice", value(results, "voice", "extra.firstAudioMs", 1000), "s", "First spoken audio",
-              "LFM3-Omni 2B"),
-             ("contract", CONTRACT_CASES, f"of {CONTRACT_CASES}", "Test cases", "match llama-server")]
+    accent = "contract"  # the one claim that is Llama Bro's own (F163)
+    # at 800 a wide number ends as far before the next divider as its tile starts after its own
+    width, rows = (800, 1) if columns == 4 else (480, 2)
+    tile_h, row_gap = 104, 44
+    bottom = PAD + rows * tile_h + (rows - 1) * row_gap
+    drafted = value(results, "edit-ngram-mtp", "predictedTps")
+    tiles = [("qwen-npu", value(results, "qwen-npu", "promptTps"), "t/s", "Reads", "Qwen3.5 4B, NPU"),
+             # the drafted code edit is a best case, so it sits under the plain reply speed and is not a headline
+             ("qwen-npu", value(results, "qwen-npu", "predictedTps"), "t/s", "Writes",
+              f"{PLACEHOLDER if drafted is None else number(drafted, 't/s')} with drafting"),
+             ("voice", value(results, "voice", "extra.firstAudioMs", 1000), "s", "Starts speaking", "LFM3-Omni 2B"),
+             ("contract", CONTRACT_CASES, f"of {CONTRACT_CASES}", "Matches upstream", "llama-server tests")]
     column = (width - 2 * PAD) / columns
     said = []
     for i, (arm, v, unit, label, sub) in enumerate(tiles):
-        col, top = i % columns, PAD + (i // columns) * (tile_h + 28)
+        col, top = i % columns, PAD + (i // columns) * (tile_h + row_gap)
         x = PAD + col * column + (24 if col else 0)
         if col:
             d.line(PAD + col * column + 0.5, top, PAD + col * column + 0.5, top + tile_h)
         if i >= columns and col == 0:
-            d.line(PAD, top - 14.5, width - PAD, top - 14.5)
+            d.line(PAD, top - row_gap // 2 + 0.5, width - PAD, top - row_gap // 2 + 0.5)
         shown = PLACEHOLDER if v is None else (str(v) if arm == "contract" else number(v, unit))
         d.text(x, top + 44, shown, 44, weight=600, tail=(f" {unit}", "muted") if v is not None else None)
         if v is None:
             d.text(x + text_width(shown, 44) + 10, top + 38, "awaiting", 16, "muted")
-        if arm == accent and v is not None:
+        if arm == accent and results:  # no accent while the measured tiles beside it await the run
             d.rect(x, top + 58, text_width(shown, 44), 4, "url(#accent)", rx=2)
         d.text(x, top + 82, label, 16, weight=600)
         d.text(x, top + 104, sub, 16, "muted")
         said.append(f"{label} ({sub}): {shown} {unit}")
     about = ("Awaiting the benchmark run. " if results is None else "") + \
         f"{CONTRACT_CASES} of {CONTRACT_CASES} contract cases identical to upstream llama-server (F163). "
+    height = bottom + PAD
+    if results:
+        m = results["meta"]
+        device = " · ".join(filter(None, [PHONE_NAMES.get(m["phone"], m["phone"]), SOC_NAMES.get(m["soc"], m["soc"]),
+                                          m.get("ramGb") and f"{m['ramGb']} GB RAM"]))
+        # the rule sits as far under the tiles as the rule between a phone's two rows
+        rule = bottom + row_gap // 2
+        d.line(PAD, rule + 0.5, width - PAD, rule + 0.5)
+        d.text(width / 2, rule + 31, device, 15, "muted", anchor="middle")
+        height = rule + 58
+        said.append(f"Measured on: {device}")
     return d, height, "Llama Bro at a glance", about + "; ".join(said) + ".", width
 
 
