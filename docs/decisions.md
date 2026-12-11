@@ -5119,3 +5119,21 @@ First use: F235. `CLAUDE.md`'s device rule carries this wording, approved by the
 Tests: none; it is a method. `bench.sh` does not record the state itself yet: on 2026-12-11 a logger beside it did.
 Consequences: an upgrade whose numbers stay inside the recorded ranges needs no second build. A range recorded in
 one evening is narrow, so a small real gain shows as "outside" and costs the old build's arms once.
+
+<a id="d276"></a>
+### D276. A benchmark run records the phone's RAM, as the size the phone is sold as
+
+Status: Decided (2026-12-11).
+
+Context: A run's details named the phone and its chip but not its memory, and a phone model is sold in more than one
+size. A reader comparing numbers with their own phone needs it, and the README's first image is to name it (D277).
+Decision:
+- `bench.sh` reads `MemTotal` from `/proc/meminfo` and writes `ramGb` into the run's `META.json`: the smallest sold
+  size (1, 2, 3, 4, 6, 8, 12, 16, 24 or 32 GB) that holds it, since the kernel reports a little less than the size
+  on the box. `bench.py` carries it into `results.json` (`META_KEYS`), where a `bench:meta.ramGb` marker can cite it.
+- The run of 2026-12-04 was made before this. Its `ramGb`, 16, was added to `research/bench/results.json` by hand on
+  the owner's word on 2026-12-11; it was not read from the phone. The next run replaces it with a measured one.
+Tests: `bench-sh-test.sh` ("the META names the phone and build": the stub phone reports 15,524,012 kB and the META
+says 16); `bench-test.py` (`test_median_and_range` expects `ramGb` in the merged details).
+Consequences: one hand-added figure stays in the record until the next run. A phone sold in a size outside the list
+gets an empty `ramGb`, and a marker citing it then fails `check-readme`.

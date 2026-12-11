@@ -85,7 +85,7 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(
             results["meta"],
             {"sdkCommit": "b6d1681", "llamaCppBuild": "b9123", "phone": "SM-S938B", "soc": "Snapdragon 8 Elite",
-             "android": "16", "date": "2026-11-22"},
+             "ramGb": "12", "android": "16", "date": "2026-11-22"},
         )
 
     def test_merge_refuses_mixed_builds(self):

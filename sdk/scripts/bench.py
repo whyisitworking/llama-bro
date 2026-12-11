@@ -30,9 +30,9 @@ number, converts units (firstAudioMs/1000 for seconds). NUMBER is digits with op
 its number of decimals is the rounding: the arm's median, divided, rounded to those decimals, must equal it. Without
 a results file (before the first run) every marker must hold exactly the placeholder "—".
 
-meta.FIELD is the run's own detail (sdkCommit, llamaCppBuild, phone, soc, android, date), and TEXT is its exact text;
-phone and soc are compared with their display name (PHONE_NAMES, SOC_NAMES), else as reported, so the README names
-the phone as the charts do. A divisor makes no sense there and is a problem.
+meta.FIELD is the run's own detail (sdkCommit, llamaCppBuild, phone, soc, ramGb, android, date), and TEXT is its
+exact text; phone and soc are compared with their display name (PHONE_NAMES, SOC_NAMES), else as reported, so the
+README names the phone as the charts do. A divisor makes no sense there and is a problem.
 """
 import argparse
 import json
@@ -43,7 +43,7 @@ import sys
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
-META_KEYS = ["sdkCommit", "llamaCppBuild", "phone", "soc", "android", "date"]
+META_KEYS = ["sdkCommit", "llamaCppBuild", "phone", "soc", "ramGb", "android", "date"]
 BUILD_KEYS = ["sdkCommit", "llamaCppBuild"]
 MODELS = [("qwen", "Qwen3.5 4B"), ("lfm", "LFM3-Omni 2B")]
 CHIPS = [("npu", "NPU"), ("gpu", "GPU"), ("cpu", "CPU")]

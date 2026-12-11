@@ -196,6 +196,7 @@ check "happy_two_rounds: the META names the phone and build" python3 - "$S/work/
 import json, sys
 m = json.load(open(sys.argv[1]))
 assert m["phone"] == "Stub Phone" and m["soc"] == "STUB8" and m["android"] == "16", m
+assert m["ramGb"] == "16", m  # the stub reports 15,524,012 kB, sold as 16 GB
 assert m["sdkCommit"] == sys.argv[2] and m["llamaCppBuild"], m
 import re; assert re.fullmatch(r"\d{4}-\d\d-\d\d", m["date"]), m
 EOF

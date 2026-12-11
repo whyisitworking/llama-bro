@@ -222,9 +222,12 @@ elif cmd == "build":  # FILE: "SDK_COMMIT LLAMACPP_BUILD" of the first line that
             b = json.loads(raw)["build"]
             print(b.get("sdkCommit", ""), b.get("llamaCppBuild", ""))
             break
-elif cmd == "meta":  # OUT SDK LLAMACPP PHONE SOC ANDROID DATE
-    out, sdk, llama, phone, soc, android, date = sys.argv[2:9]
-    meta = {"sdkCommit": sdk, "llamaCppBuild": llama, "phone": phone, "soc": soc, "android": android, "date": date}
+elif cmd == "meta":  # OUT SDK LLAMACPP PHONE SOC ANDROID DATE MEMTOTAL_KB
+    out, sdk, llama, phone, soc, android, date, mem_kb = sys.argv[2:10]
+    # the size the phone is sold as: the kernel reports a little less than it (D276)
+    ram = next((str(gb) for gb in (1, 2, 3, 4, 6, 8, 12, 16, 24, 32) if int(mem_kb or 0) <= gb << 20), "")
+    meta = {"sdkCommit": sdk, "llamaCppBuild": llama, "phone": phone, "soc": soc, "ramGb": ram, "android": android,
+            "date": date}
     with open(out, "w") as f:
         f.write(clean(json.dumps(meta, indent=2)) + "\n")
 elif cmd == "clip":  # WAV OUT: the WAV's samples as raw 16-bit little-endian mono PCM at 16 kHz, no header
@@ -453,7 +456,8 @@ tally="$(py tally "$collected" | scrub)"
 # the META: the phone, never its serial
 prop() { adb shell getprop "$1" | tr -d '\r'; }
 py meta "$work/META.json.partial" "$sdk_commit" "$llama_build" "$(prop ro.product.model)" "$(prop ro.soc.model)" \
-    "$(prop ro.build.version.release)" "$(date -u +%Y-%m-%d)"
+    "$(prop ro.build.version.release)" "$(date -u +%Y-%m-%d)" \
+    "$(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^MemTotal:/ { print $2 }')"
 
 # the results: into temporary files, moved into place only now that the whole mode finished
 mv "$collected" "$work/$mode.jsonl"
