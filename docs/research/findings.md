@@ -5726,3 +5726,35 @@ pass before anything was built on it (D25, the PA plan).
   log shows it. Two separate problems may be at work: the NPU under Auto, and the GPU's flashing. Neither can be
   settled without the phone or a log; a release build that records its own `LoadReport` and load log for the user to
   share would make the next report from a distant phone useful.
+
+<a id="f240"></a>
+### F240. On the OnePlus 13 a reply waited on the NPU for minutes without an answer; Stop ended the stream but not the wait, and the next request queued behind it
+
+- **Finding:** In the demo app's Play build (2.3.0-alpha), Qwen3.5 0.8B on the NPU had just answered two questions at
+  about 48 tokens a second. A third, in a new chat with thinking set to Balanced, showed "Thinking" for about a minute
+  and produced nothing. Stop changed the screen to "Stopped". A question typed by the maintainer afterwards showed
+  "Replying" and never answered; a second Stop again changed only the screen. The app had to be force-stopped.
+- **Evidence:** OnePlus 13, 2026-12-12, about 01:38 to 01:45, battery 39.9 to 41.5 °C, thermal status 0.
+  - The app's log, one minute of it (the phone kept no more): one thread logged Qualcomm's three `dspqueue_cpu.c`
+    lines (`:1047`, `:1098`, `:1864`, error 0xc, `wait_signal_locked … DSPQUEUE_SIGNAL_RESP_PACKET`) once every 1.02 s,
+    57 times, and went on after Stop. These are the lines F162 describes for a read that expires.
+  - `top`: no thread of the app used the CPU apart from the UI and render threads.
+  - The system's power log gave the cDSP's sleep share as 0% during the hang and 100% in each minute after the
+    force-stop, so the DSP was held awake by this session throughout.
+  - No crash and no DSP restart was logged.
+- **The mechanism, read in the code at b13151:** ggml-hexagon waits for an op batch's response in a loop that reads
+  with a one-second timeout (`DSPQUEUE_TIMEOUT`, `htp-drv.h:88`) and tries again on every expiry, without a limit and
+  without a cancel check (`ggml-hexagon.cpp:1881-1889`). A response that never comes therefore holds `llama_decode`
+  for good. The server acts on a cancel only when the current pass returns (F9), while the stream reports the cancel
+  within a second (F23): the app shows "Stopped", the slot stays taken, and later requests wait for it.
+- **Not measured, unverified:** why the NPU did not answer. Thinking mode, the model switches before it (LFM3 Omni
+  2B, Llama 3.2 3B served on Wi-Fi, Qwen3.5 0.8B), the search index loaded for the library, and the phone's heat all
+  preceded it; none was tested. Whether the DSP was computing or spinning. Which llama.cpp build the Play build
+  carries, and whether 2.4.0-alpha behaves the same. Not reproduced. Whether F239's hang on another phone is the same
+  wait.
+- **Means:** A request on the NPU has no time limit, and a stop the user sees does not free the engine. The user's only
+  way out is to close the app, and the NPU keeps the phone warm until then. Two separate questions follow: what made
+  the NPU stop answering, and what the SDK should do when it does (a limit on the wait, and a state that says the
+  engine is still held).
+- **Feeds:** F9, F23, F162, F220, F239.
+
