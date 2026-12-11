@@ -218,6 +218,16 @@ class ReadmeStructureTest(unittest.TestCase):
         for link in links:
             self.assertIn(link, targets, f"#{link} points at nothing")
 
+    def test_the_shipped_llama_cpp_build_is_llama_build(self):
+        # the badge and the FAQ name the build the SDK ships; the benchmark's own build is another fact and has its
+        # own markers (the FAQ once borrowed one and showed the run's older build)
+        shipped = (ROOT / "sdk" / "native" / "llama.build").read_text().strip()
+        named = re.findall(r"badge/llama\.cpp-(b\d+)-", README) + re.findall(r'alt="llama\.cpp build (b\d+)"', README)
+        named += re.findall(r"\bb\d{4,}\b", section("FAQ"))
+        self.assertGreaterEqual(len(named), 3)
+        self.assertEqual(set(named), {shipped})
+        self.assertNotIn("bench:meta", section("FAQ"))
+
     def test_versions_are_the_latest_release(self):
         released = re.findall(r"^## (\d+\.\d+\.\d+-alpha)", RELEASE_NOTES, re.M)[0]
         # every literal, in a fence or inline, except What's new's rows, which name the past releases,

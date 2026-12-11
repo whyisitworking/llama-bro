@@ -463,7 +463,7 @@ Alpha. Functional and benchmarked; the API may change between releases.
 
 ## FAQ
 
-**Which models work?** Any GGUF that llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench --> loads. See
+**Which models work?** Any GGUF that llama.cpp b13151 loads. See
 [Models](#models).
 
 **Is it ready for production?** Not yet: it is an alpha, tested on one phone. See [Status](#status).
