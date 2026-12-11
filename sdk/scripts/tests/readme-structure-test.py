@@ -158,6 +158,14 @@ class ReadmeStructureTest(unittest.TestCase):
         rows = re.findall(r"<tr>(.*?)</tr>", section("Features"), re.S)
         self.assertEqual([row.count("<td") for row in rows], [2] * 6)
 
+    def test_one_name_per_thing(self):
+        # D283: chips, thinking, drafting; a model reads a prompt. Code keeps the API's own names.
+        prose = re.sub(r"`[^`]*`", "", fence_free(README))
+        self.assertIsNone(re.search(r"\bprocessors?\b", prose, re.I), "the NPU, GPU and CPU are chips")
+        self.assertIsNone(re.search(r"\breasoning\b", prose, re.I), "prose says thinking")
+        self.assertIsNone(re.search(r"prompt processing|\bprefill", prose, re.I), "a model reads a prompt")
+        self.assertEqual(len(re.findall(r"speculative decod", prose, re.I)), 1, "drafting, with its other name once")
+
     def test_features_has_no_code(self):
         between_ = between("Features", "What's new")
         self.assertNotIn("```", between_)

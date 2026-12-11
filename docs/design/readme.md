@@ -167,7 +167,7 @@ exactly (measured on the live page, 2026-12-12). The order is unchanged; no othe
 A gallery: the pictures carry the section, and each caption adds only what its picture cannot show.
 
 **The parts, in order:** one opening sentence (a chat app on Google Play, built on the SDK's public API alone); a facts
-line of five counts of the app, typed by hand (6 suggested models, 4 thinking levels, 3 processors, 9 languages, 0
+line of five counts of the app, typed by hand (6 suggested models, 4 thinking levels, 3 chips, 9 languages, 0
 accounts), counted from the app's sources when the page was written and again at each release: the pinned models table
 in `demo/catalog/pin.md`, the levels in `demo/app/src/main/kotlin/com/suhel/llamabro/demo/chat/Thinking.kt`, the
 `DeviceKind` values in `sdk/llamabro/src/main/kotlin/com/suhel/llamabro/DevicePolicy.kt`, the demo's language folders
@@ -181,7 +181,7 @@ most six words beneath it. The table has no fixed widths, so it scales with the 
 |--:|---|---|---|
 | 1 | Document chat, with its sources | Answers from your documents | Someone using the app; a business |
 | 2 | Photo chat | Reads a photo, offline | Someone using the app |
-| 3 | Thinking, opened | Reasoning you can read | Someone using the app; a developer |
+| 3 | Thinking, opened | Thinking you can read | Someone using the app; a developer |
 | 4 | Voice | Hands-free voice with interruption | Someone using the app |
 | 5 | Reply details | Runs on the NPU | A developer |
 | 6 | Server, serving | llama-server API over Wi-Fi | A developer |
@@ -379,7 +379,11 @@ Documentation, Contributing and License.
 - Fewer words, in a professional tone: a noun phrase that names the thing ("Streaming replies, reasoning, regeneration
   and saved conversations"), never a slogan, a tease addressed to the reader, or an explanation of what a picture or a
   snippet already shows.
-- One name per thing, the feature list's. "Typed output", never also "structured output".
+- One name per thing, the feature list's. "Typed output", never also "structured output". Three more are fixed
+  ([D283](../decisions.md#d283)): the NPU, GPU and CPU are "chips", never also "processors" (the Snapdragon is the
+  "chipset", and Processor is only the name of the app's settings page); what a model does before it answers is
+  "thinking", with `reasoning` only as the API's name in code; and guessing ahead is "drafting", with "speculative
+  decoding" given once, in the Speed frame. A model "reads" a prompt and "writes" a reply.
 - No sentence that only introduces the next thing.
 - Nothing is said twice on the page: a figure or a fact has one home, and the other places link to it or leave it out.
 - `readme-structure-test.py` holds the sections' order, the twelve names and their links, the caps on cards (15

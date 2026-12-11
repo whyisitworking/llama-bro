@@ -48,7 +48,7 @@ Twelve capabilities behind one Kotlin API, all in-process.
 
 <table>
 <tr>
-<td width="50%"><a href="#chat">Chat</a><br>Streaming replies, reasoning, regeneration and saved conversations.</td>
+<td width="50%"><a href="#chat">Chat</a><br>Streaming replies, thinking, regeneration and saved conversations.</td>
 <td width="50%"><a href="#tools">Tools</a><br>Kotlin functions the model can call, with optional approval.</td>
 </tr>
 <tr>
@@ -65,7 +65,7 @@ Twelve capabilities behind one Kotlin API, all in-process.
 </tr>
 <tr>
 <td><a href="#documents">Documents</a><br>Retrieval over local documents, with hybrid search.</td>
-<td><a href="#speed">Speed</a><br>NPU, GPU or CPU with fallback. Speculative decoding: a code edit, <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to <!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> t/s.</td>
+<td><a href="#speed">Speed</a><br>NPU, GPU or CPU with fallback. Drafting: a code edit, <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to <!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> t/s.</td>
 </tr>
 <tr>
 <td><a href="#server">Server</a><br>llama-server's HTTP API, served over Wi-Fi.</td>
@@ -78,7 +78,7 @@ Twelve capabilities behind one Kotlin API, all in-process.
 A chat app on Google Play, built on the SDK's public API alone.
 
 <p align="center">
-  <b>6</b> suggested models · <b>4</b> thinking levels · <b>3</b> processors · <b>9</b> languages · <b>0</b> accounts
+  <b>6</b> suggested models · <b>4</b> thinking levels · <b>3</b> chips · <b>9</b> languages · <b>0</b> accounts
 </p>
 
 <p align="center">
@@ -90,7 +90,7 @@ A chat app on Google Play, built on the SDK's public API alone.
 <tr>
 <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-documents.webp"><img src="assets/readme/demo-documents-light.webp" width="100%" alt="The demo app answering a question from an imported document, with the passages it used listed under the reply"></picture><br><sub>Answers from your documents</sub></td>
 <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-photo.webp"><img src="assets/readme/demo-photo-light.webp" width="100%" alt="The demo app reading a photo of a café menu and naming its cheapest item"></picture><br><sub>Reads a photo, offline</sub></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-thinking.webp"><img src="assets/readme/demo-thinking-light.webp" width="100%" alt="The demo app showing a model's reasoning above its answer"></picture><br><sub>Reasoning you can read</sub></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-thinking.webp"><img src="assets/readme/demo-thinking-light.webp" width="100%" alt="The demo app showing a model's thinking above its answer"></picture><br><sub>Thinking you can read</sub></td>
 </tr>
 <tr>
 <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-voice.webp"><img src="assets/readme/demo-voice-light.webp" width="100%" alt="The demo app's voice mode, listening: the llama logo and the microphone button"></picture><br><sub>Hands-free voice with interruption</sub></td>
@@ -107,7 +107,7 @@ Full feature list: [demo app guide](demo/README.md) · [privacy policy](PRIVACY.
 |---|---|---|
 | **2.4.0-alpha** | Dec 11 | llama.cpp b13151; chats compact before the context fills; a breakdown of what fills it. |
 | **2.3.0-alpha** | Dec 6 | Demo app in eight more languages; in-app reply reports. |
-| **2.2.1-alpha** | Dec 5 | llama.cpp b12979; NPU prompt processing about 70% faster. |
+| **2.2.1-alpha** | Dec 5 | llama.cpp b12979; the NPU reads prompts about 70% faster. |
 | **2.1.1-alpha**, **2.1.0-alpha** | Nov 26 | HTTP server and document retrieval modules. |
 
 Full history: [release notes](docs/release-notes.md).
@@ -194,7 +194,7 @@ Modules. Size is each module's release AAR in MB, excluding transitive dependenc
 
 ### Supported hardware
 
-| Phone | Chip | NPU | GPU | CPU |
+| Phone | Chipset | NPU | GPU | CPU |
 |---|---|:-:|:-:|:-:|
 | OnePlus 13 | Snapdragon 8 Elite (Hexagon v79, Adreno 830) | Tested | Tested | Tested |
 | Other Snapdragon phones | Hexagon v73, v75, v81, v85 | Ships, not yet tested | Ships, not yet tested | Yes |
@@ -345,14 +345,14 @@ More: [your own documents](sdk/README.md#your-own-documents)
 <a id="speed"></a>
 ### Speed `llamabro-hexagon` `llamabro-opencl`
 
-Automatic processor selection, and speculative decoding (drafting), which helps most where a reply copies its input.
+Automatic chip selection, and drafting (speculative decoding), which helps most where a reply copies its input.
 
 ```kotlin
 model.loadReport.device   // Npu: tried in order NPU, GPU, CPU
 llama.loadModel(source) { speculative = Speculative.Ngram(then = Speculative.Mtp(draftMax = 4)) }
 ```
 
-More: [choosing the processor](sdk/README.md#faster-chips) · [context size](sdk/README.md#context-size)
+More: [choosing the chip](sdk/README.md#faster-chips) · [context size](sdk/README.md#context-size)
 
 <a id="server"></a>
 ### Server `llamabro-server`
@@ -389,19 +389,19 @@ Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a 
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/tiles-narrow-dark.svg">
     <source media="(max-width: 600px)" srcset="assets/readme/tiles-narrow-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/tiles-dark.svg">
-    <img src="assets/readme/tiles-light.svg" width="100%" alt="Qwen3.5 4B on the phone: reading a prompt and writing a reply on the NPU, GPU and CPU, and a code edit written with and without speculative decoding">
+    <img src="assets/readme/tiles-light.svg" width="100%" alt="Qwen3.5 4B on the phone: reading a prompt and writing a reply on the NPU, GPU and CPU, and a code edit written with and without drafting">
   </picture>
 </p>
 
 | Test bench | |
 |---|---|
 | Phone | <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, <!-- bench:meta.soc -->Snapdragon 8 Elite<!-- /bench -->, <!-- bench:meta.ramGb -->16<!-- /bench --> GB RAM |
-| Processors | Hexagon v79 NPU, Adreno 830 GPU |
+| Chips | Hexagon v79 NPU, Adreno 830 GPU |
 | System | Android <!-- bench:meta.android -->17<!-- /bench --> |
 | Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13151, where no benchmark measured slower and the NPU read prompts faster ([F235](docs/research/findings.md#f235)) |
 | Model | Qwen3.5 4B, Q4_K_M |
 | Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds, whose [lowest and highest](BENCHMARKS.md#two-models-on-each-chip) are listed |
-| Speculative decoding (drafting) | A code edit, up to 256 tokens out; one run with it, one without |
+| Drafting | A code edit, up to 256 tokens out; one run with it, one without |
 | Settings | Context 8,192, greedy sampling, thinking off, no prompt cache |
 | Phone's state | Thermal status 1 or lower, on Android's own scale, with a cooler on the phone's back |
 | Matching upstream | 76 requests answered exactly as llama-server built from the same source answers them, on the NPU ([F163](docs/research/findings.md#f163), [F235](docs/research/findings.md#f235)); what they ask is in [docs/testing.md](docs/testing.md) |
@@ -416,7 +416,7 @@ Three alternatives for on-device inference on Android, per their documentation i
 | | Llama Bro | LiteRT-LM | GenieX | Llamatik |
 |---|---|---|---|---|
 | Models it loads | Any GGUF | `.litertlm` files ([repo](https://github.com/google-ai-edge/LiteRT-LM)) | Almost any GGUF, and AI Hub models compiled per chip ([home](https://geniex.aihub.qualcomm.com/)) | GGUF ([repo](https://github.com/llamatik/Llamatik)) |
-| Processors on Android | CPU on arm64, Adreno GPU, Hexagon NPU | CPU, GPU and NPU; NPU chips not stated ([overview](https://developers.google.com/edge/litert-lm/overview)) | Snapdragon only: Hexagon NPU, Adreno GPU, CPU ([repo](https://github.com/qualcomm/GenieX)) | CPU, Vulkan as a build option; NPU not stated ([repo](https://github.com/llamatik/Llamatik)) |
+| Chips on Android | CPU on arm64, Adreno GPU, Hexagon NPU | CPU, GPU and NPU; NPU chips not stated ([overview](https://developers.google.com/edge/litert-lm/overview)) | Snapdragon only: Hexagon NPU, Adreno GPU, CPU ([repo](https://github.com/qualcomm/GenieX)) | CPU, Vulkan as a build option; NPU not stated ([repo](https://github.com/llamatik/Llamatik)) |
 | Beyond chat | Tools, typed output, images, transcription, voice, embeddings and rerank, documents, a server | Tools, images, audio in, embeddings ([overview](https://developers.google.com/edge/litert-lm/overview)) | Images; tool definitions in the chat template; audio input documented for its CLI, server and Python SDK, an audio field in the Android API; embeddings not stated ([API reference](https://geniex.aihub.qualcomm.com/en/run/android/api-reference.md), [audio tutorial](https://geniex.aihub.qualcomm.com/en/tutorials/audio-input)) | Tools, JSON by schema, images, image generation, speech to text, embeddings, RAG, shares its models with other Llamatik devices ([repo](https://github.com/llamatik/Llamatik)) |
 | Platforms | Android | Android, iOS, web, desktop, IoT ([overview](https://developers.google.com/edge/litert-lm/overview)) | Android, Windows ARM64, Linux ARM64 ([home](https://geniex.aihub.qualcomm.com/)) | Android, iOS, desktop, WASM ([repo](https://github.com/llamatik/Llamatik)) |
 | Phones named as tested | One | Benchmark figures on five Android phones and two iPhones, not a compatibility list ([overview](https://developers.google.com/edge/litert-lm/overview)) | not stated | not stated |
@@ -458,7 +458,7 @@ Alpha. Functional and benchmarked; the API may change between releases.
 **Known issues**
 
 - Llama 3.2 3B repeats a tool call until the turn limit, as it does on upstream ([F27](docs/research/findings.md#f27)).
-- Speculative decoding is disabled on the GPU: it aborts the OpenCL backend ([F80](docs/research/findings.md#f80)).
+- Drafting is disabled on the GPU: it aborts the OpenCL backend ([F80](docs/research/findings.md#f80)).
 - Vulkan is not built: it is slower than the CPU on the Adreno 830 ([F174](docs/research/findings.md#f174)).
 
 **Next**

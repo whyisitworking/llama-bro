@@ -1,7 +1,7 @@
 # Llama Bro SDK
 
 Run a GGUF model on an Android phone with llama.cpp's own server core in-process: the same chat handling,
-templates, tool calls, reasoning, prompt cache and sampling as `llama-server`, without HTTP. Kotlin only
+templates, tool calls, thinking, prompt cache and sampling as `llama-server`, without HTTP. Kotlin only
 (coroutines and `Flow`). Package `com.suhel.llamabro`.
 
 ```kotlin
@@ -860,7 +860,7 @@ llama.loadModel(ModelSource.file(path)) { contextSize = ContextSize.Fixed(8192) 
   the safe trade; lowering the reserve is possible, but then a long chat can grow into memory Android needs, and its
   low-memory killer ends the app without an exception.
 - **Why 16 384:** common local defaults are 4096 tokens (Ollama, LM Studio, Apple's on-device model). Current models
-  spend 1–3K tokens a turn on reasoning and tool results, so four times that leaves room for a real conversation,
+  spend 1–3K tokens a turn on thinking and tool results, so four times that leaves room for a real conversation,
   while a dense 3B model's cache stays near 1.8 GB. `Conversation` compacts a chat that outgrows it.
 - **`UpTo(n)`** does the same with your ceiling, for long documents; **`Fixed(n)`** takes exactly `n` and fails if it
   can't be allocated.

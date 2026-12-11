@@ -448,7 +448,7 @@ def chart_drafting(results):
     for p in panels:
         p.best = "max" if any(r[2] == fastest for r in p.data()) else None
     return bar_chart(results, "Drafting", "Qwen3.5 4B on the NPU, writing tokens per second",
-                     "Reply writing speed with and without speculative drafting.", panels, shared=True)
+                     "Reply writing speed with and without drafting.", panels, shared=True)
 
 
 def chart_latency(results):

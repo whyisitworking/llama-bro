@@ -5274,3 +5274,24 @@ Consequences: the graphics sit on the default listing (en-IN) and show for all n
 headlines. They were uploaded with `playpub listings push --images` on 2026-12-12 after a dry run; the listing's
 text and the icon were not changed. The files and the pages that draw them are kept outside the repository.
 
+<a id="d283"></a>
+### D283. One word each for chips, thinking and drafting
+
+Status: Decided (2026-12-12, the owner's choice).
+
+Context: the reader-facing pages used two names for three things. The NPU, GPU and CPU were "chips" 26 times and
+"processors" 6 times across the README, BENCHMARKS.md and the guides. What a model does before answering was
+"thinking" in the app and in the README's facts line, and "reasoning" in the Chat card and a gallery caption.
+Guessing ahead was "drafting" 23 times and "speculative decoding" 5 times. One release row said "prompt processing"
+where every other place says a model reads a prompt.
+Decision:
+- **Chip** for the NPU, the GPU and the CPU, as the app's own descriptions say. The Snapdragon is the chipset.
+  "Processor" is only the name of the app's settings page.
+- **Thinking** in prose. `reasoning` stays where it is the API's name: in code, and for a field of that name.
+- **Drafting**, with "speculative decoding" once, in brackets where the README's Speed frame introduces it.
+- A model **reads** a prompt and **writes** a reply.
+Consequences: the gallery's third caption becomes "Thinking you can read", amending D281's wording. The app's
+strings, the release notes of past versions, the findings and the decisions are not rewritten. The Play listing's
+third screenshot still says "Reasoning you can read" until it is redrawn and uploaded again.
+Test: `readme-structure-test.py` `test_one_name_per_thing`.
+

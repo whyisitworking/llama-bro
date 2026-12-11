@@ -46,8 +46,8 @@ table says which phones have been tested.
 
 **Chat**
 - Replies appear as they are written, with formatting and code blocks.
-- Thinking, for models that can: choose Off, Quick, Balanced or Deep, and open "Thought for 8 s" to read the
-  reasoning.
+- Thinking, for models that can: choose Off, Quick, Balanced or Deep, and open "Thought for 8 s" to read what
+  it thought.
 - Attach a photo for models that can see, or a PDF, text or Markdown file.
 - Edit a message, regenerate a reply, copy or share it, and switch models in the middle of a chat.
 - A reply's details show the model, the chip it ran on and its speed.
