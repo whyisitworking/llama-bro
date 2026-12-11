@@ -206,7 +206,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: docs/release-notes.md
+          # the notes, the script that builds the page from them, and the registers it links entries into
+          sparse-checkout: |
+            docs/release-notes.md
+            docs/decisions.md
+            docs/research/findings.md
+            sdk/scripts/release-page.py
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
         with:
@@ -215,18 +220,14 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        # the notes are the version's section of docs/release-notes.md, else GitHub's list of changes
+        # the page is built from the version's section of docs/release-notes.md, else it is GitHub's list of changes
         run: |
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
             # a rerun replaces the files and keeps the notes, which may have been edited by hand since
             gh release upload "${GITHUB_REF_NAME}" out/* --clobber
             exit 0
           fi
-          awk -v v="## ${GITHUB_REF_NAME}" '$0 == v {on = 1; next} on && /^## / {exit} on' docs/release-notes.md > notes.md
-          if [ -s notes.md ]; then
-            # shellcheck disable=SC2016 # the backticks are Markdown
-            printf '\nInstall: `implementation("io.github.whyisitworking:llamabro:%s")` from Maven Central.\n' \
-              "${GITHUB_REF_NAME}" >> notes.md
+          if python3 sdk/scripts/release-page.py "${GITHUB_REF_NAME}" > notes.md; then
             notes=(--notes-file notes.md)
           else
             notes=(--generate-notes)

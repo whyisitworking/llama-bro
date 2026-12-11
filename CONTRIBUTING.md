@@ -213,7 +213,8 @@ release.
 
 ### After a release
 
-- Move the release notes' Unreleased entries under the new version.
+- Move the release notes' Unreleased entries under the new version, and open the version with a sentence or two
+  saying what the release is: it leads the GitHub release page, which `sdk/scripts/release-page.py` builds.
 - In the README, update What's new: the release becomes the first row and the table keeps four. A republish with no
   change of its own shares its predecessor's row. Update the version under Installation: the version catalog and the
   folded block without a catalog.

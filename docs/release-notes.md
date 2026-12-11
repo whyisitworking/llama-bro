@@ -4,9 +4,16 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 ([findings](research/findings.md)); the [architecture](architecture.md) has the full design and the
 [SDK README](../sdk/README.md) the examples.
 
+Each version opens with a sentence or two saying what the release is; it is the first thing on the version's GitHub
+release page, which `sdk/scripts/release-page.py` builds from its section here. Llama Chat is llama-server's own web
+client in llama.cpp.
+
 ## Unreleased
 
 ## 2.4.0-alpha
+
+llama.cpp b13151. A conversation compacts before its context fills, a compaction keeps what its tool calls acted on,
+and a conversation can say what fills its context.
 
 - **`Conversation.contextBreakdown()`** (D274) says what fills the context, as Llama Chat's context gauge does: the
   system prompt and the tools, counted with the model's tokenizer, the messages and the room left.
@@ -36,7 +43,8 @@ What changed for apps. Decisions are cited as `D<n>` ([decisions](decisions.md))
 
 ## 2.3.0-alpha
 
-No change to the SDK's API or behaviour; the modules are republished at the new version.
+The demo app speaks eight more languages and can report a reply. No change to the SDK's API or behaviour; the modules
+are republished at the new version.
 
 - **Demo: the app speaks Hindi, Indonesian, Brazilian Portuguese, Latin American Spanish, German, French, Japanese
   and Korean** (D264), following the phone's language or the one chosen for the app in Android's settings. Model
@@ -48,6 +56,9 @@ No change to the SDK's API or behaviour; the modules are republished at the new 
   policy says what a report contains.
 
 ## 2.2.1-alpha
+
+llama.cpp b12979, with the NPU reading prompts about 70% faster. Token counting before a send, documents attached to a
+message in the demo, and fixes across the SDK, the server and the demo.
 
 2.2.0-alpha was tagged but not released: its release run stopped at a test that showed the first fix below.
 
@@ -193,7 +204,8 @@ No change to the SDK's API or behaviour; the modules are republished at the new 
 
 ## 2.1.1-alpha
 
-No change to the SDK's API or behaviour; the modules are republished at the new version.
+The demo's release APK is about 39 MB, down from 248 MB, and its glass has two fixes. No change to the SDK's API or
+behaviour; the modules are republished at the new version.
 
 - **Demo:** the release APK is about 39 MB: the release workflow packed its native libraries with their debug
   symbols (248 MB for 2.1.0-alpha, 238 MB for 2.0.0-alpha), because the app named no NDK to strip them with and CI
@@ -202,6 +214,10 @@ No change to the SDK's API or behaviour; the modules are republished at the new 
   D176); opening the Sidebar's drawer closes a keyboard the chat left up, and the drawer's places stay at its foot.
 
 ## 2.1.0-alpha
+
+Two new modules: `llamabro-server`, which serves llama-server's HTTP API from a loaded model, and `llamabro-rag`,
+document retrieval with hybrid search. Also llama.cpp b12653, speech with `Model.speak`, live transcription sessions,
+and pairing a laptop from its browser.
 
 - **`llamabro-server`: pairing from a browser** (D174). `ServerConfig.pairing = Pairing { request -> … }` serves a page
   at `GET /` from which a computer asks for the key; the app approves each request (`PairingRequest` has the 4-digit
