@@ -5659,3 +5659,22 @@ pass before anything was built on it (D25, the PA plan).
   speed result is recorded with the caps of both clusters beside it, and a later build may be compared with a
   recorded number whose caps match (D275). The benchmark runs without anyone touching the screen, so its CPU numbers
   are for capped clocks; a person typing may get faster ones.
+
+<a id="f237"></a>
+### F237. After a cancelled speech request the next one sometimes returns no audio: a race, not the test's sampling
+
+- **Finding:** `HostSpeechTest.cancellingTheCollectorStopsTheSpeech` takes the first piece of a speech request,
+  cancels it, and asks for another. About once in fifteen runs under load the second request comes back with a WAV
+  header and no audio, so the test's count of channel layouts is 0 where it expects 1. The second request sets no
+  seed, but that is not the cause: without a cancel before it, the same request gave audio 80 times of 80.
+- **Evidence:** 2026-12-11, the host's real core on upstream's tiny listening-and-talking test model, at b13151
+  (`7f2a2a38`). The failure: once in the e2e step of four full gates that day; 0 of 20 runs of the test alone; 1 of
+  15 runs of the class with eight busy loops beside it (`expected:<1> but was:<0>` each time). The experiment: one
+  load, `speak("Again.") { maxFrames = 40 }` 80 times unseeded and 40 times with the seed, none empty. `Model.speak`
+  throws when a reply ends before any audio header (`Speech.kt`), and it did not throw, so the header arrived.
+  This branch changes neither `Speech.kt` nor the bridge's request code but for a citation.
+- **Not measured:** where the race is (the Kotlin flow's cancel, the bridge's request, or llama-server's slot);
+  how often it fails on `main` at b13046, so whether the pin changes its rate; the same on the phone.
+- **Means:** The test is right and the SDK has a race after a cancelled speech request. It was already on the list
+  of open items as an intermittent failure; it now has a rate and one cause ruled out. Until it is found, the e2e
+  step can fail about once in several gates.
