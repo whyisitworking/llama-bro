@@ -153,16 +153,12 @@ internal class ModelRowsTest : ModelsViewModelFixture() {
             models.pause(paused) // the worker would go on with one that wasn't
             testHub.refuse(failed, TestHub.Refusal.Unauthorized)
             val vm = viewModel()
-            assertEquals(
-                RowBadge.Paused,
+            // the pause is a step on the repository's own scope: a row read before it lands says Downloading (F238)
+            val held =
                 vm
                     .state(ModelEntry.of(result("Paused")), backgroundScope)
-                    .arrives {
-                        it !=
-                            null
-                    }!!
-                    .badge,
-            )
+                    .arrives { it?.badge == RowBadge.Paused }!!
+            assertEquals(DownloadStage.Paused, held.download?.stage)
             val stopped =
                 vm
                     .state(

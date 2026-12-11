@@ -5678,3 +5678,23 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The test is right and the SDK has a race after a cancelled speech request. It was already on the list
   of open items as an intermittent failure; it now has a rate and one cause ruled out. Until it is found, the e2e
   step can fail about once in several gates.
+
+<a id="f238"></a>
+### F238. A Models row read before a pause lands says Downloading: the test asserted on the first state it got
+
+- **Finding:** `ModelRowsTest.aPausedOrFailedDownloadSaysSo` failed once on CI. `ModelRepository.pause` is a step on
+  the repository's own scope, so it returns before the download is paused, and a row's first state is built from
+  what has arrived so far (`RowStates.firstState`). The test took the row's first state that was not null and
+  expected Paused; when the step had not run yet, that state was the partial download still reading as under way.
+  The test's other check, for the failed download, already waited for its badge.
+- **Evidence:** 2026-12-11, CI run 48746008608 on `25334a55`, the release commit, which changes only version
+  strings and documents: `java.lang.AssertionError at ModelRowsTest.kt:147`, one failure in 1716 tests; the same
+  step passed on its parent an hour earlier. On the host, twelve runs of the class with a busy loop on every core
+  all passed. With a 300 ms delay put at the start of the pause step, the test failed every time with
+  `expected:<Paused> but was:<Downloading(fraction=0.5)>`; the test changed to wait for the Paused badge passes
+  with that delay and without it.
+- **Not measured:** how often it fails on CI's runners. The repository's own tests call `pause` on an unconfined
+  scope, where the step runs before the call returns, and were not changed.
+- **Means:** The app is right: a row shows the download as it was read and follows it when the pause lands. The test
+  now waits for the state it checks, as `docs/testing.md` asks (tests wait on signals, not clocks), and also checks the panel's
+  stage.
