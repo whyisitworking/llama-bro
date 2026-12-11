@@ -429,7 +429,7 @@ The speed is llama.cpp's. Llama Bro adds the app integration and these fixes.
 | Problem | Fix | Finding |
 |---|---|---|
 | The NPU backend ran only from a shell. | NPU libraries packaged in an AAR and loaded in a release build, without root or special signing. | [F36](docs/research/findings.md#f36), [F62](docs/research/findings.md#f62) |
-| Multi-token prediction forced a slow NPU kernel. | A one-line condition keeps the fast kernel: +67% prompt speed. | [F163](docs/research/findings.md#f163) |
+| Multi-token prediction forced a slow NPU kernel. | A one-line condition kept the fast kernel, +67% prompt speed, until llama.cpp's own faster fix replaced it at b12979. | [F163](docs/research/findings.md#f163), [F218](docs/research/findings.md#f218) |
 | GPU output was "8888888…" for every prompt. | Bisected to one OpenCL kernel, now disabled. | [F75](docs/research/findings.md#f75) |
 | Speech decoding switched between NPU and CPU every frame. | Graph rewritten to stay on the NPU: 30 ms to 16 ms per frame. | [F156](docs/research/findings.md#f156) |
 | About 1 in 60 voice replies ran past its end. | End-of-speech check, tuned on 600 replies. | [F167](docs/research/findings.md#f167) |
