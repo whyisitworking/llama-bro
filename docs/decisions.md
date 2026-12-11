@@ -5113,7 +5113,7 @@ Decision:
   recorded state differs or is missing, and always for `qwen-cpu` until its swings are fixed (F233).
 - A run is not held for the caps to return to their maximum: the phone is measured in the state its own runs put it
   in, which is where the recorded numbers were taken (F236).
-First use: F235. `CLAUDE.md`'s device rule is reworded by the owner's edit, not here.
+First use: F235. `CLAUDE.md`'s device rule carries this wording, approved by the owner on 2026-12-11.
 Tests: none; it is a method. `bench.sh` does not record the state itself yet: on 2026-12-11 a logger beside it did.
 Consequences: an upgrade whose numbers stay inside the recorded ranges needs no second build. A range recorded in
 one evening is narrow, so a small real gain shows as "outside" and costs the old build's arms once.

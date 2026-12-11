@@ -58,7 +58,11 @@ change only when the owner says so, by an edit there. The owner's stages add the
 - Look with the device's own tools: a screen dump (`uiautomator dump`), a Perfetto trace (the benchmark library's
   `trace_processor_shell`, run on the phone).
 - Device numbers depend on the device's state: refresh rate (the phone runs at 120 Hz), heat, free memory, system
-  services. Compare variants on one phone on one day, one change at a time, never against an old baseline.
+  services, and the CPU clock caps the phone lowers as it warms, which thermal status does not show (F236). Record
+  every speed result with that state: battery temperature, thermal status and each CPU cluster's cap.
+- Measure a new build first and compare it arm by arm with the last recorded range, one change at a time. Measure
+  the old build again, the same day, for an arm outside that range or whose recorded state differs, and always for
+  `qwen-cpu` until its swings are fixed (D275, F233).
 - Heat: before each phone measurement wait for thermal status 1 or lower and a battery at 40 °C or less; use single
   requests or short bursts, never a sustained multi-minute load without the owner's yes. A Wi-Fi adb drop during a run
   is a heat signal: stop and check.
