@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Ask a question
+    url: https://github.com/whyisitworking/llama-bro/discussions
+    about: Questions and ideas go to Discussions; an issue is for a bug or a device report.
   - name: Report a security problem
     url: https://github.com/whyisitworking/llama-bro/security/advisories/new
     about: Privately, so it can be fixed before it is known. See SECURITY.md.

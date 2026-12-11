@@ -27,6 +27,9 @@ app, or Settings › Processor in the demo.
 
 **Report a security problem** privately, as [SECURITY.md](SECURITY.md) says, not in a public issue.
 
+**Ask a question** or float an idea in [Discussions](https://github.com/whyisitworking/llama-bro/discussions). How
+people treat each other here is in the [code of conduct](CODE_OF_CONDUCT.md).
+
 **Fix something.** Bugs, documentation, tests and examples are all welcome as pull requests. For anything that changes
 the public API or how the SDK behaves, open an issue first, so we can agree on the shape before you spend time on it.
 

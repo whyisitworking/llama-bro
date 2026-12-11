@@ -99,7 +99,7 @@ A chat app on Google Play, built on the SDK's public API alone.
 </tr>
 </table>
 
-Full feature list: [demo app guide](demo/README.md).
+Full feature list: [demo app guide](demo/README.md) · [privacy policy](PRIVACY.md).
 
 ## What's new
 
@@ -513,7 +513,9 @@ sdk/scripts/check.sh --device   # plus tests on an attached phone
 demo/scripts/check.sh           # the demo app
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the workflow for a change.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the workflow for a change. Questions and ideas go to
+[Discussions](https://github.com/whyisitworking/llama-bro/discussions); bugs and device reports go to
+[Issues](https://github.com/whyisitworking/llama-bro/issues).
 
 ## License
 
