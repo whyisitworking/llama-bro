@@ -14,6 +14,7 @@ maintainer.
 | **April onward** | **Stalled.** The layer I'd written around llama.cpp was too thin to grow past the basics, and I'd started a new job. The project sat on my GitHub. |
 | **Later that year** | **An interview.** An interviewer lit up when I showed it to them, and it reminded me the project existed. I remembered exactly where v1 had broken down, so first I built a small proof of concept, NPUFun, to answer one question: can a phone's NPU run these models? On my OnePlus 13, it could. |
 | **November 3** | **Rebuilt.** Not a wrapper this time: llama-server's own engine runs inside the app's process and answers exactly as the server does. |
+| **From November 3** | **Not alone this time.** I rebuilt it with Claude. Claude wrote the code, ran the tests and chased the bugs; I chose what to build, read every measurement and made the calls. It felt less like using a tool and more like working with a friend who never got tired. Twenty days later 2.0.0-alpha was on Maven Central. The rules we work by are in [AGENTS.md](AGENTS.md). |
 | **November 5** | **The NPU, from an app.** My first answer from the NPU in an ordinary app, not a shell. |
 | **November 6** | **"8888888…"** The GPU's answer to every question, until I found the kernel behind it. |
 | **November 13** | **The cooler.** The phone ran so hot during benchmarks that it has worn a cooler on its back for every run since. |

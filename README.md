@@ -484,7 +484,8 @@ Alpha. Functional and benchmarked; the API may change between releases.
 I build Android apps for a living. In early 2026 I was running open models on my Mac and wanted them on my phone, inside
 an app, not a terminal. The first version took two weeks and seventeen releases, then stalled when I started a new job.
 Months later an interviewer lit up when I showed it to them, so I came back and rebuilt it: llama-server's own engine,
-inside the app, on the phone's NPU.
+inside the app, on the phone's NPU. I didn't build it alone this time: Claude wrote the code, I called the shots, and
+twenty days later it was on Maven Central.
 
 Full timeline: [STORY.md](STORY.md).
 

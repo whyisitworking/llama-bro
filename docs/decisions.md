@@ -5167,3 +5167,24 @@ line, in both layouts; it fails on the old strip) and `test_awaiting_state_witho
 run); `bench.py check-images` holds the committed images to the run.
 Consequences: the largest drafting number is one line smaller on the first screen. The strip is 58 units taller.
 The numbers are still those of the 2026-12-04 run on llama.cpp b12979.
+
+<a id="d278"></a>
+### D278. The story says the rebuild was built with Claude, by name, as a part of the story
+
+Status: Decided (2026-12-11). The words are the owner's choice.
+
+Context: The README's story said "I rebuilt it" and nothing about how. Every commit from the rebuild's first, on
+2026-11-03 (`293a4527`), carries a Claude co-author line, 551 of the 601 on `main` on 2026-12-11, and `AGENTS.md` and
+`CLAUDE.md` are at the repository's root, so a reader sees the method without being told it. Drafts that set it
+against a hand-written first version, or said "AI coding agents", were turned down by the owner: they read as a
+disclaimer, and the owner counts working this way as a milestone of the project.
+Decision:
+- The README's story ends with its fifth sentence: Claude wrote the code, the owner called the shots, and twenty
+  days later it was on Maven Central (the first rebuild commit on 2026-11-03; 2.0.0-alpha on 2026-11-23, `STORY.md`).
+- `STORY.md` gains a row, "Not alone this time", after "Rebuilt": who did what, and a link to `AGENTS.md` as the
+  rules the work goes by.
+- Tone, here and in any launch text: told with pride and by name, never as an apology or a caveat, and never as the
+  owner having typed the engine work.
+Tests: `readme-structure-test.py` holds the paragraph to five sentences; it now has five.
+Consequences: the paragraph is at its cap, so a later addition replaces a sentence. The story strip's six dots are
+unchanged.

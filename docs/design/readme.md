@@ -362,7 +362,8 @@ llama.cpp". They are told once, there. The Story section keeps only the personal
   rebuilt, 2.0.0-alpha), in light and dark with a narrow variant, drawn by a script from a small data file so a new
   dot is one line. A dot without a date shows the words the timeline uses ("later that year").
 - **One paragraph** of at most five sentences in the owner's first person, built from the timeline's own words: the
-  Mac, the phone, two weeks and seventeen releases, the stall, the interview, the rebuild.
+  Mac, the phone, two weeks and seventeen releases, the stall, the interview, the rebuild, and that it was built
+  with Claude (D278).
 - **One link** to `STORY.md` at the repository's root, which takes the earlier fifteen-row timeline unchanged and is
   where the story grows.
 
