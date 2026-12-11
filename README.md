@@ -48,22 +48,26 @@ Twelve capabilities behind one Kotlin API, all in-process.
 
 <table>
 <tr>
-<td width="33%"><a href="#chat">Chat</a><br>Streaming replies, reasoning, regeneration and saved conversations.</td>
-<td width="33%"><a href="#tools">Tools</a><br>Kotlin functions the model can call, with optional approval.</td>
-<td width="33%"><a href="#typed-output">Typed output</a><br>Replies constrained by grammar to your data class.</td>
+<td width="50%"><a href="#chat">Chat</a><br>Streaming replies, reasoning, regeneration and saved conversations.</td>
+<td width="50%"><a href="#tools">Tools</a><br>Kotlin functions the model can call, with optional approval.</td>
 </tr>
 <tr>
+<td><a href="#typed-output">Typed output</a><br>Replies constrained by grammar to your data class.</td>
 <td><a href="#images">Images</a><br>Image input for vision models.</td>
+</tr>
+<tr>
 <td><a href="#transcription">Transcription</a><br>Speech to text, from a file or live.</td>
 <td><a href="#voice">Voice</a><br>Spoken conversation, with first audio in <!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s.</td>
 </tr>
 <tr>
 <td><a href="#models">Models</a><br>Any GGUF by Hugging Face name, with resumable, verified downloads.</td>
 <td><a href="#search">Search</a><br><!-- bench:embed-npu.extra.itemsPerSecond -->102<!-- /bench --> embeddings or <!-- bench:rerank-npu.extra.itemsPerSecond -->239<!-- /bench --> reranks a second on the NPU.</td>
-<td><a href="#documents">Documents</a><br>Retrieval over local documents, with hybrid search.</td>
 </tr>
 <tr>
+<td><a href="#documents">Documents</a><br>Retrieval over local documents, with hybrid search.</td>
 <td><a href="#speed">Speed</a><br>NPU, GPU or CPU with fallback. Speculative decoding: a code edit, <!-- bench:edit-off.predictedTps -->17.4<!-- /bench --> to <!-- bench:edit-ngram-mtp.predictedTps -->156<!-- /bench --> t/s.</td>
+</tr>
+<tr>
 <td><a href="#server">Server</a><br>llama-server's HTTP API, served over Wi-Fi.</td>
 <td><a href="#testing">Testing</a><br>A scripted engine for JVM unit tests.</td>
 </tr>

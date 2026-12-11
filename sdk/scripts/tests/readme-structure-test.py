@@ -153,6 +153,11 @@ class ReadmeStructureTest(unittest.TestCase):
         titles = [re.split(r"`", f[0][4:])[0].strip() for f in frames()]
         self.assertEqual(titles, FEATURES)
 
+    def test_the_feature_grid_is_two_columns(self):
+        # three columns scroll sideways on a phone (docs/design/readme.md, Features); the page has one layout
+        rows = re.findall(r"<tr>(.*?)</tr>", section("Features"), re.S)
+        self.assertEqual([row.count("<td") for row in rows], [2] * 6)
+
     def test_features_has_no_code(self):
         between_ = between("Features", "What's new")
         self.assertNotIn("```", between_)

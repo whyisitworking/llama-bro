@@ -152,14 +152,15 @@ The two phone shots leave the top for Demo app. The Highlights list goes: the st
 ### 2. Features
 
 One sentence: twelve things one Kotlin API does, each running inside the app's process. The pitch at the top already
-says there is no server, no port and no API key, and that nothing leaves the device. Then an HTML table of four rows by
-three columns. A card is the feature's name,
+says there is no server, no port and no API key, and that nothing leaves the device. Then an HTML table of six rows by
+two columns. A card is the feature's name,
 linked to its Usage frame, and at most fifteen words, in one or two short sentences. Where a benchmark number exists
 the card carries it, in its marker: Voice (`voice.extra.firstAudioMs/1000`), Search (`embed-npu`, `rerank-npu`), Speed
 (`edit-off`, `edit-ngram-mtp`).
 
-A three-column table is narrow on a phone. If the cards cannot be read on GitHub's mobile view, the fallback is two
-columns by six rows in the same order; no other layout.
+The table is two columns wide because a README has one layout for every screen: at GitHub's phone width (375 px,
+309 px for the table) three columns needed 380 px, scrolled sideways and cut the third column off, while two fit
+exactly (measured on the live page, 2026-12-12). The order is unchanged; no other layout.
 
 ### 3. Demo app
 
