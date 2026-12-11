@@ -5591,3 +5591,71 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The scripted reply of that test now stays open until the test stops it (`longReply(untilStopped)`), so
   it no longer depends on how fast the device draws. An emulator for the device steps is started with `-no-audio`,
   and with `-gpu host` when it has no window ([docs/testing.md](../testing.md)).
+
+<a id="f235"></a>
+### F235. b13151 on the phone: the SDK answers as upstream does and no arm is slower; one demo budget misses on both pins
+
+- **Finding:**
+  - **The device checks pass.** The C API on the NPU answers all 76 contract requests as upstream llama-server does.
+    The device tests, the hub and resume tests and speech pass.
+  - **One NPU reference moved.** Upstream's greedy DFlash JSON reply on HTP0 differs from b13046's (632 characters
+    where there were 640); the SDK gives upstream's new reply, and the reference is re-taken from upstream. The
+    16 greedy tokens without a draft are unchanged.
+  - **Speed, two rounds an arm, tokens/s.** On the NPU, b13151 reads a prompt 1 to 7% faster than b13046 measured
+    the same morning and replies at the same speed: Qwen3.5 4B prompt 1,984 and 1,913 against 1,891 and 1,894,
+    reply 17.5 and 17.4 against 17.2 and 17.3; LFM3-Omni 2B prompt 4,971 and 4,678 against 4,627 and 4,640, reply
+    42.3 and 42.6 against 42.1 and 42.1. Qwen3.5 on the CPU is the same on both: prompt 42.1 and 56.2 against 57.1
+    and 43.4, reply 10.5 and 12.7 against 10.9 and 10.5. The GPU arms and LFM3-Omni on the CPU are inside the ranges
+    recorded at b12979, which F233 found unchanged at b13046: Qwen GPU prompt 140 to 187 (141 to 187), reply 14.1 to
+    15.2 (14.0 to 15.6); LFM GPU prompt 488 (367 to 487), reply 36.3 to 36.7 (32.9 to 36.9); LFM CPU prompt 120 to
+    163 (73 to 167), reply 30.0 to 33.6 (3.5 to 34.6).
+  - **OpenCL's thread pinning changes nothing here.** Upstream #26437 keeps the driver's threads on the cores at or
+    above two thirds of the largest `cpu_capacity`. This phone's cores read 792 (six) and 1,024 (two), so all of
+    them qualify and none is left out.
+  - **The demo's benchmarks meet 12 of 13 budgets.** The Java heap held while streaming into the 300-message chat
+    reads 115.8 MB in the full run and 124.4 MB with the class alone, against 64 MB. The same class built from
+    `main` at b13046 reads 124.0 MB the same morning, so the upgrade did not move it. In all three runs the samples
+    climb to about 145 MB over the ten iterations. Earlier runs read 21 to 97 MB (F212, F226).
+  - **The real-model run passes** all eight steps: first open to first token 90.8 s, the picture's colour named,
+    the download resumed with a ranged request, stop, edit, regenerate and share.
+- **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-11, on AC power at 100%. b13151 at `f5e96abd`;
+  b13046 at `main`'s `6ceb31ed` in a second worktree. `sdk/scripts/check.sh --device` (the `device` step after the
+  reference was re-taken; `device-contract` 305 s). The reference: the device tools' llama-server with
+  `device-contract`'s flags, `-md` the DFlash draft, `--spec-type draft-dflash --spec-draft-n-max 15`, the test's
+  request twice, identical, `draft_n` 418. Speed: `bench.sh speed` with two rounds on b13151, then `qwen-npu`,
+  `lfm-npu` and `qwen-cpu` on b13046 through the same instrumentation, each arm a fresh process after thermal
+  status 1 or lower and 40 °C or less. Through all 18 runs the battery was 38.2 to 40.9 °C, thermal status 0, the
+  six-core cluster capped at 1,785 to 2,227 MHz and the two fast cores at 1,689 MHz (F236). The demo:
+  `demo/scripts/check.sh --device --perf` and `--real`, then `PERF_CLASSES=StreamingBenchmark` on each pin.
+- **Not measured:** the GPU arms and LFM3-Omni's CPU arm on b13046 today; more than two rounds, so the NPU's gain
+  is a range, not a figure; the benchmark's `extras` and `ladder` modes; why the held heap grows, on either pin.
+- **Means:** The upgrade is safe to ship on this phone. Replies on the NPU with DFlash can differ from b13046's at
+  the same seed, as upstream's do. The heap budget's miss is `main`'s own and is open: it is above every earlier
+  reading and repeats. The README's benchmark numbers stay at b12979 until the bench is re-run in full.
+
+<a id="f236"></a>
+### F236. The phone lowers its CPU clock caps as it warms, below what thermal status shows; a recorded number holds when the caps match
+
+- **Finding:** The OnePlus 13 caps each CPU cluster's frequency (`scaling_max_freq`) in steps while its thermal
+  status reads 0. Over three hours of device checks and benchmarks the six-core cluster was capped between 1,363 and
+  2,400 MHz of its 3,532, and the two fast cores at 1,689 MHz or less of their 4,320, in 330 of 375 readings. Both caps were
+  at their maximum in 9 readings, all during the demo's scroll benchmark, which flings a list; idle and cooled to
+  34.0 °C they reached only 3,072 and 3,513 MHz. The caps do not follow the battery's temperature alone: at
+  38 °C the fast cores were capped at 1,689 MHz in most readings and at 3,801 or 4,320 MHz in others. The fast
+  cores' 1,689 MHz is the figure F233 saw "all evening" on 2026-12-07 and left unexplained.
+  With the caps in that same band, b13046 measured today repeats its numbers of 2026-12-07 to within 1%: Qwen3.5 4B on
+  the NPU 1,891 and 1,894 tokens/s of prompt (1,873 to 1,895 then) and 17.2 and 17.3 of reply (17.2 to 17.4); LFM3-Omni
+  2B 4,627 and 4,640 (4,631 to 4,632) and 42.1 (42.1 to 42.3).
+- **Evidence:** 2026-12-11, 03:04 to 06:12, the phone on AC power at 100% throughout. One reading every 30 s over
+  adb: `dumpsys thermalservice`, `dumpsys battery`, and for each `cpufreq` policy `scaling_max_freq` against
+  `cpuinfo_max_freq`. Battery 34.0 to 43.8 °C; thermal status 0 in all but a few readings (1 or 2 just after an NPU
+  load). The lowest step (1,363 and 1,017 to 1,401 MHz) was read at 39.5 to 43.8 °C, the 2,227 and 1,689 MHz step at
+  35.5 to 41.3 °C. The b13046 numbers: `BenchDeviceTest`'s `qwen-npu` and `lfm-npu`, two rounds, each a fresh
+  process, at 39.0 to 39.8 °C with the caps at 1,785 to 2,227 and 1,689 MHz.
+- **Not measured:** what drives the caps (the readings point at more than one input: heat, and whether the screen
+  is being touched); the phone off its charger; any arm with the caps at their maximum, so how much a cap costs each
+  arm is unknown; the CPU arms' repeatability, which F233 found poor.
+- **Means:** Thermal status and the battery's temperature do not say whether two speed runs had the same phone. A
+  speed result is recorded with the caps of both clusters beside it, and a later build may be compared with a
+  recorded number whose caps match (D275). The benchmark runs without anyone touching the screen, so its CPU numbers
+  are for capped clocks; a person typing may get faster ones.

@@ -31,7 +31,7 @@ its amendments to know what holds now.
 | [D7](#d7-context-size) Context size | 2026-11-03 | |
 | [D8](#d8-conversation-helper) Conversation helper | 2026-11-03 | |
 | [D11](#d11-tool-gating) Tool gating | 2026-11-03 | |
-| [D13](#d13-long-conversations) Long conversations | 2026-11-03 | |
+| [D13](#d13-long-conversations) Long conversations | 2026-11-03 | [D272](#d272) |
 | [D14](#d14-tool-execution) Tool execution | 2026-11-03 | |
 | [D18](#d18-sampler-chain) Sampler chain | 2026-11-03 | |
 | [D22](#d22-contextsizeauto-first-version) ContextSize.Auto, first version | 2026-11-04 | [D33](#d33-contextsizeauto-fits-all-memory) |
@@ -301,7 +301,7 @@ its amendments to know what holds now.
 | [D133](#d133-the-sdk-is-published-to-maven-central-through-the-central-portal-with-the-vanniktech-plugin) The SDK is published to Maven Central through the Central Portal, with the vanniktech plugin | 2026-11-21 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) |
 | [D134](#d134-arm64-v8a-is-the-only-abi) arm64-v8a is the only ABI | 2026-11-22 | |
 | [D135](#d135-a-bom-llamabro-bom-keeps-every-module-on-one-version) A BOM, `llamabro-bom`, keeps every module on one version | 2026-11-22 | |
-| [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) An API pass for the first release: flows that warn, auto-compaction, misuse as Kotlin exceptions, typed audio and transcripts | 2026-11-22 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason), [D143](#d143-the-audio-family-has-one-shape-package-audio-a-builder-for-transcribe-extra-on-every-config-one-rate-check-and-one-voice-check-and-a-fakellamabro-that-can-refuse-speech) |
+| [D136](#d136-an-api-pass-for-the-first-release-flows-that-warn-auto-compaction-misuse-as-kotlin-exceptions-typed-audio-and-transcripts) An API pass for the first release: flows that warn, auto-compaction, misuse as Kotlin exceptions, typed audio and transcripts | 2026-11-22 | [D142](#d142-one-error-model-a-missing-capability-is-notsupported-on-every-path-an-unreadable-reply-is-servererror-and-every-c-api-call-reports-a-status-and-its-reason), [D143](#d143-the-audio-family-has-one-shape-package-audio-a-builder-for-transcribe-extra-on-every-config-one-rate-check-and-one-voice-check-and-a-fakellamabro-that-can-refuse-speech), [D273](#d273) |
 | [D200](#d200) One set of build conventions, one module list | 2026-11-27 | |
 | [D201](#d201) The SDK's style and analysis gates | 2026-11-27 | |
 | [D210](#d210) Every public SDK declaration is documented, and detekt checks it | 2026-11-28 | |
@@ -314,6 +314,13 @@ its amendments to know what holds now.
 | [D266](#d266) The README is one page that answers a visitor's questions in the order they ask them | 2026-12-06 | [D268](#d268) |
 | [D267](#d267) The banner is the logo beside the name in light and black, one image for each theme | 2026-12-06 | |
 | [D268](#d268) The README's Demo app is a gallery, and its copy is brief and plain | 2026-12-06 | |
+| [D269](#d269) llama.cpp is pinned at b13046 (upstream master on 2026-12-07) | 2026-12-07 | [D270](#d270) |
+| [D270](#d270) llama.cpp is pinned at b13151 (upstream master on 2026-12-09) | 2026-12-10 | |
+| [D271](#d271) Freeing a model asks the server's loop to stop once | 2026-12-10 | |
+| [D272](#d272) A compaction records its tool activity, keeps its steps within a fifth of the context, and asks for a sectioned summary | 2026-12-10 | |
+| [D273](#d273) `autoCompact` compacts at a budget of the context, as Llama Chat's "Compact automatically" does | 2026-12-10 | |
+| [D274](#d274) `Conversation.contextBreakdown()` says what fills the context | 2026-12-10 | |
+| [D275](#d275) A new build's speed is measured first and compared with the recorded range; the old build is re-measured only where they differ | 2026-12-11 | |
 
 ---
 
@@ -4949,7 +4956,7 @@ README's size follows.
 Tests: `contract` (the C API against upstream llama-server, 76 of 76 requests identical on Qwen3.5 4B),
 `server-contract`, `native`, `hub-golden`, `jvm` and `e2e` pass at b13151. `tools-ui` fails on this commit alone:
 upstream's `compaction.ts` imports code the golden generator could not load, which D272's commit fixes.
-Consequences: Speed statements measured at b13046 stay as measured until retested.
+Consequences: Speed statements measured at b13046 stay as measured until retested. Retested on the phone in F235.
 
 <a id="d271"></a>
 ### D271. Freeing a model asks the server's loop to stop once
@@ -5073,3 +5080,28 @@ one tool of 42 tokens were counted in 19 ms on the development Mac, and after on
 Consequences: the parts are close, not exact. The chat template's own text for tools is neither the system prompt
 nor a definition, so it counts as messages: 230 tokens after a one-word message and a one-token reply in that run.
 The time of the two counts on a phone is not measured.
+
+<a id="d275"></a>
+### D275. A new build's speed is measured first and compared with the recorded range; the old build is re-measured only where they differ
+
+Status: Decided (2026-12-11). Amends the device rule in `CLAUDE.md` ("never against an old baseline").
+
+Context: The rule was to compare two builds on one phone on one day, never against an old baseline, since F233's CPU
+arm ran from 1.2 to 12.2 tokens/s on one build in one evening. That costs a second build and a second run of every
+arm at each upgrade. The owner asked for the day's values to be recorded so that the next upgrade measures only
+itself, on a phone brought to the same state each time. F236 shows what that state must include: the CPU clock caps,
+which thermal status does not report, and that b13046's NPU numbers repeat to within 1% four days apart when the
+caps match.
+Decision:
+- Every speed result is recorded with the phone's state while it ran: the battery's temperature, thermal status,
+  whether it charges, and each CPU cluster's clock cap.
+- A new build is measured first. An arm is compared with the last recorded range for the old build when that
+  range's state matches.
+- The old build is measured again, the same day, for an arm whose number is outside the recorded range, whose
+  recorded state differs or is missing, and always for `qwen-cpu` until its swings are fixed (F233).
+- A run is not held for the caps to return to their maximum: the phone is measured in the state its own runs put it
+  in, which is where the recorded numbers were taken (F236).
+First use: F235. `CLAUDE.md`'s device rule is reworded by the owner's edit, not here.
+Tests: none; it is a method. `bench.sh` does not record the state itself yet: on 2026-12-11 a logger beside it did.
+Consequences: an upgrade whose numbers stay inside the recorded ranges needs no second build. A range recorded in
+one evening is narrow, so a small real gain shows as "outside" and costs the old build's arms once.
