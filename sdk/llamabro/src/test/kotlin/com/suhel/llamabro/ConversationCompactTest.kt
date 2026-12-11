@@ -680,4 +680,48 @@ class ConversationCompactTest {
             assertTrue(chat.messages.value.none { it is Message.Compaction })
             assertEquals(Message.Assistant("b2"), chat.messages.value.last())
         }
+
+    @Test
+    fun afterAnApprovalAConversationAtItsBudgetCompactsBeforeItsNextRequest() =
+        runTest {
+            val h =
+                harness(
+                    Replies.toolCalls(Triple("c1", "lookup", "{}"), timings = Replies.timings(6400, 0, 20)),
+                    Replies.text("S"),
+                    Replies.text("done", timings = Replies.timings(900, 0, 5)),
+                )
+            val chat =
+                h.model.conversation(history = twelveSteps) {
+                    autoCompact = true
+                    tool("lookup", "Looks things up", """{"type":"object"}""", requiresApproval = true) {
+                        "r".repeat(1000)
+                    }
+                }
+            chat.send("q").toList()
+            assertEquals(1, h.chatBodies.size)
+            // the approved call's result is not in the reply's measure: 6420 measured, about 250 more with it
+            chat.approve("c1").toList()
+
+            assertEquals(3, h.chatBodies.size)
+            assertEquals(summaryInstruction, messagesOf(h.chatBodies[1]).last())
+            assertEquals(framedSummary, messagesOf(h.chatBodies[2]).first())
+            assertEquals(Message.Assistant("done"), chat.messages.value.last())
+        }
+
+    @Test
+    fun aBlankSummaryIsNoCompactionSoTheReplyIsStillPreEncoded() =
+        runTest {
+            val h = harness(Replies.text("b1", timings = Replies.timings(6600, 0, 40)), Replies.text("  "))
+            val chat =
+                h.model.conversation(history = twelveSteps) {
+                    autoCompact = true
+                    preEncodeAfterReply = true
+                }
+            chat.send("q1").toList()
+            // the run ended at its budget and asked for a summary, which came back blank: no node, and the reply
+            // is pre-encoded as it would be without a compaction
+            assertEquals(2, h.chatBodies.size)
+            assertTrue(chat.messages.value.none { it is Message.Compaction })
+            assertEquals("""{"role":"assistant","content":"b1"}""", messagesOf(h.awaitPreEncode().body).last())
+        }
 }

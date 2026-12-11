@@ -25,8 +25,8 @@ import kotlinx.coroutines.launch
  * @param append adds a tool result to the history.
  * @param chat streams one model request of the history with the given options, appends the reply, and returns it.
  * @param awaitClosed returns when the model closes, which cancels a running handler.
- * @param beforeNextRequest runs before each request of a flow but its first, once the tools of the reply before it
- *   have answered (tools/ui `prepareTurn`): the conversation may compact itself there.
+ * @param beforeNextRequest runs before each request that follows tool results, once every call of the reply before
+ *   it has answered (tools/ui `prepareTurn`): the conversation may compact itself there.
  * @param afterAnswer runs after a reply without tool calls ended the loop (`preEncodeAfterReply`, or a compaction).
  */
 internal class AgentLoop(
@@ -61,8 +61,9 @@ internal class AgentLoop(
             }
             start = 0
             if (turns.made >= maxTurns) return out.emitStop(FinishReason.TurnLimit, last)
-            // the flow's first request was measured before it began, if at all
-            if (last != null) beforeNextRequest(out, options)
+            // a request that follows tool results, in this flow or after an approval or a resume: the reply
+            // before them measured the context without them. A send's first request was checked before it began.
+            if (history().lastOrNull() is Message.ToolResult) beforeNextRequest(out, options)
             val reply = chat(out, options)
             last = reply.done
             turns.made++

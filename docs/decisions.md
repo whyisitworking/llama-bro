@@ -5029,23 +5029,34 @@ Decision: `autoCompact` follows it, and stays off by default.
   read: the message about to go out, or the tool results since the last reply. `ContextMeter` owns that number and
   forgets it at a compaction, as upstream reads none from a compaction node without timings; a restored conversation
   has none until its first reply.
-- Before a `send`'s message is appended, and before each request of a flow but its first, a conversation at its
-  threshold compacts and the request reads from the summary. After a reply without tool calls it compacts too, after
-  the flow's `Done`, and pre-encodes the shortened history; the flow completes when that is written.
+- Before a `send`'s message is appended, and before each request that follows tool results, a conversation at its
+  threshold compacts and the request reads from the summary. That covers the requests of one flow's tool loop and
+  the first request after an `approve`, a `deny` or a `resume`, whose results the last reply's measure does not
+  hold. After a reply without tool calls it compacts too, after the flow's `Done`, and pre-encodes the shortened
+  history; the flow completes when that is written. A summary that comes back blank appends nothing and counts as no
+  compaction, as upstream rolls it back.
 - A compaction at the budget that fails (a summary cut by the output limit, say) is skipped: the request that
   follows may still fit, and the overflow rule below still applies. Upstream goes on the same way.
 - After `ContextExceeded` the one compaction keeps at most the latest step (`overflowKeptSteps`), where D136 kept
   the default ten: the sizes that let the request go out were guessed too low. A history of one step is summarised
   whole, as upstream does.
 Not ported, and still different from upstream:
+- What the app sees. Upstream shows the message a send is holding and a row for the running compaction, and an
+  error dialog when a compaction before a send or after a run fails. Here the flow emits nothing while a compaction
+  at the budget runs, a send's message appears in `messages` only after it, and a failed one is skipped in silence.
+  An event for it would be new public API and is the owner's to decide.
+- Upstream checks `agentMode.enabled` first. That is a build constant there, true in the app as shipped, and a
+  `Conversation` always runs the loop, so there is no such switch here.
 - A reply the server stopped at the end of the context (`finish_reason` `length` with the context full). Upstream
   drops it, compacts and runs again. Here its text has already reached the app as events, which nothing can take
   back, so the flow ends with `Done(Length)` as before.
 - A reply cut by the output limit in the middle of a tool call. Upstream runs none of its calls and reports an error;
   the agent loop here is unchanged and not examined in this stage.
 Tests: `ConversationCompactTest` has one test for each point (`atItsBudgetAConversationCompactsBeforeTheNextMessageGoesOut`,
-`…BetweenTheRequestsOfAToolLoop`, `…AfterARunAndPreEncodesTheShorterHistory`), for a lower budget, for a failed
-compaction and for nothing happening below the budget or with the switch off; `autoCompactSummarisesAndAnswersInTheSameSend`
+`…BetweenTheRequestsOfAToolLoop`, `…AfterARunAndPreEncodesTheShorterHistory`,
+`afterAnApprovalAConversationAtItsBudgetCompactsBeforeItsNextRequest`), for a lower budget, for a failed
+compaction, for a blank summary (`aBlankSummaryIsNoCompactionSoTheReplyIsStillPreEncoded`, which fails by its wait
+for the pre-encode running out) and for nothing happening below the budget or with the switch off; `autoCompactSummarisesAndAnswersInTheSameSend`
 now expects one kept step. `CompactionGoldenTest.everyThresholdCaseMatchesUpstream` replays 200 threshold cases and
 the kept steps after an overflow from upstream's code. `ContextMeterTest` covers the forgotten size. Eight
 single-line changes (each check removed, the failure not skipped, the usual steps kept after an overflow, the reply's
@@ -5068,7 +5079,8 @@ messages, the free room and the size, with the same arithmetic. A blank system p
 counted, as upstream.
 - It counts when asked, not in the background: two `/tokenize` requests on the first call, reused afterwards, since
   neither part changes while a conversation lives. Upstream estimates at four characters a token until a loaded
-  model has counted; a `Conversation` always has a loaded model, so there is no estimate and no flag for one.
+  model has counted, and keeps the estimate when a count fails; a `Conversation` always has a loaded model, so
+  there is no estimate and no flag for one, and a count that fails (after the model closed, say) throws.
 - One number for the tools: upstream has a row for each source (the browser's, the server's, each MCP server), and a
   `Conversation` has one registry.
 - No demo screen shows it yet; that needs a picture and the owner's approval.

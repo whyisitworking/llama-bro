@@ -70,8 +70,11 @@ internal class Compactor(
             unansweredToolCalls(history()).isEmpty()
     }
 
-    /** The compaction itself, inside an operation; only one the app [Why.Asked] for streams its summary to [out]. */
-    suspend fun compact(out: FlowCollector<ChatEvent>, preservedSteps: Int, instruction: String, why: Why) {
+    /**
+     * The compaction itself, inside an operation; only one the app [Why.Asked] for streams its summary to [out].
+     * Returns whether a node was appended: a blank summary is none (tools/ui rolls it back).
+     */
+    suspend fun compact(out: FlowCollector<ChatEvent>, preservedSteps: Int, instruction: String, why: Why): Boolean {
         val unanswered = unansweredToolCalls(history())
         check(unanswered.isEmpty()) {
             "can't compact: tool calls ${unanswered.map { it.id }} have no result; approve, deny or answer them first"
@@ -106,12 +109,14 @@ internal class Compactor(
         val d = checkNotNull(done)
         // a summary the output limit cut is no summary (tools/ui COMPACTION.FINISH_CUT): roll back
         if (d.reason == FinishReason.Length) throw LlamaBroException.CompactionTruncated()
-        if (summary.isNotBlank()) {
+        val summarised = summary.isNotBlank()
+        if (summarised) {
             // what the summarised calls acted on stays beside the summary, after what the node before it recorded
             append(Message.Compaction(summary.toString(), kept, ToolActivities.of(source.subList(0, cut))))
             if (why.preEncodes) preEncoder.start(requestMessages(CompactionPlanner.modelView(history())))
         }
         if (why.streams) out.emit(d)
+        return summarised
     }
 
     /**

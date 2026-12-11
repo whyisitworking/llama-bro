@@ -214,6 +214,9 @@ public class Conversation internal constructor(
      * [contextUsage]. The system prompt and the tools' definitions are counted with the model's tokenizer the first
      * time this is called (two `POST /tokenize` requests, which read only the tokenizer and can run while an
      * operation does); later calls reuse the counts.
+     *
+     * @throws LlamaBroException when a count fails, as after the model closed. tools/ui shows an estimate then; here
+     *   the caller decides what to show.
      */
     public suspend fun contextBreakdown(): ContextBreakdown {
         val (systemPrompt, tools) =
@@ -636,7 +639,6 @@ public class Conversation internal constructor(
         if (!due || !compactor.canCompact(Compaction.DEFAULT_PRESERVED_STEPS, why)) return false
         return try {
             compactor.compact(this, Compaction.DEFAULT_PRESERVED_STEPS, Compaction.DEFAULT_PROMPT, why)
-            true
         } catch (_: LlamaBroException) {
             false
         }
