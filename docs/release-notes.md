@@ -12,8 +12,8 @@ client in llama.cpp.
 
 ## 2.4.0-alpha
 
-llama.cpp b13151. A conversation compacts before its context fills, a compaction keeps what its tool calls acted on,
-and a conversation can say what fills its context.
+llama.cpp b13151. With `autoCompact` on, a conversation compacts before its context fills; a compaction keeps what
+its tool calls acted on, and a conversation can say what fills its context.
 
 - **`Conversation.contextBreakdown()`** (D274) says what fills the context, as Llama Chat's context gauge does: the
   system prompt and the tools, counted with the model's tokenizer, the messages and the room left.
@@ -204,8 +204,8 @@ message in the demo, and fixes across the SDK, the server and the demo.
 
 ## 2.1.1-alpha
 
-The demo's release APK is about 39 MB, down from 248 MB, and its glass has two fixes. No change to the SDK's API or
-behaviour; the modules are republished at the new version.
+The demo's release APK is about 39 MB, down from 248 MB, and the demo has three small fixes. No change to the SDK's
+API or behaviour; the modules are republished at the new version.
 
 - **Demo:** the release APK is about 39 MB: the release workflow packed its native libraries with their debug
   symbols (248 MB for 2.1.0-alpha, 238 MB for 2.0.0-alpha), because the app named no NDK to strip them with and CI

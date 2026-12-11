@@ -230,6 +230,7 @@ jobs:
           if python3 sdk/scripts/release-page.py "${GITHUB_REF_NAME}" > notes.md; then
             notes=(--notes-file notes.md)
           else
+            echo "::warning::no release page was built for ${GITHUB_REF_NAME}; using GitHub's list of changes"
             notes=(--generate-notes)
           fi
           gh release create "${GITHUB_REF_NAME}" out/* --title "Llama Bro ${GITHUB_REF_NAME}" "${notes[@]}" \

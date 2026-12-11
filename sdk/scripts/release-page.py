@@ -67,7 +67,7 @@ def anchors() -> set[str]:
     """The entries that exist, as `d274` or `f235`: only those are linked."""
     found = set()
     for path in REGISTERS.values():
-        found |= set(re.findall(r'<a id="([df]\d+)"></a>', (ROOT / path).read_text()))
+        found |= set(re.findall(r'<a id="([df]\d+)"></a>', (ROOT / path).read_text(encoding="utf-8")))
     return found
 
 
@@ -129,10 +129,11 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     notes = pathlib.Path(argv[2]) if len(argv) == 3 else ROOT / "docs/release-notes.md"
-    built = page(notes.read_text(), argv[1])
+    built = page(notes.read_text(encoding="utf-8"), argv[1])
     if built is None:
         print(f"release-page: no notes for {argv[1]} in {notes}", file=sys.stderr)
         return 1
+    sys.stdout.reconfigure(encoding="utf-8")  # the notes are UTF-8 whatever the runner's locale
     sys.stdout.write(built)
     return 0
 

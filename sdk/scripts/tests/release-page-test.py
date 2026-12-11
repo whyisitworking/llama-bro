@@ -59,10 +59,10 @@ class ReleasePageTest(unittest.TestCase):
     def test_code_blocks_and_tables_stay_as_written(self):
         self.assertIn('val wrapped = "D1 stays', self.lines)
         self.assertIn('  as written"', self.lines)
-        self.assertIn("| a | [D1](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d1) |", self.lines)
+        self.assertIn(f"| a | [D1]({release_page.BLOB}/docs/decisions.md#d1) |", self.lines)
 
     def test_entries_that_exist_are_linked_outside_code_and_links(self):
-        blob = "https://github.com/whyisitworking/llama-bro/blob/main"
+        blob = release_page.BLOB  # a fork's CI builds links to the fork
         self.assertIn(f"([D1]({blob}/docs/decisions.md#d1))", self.page)
         self.assertIn(f"[F1]({blob}/docs/research/findings.md#f1)", self.page)
         self.assertIn("F99999)", self.page, "an entry that does not exist stays bare")
@@ -71,7 +71,7 @@ class ReleasePageTest(unittest.TestCase):
         self.assertIn("[upstream](https://example.com/D1)", self.page, "a link's target is not rewritten")
 
     def test_relative_links_become_absolute(self):
-        blob = "https://github.com/whyisitworking/llama-bro/blob/main"
+        blob = release_page.BLOB
         self.assertIn(f"[link]({blob}/docs/decisions.md#d1)", self.page)
         self.assertIn(f"[guide]({blob}/sdk/README.md)", self.page)
 
@@ -107,11 +107,16 @@ class ReleasePageTest(unittest.TestCase):
             self.assertIsNotNone(built, version)
             first = built.splitlines()[0]
             self.assertFalse(re.match(r"\s*([-*#|]|\d+\.)", first), f"{version} opens with a summary: {first[:60]}")
-            body = built.split("\n---\n")[0]
-            for line in body.splitlines():
-                # nothing is left wrapped: a line that continues a list item would start with spaces and no marker
-                if line.startswith(" ") and not release_page.ITEM.match(line) and "```" not in body:
-                    self.fail(f"{version}: a wrapped line is left: {line[:60]}")
+            # nothing is left wrapped: outside code, a line that is not a list item, a heading or a table row
+            # never follows another line of text without a blank line between them
+            fenced, before = False, ""
+            for line in built.split("\n---\n")[0].splitlines():
+                starts_block = release_page.ITEM.match(line) or release_page.ALONE.match(line)
+                if release_page.FENCE.match(line):
+                    fenced = not fenced
+                elif not fenced and line.strip() and before.strip() and not starts_block:
+                    self.assertTrue(release_page.ALONE.match(before), f"{version}: a wrapped line is left: {line[:60]}")
+                before = line
 
 
 if __name__ == "__main__":
