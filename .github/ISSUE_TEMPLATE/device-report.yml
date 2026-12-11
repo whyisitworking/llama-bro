@@ -36,7 +36,7 @@ body:
     attributes:
       label: Llama Bro version
       description: The demo's About screen, or the SDK version in your build.
-      placeholder: 2.3.0-alpha
+      placeholder: 2.4.0-alpha
     validations:
       required: true
   - type: input
