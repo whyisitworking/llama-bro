@@ -499,6 +499,7 @@ Full timeline: [STORY.md](STORY.md).
 - [SDK guide](sdk/README.md): the API, task by task.
 - [Architecture](docs/architecture.md): how the engine, the backends and the memory fit work.
 - [Decisions](docs/decisions.md) and [findings](docs/research/findings.md): every choice, and the measurement behind it.
+  New here? [Start with eight findings](docs/research/findings.md#start-here).
 - [Testing](docs/testing.md): what each check proves. [`research/`](research/README.md) holds the experiments.
 - [Release notes](docs/release-notes.md) and [benchmarks](BENCHMARKS.md).
 

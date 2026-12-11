@@ -20,6 +20,25 @@ A wrong finding is never deleted. It is marked **Superseded by F<n>** and keeps 
 grouped by topic, newest first within a topic; new entries go at the end. The index lists every ID. Commits
 before 2026-11-26 that name F189 for the glass sheets mean today's F192 (renumbered once, in 3df5fb3f).
 
+## Start here
+
+Eight findings to read first, each of which stands on its own:
+
+- [F1](#f1): calling llama-server's route handlers in-process, with no HTTP, gave byte-identical output, the same
+  speed and the same memory as the `llama-server` binary. The idea the SDK is built on.
+- [F76](#f76): on the phone's NPU the SDK and upstream llama-server gave identical answers to 75 of 75 compared
+  requests, after one fix. The comparison caught the SDK answering 500 where upstream does not.
+- [F72](#f72): drafting from n-grams, with no extra model, decodes a code edit 7 times faster on the NPU and 2.3
+  times faster on the CPU, with identical replies. Prose is untouched.
+- [F149](#f149): a one-line condition in the Hexagon backend makes the NPU read a prompt 61% faster with MTP on.
+- [F58](#f58): reading the weights instead of mapping them removes a second copy held in memory: 38% less memory
+  for about one second more load.
+- [F75](#f75): why the GPU answered "8888…" for one model and not another. An OpenCL kernel is wrong on the Adreno
+  830 for multiplications of 2 to 4 rows, shown with upstream's own backend test.
+- [F120](#f120): on the NPU a model called a red and blue picture "blue and black". The image encoder had been
+  running there, in upstream as in the SDK, and no test had asked a model what it saw.
+- [F132](#f132): the demo's check reported steps as passed that had run no test, in two ways.
+
 ---
 
 ## Vulkan on the Adreno 830, retried (F174)
