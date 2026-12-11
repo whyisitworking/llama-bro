@@ -5203,10 +5203,10 @@ a table of three-round medians, and nothing on the page said what the strip's 76
 Decision:
 - `BENCHMARKS.md` lists the lowest and highest round of each number in its three-round table, cited with `:min` and
   `:max` markers that `check-readme` holds to the run, and says which benchmarks ran three rounds and which one.
-- Both pages and `research/bench/README.md` say the runs are made with a cooler on the phone, and that a phone
-  without one was not measured.
-- The README's test bench names, beside the run's build, the build the SDK ships and the finding that compared them
-  (F235 at b13151), and gains a row saying what the 76 matching cases are, with F163, F235 and `docs/testing.md`.
+- Both pages and `research/bench/README.md` say the runs are made with a cooler on the phone, and that they were
+  not repeated without it.
+- The README's test bench names, beside the run's build, the build the SDK ships and the finding that measured it
+  (F235 at b13151: against b13046 the same morning and the ranges recorded at b12979, no arm slower), and gains a row saying what the 76 matching cases are, with F163, F235 and `docs/testing.md`.
 - The published run is repeated when the owner decides, on the phone; until then D275's arm-by-arm comparison is
   the link between it and the shipped build.
 Tests: `bench-test.py` `test_check_readme_reads_a_range`; `readme-structure-test.py`

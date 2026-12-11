@@ -108,6 +108,6 @@ Qwen3.5 4B on the NPU, writing at most 256 tokens, in tokens per second.
 - Q4_K_M models, except Gemma 3 4B (Unsloth's UD-Q4_K_XL of Google's QAT release) and the F16 search models; the
   DFlash draft and LFM3-Omni's projector are Q8_0. The two-models table ran three rounds and every other
   benchmark one, on a phone at thermal status 1 or lower with a cooler on its back, as for every run since
-  November 13 ([STORY.md](STORY.md)). A phone without a cooler was not measured.
+  November 13 ([STORY.md](STORY.md)). The run was not repeated without the cooler.
 - [`bench.sh`](sdk/scripts/bench.sh) runs it and [`bench.py`](sdk/scripts/bench.py) draws the charts; the requests
   and what the numbers do not cover are in [research/bench](research/bench/README.md#what-each-arm-asks).
