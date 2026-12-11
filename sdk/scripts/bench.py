@@ -22,13 +22,15 @@ check-readme reads every marker of the form
 
   <!-- bench:ARM.FIELD -->NUMBER<!-- /bench -->
   <!-- bench:ARM.FIELD/DIVISOR -->NUMBER<!-- /bench -->
+  <!-- bench:ARM.FIELD:min -->NUMBER<!-- /bench -->   (or :max, after a divisor if there is one)
   <!-- bench:meta.FIELD -->TEXT<!-- /bench -->
 
 ARM is an arm of results.json (qwen-npu, edit-ngram-mtp, voice, restore, ...); FIELD is a top-level field
 (promptTps, predictedTps, loadMs, ...) or extra.NAME (extra.stopMs, extra.firstAudioMs, ...); DIVISOR, a whole
 number, converts units (firstAudioMs/1000 for seconds). NUMBER is digits with optional thousands commas and decimals;
 its number of decimals is the rounding: the arm's median, divided, rounded to those decimals, must equal it. Without
-a results file (before the first run) every marker must hold exactly the placeholder "—".
+a results file (before the first run) every marker must hold exactly the placeholder "—". With :min or :max the
+number is the arm's lowest or highest round, not its median.
 
 meta.FIELD is the run's own detail (sdkCommit, llamaCppBuild, phone, soc, ramGb, android, date), and TEXT is its
 exact text; phone and soc are compared with their display name (PHONE_NAMES, SOC_NAMES), else as reported, so the
@@ -155,14 +157,17 @@ def summarise(rows):
 # reading results
 
 
-def value(results, arm, field, divisor=1):
+def value(results, arm, field, divisor=1, bound=None):
+    """The arm's median, or with `bound` ("min" or "max") the lowest or highest of its rounds."""
     entry = (results or {}).get("arms", {}).get(arm, {})
     if not entry.get("ok"):
         return None
-    median = entry["median"]
+    numbers = entry["range" if bound else "median"]
     if field.startswith("extra."):
-        median, field = median.get("extra", {}), field[len("extra."):]
-    found = median.get(field)
+        numbers, field = numbers.get("extra", {}), field[len("extra."):]
+    found = numbers.get(field)
+    if bound and found is not None:
+        found = found[bound == "max"]
     return None if found is None else found / divisor
 
 
@@ -690,7 +695,8 @@ def check_images(directory, results_path):
 
 # check-readme
 
-MARKER = re.compile(r"<!--\s*bench:([\w-]+)\.((?:extra\.)?\w+)(?:/(\d+))?\s*-->(.*?)<!--\s*/bench\s*-->", re.S)
+MARKER = re.compile(r"<!--\s*bench:([\w-]+)\.((?:extra\.)?\w+)(?:/(\d+))?(?::(min|max))?\s*-->(.*?)<!--\s*/bench\s*-->",
+                    re.S)
 NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 
 
@@ -702,16 +708,17 @@ def check_readme(readme, results_path):
     if len(markers) != text.count("<!-- bench:"):
         problems.append("a bench: marker is malformed or has no <!-- /bench -->")
     for m in markers:
-        arm, field, divisor, shown = m.group(1), m.group(2), int(m.group(3) or 1), m.group(4).strip()
-        name = f"{arm}.{field}" + (f"/{divisor}" if divisor != 1 else "")
+        arm, field, divisor, bound, shown = m.groups()
+        divisor, shown = int(divisor or 1), shown.strip()
+        name = f"{arm}.{field}" + (f"/{divisor}" if divisor != 1 else "") + (f":{bound}" if bound else "")
         if results is None:
             if shown != PLACEHOLDER:
                 problems.append(f"{name} holds {shown!r}; before the run it must hold {PLACEHOLDER!r}")
             continue
         if arm == "meta":
             detail = results["meta"].get(field) if field in META_KEYS else None
-            if divisor != 1:
-                problems.append(f"{name}: a run detail has no divisor")
+            if divisor != 1 or bound:
+                problems.append(f"{name}: a run detail has no divisor and no range")
             elif not detail:
                 problems.append(f"{name}: the results have no such detail")
             else:
@@ -719,7 +726,7 @@ def check_readme(readme, results_path):
                 if shown != expected:
                     problems.append(f"{name} says {shown}, the results say {expected}")
             continue
-        v = value(results, arm, field, divisor)
+        v = value(results, arm, field, divisor, bound)
         if v is None:
             problems.append(f"{name}: the results have no such number")
         elif not NUMBER.fullmatch(shown):

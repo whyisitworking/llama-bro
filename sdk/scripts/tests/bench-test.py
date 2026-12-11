@@ -226,6 +226,22 @@ class BenchTest(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("lfm-gpu.promptTps", run.stdout + run.stderr)
 
+    def test_check_readme_reads_a_range(self):
+        # a number's lowest and highest round, so a page can show the spread beside the median
+        self.merged()
+        results = self.tmp / "results.json"
+        low, high = json.loads(results.read_text())["arms"]["stop"]["range"]["extra"]["stopMs"]
+        self.assertLess(low, high)
+        readme = self.tmp / "README.md"
+        marked = "<!-- bench:stop.extra.stopMs:min -->{:.0f}<!-- /bench --> to <!-- bench:stop.extra.stopMs:max -->{:.0f}<!-- /bench -->"
+        readme.write_text(marked.format(low, high))
+        run = bench("check-readme", readme, results)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        readme.write_text(marked.format(low, high + 1))
+        run = bench("check-readme", readme, results)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("stop.extra.stopMs:max", run.stdout + run.stderr)
+
     def test_check_readme_reads_the_runs_details(self):
         self.merged()
         readme = self.tmp / "README.md"
