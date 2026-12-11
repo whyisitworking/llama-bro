@@ -5698,3 +5698,31 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The app is right: a row shows the download as it was read and follows it when the pause lands. The test
   now waits for the state it checks, as `docs/testing.md` asks (tests wait on signals, not clocks), and also checks the panel's
   stage.
+
+<a id="f239"></a>
+### F239. On a second phone, a Redmi Note 17 Pro (Snapdragon 6s Gen 4), LFM3 Omni 2B under Auto hung the screen white and never answered; on the GPU it answered with the screen flashing white; on the CPU it ran normally
+
+- **Finding:** The first report from a phone other than the OnePlus 13. A friend of the maintainer ran the demo app
+  with LFM3 Omni 2B on a Redmi Note 17 Pro. With the device on Automatic (`DevicePolicy.Auto`), the model never
+  answered and the phone's screen went white again and again. With the GPU chosen, the model answered, but the screen
+  still flashed white. With the CPU chosen, it ran normally.
+- **Evidence:** The maintainer's account of the session, 2026-12-11, relayed from the phone's owner: Snapdragon
+  6s Gen 4, Android 16, a release build. No log is possible: the phone is far away and runs a release build. No
+  trace, screen recording or `LoadReport` was taken.
+- **The chip:** Qualcomm's product brief lists a Hexagon NPU with scalar and HVX units and no tensor unit, and a GPU
+  with OpenCL 2.0 FP ([brief](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon-6s-Gen-4-Mobile-Platform-Product-Brief.pdf),
+  read 2026-12-11). It names neither the Hexagon version nor the Adreno model; third-party pages disagree on the GPU
+  (Adreno 810 or 642). The SDK ships HTP skeletons for v73, v75, v79, v81 and v85 only
+  (`sdk/native/scripts/build-backends.sh:19`). Upstream does not refuse an older DSP: an arch under v73 is logged as
+  "under supported range, capping at v73" and the v73 skeleton is used
+  (`ggml/src/ggml-hexagon/ggml-hexagon.cpp:3707-3709`). If this chip's Hexagon is older than v73, Auto would load the
+  NPU with code built for a newer DSP; that would explain why Auto never answered while the GPU did. Unverified.
+- **Not measured, unverified:** the Hexagon version and Adreno model; the app's version (Play's 2.3.0 or
+  2.4.0-alpha); the model's quantization; which device Auto loaded on (Auto tries NPU, GPU, CPU, D24, D92); whether
+  the app's process crashed or the system's display stalled; whether the GPU's answers were correct.
+- **Means:** The behaviour D92 accepted as a risk has now been seen on an untested phone: Auto chose a device that
+  loads but does not run usably there, and its fallback catches only load failures. A white, flashing screen while the
+  GPU computes suggests the system's compositor is starved or the GPU driver is resetting, but that is a guess until a
+  log shows it. Two separate problems may be at work: the NPU under Auto, and the GPU's flashing. Neither can be
+  settled without the phone or a log; a release build that records its own `LoadReport` and load log for the user to
+  share would make the next report from a distant phone useful.
