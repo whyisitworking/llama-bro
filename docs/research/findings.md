@@ -5864,3 +5864,52 @@ pass before anything was built on it (D25, the PA plan).
   the same seeded request before and after the cancel and expects the same samples, which checks the cancel more
   closely than a count of channel layouts did.
 - **Feeds:** F237.
+
+<a id="f245"></a>
+### F245. The heap held while streaming climbs round by round on the emulator too, from 15 to 33 MB, where the phone reaches 145; whether it is kept or garbage is not measured
+
+- **Finding:** `StreamingBenchmark.memoryWhileStreaming` on the emulator reads a Java heap peak that rises with each
+  round of the same warm process: by about 2.4 MB a round for seven rounds, then more slowly. It stays far under the
+  64 MB budget, which the phone misses at 116 to 124 MB (F235) with the same climb to about 145 MB. A reading 8 s after
+  each round sits just under that round's peak and climbs the same way, but it was not taken after a collection, so
+  it doesn't say whether the climb is kept or not yet collected.
+- **Evidence:** 2026-12-13, emulator (Pixel 10 image, Android 37.1, 2 GB), the benchmark build at `4bf8f710`, the
+  method alone with `suppressErrors=EMULATOR,UNLOCKED`, 11 rounds. Peaks: 14.7, 17.1, 19.8, 21.8, 24.3, 28.8, 29.4,
+  29.7, 32.5, 31.2 and 33.3 MB. Eight seconds later: 14.6, 16.9, 19.3, 21.5, 23.9, 26.0, 28.2, 28.5, 28.6, 28.6 and
+  29.1 MB. The collection was to come from `am dumpheap` before the second reading; every dump file was empty
+  (0 bytes). The benchmark build is profileable, not debuggable, which is the likely reason; unverified.
+  The sampler's change for this run was not committed.
+- **Not measured:** the heap after a forced collection on either device, so whether the climb is kept (a cache
+  filling, or the chat growing by a question and a reply every round) or garbage; what the phone's collector does
+  differently (its heap is larger and it collects later); a heap dump.
+- **Means:** The climb is the app's or Compose's, not the phone's alone: it shows wherever the benchmark runs. The
+  phone's larger figure fits a collector that lets garbage pile up on a phone with memory to spare, which F212 saw
+  as noise, but that is unverified. To settle it, the benchmark build needs a way to collect before a reading, such
+  as a receiver in its own source set that runs a collection and reports the heap.
+- **Feeds:** F212, F226, F235.
+
+<a id="f246"></a>
+### F246. F242 and F243 don't show on the emulator, and F242's `withContext` is Compose's fling, not the app's
+
+- **Finding:**
+  - **F242's coroutine is Compose's fling.** The heap path F242 found runs through `DefaultScrollableState.scroll`.
+    The only `withContext` on that path in Compose Foundation 1.10.4's gestures is `DefaultFlingBehavior.performFling`
+    (`Scrollable.kt:1041`, `withContext(motionDurationScale)`), the fling that follows a drag. The design system
+    doesn't call it: `DemoSheet` is Material 3's `ModalBottomSheet` around a scrolling column.
+  - **Newer libraries don't change it.** kotlinx.coroutines 1.11.0 (2026-05-08, the latest) has the same
+    `UndispatchedCoroutine` as 1.10.2, which the app uses. The library's issue
+    [#4296](https://github.com/Kotlin/kotlinx.coroutines/issues/4296) (closed 2024-12-19) fixed a different case of
+    the same thread-local: a continuation that never suspends. F242's coroutine suspends and is cancelled.
+  - **Neither shows on the emulator.** The design system's whole device suite passed three times of three, with
+    `ModelRowBehaviourTest`'s four tests each time. The demo's journey step passed three times of three, with
+    `startServingSeeTheAddressAndStop` each time.
+- **Evidence:** 2026-12-13, emulator (Pixel 10 image, Android 37.1), at `4bf8f710`:
+  `./gradlew :demo:designsystem:connectedDebugAndroidTest` three times, and `demo/scripts/check.sh --device --only
+  journey` three times. The sources: `foundation-android-1.10.4-sources.jar` from Gradle's cache (the 2026.02.01 BOM),
+  and `kotlinx-coroutines-core/jvm/src/CoroutineContext.kt` at the 1.10.2 and 1.11.0 tags, compared.
+- **Not measured:** whether the phone's runs execute the classes in the same order as the emulator's; another phone;
+  which window's insets control F243 leaks. The journey types into a text field, which raises the keyboard, a likely
+  source of an insets control; unverified.
+- **Means:** Both failures are the OnePlus 13's alone, and neither has a cause in the app's code. They stay waiting
+  on the owner's decision under D240 and D242.
+- **Feeds:** F242, F243, D240, D242.
