@@ -5777,3 +5777,64 @@ pass before anything was built on it (D25, the PA plan).
   engine is still held).
 - **Feeds:** F9, F23, F162, F220, F239.
 
+<a id="f242"></a>
+### F242. On the OnePlus 13, `ModelRowBehaviourTest` fails StrictMode's activity count after `TallSheetDragTest`: a coroutine library's thread-local holds two of that class's finished activities
+
+- **Finding:** In the design system's device tests on the OnePlus 13, three or four of `ModelRowBehaviourTest`'s
+  four tests fail `StrictGuardRule` (D240) with `InstanceCountViolation`, `ComponentActivity`, instances 3, limit 2.
+  It happens only when `ComponentBehaviourTest` and then `TallSheetDragTest` ran before it in the same process. Two
+  activities that `TallSheetDragTest` finished are still strongly reachable, from stale entries in the main thread's
+  `ThreadLocalMap` that kotlinx.coroutines leaves there. Neither the test nor `DemoSheet` holds them.
+- **Evidence:** OnePlus 13 (CPH2649, Android 17, build 17.0.1.202), 2026-12-13, the design system's test APK run
+  with `am instrument`, class by class:
+
+  | Classes run before `ModelRowBehaviourTest` | Result |
+  |---|---|
+  | none | pass |
+  | `TallSheetDragTest` | pass |
+  | `ComponentBehaviourTest` | pass |
+  | `GlassShadersCompileTest` | pass |
+  | `ComponentBehaviourTest`, `TallSheetDragTest` | fail, 4 of 4 and 3 of 4 |
+  | the whole suite | fail, 3 of 4, three times out of three (and on 2026-12-07) |
+
+  A heap dump taken during the first failing test holds four `ComponentActivity` instances. Two are reachable from
+  the main thread's `ThreadLocalMap`, each through an entry whose weak key is already cleared. The path runs from that
+  entry's value, a `kotlin.Pair(CoroutineContext, Symbol)`, to a `ScopeCoroutine`, then to
+  `DefaultScrollableState.scroll`, then `ScrollingLogic.overscrollEffect`, then `EdgeEffectWrapper.context`, a
+  `ContextThemeWrapper`, its `PhoneLayoutInflater.mPrivateFactory`, and the activity. kotlinx-coroutines 1.10.2
+  (`CoroutineContext.kt:161-279`) explains the entry: when a `withContext` starts under a continuation without a
+  `CoroutineDispatcher`, as Compose's pointer-input coroutines are, `UndispatchedCoroutine` saves the
+  `Pair(context, state)` in its own `ThreadLocal`. Only `afterResume` or `afterCompletionUndispatched` removes it, so
+  a coroutine cancelled while suspended leaves the value in the thread's map until a later access expunges the stale
+  entry.
+  Two changes to `TallSheetDragTest` did not help, and both were reverted. Adding `StrictGuardRule`: the class passes
+  alone, and the sequence still fails 4 of 4. Also ending each drag with `up()` instead of `cancel()` and running the
+  clock to idle: the sequence still fails 3, 4 and 3 of 4, and the whole suite fails once in two runs.
+- **Not measured, unverified:** which Compose call in the sheet's scroll makes the `withContext`; what
+  `ComponentBehaviourTest` changes in the main thread's map that delays the expunge; whether the emulator shows it,
+  since the demo's device runs there pass, but that was not rerun for this; whether Compose or kotlinx.coroutines
+  have an open issue for it. The Compose BOM is 2026.02.01.
+- **Means:** The retention is real but temporary, and it is the library's, not the app's: the activities are freed
+  once the thread's map drops the stale entries. The guard counts them because the next class's activity happens to
+  be destroyed first. A fix in the test was not found. The options are a fix upstream, a narrower rule for this case
+  (the owner's decision under D240 and D242), or a known failure on this phone. Until then the design system's
+  `device` step fails on the OnePlus 13 for a reason that is not in the code under test.
+- **Feeds:** D240, D242, F216.
+
+<a id="f243"></a>
+### F243. On the OnePlus 13, the server journey sometimes fails on a `SurfaceControl` that Android's insets code never released
+
+- **Finding:** `ServerJourneys.startServingSeeTheAddressAndStop` fails the demo's StrictMode check (D240) with
+  `LeakedClosableViolation` and callsite `InsetsSourceControl`, reported from `SurfaceControl.finalize` on the
+  finalizer thread. Neither side of the report has a frame of the app. The allocation records only that callsite name,
+  with no stack, so `ForeignCode` (D242) cannot see whose it is and counts it as the app's.
+- **Evidence:** OnePlus 13 (CPH2649, Android 17), demo debug build and test APK from 2026-12-13. The full journey run
+  failed with it three times out of three (2026-12-07 and twice on 2026-12-13). Alone, the journey failed once in
+  nine runs: the first of three, then none of six more. `StrictViolations` charges a violation to whichever test is
+  running when the finalizer reports it, so in the full run the leak may come from an earlier test's window.
+- **Not measured, unverified:** which window's insets control leaked; whether the emulator or another phone shows
+  it; whether it is OnePlus's code or Android's own. The allocation site is not recorded.
+- **Means:** The app cannot release a leash that Android's insets code copies. Only the owner can decide, under D242,
+  whether a leak whose report and allocation hold no frame of the app is foreign. Until then the journey step fails on
+  the OnePlus 13 at random, for a reason outside the app.
+- **Feeds:** D240, D242.
