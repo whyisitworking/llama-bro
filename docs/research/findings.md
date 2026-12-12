@@ -5697,6 +5697,8 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The test is right and the SDK has a race after a cancelled speech request. It was already on the list
   of open items as an intermittent failure; it now has a rate and one cause ruled out. Until it is found, the e2e
   step can fail about once in several gates.
+- **Superseded by F244 (2026-12-13):** the empty reply is the test model's unseeded sampling, with or without a
+  cancel.
 
 <a id="f238"></a>
 ### F238. A Models row read before a pause lands says Downloading: the test asserted on the first state it got
@@ -5838,3 +5840,27 @@ pass before anything was built on it (D25, the PA plan).
   whether a leak whose report and allocation hold no frame of the app is foreign. Until then the journey step fails on
   the OnePlus 13 at random, for a reason outside the app.
 - **Feeds:** D240, D242.
+
+<a id="f244"></a>
+### F244. The empty speech after a cancel (F237) is the test model's own sampling: unseeded, it ends one reply in 250 at its first frame, with or without a cancel
+
+- **Finding:** `speak("Again.") { maxFrames = 40 }` without a seed, on upstream's tiny listening-and-talking test model,
+  sometimes ends at its first frame: the server sends the WAV header and the end of audio, and the flow emits nothing.
+  It does so without any cancel before it, at the rate seen with one. F237's 80 runs without a cancel were too few to
+  see it. The cancel leaves nothing behind: seeded, the request after a cancelled one gives the same samples as the
+  same request before it, every time.
+- **Evidence:** 2026-12-13, the host's real core at b13151 (`01762ec5`), one load per run, a scratch test that is not
+  committed.
+  - Without a cancel and without load: 6 empty of 1,500 requests (0.4%). The other replies run from 1 to 40 frames.
+  - With the cancelled request before each one and ten busy loops beside it: 1 empty of 300.
+  - In the native log both kinds of empty reply look the same: the prompt, then one generation step, then the end.
+    The server's TTS slot is reset on every release (`server_slot::reset` calls `tts.reset()`,
+    `server-context.cpp:480`), and the speech pipeline resets itself on every request (`set_input` calls `reset()`).
+  - Seeded (7) with the cancel between them and ten busy loops beside it, `before` and `after` were identical,
+    76,800 samples each, 300 times of 300.
+- **Not measured:** why F237's runs failed more often (2 in about 39 class runs, against one test in 250 here); the
+  phone.
+- **Means:** The SDK has no speech-cancel race; the test relied on an unseeded reply having audio. The test now speaks
+  the same seeded request before and after the cancel and expects the same samples, which checks the cancel more
+  closely than a count of channel layouts did.
+- **Feeds:** F237.

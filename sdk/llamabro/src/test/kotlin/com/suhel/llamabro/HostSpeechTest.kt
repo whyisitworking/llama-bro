@@ -9,7 +9,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -118,11 +117,19 @@ class HostSpeechTest {
     @Test
     fun cancellingTheCollectorStopsTheSpeech() =
         runBlocking {
-            // the first piece, then the flow is cancelled: the model is free for the next request
+            // the first piece, then the flow is cancelled: the model is free for the next request, which speaks as it
+            // would have without the cancel. Seeded, since unseeded this model ends about one reply in 130 at its
+            // first frame, with no audio (F244)
+            val again: com.suhel.llamabro.audio.SpeechConfig.Builder.() -> Unit = {
+                seed = SEED
+                maxFrames = FRAMES
+            }
+            val before = speech("Again.", again).samples()
             withTimeout(
                 HostTestSupport.TIMEOUT_MS,
             ) { model.speak("A longer sentence to speak.") { seed = SEED }.first() }
-            assertEquals(1, speech("Again.") { maxFrames = FRAMES }.map { it.channels }.distinct().size)
+            assertTrue(before.isNotEmpty())
+            assertArrayEquals(before, speech("Again.", again).samples())
         }
 
     private companion object {
