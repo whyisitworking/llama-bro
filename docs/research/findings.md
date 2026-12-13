@@ -5951,3 +5951,28 @@ pass before anything was built on it (D25, the PA plan).
   change in the app. Reading the heap after a forced collection instead, as the probe does, would measure what the
   app keeps; whether to change the check that way is the owner's decision. Supersedes F245's open question.
 - **Feeds:** F212, F226, F235, F245.
+
+<a id="f248"></a>
+### F248. The streaming heap budget, read after a collection, passes on the phone at 26 MB; the benchmarks' first seed can lose a race and close the app
+
+- **Finding:**
+  - **The budget passes.** With D286 in place, `StreamingBenchmark.memoryWhileStreaming` reads a median of 26.0 MB
+    kept against the 64 MB budget. The kept heap climbs from 14.7 MB to 29.5 MB over eleven rounds and levels off, as
+    in F247. The median peak was 31.8 MB, and one round peaked at 88.7 MB. The class's other three budgets pass.
+  - **The first seed can fail.** Two runs failed before any test, with "the app never finished seeding". In the
+    first, the phone was locked. In the second it was unlocked, and the app was not slow: started by hand, the same
+    build had seeded its chats within a minute. On a first launch the app opens on a new chat, and `seedTheApp`
+    presses Back to reach the Chat list. On this phone, Back from that screen closed the app, observed by hand
+    once, so the wait could never see the list. An earlier run the same day passed, so it is a race between
+    the seed choosing the Chat list layout and the first screen, not a constant failure.
+- **Evidence:** 2026-12-13, OnePlus 13, at `db2eece7`, `PERF_CLASSES=StreamingBenchmark
+  demo/scripts/check.sh --device --perf --only perf`. Kept (KB): 14656, 17212, 19384, 21904, 24092, 26608, 28780,
+  28836, 29324, 29404, 29496. Peaks (KB): 15080, 18608, 20364, 24792, 26732, 88708, 32612, 36828, 38316, 33312, 32696.
+  The passing run started with the app already installed and seeded from the hand launch, so its seed found the
+  Chat list at once. Phone state: on its charger, battery 36.8 °C before and 38.4 °C after, thermal status 0, CPU caps
+  3.07 and 3.80 GHz before, 2.23 and 1.69 GHz after.
+- **Not measured:** why Back closes the app from the first-launch new chat; how often the race is lost; whether the
+  emulator loses it too.
+- **Means:** D286 holds on the phone with room to spare. `seedTheApp`'s Back step can end a run before it starts on
+  a fresh install. Fixing it, for example by waiting for the seed's layout before pressing Back, is a separate change.
+- **Feeds:** D286, F235, F247.
