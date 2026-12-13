@@ -5,6 +5,7 @@ import com.suhel.llamabro.chat.ChatEvent
 import com.suhel.llamabro.demo.benchmark.BenchmarkDiscovery
 import com.suhel.llamabro.demo.benchmark.BenchmarkHub
 import com.suhel.llamabro.demo.benchmark.BenchmarkSeed
+import com.suhel.llamabro.demo.benchmark.HeapCollector
 import com.suhel.llamabro.demo.benchmark.NoDownloads
 import com.suhel.llamabro.testing.FakeLlamaBro
 import kotlinx.coroutines.CancellationException
@@ -41,9 +42,11 @@ class BenchmarkContainerSource : ContainerSource {
 
     /**
      * Puts the two models in the fake hub and seeds on first launch, off the main thread; the benchmarks wait for the
-     * Big chat to show in the list, which comes after the models are listed.
+     * Big chat to show in the list, which comes after the models are listed. The heap benchmark's collector is
+     * registered first, on the main thread.
      */
     override fun onStart(app: DemoApp) {
+        HeapCollector.register(app)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 hub.install()

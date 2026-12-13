@@ -5295,3 +5295,21 @@ strings, the release notes of past versions, the findings and the decisions are 
 third screenshot still says "Reasoning you can read" until it is redrawn and uploaded again.
 Test: `readme-structure-test.py` `test_one_name_per_thing`.
 
+
+<a id="d286"></a>
+### D286. The streaming heap budget reads what the app keeps, after a collection
+
+Status: Decided (2026-12-13, the owner's choice).
+
+Context: the demo's budget on the Java heap while streaming (64 MB) read the highest Heap Alloc of each run. On the
+phone that peak varied from 30 to 124 MB over the same work and missed the budget on b13151 (F235). After a collection
+forced at the end of each run, the same runs kept 14.6 to 29.4 MB, levelling off; one round's 89.9 MB peak fell to
+26.6 MB (F247). The peak measures when the collector runs as much as what the app holds.
+Decision: the benchmark build registers a receiver, `HeapCollector`, that runs a collection when the benchmark
+broadcasts to it. `HeapSampler` asks for it after each run, fails the run if the app doesn't answer, and reads Heap
+Alloc then. `perf.py` gates the median of those readings at 64 MB and reports the median peak beside it, not gated.
+Consequences: the budget no longer fails on garbage the collector hasn't reached, and a leak still shows, since a
+leak survives a collection. A large short-lived allocation during a stream no longer counts against the budget; the
+peak line shows it. The budget's value is unchanged. Older `heap-alloc.json` files have no kept heap and are reported
+missing, not scored.
+Test: `demo/scripts/tests/perf-test.sh`.
