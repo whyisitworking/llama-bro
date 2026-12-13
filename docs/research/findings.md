@@ -5955,6 +5955,10 @@ pass before anything was built on it (D25, the PA plan).
 <a id="f248"></a>
 ### F248. The streaming heap budget, read after a collection, passes on the phone at 26 MB; the benchmarks' first seed can lose a race and close the app
 
+- **Race fixed (2026-12-13):** `seedTheApp` starts the app again instead of pressing Back while the list is not on
+  screen. From a fresh install on the phone, the next StreamingBenchmark run seeded and passed every budget (26.0 MB
+  kept).
+
 - **Finding:**
   - **The budget passes.** With D286 in place, `StreamingBenchmark.memoryWhileStreaming` reads a median of 26.0 MB
     kept against the 64 MB budget. The kept heap climbs from 14.7 MB to 29.5 MB over eleven rounds and levels off, as
