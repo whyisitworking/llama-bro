@@ -12,7 +12,7 @@ maintainer.
 | **Days later** | **The first reply.** A build loaded a model and printed an answer. I couldn't believe the phone in my hand could do that. |
 | **March 13–26** | **0.1 to 1.2.3.** Seventeen releases in two weeks. |
 | **April onward** | **Stalled.** The layer I'd written around llama.cpp was too thin to grow past the basics, and I'd started a new job. The project sat on my GitHub. |
-| **Later that year** | **An interview.** An interviewer lit up when I showed it to them, and it reminded me the project existed. I remembered exactly where v1 had broken down, so first I built a small proof of concept, NPUFun, to answer one question: can a phone's NPU run these models? On my OnePlus 13, it could. |
+| **Later that year** | **An interview.** An interviewer had found it in my portfolio and asked me for the story, and it reminded me the project existed. I remembered exactly where v1 had broken down, so first I built a small proof of concept, NPUFun, to answer one question: can a phone's NPU run these models? On my OnePlus 13, it could. |
 | **November 3** | **Rebuilt.** Not a wrapper this time: llama-server's own engine runs inside the app's process and answers exactly as the server does. |
 | **From November 3** | **Not alone this time.** I rebuilt it with Claude. Claude wrote the code, ran the tests and chased the bugs; I chose what to build, read every measurement and made the calls. It felt less like using a tool and more like working with a friend who never got tired. Twenty days later 2.0.0-alpha was on Maven Central. The rules we work by are in [AGENTS.md](AGENTS.md). |
 | **November 5** | **The NPU, from an app.** My first answer from the NPU in an ordinary app, not a shell. |
