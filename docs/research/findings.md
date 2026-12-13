@@ -5910,6 +5910,13 @@ pass before anything was built on it (D25, the PA plan).
 - **Not measured:** whether the phone's runs execute the classes in the same order as the emulator's; another phone;
   which window's insets control F243 leaks. The journey types into a text field, which raises the keyboard, a likely
   source of an insets control; unverified.
+- **On the phone again (2026-12-13, same commit):** both come back unchanged. The design system's suite runs
+  `ComponentBehaviourTest`, `TallSheetDragTest`, `GlassShadersCompileTest`, then `ModelRowBehaviourTest`, whose
+  `capabilityIconsReadCapabilitiesThenTheFact` and `aLongPressOnTheFitSymbolShowsNothing` fail on 3 instances of
+  `ComponentActivity` against a limit of 2; the other 33 pass. In the journey step, `startServingSeeTheAddressAndStop`
+  fails on the `LeakedClosableViolation` with callsite `InsetsSourceControl`, reported from `SurfaceControl.finalize`
+  on the finalizer thread with no app frame; the other 31 pass, eight of them skipped as before. The phone was on its
+  charger, battery 38 °C, thermal status 0.
 - **Means:** Both failures are the OnePlus 13's alone, and neither has a cause in the app's code. They stay waiting
   on the owner's decision under D240 and D242.
 - **Feeds:** F242, F243, D240, D242.
