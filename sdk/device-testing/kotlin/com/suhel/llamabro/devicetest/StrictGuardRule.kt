@@ -26,6 +26,8 @@ class StrictGuardRule : TestRule {
                 var thread: StrictMode.ThreadPolicy? = null
                 val vm = StrictMode.getVmPolicy()
                 instrumentation.runOnMainSync {
+                    // an earlier test's activity held only by a stale thread-local is not this test's (F242)
+                    StaleThreadLocals.drop()
                     thread = StrictMode.getThreadPolicy()
                     StrictMode.setThreadPolicy(
                         StrictMode.ThreadPolicy

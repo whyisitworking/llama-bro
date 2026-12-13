@@ -4,6 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.demo.AppContainer
 import com.suhel.llamabro.demo.data.settings.SearchFilters
 import com.suhel.llamabro.demo.data.settings.SizeFilter
+import com.suhel.llamabro.devicetest.StaleThreadLocals
 import kotlinx.coroutines.runBlocking
 import leakcanary.DetectLeaksAfterTestSuccess
 import org.junit.rules.ExternalResource
@@ -27,6 +28,8 @@ class TestAppRule(
         private set
 
     override fun before() {
+        // an earlier test's activity held only by a stale thread-local is not this test's (F242)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { StaleThreadLocals.drop() }
         StrictViolations.reset()
         container = app.use(config?.invoke() ?: TestConfig.fresh(clock))
         if (seenFirstRun) runBlocking { container.settings.markFirstRunSeen() }
