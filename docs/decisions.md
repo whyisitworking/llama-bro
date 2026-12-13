@@ -5336,3 +5336,17 @@ a device run that shows it and a finding.
 Test: `StrictModeGateTest` `aStaleThreadLocalIsDroppedBeforeTheNextTest` and `onlyTheKnownForeignSourcesAreExempt`;
 the design system's and the demo's device runs on the OnePlus 13.
 
+<a id="d288"></a>
+### D288. `bench.sh` records the phone's state with every arm
+
+Status: Decided (2026-12-13, the owner's choice).
+
+Context: Every speed result is recorded with the phone's state: battery temperature, thermal status and each CPU
+cluster's cap (CLAUDE.md, Devices; F236). `bench.sh` waited for a cool phone but did not record the state; a logger
+beside it did.
+Decision: once the phone is cool and before each arm, `bench.sh` reads the battery temperature, the thermal status and
+every CPU cluster's `scaling_max_freq`, and adds them to that arm's line as `state`. `bench.py merge` keeps each round's
+state in the arm's `state` list in `results.json`.
+Consequences: `results.json` gains a `state` list per arm at the next run; the README's numbers and charts don't read
+it. The serial is still never written.
+Test: `sdk/scripts/tests/bench-sh-test.sh`, `happy_two_rounds`.

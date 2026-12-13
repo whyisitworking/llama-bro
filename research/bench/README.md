@@ -42,6 +42,9 @@ starts from a fresh process and a fresh model load. The arm order reverses in ev
 runs on the warmest phone; with three rounds, the first and the third run in the same order. Before each arm the script
 reads the phone's thermal status and waits until it is 1 or lower, for up to ten minutes; if the phone does not cool,
 the mode stops. The published runs are made with a cooler on the phone's back; they were not repeated without it.
+Once it is cool, the script reads the phone's state and records it with the arm's line: the battery temperature, the
+thermal status and each CPU cluster's clock cap, which the phone lowers as it warms without the thermal status showing
+it (F236). `results.json` keeps each round's state under the arm's `state` (D288).
 The reported number is the median over the rounds
 that succeeded, and the range is kept beside it. An arm that failed in a round, including one whose run crashed or
 wrote no line, is recorded as failed with the runner's message, the other arms go on, and `results.json` names it. A

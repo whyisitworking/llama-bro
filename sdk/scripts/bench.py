@@ -136,6 +136,11 @@ def merge_arm(rows):
             arm[key] = next(row[key] for row in rows if key in row)
     if failed:
         arm["error"] = scrub(failed[0].get("error") or "no reason given")
+    # the phone's state as each round started: battery, thermal status, CPU caps (CLAUDE.md, Devices)
+    states = sorted(({"round": row["round"], **row["state"]} for row in rows if row.get("state")),
+                    key=lambda state: state["round"])
+    if states:
+        arm["state"] = states
     if good:
         arm["median"], arm["range"] = summarise(good)
         extras = [row.get("extra") or {} for row in good]

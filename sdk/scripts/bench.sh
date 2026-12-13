@@ -162,6 +162,25 @@ elif cmd == "has":  # PULLED ARM ROUND: exit 0 when the pulled lines hold that a
             if line.get("arm") == arm and line.get("round") == int(rnd):
                 sys.exit(0)
     sys.exit(1)
+elif cmd == "state":  # ARM ROUND BATTERY THERMAL CAP...: the phone's state as an arm starts, the caps in kHz
+    arm, rnd, battery, thermal = sys.argv[2:6]
+    caps = [int(c) // 1000 for c in sys.argv[6:] if c.isdigit()]
+    print(dump({"arm": arm, "round": int(rnd), "state": {
+        "batteryC": int(battery) / 10 if battery.isdigit() else None,
+        "thermalStatus": int(thermal) if thermal.isdigit() else None,
+        "cpuCapsMHz": caps}}))
+elif cmd == "addstate":  # LINES on stdin, STATES: each line gets the state its arm and round started in (CLAUDE.md)
+    states = {}
+    for raw in open(sys.argv[2]):
+        if raw.strip():
+            row = json.loads(raw)
+            states[(row["arm"], row["round"])] = row["state"]
+    for raw in sys.stdin:
+        if raw.strip():
+            line = json.loads(raw)
+            if (line["arm"], line["round"]) in states:
+                line["state"] = states[(line["arm"], line["round"])]
+            print(dump(line))
 elif cmd == "failure":  # ARM ROUND SDK LLAMACPP OUTPUT: the line of an arm whose instrumentation crashed
     arm, rnd, sdk, llama, path = sys.argv[2:7]
     rows = [r.strip() for r in open(path).read().splitlines() if r.strip()]
@@ -389,6 +408,17 @@ cool() {
     return 1
 }
 
+# the phone's state as an arm starts, which every speed result is recorded with (CLAUDE.md, Devices): the battery, the
+# thermal status and each CPU cluster's clock cap, which the phone lowers as it warms without the status showing it (F236)
+phone_state() {  # phone_state ARM ROUND: one line for $states
+    local battery thermal
+    battery="$(adb shell dumpsys battery 2>&1 | tr -d '\r' | sed -n 's/^ *temperature: //p' | head -1 || true)"
+    thermal="$(adb shell dumpsys thermalservice 2>&1 | tr -d '\r' | sed -n 's/^Thermal Status: //p' | head -1 || true)"
+    # shellcheck disable=SC2046  # one argument per cluster
+    py state "$1" "$2" "${battery:-none}" "${thermal:-none}" \
+        $(adb shell 'cat /sys/devices/system/cpu/cpufreq/policy*/scaling_max_freq' 2> /dev/null | tr -d '\r' || true)
+}
+
 run_instrument() {  # run_instrument CLASS [-e name value]...: succeeds when the runner reports OK
     local class="$1" out; shift
     out="$(adb shell am instrument -w -e class "$class" "$@" "$instr" 2>&1 | tr -d '\r' || true)"
@@ -400,7 +430,8 @@ run_instrument() {  # run_instrument CLASS [-e name value]...: succeeds when the
 collected="$work/$mode.jsonl.partial"
 restores="$work/$mode.restore.partial"
 failures="$work/$mode.failed.partial"
-: > "$restores"; : > "$failures"; : > "$collected"; : > "$work/bench.pulled"
+states="$work/$mode.state.partial"
+: > "$restores"; : > "$failures"; : > "$states"; : > "$collected"; : > "$work/bench.pulled"
 rm -f "$work/instrument.log"
 
 # the lines measured so far: the phone's (each with its build), the failed arms' and the restore lines. Written after
@@ -410,7 +441,8 @@ assemble() {
     if adb shell run-as "$PKG" cat files/bench.jsonl 2> /dev/null | tr -d '\r' > "$work/bench.pulling"; then
         mv "$work/bench.pulling" "$work/bench.pulled"
     fi
-    { py addbuild "$sdk_commit" "$llama_build" < "$work/bench.pulled"; cat "$failures" "$restores"; } > "$collected"
+    { py addbuild "$sdk_commit" "$llama_build" < "$work/bench.pulled"; cat "$failures" "$restores"; } |
+        py addstate "$states" > "$collected"
 }
 stop_mode() {  # stop_mode MESSAGE: ends the mode, results as they were, the measured lines kept
     echo "bench: $*" >&2
@@ -430,6 +462,7 @@ for ((round = 1; round <= rounds; round++)); do
         state="$(adb get-state 2>&1 | tr -d '\r' | head -1 || true)"
         [ "$state" = device ] || stop_mode "the phone is no longer on adb (adb said: $state)"
         cool || stop_mode "the phone is not ready for $arm, round $round"
+        phone_state "$arm" "$round" >> "$states"
         if [ "$arm" = restore ]; then
             adb shell run-as "$PKG" rm -f files/slotcache.log
             passed=0
@@ -450,7 +483,7 @@ for ((round = 1; round <= rounds; round++)); do
         py said "$arm" "$round" "$collected" | scrub
     done
 done
-rm -f "$work/bench.pulled" "$work/bench.pulling" "$restores" "$failures"
+rm -f "$work/bench.pulled" "$work/bench.pulling" "$restores" "$failures" "$states"
 [ "$(grep -c '"ok":true' "$collected" || true)" != 0 ] ||
     die "every arm failed in every round, so there is nothing to publish (the log: $work/instrument.log)"
 tally="$(py tally "$collected" | scrub)"
