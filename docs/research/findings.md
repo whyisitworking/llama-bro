@@ -5897,6 +5897,10 @@ pass before anything was built on it (D25, the PA plan).
 <a id="f246"></a>
 ### F246. F242 and F243 don't show on the emulator, and F242's `withContext` is Compose's fling, not the app's
 
+- **Fixed under D287 (2026-12-13):** with stale thread-locals dropped before each test and the insets leak let off,
+  the design system's suite (35 of 35, `ModelRowBehaviourTest` included) and the demo's journey step
+  (`startServingSeeTheAddressAndStop` included) pass on the OnePlus 13.
+
 - **Finding:**
   - **F242's coroutine is Compose's fling.** The heap path F242 found runs through `DefaultScrollableState.scroll`.
     The only `withContext` on that path in Compose Foundation 1.10.4's gestures is `DefaultFlingBehavior.performFling`
