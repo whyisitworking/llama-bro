@@ -5313,3 +5313,26 @@ leak survives a collection. A large short-lived allocation during a stream no lo
 peak line shows it. The budget's value is unchanged. Older `heap-alloc.json` files have no kept heap and are reported
 missing, not scored.
 Test: `demo/scripts/tests/perf-test.sh`.
+
+<a id="d287"></a>
+### D287. Two library and system holds that StrictMode charged to the app are let off: a stale thread-local, the insets' surface
+
+Status: Decided (2026-12-13, the owner's choice). Amends D240 and D242.
+
+Context: Two device failures on the OnePlus 13 had no cause in the app (F246). In the design system's tests,
+StrictMode's activity count charged `ModelRowBehaviourTest` with two activities an earlier class had finished, held
+only by stale entries kotlinx.coroutines leaves in the main thread's map of thread-locals (F242). In the demo's journey
+step, a `LeakedClosableViolation` with callsite `InsetsSourceControl` came from a surface handle Android's insets code
+opened and never released, reported by its finalizer with no frame of the app (F243).
+Decision:
+- **Before each test the main thread drops its stale thread-local entries**, through `StaleThreadLocals` in
+  `sdk/device-testing`: it fills the map until it rehashes, which drops every stale entry, then removes the fill.
+  `StrictGuardRule` and the demo's `TestAppRule` call it. Public API only.
+- **A leaked closeable opened by Android's insets code is the system's**, when no frame of the app is in the report:
+  `ForeignCode` reads the violation's callsite, and `InsetsSourceControl` is the one on its list.
+Consequences: an activity held by anything else, or still held after the stale entries are gone, still fails the
+count. Any other callsite, and this one under a frame of the app, still fails. A new callsite joins the list only with
+a device run that shows it and a finding.
+Test: `StrictModeGateTest` `aStaleThreadLocalIsDroppedBeforeTheNextTest` and `onlyTheKnownForeignSourcesAreExempt`;
+the design system's and the demo's device runs on the OnePlus 13.
+

@@ -86,6 +86,27 @@ class StrictModeGateTest {
                 listOf("java.io.File.exists", "com.suhel.llamabro.demo.X", "com.oplus.uifirst.Utils"),
             ),
         )
+        assertTrue(
+            "a closeable Android's insets code leaked, with no frame of ours, is the system's (F243, D287)",
+            ForeignCode.isForeign(
+                listOf(
+                    "android.os.StrictMode\$AndroidCloseGuardReporter.report",
+                    "android.view.SurfaceControl.finalize",
+                ),
+                callsite = "InsetsSourceControl",
+            ),
+        )
+        assertFalse(
+            "the same callsite under a frame of ours is ours",
+            ForeignCode.isForeign(
+                listOf("android.view.SurfaceControl.finalize", "com.suhel.llamabro.demo.X"),
+                callsite = "InsetsSourceControl",
+            ),
+        )
+        assertFalse(
+            "any other leaked closeable with no frame of ours is still ours",
+            ForeignCode.isForeign(listOf("java.lang.Daemons\$FinalizerDaemon.run"), callsite = "FileInputStream"),
+        )
         assertEquals(0, StrictViolations.count())
     }
 }
