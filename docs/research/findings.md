@@ -5614,6 +5614,9 @@ pass before anything was built on it (D25, the PA plan).
 <a id="f235"></a>
 ### F235. b13151 on the phone: the SDK answers as upstream does and no arm is slower; one demo budget misses on both pins
 
+- **Heap miss answered by F247 (2026-12-13):** what the app keeps levels off at about 29 MB; the missed peaks are
+  garbage not yet collected.
+
 - **Finding:**
   - **The device checks pass.** The C API on the NPU answers all 76 contract requests as upstream llama-server does.
     The device tests, the hub and resume tests and speech pass.
@@ -5868,6 +5871,9 @@ pass before anything was built on it (D25, the PA plan).
 <a id="f245"></a>
 ### F245. The heap held while streaming climbs round by round on the emulator too, from 15 to 33 MB, where the phone reaches 145; whether it is kept or garbage is not measured
 
+- **Answered by F247 (2026-12-13):** on the phone, after a forced collection, the climb is kept and levels off at
+  about 29 MB; the high peaks are garbage.
+
 - **Finding:** `StreamingBenchmark.memoryWhileStreaming` on the emulator reads a Java heap peak that rises with each
   round of the same warm process: by about 2.4 MB a round for seven rounds, then more slowly. It stays far under the
   64 MB budget, which the phone misses at 116 to 124 MB (F235) with the same climb to about 145 MB. A reading 8 s after
@@ -5920,3 +5926,28 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** Both failures are the OnePlus 13's alone, and neither has a cause in the app's code. They stay waiting
   on the owner's decision under D240 and D242.
 - **Feeds:** F242, F243, D240, D242.
+
+<a id="f247"></a>
+### F247. The heap the app keeps while streaming levels off at about 29 MB on the phone; F235's 116 to 124 MB peaks were garbage not yet collected
+
+- **Finding:** After each round of `StreamingBenchmark.memoryWhileStreaming`, a collection forced in the app leaves
+  14.6 MB in use after the first round, rising by about 2.4 MB a round for six rounds, then holding at 29.0 to
+  29.4 MB for the last five. A climb that levels off fits the chat growing by a question and a reply each round, not
+  a leak. The peak during a round sits close to that, except when the collector lets garbage pile
+  up: one round of eleven peaked at 89.9 MB and was back to 26.6 MB after the collection. F235's misses (116 to
+  124 MB) are that case, more often. In this run the budget passed: the median of the round peaks was 29.4 MB
+  against 64.
+- **Evidence:** 2026-12-13, OnePlus 13, the benchmark build at `75a42988` with an uncommitted probe: a receiver the
+  benchmark build registers, which `HeapSampler` broadcasts to after each round. It runs `Runtime.gc()`,
+  `System.runFinalization()` and `Runtime.gc()` again, then answers with the heap in use; `dumpsys meminfo`'s Heap Alloc
+  read straight after agrees within 32 KB every round. Round peaks (KB): 15372, 17824, 20544, 26956, 27880, 89864,
+  30084, 33500, 32564, 34020, 32504. After the collection: 14616, 16996, 19524, 21856, 24220, 26568, 28936, 29012,
+  29276, 29364, 29444. The other StreamingBenchmark budgets passed. Phone state: on its charger, battery 34.1 °C before
+  and 36.3 °C after, thermal status 0, CPU caps 3.07 and 3.51 GHz before, 2.40 and 1.69 GHz after.
+- **Not measured:** why the climb levels off after six rounds; how often a round's peak catches uncollected garbage, over more runs; whether the phone's charger
+  or clock caps change that; F245's emulator readings had no real collection, but they match these closely.
+- **Means:** The app keeps what it should, and the budget's misses come from when the collector runs, not from what
+  the app holds. The budget reads a peak, which can include garbage, so it can still fail on the phone without any
+  change in the app. Reading the heap after a forced collection instead, as the probe does, would measure what the
+  app keeps; whether to change the check that way is the owner's decision. Supersedes F245's open question.
+- **Feeds:** F212, F226, F235, F245.
