@@ -22,6 +22,7 @@
     <h1>{{ page.title }}</h1>
     {% if updated %}<p class="stamp">Updated <time datetime="{{ updated_iso }}">{{ updated }}</time> · Llama Bro {{ version }}</p>{% endif %}
     <div class="body">{{ body | safe }}</div>
+    <p class="src">Generated from {% for name, url in source_links %}<a href="{{ url }}">{{ name }}</a>{% if not loop.last %} and {% endif %}{% endfor %}.{% if 'research/bench/results.json' in page.sources %} Numbers from the run of {{ bench_date }}.{% endif %}</p>
     {% if prev_page or next_page %}
     <nav class="pager" aria-label="Previous and next">
       {% if prev_page %}<a class="glass" href="{{ rel(prev_page.url) }}"><small>Previous</small>{{ prev_page.nav }}</a>{% else %}<span></span>{% endif %}
@@ -33,7 +34,6 @@
     {% if toc %}<h2>On this page</h2>
     {% for level, hid, text in toc %}<a href="#{{ hid }}"{% if level == 3 %} class="sub"{% endif %}>{{ text }}</a>
     {% endfor %}{% endif %}
-    <p class="src">Generated from {% for name, url in source_links %}<a href="{{ url }}">{{ name }}</a>{% if not loop.last %} and {% endif %}{% endfor %}.{% if 'research/bench/results.json' in page.sources %} Numbers from the run of {{ bench_date }}.{% endif %}</p>
   </aside>
 </div>
 {% endblock %}
