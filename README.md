@@ -496,6 +496,7 @@ Full timeline: [STORY.md](STORY.md).
 
 ## Documentation
 
+- [Docs site](https://whyisitworking.github.io/llama-bro/): the guide, the benchmarks and the record, on one website.
 - [SDK guide](sdk/README.md): the API, task by task.
 - [Architecture](docs/architecture.md): how the engine, the backends and the memory fit work.
 - [Decisions](docs/decisions.md) and [findings](docs/research/findings.md): every choice, and the measurement behind it.
