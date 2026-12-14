@@ -35,6 +35,9 @@
 #                  (tests/anchor-links-test.py), that every resource is loaded by its name from the root
 #                  (tests/resource-paths-test.py, F213), and every benchmark number in README.md and BENCHMARKS.md against
 #                  research/bench/results.json (bench.py check-readme), and dep-sizes.py's measuring (tests/dep-sizes-test.py)
+#   site           the docs site (site/build.py, D289) builds from the sources, every link and anchor on it resolves,
+#                  every source section has its page and every number in site/content matches the run (--check); and
+#                  that the check fails on each of those (site/test_build.py). Needs site/requirements.txt installed
 #   device         (--device) phone tests: native, UI, acceptance per model and per acceptance-app flavor (cpu, gpu, full,
 #                  noskel), and each flavor's minified (R8) build
 #   device-contract (--device) the C API vs upstream llama-server on the phone's NPU (tests/device-contract/run.sh)
@@ -88,7 +91,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-steps="build native hub-golden contract server-contract tools-ui api quality cformat lint jvm e2e aar scripts device hub-device hub-resume device-contract device-speech"
+steps="build native hub-golden contract server-contract tools-ui api quality cformat lint jvm e2e aar scripts site device hub-device hub-resume device-contract device-speech"
 if [ -n "$only" ]; then
     for step in $(echo "$only" | tr ',' ' '); do
         case " $steps " in
@@ -125,7 +128,7 @@ omni="$LB_TEST_MODELS_DIR/tinyLFM3-Omni-for-testing-Q2_K.gguf"
 omni_mmproj="$LB_TEST_MODELS_DIR/mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf"
 
 # the steps that read no model: a check of only these needs none on disk
-model_free="build tools-ui api quality cformat lint aar scripts"
+model_free="build tools-ui api quality cformat lint aar scripts site"
 needs_models=1
 if [ -n "$only" ]; then
     needs_models=0
@@ -195,6 +198,12 @@ step_scripts() {
         python3 "$sdk/scripts/bench.py" check-readme "$root/sdk/README.md" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/bench.py" check-images "$root/assets/readme" "$root/research/bench/results.json" &&
         python3 "$sdk/scripts/story.py" check "$root/assets/readme"
+}
+
+step_site() {
+    python3 -c "import markdown_it, pygments, jinja2, PIL, fontTools, brotli" 2>/dev/null ||
+        { echo "the site's libraries are missing: python3 -m pip install -r site/requirements.txt"; return 1; }
+    python3 "$root/site/test_build.py" && python3 "$root/site/build.py" --check
 }
 
 step_build() {
@@ -485,6 +494,7 @@ run jvm      step_jvm
 run e2e      step_e2e
 run aar      step_aar
 run scripts  step_scripts
+run site     step_site
 device_steps=device,hub-device,hub-resume,device-contract,device-speech
 wants_device=0
 if [ $device -eq 1 ]; then

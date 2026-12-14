@@ -41,6 +41,21 @@ jobs:
       - run: sdk/scripts/check.sh --only scripts
       - run: for t in demo/scripts/tests/*-test.sh; do bash "$t" || exit 1; done
 
+  # the docs site (D289): it builds from the sources, every link and anchor resolves, every number matches the run
+  site:
+    name: Docs site builds, links and numbers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: site/requirements.txt
+      - run: python3 -m pip install -r site/requirements.txt
+      - run: sdk/scripts/check.sh --only site
+
   # none of these reaches buildBackends (each command checked with --dry-run), so this job needs no Docker
   sdk:
     name: SDK API, lint, JVM tests, AARs
