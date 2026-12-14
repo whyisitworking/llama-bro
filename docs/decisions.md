@@ -321,6 +321,7 @@ its amendments to know what holds now.
 | [D273](#d273) `autoCompact` compacts at a budget of the context, as Llama Chat's "Compact automatically" does | 2026-12-10 | |
 | [D274](#d274) `Conversation.contextBreakdown()` says what fills the context | 2026-12-10 | |
 | [D275](#d275) A new build's speed is measured first and compared with the recorded range; the old build is re-measured only where they differ | 2026-12-11 | |
+| [D289](#d289) The docs site is built from the repository's files by a small Python generator, in the app's Glass | 2026-12-14 | |
 
 ---
 
@@ -5295,3 +5296,44 @@ strings, the release notes of past versions, the findings and the decisions are 
 third screenshot still says "Reasoning you can read" until it is redrawn and uploaded again.
 Test: `readme-structure-test.py` `test_one_name_per_thing`.
 
+<a id="d289"></a>
+### D289. The docs site is built from the repository's files by a small Python generator, in the app's Glass
+
+Status: Decided (2026-12-14, the owner's choice of every part below).
+
+Context: the project could be found by its name but not by what it does: no page outside GitHub answered "run a GGUF
+model on Android", and a repository page can't be submitted to Bing or Brave, which feed ChatGPT and Claude. A docs
+site on GitHub Pages can. It is also the project's landing page, for three readers: developers deciding whether to use
+the SDK, people arriving from Google Play, and people judging the work. A first prototype in Material for MkDocs
+looked like every other docs site; the owner rejected it.
+Decision:
+- **Nothing is retyped.** `site/build.py` makes every page from the file that already holds it: the README's pitch,
+  features, usage frames, installation, fixes, status and FAQ; each `## ` section of `sdk/README.md` as a page;
+  `BENCHMARKS.md`, the release notes, `STORY.md`, `ROADMAP.md`, `PRIVACY.md`, the demo app's guide and the findings'
+  "Start here" with its eight entries. Every number comes from `research/bench/results.json` through `bench.py`.
+  The only text written for the site is in `site/content/`: the home page's headings, the use cases, the How it works
+  diagram's words, the hero's replay and the Help wanted page; a number there is a `bench:` marker.
+- **Titles are phrased the way people search** ("Run llama.cpp on the Snapdragon NPU and Adreno GPU"), each with a
+  meta description from its first paragraph and its own social image.
+- **Sections:** a landing home (a real reply from the demo app replayed in a phone at the measured writing speed,
+  the four headline numbers, the twelve features with their snippets, how it works, use cases, the demo app, the
+  llama.cpp fixes and the registers, the story), then Use cases (one page, each linking to its guide page), How it
+  works, Demo app, Story, Roadmap with the README's Status, Built on llama.cpp, Help wanted, Privacy, and the docs:
+  Get started, every feature, the guide, Performance with live charts, release notes, the engineering record and the
+  FAQ. Not included: a search box, a Compared page and a supported-phones page.
+- **Look:** the demo app's Glass (D148) over the llama's violet-to-orange light, the app's fonts (Source Serif 4 and
+  Figtree, subset to WOFF2 and served from the site), light and dark from the system. Landing pages are wide; docs
+  pages are a reading layout with a glass side rail.
+- **Engine:** a hand-built Python generator (markdown-it-py, Pygments, Jinja2, Pillow, fontTools, pinned in
+  `site/requirements.txt`), not Material for MkDocs, Zensical, Astro or Eleventy: full control of the look, no Node
+  in the repository, and the same code builds the site and checks it.
+- **Address:** `whyisitworking.github.io/llama-bro`, published by `.github/workflows/pages.yml` on every push to
+  main. Every link is relative, so a custom domain later changes only `BASE_URL`.
+- Each page is also served as Markdown, with an `llms.txt` index, for coding agents.
+Consequences: a guide section added or renamed in `sdk/README.md` fails the build until `GUIDE` in `site/build.py`
+names its page, and a README section until it is placed or left on GitHub. CI's `site` job and `check.sh --only site`
+run `site/build.py --check`, which fails on a broken link, a missing anchor, a repository file that doesn't exist
+and a number that differs from the run. GitHub Pages must be turned on, with GitHub Actions as its source, before the
+first deploy.
+Test: `site/test_build.py`: `test_a_broken_link_fails`, `test_a_missing_anchor_fails`,
+`test_a_number_that_differs_from_the_run_fails`, `test_a_guide_section_with_no_page_fails`.

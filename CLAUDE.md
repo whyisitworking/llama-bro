@@ -15,6 +15,8 @@ An Android SDK that runs llama.cpp's llama-server core in-process with a Kotlin 
   `sdk/llamabro-hub-testing`: `FakeLlamaBroHub`; `sdk/build-logic`: the modules' shared build conventions;
   `sdk/native`: the C++ bridge, patches and the llama.cpp submodule; `sdk/acceptance`: device test apps.
 - `demo/app`, `demo/designsystem`: the demo chat app and its component library; `demo/scripts`: its checks.
+- `site/`: the docs site on GitHub Pages, generated from the files above by `site/build.py`; its own words only in
+  `site/content/` (D289).
 - `docs/`: architecture, decisions (`D<n>`), findings (`F<n>`), testing, publishing, release notes, the demo's design.
   `research/`: the experiments.
 - Root: `README.md` (the showcase, see below), `BENCHMARKS.md` (every benchmark number and its method), `ROADMAP.md`,
@@ -30,6 +32,7 @@ ANDROID_SERIAL=<serial> sdk/scripts/check.sh --device   # native, JNI, backends,
 demo/scripts/check.sh                   # demo: unit, lint, design-system gates, quality
 DEMO_DEVICE=<serial> demo/scripts/check.sh --device     # instrumented tests, journeys, monkey, coverage
 ./gradlew ktlintFormat qualityCheck     # format and static analysis
+python3 site/build.py --check           # the docs site: links, anchors, numbers (pip install -r site/requirements.txt)
 ```
 
 ## How every session works
