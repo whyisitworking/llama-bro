@@ -2,7 +2,6 @@
      writing speed of Qwen3.5 4B on the NPU (qwen-npu.predictedTps), holds, and gives way to the next.
      The heading's words are the conversation's title in the app's bar; question: is the message; under --- is the reply.
      The fern reply is word for word what the demo app gave in assets/readme/demo-documents*.webp. -->
-model: Qwen3.5 4B
 
 ## flight: Still here without Wi-Fi
 question: I'm on a plane with no Wi-Fi. Are you still there?

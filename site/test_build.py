@@ -71,9 +71,9 @@ class SiteCheck(unittest.TestCase):
 
     def test_a_conversation_with_no_question_fails(self):
         with self.assertRaises(SystemExit) as raised:
-            build.hero_conversations("model: M\n\n## a: A title\nno question\n---\nA reply.\n")
+            build.hero_conversations("## a: A title\nno question\n---\nA reply.\n")
         self.assertIn("'a: A title' needs a title, a question: line, --- and a reply", str(raised.exception))
-        hero = build.hero_conversations("model: M\n\n## a: A title\nquestion: Q?\n---\nA **reply**.\n")
+        hero = build.hero_conversations("## a: A title\nquestion: Q?\n---\nA **reply**.\n")
         self.assertEqual(hero["conversations"], [{"title": "A title", "question": "Q?", "text": "A **reply**."}])
 
 

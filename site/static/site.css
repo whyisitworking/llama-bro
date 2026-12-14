@@ -110,8 +110,6 @@ main { position: relative; z-index: 1; }
 .composer .row { display: flex; justify-content: space-between; }
 .composer .row span { width: 36px; height: 36px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 9%, transparent); display: grid; place-items: center; }
 .composer svg { width: 18px; height: 18px; }
-.replay-note { margin-top: 18px; font-size: 13px; color: var(--muted); text-align: center; max-width: 34ch; }
-.replay-toggle { font: 500 13px/1 var(--sans); color: var(--ink); background: none; border: 0; padding: 4px 2px; margin-left: 2px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* Measured: four numbers on one glass rail, each with its source. */
 .measured { border-radius: 28px; padding: 28px 32px; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px 32px; align-items: start; margin-top: 8px; }

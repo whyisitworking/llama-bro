@@ -45,22 +45,19 @@ tabs.forEach((tab, i) => {
 });
 
 // The phone's conversations, each streamed a token at a time at the speed measured on the phone, held, then the next,
-// round and round. It rests while off screen or in a background tab; the caption's button pauses it, and with reduced
-// motion it starts paused and shows whole replies.
+// round and round. It rests while off screen or in a background tab, and with reduced motion it stays on the first
+// reply, whole.
 const replay = document.getElementById("replay");
-if (replay) {
+if (replay && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const conversations = JSON.parse(document.getElementById("conversations").textContent);
   const convo = replay.querySelector(".convo");
   const bubble = replay.querySelector(".bubble");
   const reply = replay.querySelector(".reply");
   const title = replay.querySelector(".chip.title .t");
-  const toggle = replay.querySelector(".replay-toggle");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tokenTime = 1000 / Number(reply.dataset.tps);
   const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const tokenize = (text) => text.match(/\*\*|\n|[^\s*]{1,4}\s*|\s+/g);
-  let index = 0, tokens = tokenize(conversations[0].text), shown = tokens.length, phase = "hold";
-  let playing = !still, onScreen = true, timer = 0;
+  let index = 0, tokens = [], shown = 0, phase = "read", onScreen = true, timer = 0;
 
   const draw = () => {
     let s = escape(tokens.slice(0, shown).join(""));
@@ -74,7 +71,7 @@ if (replay) {
     title.textContent = c.title;
     bubble.textContent = c.question;
     tokens = tokenize(c.text);
-    shown = still ? tokens.length : 0;
+    shown = 0;
     draw();
     convo.classList.remove("out");
   };
@@ -88,24 +85,17 @@ if (replay) {
       phase = "hold";
       return Math.min(6000, 2500 + tokens.length * 20);
     },
-    hold: () => { convo.classList.add("out"); phase = "next"; return still ? 0 : 450; },
-    next: () => { open(index + 1); phase = still ? "hold" : "read"; return still ? 6000 : 300; },
+    hold: () => { convo.classList.add("out"); phase = "next"; return 450; },
+    next: () => { open(index + 1); phase = "read"; return 300; },
   };
   const tick = () => { timer = setTimeout(tick, step[phase]()); };
   const run = () => {
     clearTimeout(timer);
     timer = 0;
-    if (playing && onScreen && !document.hidden) timer = setTimeout(tick, phase === "hold" ? 2500 : 0);
+    if (onScreen && !document.hidden) timer = setTimeout(tick, phase === "hold" ? 2500 : 0);
   };
 
-  if (!still) { open(0); phase = "read"; }
-  toggle.hidden = false;
-  toggle.textContent = playing ? "Pause" : "Play";
-  toggle.addEventListener("click", () => {
-    playing = !playing;
-    toggle.textContent = playing ? "Pause" : "Play";
-    run();
-  });
+  open(0);
   new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); }).observe(replay);
   document.addEventListener("visibilitychange", run);
 }

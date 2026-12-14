@@ -361,11 +361,8 @@ def keyed_sections(text):
 
 
 def hero_conversations(text):
-    """hero.md: the model, then each conversation's title, message and reply, in the order the phone plays them."""
-    preamble, parts = sections(strip_comments(text))
-    model = re.search(r"^model: (.+)$", preamble, re.M)
-    if not model:
-        raise SystemExit("site/content/hero.md: no model: line")
+    """hero.md: each conversation's title, message and reply, in the order the phone plays them."""
+    _, parts = sections(strip_comments(text))
     conversations = []
     for heading, body in parts:
         title = heading.partition(":")[2].strip()
@@ -376,7 +373,7 @@ def hero_conversations(text):
         conversations.append({"title": title, "question": question.group(1), "text": reply.strip()})
     if not conversations:
         raise SystemExit("site/content/hero.md: no conversations")
-    return {"model": model.group(1).strip(), "conversations": conversations}
+    return {"conversations": conversations}
 
 
 def reply_html(text):
