@@ -78,7 +78,8 @@ WHOLE = {"BENCHMARKS.md": "docs/performance/", "docs/release-notes.md": "docs/re
          "ROADMAP.md": "roadmap/", "PRIVACY.md": "privacy/"}
 
 COMMENT = re.compile(r"<!--.*?-->", re.S)
-LINK_ATTR = re.compile(r'\b(href|src|srcset)="([^"]*)"')
+# an SVG <use href="#icon"> names a symbol in the page's own icon sheet, not a link
+LINK_ATTR = re.compile(r'(?<!<use )\b(href|src|srcset)="([^"]*)"')
 HEADING = re.compile(r"<h([1-6])>(.*?)</h\1>", re.S)
 TAG = re.compile(r"<[^>]+>")
 
@@ -178,7 +179,7 @@ def make_markdown():
         token = tokens[idx]
         lang = token.info.strip().split(" ")[0]
         body = highlight_code(token.content, lang)
-        return (f'<div class="code"><button class="copy" type="button" aria-label="Copy the code">Copy</button>'
+        return (f'<div class="code"><button class="copy" type="button" aria-label="Copy the code"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>'
                 f'<pre><code class="language-{html.escape(lang or "text")}">{body}</code></pre></div>\n')
 
     md.add_render_rule("fence", fence)
@@ -791,7 +792,17 @@ def write_404(site, out):
     page = Page("404/", "Page not found", "This page doesn't exist.", "page")
     (out / "404.html").write_text(env.get_template("404.html").render(
         page=page, root=root, rel=lambda u: root + u, canonical=BASE_URL, og_image=site_url("og/home.png"),
-        current="404/", repo=REPO, play=PLAY, maven=MAVEN, version=site.version))
+        current="404/", repo=REPO, play=PLAY, maven=MAVEN, version=site.version, groups=nav_groups(site)))
+
+
+def write_touch_icon(out):
+    """The icon a phone puts on its home screen: the app's glowing llama on the dark canvas, 180px square."""
+    from PIL import Image
+    icon = Image.new("RGB", (180, 180), (11, 11, 12))
+    logo = Image.open(ROOT / "demo/designsystem/src/main/res/drawable-nodpi/logo_llama_glow.webp").convert("RGBA")
+    logo = logo.resize((150, 150), Image.LANCZOS)
+    icon.paste(logo, (15, 15), logo)
+    icon.save(out / "apple-touch-icon.png", optimize=True)
 
 
 def write_extras(site, out):
@@ -889,6 +900,7 @@ def build(out, check=False, og=True):
     copy_static(site, out)
     write_fonts(out)
     write_extras(site, out)
+    write_touch_icon(out)
     write_404(site, out)
     if og:
         og_images.write(site, out, og_name)

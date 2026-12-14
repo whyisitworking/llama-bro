@@ -5,5 +5,10 @@
 <article class="wrap prose">
   <h1>Page not found</h1>
   <p class="lead">This page doesn't exist, or it moved. Try <a href="{{ rel('docs/') }}">Get started</a>, the <a href="{{ rel('docs/features/') }}">features</a> or the <a href="{{ root }}">home page</a>.</p>
+  <nav class="lost" aria-label="Docs">
+    {% for group, pages in groups %}
+    <div><h2>{{ group }}</h2>{% for p in pages %}<a href="{{ rel(p.url) }}">{{ p.nav }}</a>{% endfor %}</div>
+    {% endfor %}
+  </nav>
 </article>
 {% endblock %}

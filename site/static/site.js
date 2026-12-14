@@ -124,6 +124,14 @@ if (contents.size) {
   contents.forEach((_, id) => { const heading = document.getElementById(id); if (heading) spy.observe(heading); });
 }
 
+// Code wider than its box fades at the right edge, until it is scrolled to the end.
+const fade = (pre) => pre.classList.toggle("overflows", pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 1);
+document.querySelectorAll("pre").forEach((pre) => {
+  fade(pre);
+  pre.addEventListener("scroll", () => fade(pre), { passive: true });
+  new ResizeObserver(() => fade(pre)).observe(pre);
+});
+
 const rows = document.querySelectorAll(".chart-row");
 if (rows.length) {
   const tip = document.createElement("div");
