@@ -76,6 +76,18 @@ class SiteCheck(unittest.TestCase):
         hero = build.hero_conversations("## a: A title\nquestion: Q?\n---\nA **reply**.\n")
         self.assertEqual(hero["conversations"], [{"title": "A title", "question": "Q?", "text": "A **reply**."}])
 
+    def test_a_script_or_stylesheet_link_carries_its_content_hash(self):
+        url = build.asset("site.js")
+        self.assertRegex(url, r"^static/site\.js\?v=[0-9a-f]{10}$")
+        real = build.SITE
+        try:
+            build.SITE = self.tmp / "copy"
+            shutil.copytree(real / "static", build.SITE / "static")
+            (build.SITE / "static" / "site.js").write_text("// changed\n")
+            self.assertNotEqual(build.asset("site.js"), url)
+        finally:
+            build.SITE = real
+
 
 if __name__ == "__main__":
     unittest.main()

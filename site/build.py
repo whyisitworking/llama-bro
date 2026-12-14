@@ -13,6 +13,7 @@ wanted page. Every number comes from research/bench/results.json through sdk/scr
 
 import argparse
 import datetime
+import hashlib
 import html
 import importlib.util
 import json
@@ -376,6 +377,21 @@ def hero_conversations(text):
     return {"conversations": conversations}
 
 
+def asset(name):
+    """A file in site/static/ with its content's hash in the query, so a deploy never pairs a new page with an old,
+    cached script or stylesheet."""
+    digest = hashlib.sha256((SITE / "static" / name).read_bytes()).hexdigest()[:10]
+    return f"static/{name}?v={digest}"
+
+
+def templates():
+    env = Environment(loader=FileSystemLoader(SITE / "templates"), autoescape=True, trim_blocks=True,
+                      lstrip_blocks=True)
+    env.globals["reply_html"] = lambda text: Markup(reply_html(text))
+    env.globals["asset"] = asset
+    return env
+
+
 def reply_html(text):
     """A reply as the phone shows it when it has finished: bold, and line breaks."""
     out = html.escape(text, quote=False)
@@ -689,9 +705,7 @@ def write_fonts(out):
 
 
 def write(site, out, charts_html):
-    env = Environment(loader=FileSystemLoader(SITE / "templates"), autoescape=True, trim_blocks=True,
-                      lstrip_blocks=True)
-    env.globals["reply_html"] = lambda text: Markup(reply_html(text))
+    env = templates()
     links = Links(site)
     groups = nav_groups(site)
     docs = [p for p in site.pages if p.layout == "doc"]
@@ -772,8 +786,7 @@ def og_name(page):
 
 
 def write_404(site, out):
-    env = Environment(loader=FileSystemLoader(SITE / "templates"), autoescape=True, trim_blocks=True,
-                      lstrip_blocks=True)
+    env = templates()
     root = urlsplit(BASE_URL).path
     page = Page("404/", "Page not found", "This page doesn't exist.", "page")
     (out / "404.html").write_text(env.get_template("404.html").render(
@@ -832,7 +845,7 @@ def check_output(site, out, links):
     root = urlsplit(BASE_URL).path
     for attr, url in LINK_ATTR.findall((out / "404.html").read_text()):
         if url.startswith(root):
-            key = url[len(root):].split("#")[0]
+            key = urlsplit(url[len(root):]).path
             if key not in pages and not (out / key).is_file():
                 problems.append(f"/404.html: links to {url}, which is no page")
         for attr, url in LINK_ATTR.findall(text):
