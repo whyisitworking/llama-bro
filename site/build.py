@@ -7,7 +7,7 @@
 
 The README's pitch, features and usage frames, the SDK guide's sections, BENCHMARKS.md, the release notes, the story,
 the roadmap, the privacy policy, the demo app's guide and the findings' "Start here" become pages. The only text
-written for the site is in site/content/: the home page's headings, the use cases, the hero's replay and the help
+written for the site is in site/content/: the home page's headings, the use cases, the hero's conversations and the help
 wanted page. Every number comes from research/bench/results.json through sdk/scripts/bench.py.
 """
 
@@ -28,6 +28,7 @@ from posixpath import relpath as posix_relpath
 from urllib.parse import urljoin, urlsplit
 
 from jinja2 import Environment, FileSystemLoader
+from markupsafe import Markup
 from markdown_it import MarkdownIt
 from pygments import highlight as pygments_highlight
 from pygments.formatters import HtmlFormatter
@@ -359,13 +360,36 @@ def keyed_sections(text):
     return out
 
 
+def hero_conversations(text):
+    """hero.md: the model, then each conversation's title, message and reply, in the order the phone plays them."""
+    preamble, parts = sections(strip_comments(text))
+    model = re.search(r"^model: (.+)$", preamble, re.M)
+    if not model:
+        raise SystemExit("site/content/hero.md: no model: line")
+    conversations = []
+    for heading, body in parts:
+        title = heading.partition(":")[2].strip()
+        head, sep, reply = body.partition("\n---\n")
+        question = re.search(r"^question: (.+)$", head, re.M)
+        if not (title and sep and question and reply.strip()):
+            raise SystemExit(f"site/content/hero.md: '{heading}' needs a title, a question: line, --- and a reply")
+        conversations.append({"title": title, "question": question.group(1), "text": reply.strip()})
+    if not conversations:
+        raise SystemExit("site/content/hero.md: no conversations")
+    return {"model": model.group(1).strip(), "conversations": conversations}
+
+
+def reply_html(text):
+    """A reply as the phone shows it when it has finished: bold, and line breaks."""
+    out = html.escape(text, quote=False)
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out).replace("\n", "<br>")
+
+
 def build_pages(site):
     headline, lede = site.pitch()
     stats, meta = site.stats()
     home = keyed_sections(content("home.md"))
-    hero = keyed_sections(content("hero.md"))["reply"]
-    hero_fields = dict(re.findall(r"^(\w+): (.*)$", hero["body"].split("\n---\n")[0], re.M))
-    hero_text = hero["body"].split("\n---\n", 1)[1].strip()
+    hero = hero_conversations(content("hero.md"))
     decisions, findings = site.register_counts()
     tps = site.num("qwen-npu", "predictedTps")
 
@@ -525,7 +549,7 @@ def build_pages(site):
                   context={"template": "home.html", "headline": headline, "lede": lede, "stats": stats, "meta": meta,
                            "features": features, "home": {k: {"title": v["title"], "body": MD.renderInline(v["body"])}
                                                           for k, v in home.items()},
-                           "hero": hero_fields, "hero_text": hero_text, "tps": tps, "use_cases": use_cases,
+                           "hero": hero, "tps": tps, "use_cases": use_cases,
                            "fixes": site.fixes(), "decisions": decisions, "findings": findings,
                            "counts": site.demo_counts(), "story": MD.renderInline(site.story_paragraph()),
                            "llama_build": site.llama_build, "diagram": diagram}))
@@ -670,6 +694,7 @@ def write_fonts(out):
 def write(site, out, charts_html):
     env = Environment(loader=FileSystemLoader(SITE / "templates"), autoescape=True, trim_blocks=True,
                       lstrip_blocks=True)
+    env.globals["reply_html"] = lambda text: Markup(reply_html(text))
     links = Links(site)
     groups = nav_groups(site)
     docs = [p for p in site.pages if p.layout == "doc"]

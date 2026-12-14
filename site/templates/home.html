@@ -17,17 +17,18 @@
         <span class="note">Apache-2.0 · Android 10+ · arm64</span>
       </div>
     </div>
-    <figure class="stage">
+    {% set first = hero.conversations[0] %}
+    <figure class="stage" id="replay">
       <div class="phone glass" aria-hidden="true">
         <div class="screen">
           <div class="bar">
             <span class="chip round glass"><svg><use href="#menu"/></svg></span>
-            <span class="chip title glass"><span class="t">{{ hero.title }}</span><small>{{ hero.model }}</small></span>
+            <span class="chip title glass"><span class="t">{{ first.title }}</span><small>{{ hero.model }}</small></span>
             <span class="chip round glass"><svg><use href="#new"/></svg></span>
           </div>
           <div class="convo">
-            <div class="bubble">{{ hero.question }}</div>
-            <div class="reply" id="reply" data-tps="{{ tps }}" data-text="{{ hero_text }}"></div>
+            <div class="bubble">{{ first.question }}</div>
+            <div class="reply" data-tps="{{ tps }}">{{ reply_html(first.text) }}</div>
             <div class="meta"><span class="dot"></span><span>{{ hero.model }} · NPU · {{ tps }} t/s</span></div>
           </div>
           <div class="composer glass">
@@ -36,7 +37,8 @@
           </div>
         </div>
       </div>
-      <figcaption class="replay-note">A reply from the demo app, replayed at {{ tps }} tokens a second: {{ hero.model }} writing on the NPU of a {{ meta.phone }}.</figcaption>
+      <figcaption class="replay-note">Conversations streamed at {{ tps }} tokens a second, the speed {{ hero.model }} writes on the NPU of a {{ meta.phone }}. <button class="replay-toggle" type="button" hidden>Pause</button></figcaption>
+      <script type="application/json" id="conversations">{{ hero.conversations | tojson }}</script>
     </figure>
   </section>
 

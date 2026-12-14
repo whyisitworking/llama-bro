@@ -69,6 +69,13 @@ class SiteCheck(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("'## A new section' has no page", err)
 
+    def test_a_conversation_with_no_question_fails(self):
+        with self.assertRaises(SystemExit) as raised:
+            build.hero_conversations("model: M\n\n## a: A title\nno question\n---\nA reply.\n")
+        self.assertIn("'a: A title' needs a title, a question: line, --- and a reply", str(raised.exception))
+        hero = build.hero_conversations("model: M\n\n## a: A title\nquestion: Q?\n---\nA **reply**.\n")
+        self.assertEqual(hero["conversations"], [{"title": "A title", "question": "Q?", "text": "A **reply**."}])
+
 
 if __name__ == "__main__":
     unittest.main()

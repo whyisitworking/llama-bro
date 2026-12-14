@@ -85,7 +85,7 @@ main { position: relative; z-index: 1; }
 .hero-links { display: flex; gap: 12px; margin-top: 18px; align-items: center; flex-wrap: wrap; }
 .hero-links .note { color: var(--muted); font-size: 14px; margin-left: 6px; }
 
-/* The phone: the app's own chat, a real reply replayed at the measured speed. */
+/* The phone: the app's own chat, its conversations streamed at the measured speed, one after another. */
 .stage { position: relative; display: grid; justify-items: center; margin: 0; }
 .phone { width: 350px; height: 680px; border-radius: 52px; padding: 12px; position: relative; }
 .screen { height: 100%; border-radius: 42px; background: var(--canvas); overflow: hidden; position: relative; display: flex; flex-direction: column; }
@@ -96,9 +96,12 @@ main { position: relative; z-index: 1; }
 .chip.title { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; }
 .chip.title small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .chip svg { width: 18px; height: 18px; }
-.convo { flex: 1; padding: 18px 20px 0; overflow: hidden; }
+.convo { flex: 1; min-height: 0; padding: 18px 20px 12px; overflow: hidden; }
+.convo { transition: opacity .45s ease, transform .45s ease; }
+.convo.out { opacity: 0; transform: translateY(-8px); }
+@media (prefers-reduced-motion: reduce) { .convo { transition: none; } .convo.out { transform: none; } }
 .bubble { margin-left: auto; width: fit-content; max-width: 80%; background: var(--bubble); border-radius: 20px 20px 6px 20px; padding: 10px 16px; font-size: 15px; }
-.reply { font: 400 16px/1.6 var(--serif); color: var(--reply); margin-top: 18px; min-height: 260px; }
+.reply { font: 400 16px/1.6 var(--serif); color: var(--reply); margin-top: 18px; }
 .reply b { color: var(--ink); font-weight: 600; }
 .reply .cursor { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, var(--violet), var(--orange)); margin-left: 3px; vertical-align: middle; }
 .meta { font-size: 12px; color: var(--muted); margin-top: 10px; display: flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
@@ -109,6 +112,7 @@ main { position: relative; z-index: 1; }
 .composer .row span { width: 36px; height: 36px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 9%, transparent); display: grid; place-items: center; }
 .composer svg { width: 18px; height: 18px; }
 .replay-note { margin-top: 18px; font-size: 13px; color: var(--muted); text-align: center; max-width: 34ch; }
+.replay-toggle { font: 500 13px/1 var(--sans); color: var(--ink); background: none; border: 0; padding: 4px 2px; margin-left: 2px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* Measured: four numbers on one glass rail, each with its source. */
 .measured { border-radius: 28px; padding: 28px 32px; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px 32px; align-items: start; margin-top: 8px; }
