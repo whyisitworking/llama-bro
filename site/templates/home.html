@@ -23,16 +23,16 @@
         <div class="screen">
           <div class="bar">
             <span class="chip round glass"><svg><use href="#menu"/></svg></span>
-            <span class="chip title glass"><span class="t">{{ first.title }}</span><small>{{ hero.model }}</small></span>
+            <span class="chip title glass"><span class="t">{{ first.title }}</span></span>
             <span class="chip round glass"><svg><use href="#new"/></svg></span>
           </div>
           <div class="convo">
             <div class="bubble">{{ first.question }}</div>
             <div class="reply" data-tps="{{ tps }}">{{ reply_html(first.text) }}</div>
-            <div class="meta"><span class="dot"></span><span>{{ hero.model }} · NPU · {{ tps }} t/s</span></div>
+            <div class="meta"><span class="dot"></span><span>NPU · {{ tps }} t/s</span></div>
           </div>
           <div class="composer glass">
-            <div class="ph">Message {{ hero.model }}</div>
+            <div class="ph">Message</div>
             <div class="row"><span><svg><use href="#plus"/></svg></span><span><svg><use href="#up"/></svg></span></div>
           </div>
         </div>
