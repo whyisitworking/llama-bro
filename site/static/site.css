@@ -29,7 +29,8 @@
 } }
 
 * { box-sizing: border-box; }
-html { background: var(--canvas); }
+/* the scrollbar's space is kept on every page, so a page short enough not to scroll doesn't sit wider */
+html { background: var(--canvas); scrollbar-gutter: stable; }
 body { margin: 0; font: 400 17px/1.6 var(--sans); color: var(--ink); background: var(--canvas); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 ::selection { background: color-mix(in srgb, var(--violet) 30%, transparent); }
 a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: .2em; }
