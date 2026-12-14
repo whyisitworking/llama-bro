@@ -37,7 +37,12 @@ const select = (tab, focus) => {
 if (tabs.length) select(tabs[0]);  // without the script every panel shows, one under another
 tabs.forEach((tab, i) => {
   tab.addEventListener("click", () => { select(tab); tab.scrollIntoView({ block: "nearest", inline: "center" }); });
-  tab.addEventListener("mouseenter", () => matchMedia("(hover: hover)").matches && select(tab));
+  // a pointer passing down the list doesn't flick through every snippet: it has to rest on a feature
+  let intent = 0;
+  tab.addEventListener("mouseenter", () => {
+    if (matchMedia("(hover: hover)").matches) intent = setTimeout(() => select(tab), 120);
+  });
+  tab.addEventListener("mouseleave", () => clearTimeout(intent));
   tab.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (step) { e.preventDefault(); select(tabs[(i + step + tabs.length) % tabs.length], true); }

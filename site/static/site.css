@@ -108,6 +108,17 @@ main { position: relative; z-index: 1; }
 .convo { transition: opacity .45s ease, transform .45s ease; }
 .convo.out { opacity: 0; transform: translateY(-8px); }
 @media (prefers-reduced-motion: reduce) { .convo { transition: none; } .convo.out { transform: none; } }
+/* every control answers in the same short ease-out; none of it runs for reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  a, .btn, .copy, .flist button, .rail a, .toc a, .menu-btn {
+    transition: background-color .18s cubic-bezier(.2, .7, .2, 1), color .18s cubic-bezier(.2, .7, .2, 1),
+      box-shadow .18s cubic-bezier(.2, .7, .2, 1), opacity .18s cubic-bezier(.2, .7, .2, 1),
+      border-color .18s cubic-bezier(.2, .7, .2, 1), transform .12s cubic-bezier(.2, .7, .2, 1);
+  }
+  .btn:active, .copy:active { transform: translateY(1px); }
+  .panel:not([hidden]) { animation: panel-in .2s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(3px); } }
+}
 .bubble { margin-left: auto; width: fit-content; max-width: 80%; background: var(--bubble); border-radius: 20px 20px 6px 20px; padding: 10px 16px; font-size: 15px; }
 .reply { font: 400 16px/1.6 var(--serif); color: var(--reply); margin-top: 18px; }
 .reply b { color: var(--ink); font-weight: 600; }
