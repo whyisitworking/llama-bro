@@ -172,6 +172,26 @@ def highlight_code(code, lang):
     return pygments_highlight(code, lexer, FORMATTER)
 
 
+def code_lines(code, lang):
+    """Highlighted code as one block per line, each carrying its indent, so a long line can wrap under itself."""
+    raw = code.rstrip("\n").split("\n")
+    lines = highlight_code(code, lang).rstrip("\n").split("\n")  # Pygments closes its spans at each line's end
+    if len(raw) != len(lines):
+        fail(f"highlighting changed the line count of a {lang} snippet")
+    out = []
+    for text, line in zip(raw, lines):
+        indent = len(text) - len(text.lstrip(" "))
+        lead = re.match(r'<span class="w">( +)</span>', line)
+        if not (indent and lead and len(lead.group(1)) >= indent):
+            indent = 0
+        elif len(lead.group(1)) == indent:
+            line = line[lead.end():]
+        else:
+            line = f'<span class="w">{lead.group(1)[indent:]}</span>' + line[lead.end():]
+        out.append(f'<span class="ln" style="--i:{indent}">{line}</span>')
+    return "".join(out)
+
+
 def make_markdown():
     md = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
 
@@ -301,7 +321,7 @@ class Site:
                 fail(f"README.md: the '{name}' frame's More line has no link")
             out.append({"anchor": anchor, "name": name, "line": " ".join(strip_comments(line).split()),
                         "modules": re.findall(r"`([^`]+)`", modules), "sentence": plain(sentence),
-                        "code": highlight_code(code, lang), "more": more_links[0]})
+                        "code": code_lines(code, lang), "more": more_links[0]})
         if len(out) != 12:
             fail(f"README.md's Features grid has {len(out)} cells, not twelve")
         return out

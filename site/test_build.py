@@ -97,6 +97,13 @@ class SiteCheck(unittest.TestCase):
         off = sorted({a or b for a, b in sizes} - set(scale), key=float)
         self.assertEqual(off, [], "type sizes off the scale in site.css")
 
+    def test_feature_code_is_one_block_per_line_with_its_indent(self):
+        out = build.code_lines('val a = f {\n    g("x")\n}\n', "kotlin")
+        lines = re.findall(r'<span class="ln" style="--i:(\d+)">(.*?)</span>(?=<span class="ln"|$)', out)
+        self.assertEqual([i for i, _ in lines], ["0", "4", "0"])
+        self.assertFalse(lines[1][1].startswith('<span class="w">'), "the indent is carried by --i, not by spaces")
+        self.assertEqual(re.sub(r"<[^>]+>", "", lines[1][1]), 'g(&quot;x&quot;)')
+
 
 if __name__ == "__main__":
     unittest.main()

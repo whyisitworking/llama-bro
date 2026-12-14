@@ -10,7 +10,7 @@
   --glass-edge: rgba(255, 255, 255, .75); --glass-rim: rgba(30, 20, 60, .08);
   --shadow: 0 18px 40px -18px rgba(20, 20, 28, .22), 0 2px 6px -2px rgba(20, 20, 28, .08);
   --light-strength: .62; --lift: rgba(20, 20, 28, .22);
-  --code-bg: rgba(255, 255, 255, .6); --kw: #7d3a5c; --num: #2f5680; --str: #3e5641; --cm: #66666c;
+  --code-bg: rgba(255, 255, 255, .6); --kw: #7d3a5c; --num: #2f5680; --str: #3e5641; --cm: #66666c; --type: #5b37c9; --deco: #a5531a;
   --serif: "Source Serif 4", Georgia, serif;
   --sans: "Figtree", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
@@ -24,7 +24,7 @@
   --glass-edge: rgba(255, 255, 255, .12); --glass-rim: rgba(255, 255, 255, .04);
   --shadow: 0 24px 48px -20px rgba(0, 0, 0, .7), 0 2px 8px -2px rgba(0, 0, 0, .5);
   --light-strength: .55; --lift: rgba(0, 0, 0, .55);
-  --code-bg: rgba(10, 10, 12, .55); --kw: #e59cc0; --num: #8fb8e8; --str: #a9c9a4; --cm: #85858b;
+  --code-bg: rgba(10, 10, 12, .55); --kw: #e59cc0; --num: #8fb8e8; --str: #a9c9a4; --cm: #85858b; --type: #b8a4ff; --deco: #f0a868;
   color-scheme: dark;
 } }
 
@@ -157,12 +157,22 @@ section.block { padding: 120px 0 0; }
 .flist button[aria-selected="true"] b { color: var(--link); }
 .window { border-radius: 24px; overflow: hidden; position: sticky; top: 100px; }
 .window .tab { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; border-bottom: 1px solid var(--glass-rim); font-size: 14px; }
-.window .tab .mod { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.window .tab .mod { font-family: var(--mono); font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .window .tab b { font-weight: 600; }
-.window pre { margin: 0; padding: 26px 24px; font-size: 14px; line-height: 1.7; min-height: 200px; background: var(--code-bg); overflow-x: auto; }
+/* the code: a long line wraps under itself, four characters in from its own indent; the window is as tall as the
+   longest snippet, and a shorter one sits in the middle of it */
+.window pre { margin: 0; padding: 24px; font-size: 13px; line-height: 1.75; background: var(--code-bg); flex: 1; display: flex; flex-direction: column; justify-content: center; white-space: pre-wrap; overflow-wrap: anywhere; }
+.window .ln { display: block; padding-left: calc((var(--i) + 4) * 1ch); text-indent: -4ch; }
+.window .ln:empty::before { content: "\200b"; }
+.window.tabbed { display: grid; grid-template-columns: minmax(0, 1fr); }
+.window.tabbed > .panel { grid-area: 1 / 1; display: flex; flex-direction: column; }
+.window.tabbed > .panel[hidden] { display: flex; visibility: hidden; }
+.window .what a { white-space: nowrap; flex: none; }
 .window .what { padding: 18px 22px; display: flex; justify-content: space-between; gap: 16px; font-size: 15px; color: var(--muted); }
 /* Pygments' classes, in the app's code colours */
-.k, .kd, .kn, .kr, .kc, .kt, .kp, .nd, .ow { color: var(--kw); }
+.k, .kd, .kn, .kr, .kc, .kp, .ow { color: var(--kw); }
+.nc, .kt, .nn { color: var(--type); }
+.nd { color: var(--deco); }
 .s, .s1, .s2, .sb, .sc, .sd, .se, .si, .sx, .sa { color: var(--str); }
 .m, .mi, .mf, .mh, .il, .mb { color: var(--num); }
 .c, .c1, .cm, .cs, .ch, .cp { color: var(--cm); font-style: normal; }
@@ -303,7 +313,7 @@ footer .brand { margin-bottom: 8px; }
 .flist { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .flist button { all: unset; display: block; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; cursor: pointer; }
 .flist button:focus-visible { outline: 2px solid var(--violet); outline-offset: 0; }
-.window pre code { font-size: 14px; }
+.window pre code { font-size: 13px; }
 .panel[hidden] { display: none; }
 .node .build { display: block; margin-top: 6px; font-family: var(--mono); font-size: 13px; color: var(--ink); }
 .fix .f { white-space: nowrap; }
@@ -440,6 +450,7 @@ footer .brand { margin-bottom: 8px; }
   .window pre { padding: 18px 16px; font-size: 13px; min-height: 0; }
   .window pre code { font-size: 13px; }
   .window .what { flex-direction: column; gap: 8px; }
+  .window .what a { white-space: normal; }
 }
 
 /* the 404 offers the docs, as their menu groups them */
@@ -452,7 +463,7 @@ footer .brand { margin-bottom: 8px; }
 @media print {
   :root { --canvas: #fff; --surface: #fff; --panel: #fff; --glass: #fff; --glass-strong: #fff; --bubble: #eee; --hairline: #ccc;
     --ink: #000; --reply: #000; --muted: #444; --link: #000; --accent: #000; --on-accent: #fff;
-    --code-bg: #fff; --kw: #7d3a5c; --num: #2f5680; --str: #3e5641; --cm: #555; }
+    --code-bg: #fff; --kw: #7d3a5c; --num: #2f5680; --str: #3e5641; --cm: #555; --type: #5b37c9; --deco: #a5531a; }
   .light, .topbar, .rail, .toc, .docs-menu, .pager, .copy, .skip, footer, .menu-btn { display: none !important; }
   .glass { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 1px solid #ccc; }
   .docs-grid { display: block; width: auto; margin: 0; }

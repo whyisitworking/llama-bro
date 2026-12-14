@@ -34,7 +34,7 @@ const select = (tab, focus) => {
   });
   if (focus) tab.focus();
 };
-if (tabs.length) select(tabs[0]);  // without the script every panel shows, one under another
+if (tabs.length) { select(tabs[0]); document.querySelector(".window").classList.add("tabbed"); }  // without the script every panel shows, one under another
 tabs.forEach((tab, i) => {
   tab.addEventListener("click", () => { select(tab); tab.scrollIntoView({ block: "nearest", inline: "center" }); });
   // a pointer passing down the list doesn't flick through every snippet: it has to rest on a feature
