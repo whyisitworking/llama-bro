@@ -105,6 +105,25 @@ if (replay && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.addEventListener("visibilitychange", run);
 }
 
+// Docs: the menu opens with the current page in view (the page itself doesn't move), and the contents mark the
+// section being read.
+const rail = document.querySelector(".rail");
+const here = rail?.querySelector('[aria-current="page"]');
+if (here) rail.scrollTop = here.offsetTop - rail.clientHeight / 2 + here.offsetHeight / 2;
+const contents = new Map([...document.querySelectorAll(".toc a")].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+if (contents.size) {
+  let current;
+  const spy = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      current?.classList.remove("on");
+      current = contents.get(entry.target.id);
+      current?.classList.add("on");
+    }
+  }, { rootMargin: "-96px 0px -70% 0px" });
+  contents.forEach((_, id) => { const heading = document.getElementById(id); if (heading) spy.observe(heading); });
+}
+
 const rows = document.querySelectorAll(".chart-row");
 if (rows.length) {
   const tip = document.createElement("div");

@@ -3,6 +3,7 @@ anchor and a number that differs from the benchmark run. Run: python3 site/test_
 
 import contextlib
 import io
+import re
 import shutil
 import sys
 import tempfile
@@ -87,6 +88,14 @@ class SiteCheck(unittest.TestCase):
             self.assertNotEqual(build.asset("site.js"), url)
         finally:
             build.SITE = real
+
+    def test_every_type_size_is_on_the_scale(self):
+        css = (build.SITE / "static" / "site.css").read_text()
+        scale = re.search(r"one scale: ([\d ]+)px", css).group(1).split()
+        sizes = re.findall(r"font-size: ([\d.]+)px|font: \d+ ([\d.]+)px", css)
+        self.assertTrue(sizes)
+        off = sorted({a or b for a, b in sizes} - set(scale), key=float)
+        self.assertEqual(off, [], "type sizes off the scale in site.css")
 
 
 if __name__ == "__main__":
