@@ -14,6 +14,16 @@ document.addEventListener("click", async (event) => {
   } catch { /* the code stays selectable */ }
 });
 
+const bar = document.querySelector(".topbar");
+const menu = bar?.querySelector(".menu-btn");
+menu?.addEventListener("click", () => {
+  const open = bar.classList.toggle("open");
+  menu.setAttribute("aria-expanded", open);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && bar?.classList.contains("open")) { bar.classList.remove("open"); menu.setAttribute("aria-expanded", false); menu.focus(); }
+});
+
 const tabs = [...document.querySelectorAll('.flist [role="tab"]')];
 const select = (tab, focus) => {
   tabs.forEach((t) => {
@@ -26,7 +36,7 @@ const select = (tab, focus) => {
 };
 if (tabs.length) select(tabs[0]);  // without the script every panel shows, one under another
 tabs.forEach((tab, i) => {
-  tab.addEventListener("click", () => select(tab));
+  tab.addEventListener("click", () => { select(tab); tab.scrollIntoView({ block: "nearest", inline: "center" }); });
   tab.addEventListener("mouseenter", () => matchMedia("(hover: hover)").matches && select(tab));
   tab.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];

@@ -10,6 +10,14 @@
     {% endfor %}
   </nav>
   <article class="article">
+    <details class="docs-menu glass">
+      <summary>Docs<span>{{ page.nav }}</span></summary>
+      {% for group, pages in groups %}
+      <h2>{{ group }}</h2>
+      {% for p in pages %}<a href="{{ rel(p.url) }}"{% if p.url == current %} aria-current="page"{% endif %}>{{ p.nav }}</a>
+      {% endfor %}
+      {% endfor %}
+    </details>
     {% if page.group == 'Engineering record' %}<p class="crumb"><a href="{{ rel('docs/engineering-record/') }}">Engineering record</a></p>{% endif %}
     <h1>{{ page.title }}</h1>
     {% if updated %}<p class="stamp">Updated <time datetime="{{ updated_iso }}">{{ updated }}</time> · Llama Bro {{ version }}</p>{% endif %}

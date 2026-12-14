@@ -111,7 +111,7 @@ main { position: relative; z-index: 1; }
 .replay-note { margin-top: 18px; font-size: 13px; color: var(--muted); text-align: center; max-width: 34ch; }
 
 /* Measured: four numbers on one glass rail, each with its source. */
-.measured { border-radius: 28px; padding: 28px 32px; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px 32px; align-items: end; margin-top: 8px; }
+.measured { border-radius: 28px; padding: 28px 32px; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px 32px; align-items: start; margin-top: 8px; }
 .measured .fig { font: 500 44px/1 var(--serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .measured .fig small { font: 500 18px var(--sans); color: var(--muted); margin-left: 4px; letter-spacing: 0; }
 .measured .lbl { font-size: 14px; color: var(--muted); margin-top: 8px; }
@@ -373,5 +373,44 @@ footer .brand { margin-bottom: 8px; }
   .install { flex-wrap: wrap; padding: 12px; }
   .install code { white-space: normal; overflow-wrap: anywhere; flex-basis: 100%; }
   .hero .meta { display: none; }
+}
+/* phones: the site's links behind a menu, the docs' behind a fold, the features as a strip over their code */
+/* an anchor's target lands below the floating bar */
+[id] { scroll-margin-top: 96px; }
+.menu-btn { display: none; border: 0; background: none; cursor: pointer; }
+.narrow-only, .docs-menu { display: none; }
+.counts .count { white-space: nowrap; }
+.measured .bench { align-self: end; }
+@media (max-width: 900px) {
+  .menu-btn { display: grid; }
+  .topbar { position: sticky; }
+  .topbar nav { display: none; position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; gap: 2px; padding: 10px;
+    border-radius: 24px; background: var(--surface);
+    border: 1px solid var(--glass-rim); box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow); }
+  .topbar.open nav { display: flex; }
+  .topbar nav a { font-size: 17px; padding: 14px 16px; opacity: 1; }
+  .topbar .narrow-only { display: block; }
+  .topbar .btn-primary { height: 40px; padding: 0 16px; }
+  .topbar .gh { display: none; }
+  .topbar { padding: 0 8px 0 16px; gap: 4px; }
+  .brand { margin-right: auto; }
+  .docs-menu { display: block; border-radius: 18px; padding: 0 16px; margin: 0 0 24px; }
+  .docs-menu summary { cursor: pointer; padding: 14px 0; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
+  .docs-menu summary span { color: var(--muted); font-weight: 400; }
+  .docs-menu[open] { padding-bottom: 12px; }
+  .docs-menu h2 { font: 600 12.5px/1 var(--sans); color: var(--muted); margin: 14px 0 6px; }
+  .docs-menu a { display: block; padding: 9px 0; color: var(--ink); text-decoration: none; }
+  .docs-menu a[aria-current] { font-weight: 600; color: var(--link); }
+  .measured .bench { align-self: start; }
+  .features { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .flist { display: flex; overflow-x: auto; gap: 6px; scroll-snap-type: x proximity; padding: 2px 2px 8px; margin: 0 -24px; padding-inline: 24px; scrollbar-width: none; }
+  .flist::-webkit-scrollbar { display: none; }
+  .flist button { flex: none; padding: 9px 14px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 6%, transparent); scroll-snap-align: start; }
+  .flist button span { display: none; }
+  .flist button b { font-size: 15px; }
+  .window { position: static; }
+  .window pre { padding: 18px 16px; font-size: 12.5px; min-height: 0; }
+  .window pre code { font-size: 12.5px; }
+  .window .what { flex-direction: column; gap: 8px; }
 }
 @media print { .light, .topbar, .rail, .toc, footer { display: none; } }

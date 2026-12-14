@@ -328,7 +328,8 @@ class Site:
 
     def demo_counts(self):
         line = re.search(r"<b>\d+</b>[^\n]*", self.readme_section("Demo app")).group(0)
-        return line.strip()
+        # each count kept whole, so a line never starts with its separator
+        return " · ".join(f'<span class="count">{part.strip()}</span>' for part in line.strip().split("·"))
 
     def story_paragraph(self):
         body = strip_comments(self.readme_section("Story"))

@@ -32,17 +32,20 @@
 
 <header class="topbar glass">
   <a class="brand" href="{{ root }}"><svg aria-hidden="true"><use href="#llama"/></svg>Llama Bro</a>
-  <nav aria-label="Site">
+  <nav id="site-nav" aria-label="Site">
     <a href="{{ rel('use-cases/') }}"{% if current == 'use-cases/' %} aria-current="page"{% endif %}>Use cases</a>
     <a href="{{ rel('how-it-works/') }}"{% if current == 'how-it-works/' %} aria-current="page"{% endif %}>How it works</a>
     <a href="{{ rel('docs/') }}"{% if current.startswith('docs/') and current != 'docs/performance/' %} aria-current="page"{% endif %}>Docs</a>
     <a href="{{ rel('docs/performance/') }}"{% if current == 'docs/performance/' %} aria-current="page"{% endif %}>Performance</a>
     <a href="{{ rel('story/') }}"{% if current == 'story/' %} aria-current="page"{% endif %}>Story</a>
+    <a class="narrow-only" href="{{ repo }}">GitHub</a>
+    <a class="narrow-only" href="{{ rel('app/') }}"{% if current == 'app/' %} aria-current="page"{% endif %}>Get the app</a>
   </nav>
   <span class="spacer"></span>
-  <a class="icon-btn" href="{{ repo }}" aria-label="Llama Bro on GitHub"><svg aria-hidden="true"><use href="#gh"/></svg></a>
+  <a class="icon-btn gh" href="{{ repo }}" aria-label="Llama Bro on GitHub"><svg aria-hidden="true"><use href="#gh"/></svg></a>
   <a class="btn btn-quiet" href="{{ rel('app/') }}">Get the app</a>
   <a class="btn btn-primary" href="{{ rel('docs/') }}">Get started</a>
+  <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg aria-hidden="true"><use href="#menu"/></svg></button>
 </header>
 
 <main id="main">
