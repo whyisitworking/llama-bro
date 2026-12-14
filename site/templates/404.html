@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body_class %}prose-page{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<article class="wrap prose">
+  <h1>Page not found</h1>
+  <p class="lead">This page doesn't exist, or it moved. Try <a href="{{ rel('docs/') }}">Get started</a>, the <a href="{{ rel('docs/features/') }}">features</a> or the <a href="{{ root }}">home page</a>.</p>
+</article>
+{% endblock %}

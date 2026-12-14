@@ -1,0 +1,7 @@
+# The docs site's generator (site/build.py, D289). Pinned, so a build today and a build next month render the same.
+markdown-it-py==4.0.0
+Pygments==2.20.0
+Jinja2==3.1.6
+Pillow==12.2.0
+fonttools==4.62.1
+brotli==1.2.1

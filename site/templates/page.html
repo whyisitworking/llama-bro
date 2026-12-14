@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body_class %}prose-page{% endblock %}
+{% block main %}
+<article class="wrap prose">
+  <h1>{{ page.title }}</h1>
+  {% block lead %}{% endblock %}
+  <div class="body">{{ body | safe }}</div>
+  {% if source_links %}<p class="src">Generated from {% for name, url in source_links %}<a href="{{ url }}">{{ name }}</a>{% if not loop.last %} and {% endif %}{% endfor %}{% if updated %}, updated <time datetime="{{ updated_iso }}">{{ updated }}</time>{% endif %}.</p>{% endif %}
+</article>
+{% endblock %}

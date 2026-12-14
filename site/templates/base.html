@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }}{% if page.url %} · Llama Bro{% endif %}</title>
+<meta name="description" content="{{ page.description }}">
+<link rel="canonical" href="{{ canonical }}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ebebee">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Llama Bro">
+<meta property="og:title" content="{{ page.title }}">
+<meta property="og:description" content="{{ page.description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{% if page.url != '404/' %}<link rel="alternate" type="text/markdown" href="{{ rel(page.url) }}index.md">{% endif %}
+<link rel="icon" href="{{ root }}static/llama.svg" type="image/svg+xml">
+<link rel="preload" href="{{ root }}fonts/source_serif_4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ root }}fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ root }}static/site.css">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% include "_icons.html" %}
+<a class="skip" href="#main">Skip to the content</a>
+<div class="light" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<header class="topbar glass">
+  <a class="brand" href="{{ root }}"><svg aria-hidden="true"><use href="#llama"/></svg>Llama Bro</a>
+  <nav aria-label="Site">
+    <a href="{{ rel('use-cases/') }}"{% if current == 'use-cases/' %} aria-current="page"{% endif %}>Use cases</a>
+    <a href="{{ rel('how-it-works/') }}"{% if current == 'how-it-works/' %} aria-current="page"{% endif %}>How it works</a>
+    <a href="{{ rel('docs/') }}"{% if current.startswith('docs/') and current != 'docs/performance/' %} aria-current="page"{% endif %}>Docs</a>
+    <a href="{{ rel('docs/performance/') }}"{% if current == 'docs/performance/' %} aria-current="page"{% endif %}>Performance</a>
+    <a href="{{ rel('story/') }}"{% if current == 'story/' %} aria-current="page"{% endif %}>Story</a>
+  </nav>
+  <span class="spacer"></span>
+  <a class="icon-btn" href="{{ repo }}" aria-label="Llama Bro on GitHub"><svg aria-hidden="true"><use href="#gh"/></svg></a>
+  <a class="btn btn-quiet" href="{{ rel('app/') }}">Get the app</a>
+  <a class="btn btn-primary" href="{{ rel('docs/') }}">Get started</a>
+</header>
+
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="{{ root }}"><svg aria-hidden="true"><use href="#llama"/></svg>Llama Bro</a>
+      <p>Apache License 2.0. Built on <a class="inline" href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT) by Georgi Gerganov and its contributors.</p>
+      <p class="fine">Google Play and the Google Play logo are trademarks of Google LLC.</p>
+    </div>
+    <div><h2>Build</h2><a href="{{ rel('docs/') }}">Get started</a><a href="{{ rel('docs/features/') }}">Every feature</a><a href="{{ rel('docs/performance/') }}">Performance</a><a href="{{ rel('docs/release-notes/') }}">Release notes</a></div>
+    <div><h2>Project</h2><a href="{{ rel('story/') }}">Story</a><a href="{{ rel('roadmap/') }}">Roadmap</a><a href="{{ rel('built-on-llama-cpp/') }}">Built on llama.cpp</a><a href="{{ rel('docs/engineering-record/') }}">Engineering record</a><a href="{{ rel('help-wanted/') }}">Help wanted</a></div>
+    <div><h2>Elsewhere</h2><a href="{{ repo }}">GitHub</a><a href="{{ maven }}">Maven Central</a><a href="{{ play }}">Google Play</a><a href="{{ rel('privacy/') }}">Privacy</a></div>
+  </div>
+</footer>
+<script src="{{ root }}static/site.js" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block body_class %}home{% endblock %}
+{% block head %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Llama Bro","description":{{ lede | tojson }},"codeRepository":"{{ repo }}","programmingLanguage":"Kotlin","runtimePlatform":"Android","license":"https://www.apache.org/licenses/LICENSE-2.0","version":"{{ version }}"}</script>{% endblock %}
+{% block main %}
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1>{{ headline }}</h1>
+      <p class="lede">{{ lede }}</p>
+      <div class="install glass">
+        <code>implementation(<span class="s2">"io.github.whyisitworking:llamabro:{{ version }}"</span>)</code>
+        <button class="copy" type="button" data-copy='implementation("io.github.whyisitworking:llamabro:{{ version }}")'><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+      </div>
+      <div class="hero-links">
+        <a class="btn btn-primary" href="{{ rel('docs/') }}">Get started</a>
+        <a class="btn btn-quiet" href="{{ rel('app/') }}"><svg width="18" height="18" aria-hidden="true"><use href="#android"/></svg>Try the demo app</a>
+        <span class="note">Apache-2.0 · Android 10+ · arm64</span>
+      </div>
+    </div>
+    <figure class="stage">
+      <div class="phone glass" aria-hidden="true">
+        <div class="screen">
+          <div class="bar">
+            <span class="chip round glass"><svg><use href="#menu"/></svg></span>
+            <span class="chip title glass"><span class="t">{{ hero.title }}</span><small>{{ hero.model }}</small></span>
+            <span class="chip round glass"><svg><use href="#new"/></svg></span>
+          </div>
+          <div class="convo">
+            <div class="bubble">{{ hero.question }}</div>
+            <div class="reply" id="reply" data-tps="{{ tps }}" data-text="{{ hero_text }}"></div>
+            <div class="meta"><span class="dot"></span><span>{{ hero.model }} · NPU · {{ tps }} t/s</span></div>
+          </div>
+          <div class="composer glass">
+            <div class="ph">Message {{ hero.model }}</div>
+            <div class="row"><span><svg><use href="#plus"/></svg></span><span><svg><use href="#up"/></svg></span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="replay-note">A reply from the demo app, replayed at {{ tps }} tokens a second: {{ hero.model }} writing on the NPU of a {{ meta.phone }}.</figcaption>
+    </figure>
+  </section>
+
+  <section class="measured glass" aria-label="Measured on a phone">
+    {% for s in stats %}
+    <div><div class="fig">{{ s.value }}<small>{{ s.unit }}</small></div><div class="lbl"><a href="{{ s.href }}">{{ s.label }}</a><br>{{ s.sub }}</div></div>
+    {% endfor %}
+    <div class="bench">{{ meta.phone }} · {{ meta.soc }}<br>Measured {{ meta.date }}<br><a href="{{ rel('docs/performance/') }}">Every number and its method</a></div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="head"><h2>{{ home.features.title }}</h2><p>{{ home.features.html | safe }}</p></div>
+    <div class="features">
+      <div class="flist" role="tablist" aria-label="Features">
+        {% for f in features %}
+        <button type="button" role="tab" id="tab-{{ f.anchor }}" aria-controls="panel-{{ f.anchor }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}"><b>{{ f.name }}</b><span>{{ f.line }}</span></button>
+        {% endfor %}
+      </div>
+      <div class="window glass">
+        {% for f in features %}
+        <div class="panel" role="tabpanel" tabindex="0" id="panel-{{ f.anchor }}" aria-labelledby="tab-{{ f.anchor }}">
+          <div class="tab"><b>{{ f.name }}</b><span class="mod">{{ f.modules | join(' · ') }}</span></div>
+          <pre><code>{{ f.code | safe }}</code></pre>
+          <div class="what"><span>{{ f.sentence }}</span>{% if f.more %}<a href="{{ f.more_url }}">{{ f.more[0][:1] | upper }}{{ f.more[0][1:] }}</a>{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="after"><a href="{{ rel('docs/features/') }}">Every feature, with its module</a></p>
+  </section>
+
+  <section class="block" id="how">
+    <div class="head"><h2>{{ home.how.title }}</h2><p>{{ home.how.html | safe }}</p></div>
+    {% include "_flow.html" %}
+    <p class="after"><a href="{{ rel('how-it-works/') }}">How it works</a></p>
+  </section>
+
+  <section class="block" id="use-cases">
+    <div class="head"><h2>{{ home.cases.title }}</h2><p>{{ home.cases.html | safe }}</p></div>
+    <div class="cases">
+      {% for c in use_cases %}
+      <div class="case"><h3>{{ c.title }}</h3><div><p>{{ c.html | safe }}</p><div class="mods">{% for m in c.modules %}<span class="tag">{{ m }}</span>{% endfor %}</div></div><a class="more" href="{{ c.guide_url }}">{{ c.guide[0] }}</a></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="block" id="app">
+    <div class="demo">
+      <div>
+        <div class="head"><h2>{{ home.app.title }}</h2><p>{{ home.app.html | safe }}</p></div>
+        <p class="counts">{{ counts | safe }}</p>
+        <div class="store">
+          <a class="play" href="{{ play }}"><svg width="22" height="22" aria-hidden="true"><use href="#android"/></svg><span><small>GET IT ON</small>Google Play</span></a>
+          <a class="btn btn-quiet" href="{{ apk }}">Download the APK</a>
+          <a href="{{ rel('app/') }}">What the app does</a>
+        </div>
+      </div>
+      <div class="shots">
+        {% for name, alt in [('documents', 'The demo app answering from an imported document'), ('thinking', "The demo app showing a model's thinking above its answer"), ('voice', "The demo app's voice mode, listening")] %}
+        <picture><source media="(prefers-color-scheme: dark)" srcset="{{ root }}assets/readme/demo-{{ name }}.webp"><img src="{{ root }}assets/readme/demo-{{ name }}-light.webp" alt="{{ alt }}" width="540" height="1080" loading="lazy"></picture>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="proof">
+    <div class="head"><h2>{{ home.proof.title }}</h2><p>{{ home.proof.html | safe }}</p></div>
+    <div class="proof">
+      <div class="fixes glass">
+        {% for f in fixes %}
+        <div class="fix"><span class="p">{{ f.problem | safe }}</span><span>{{ f.fix | safe }}</span><span class="f">{{ f.finding | safe }}</span></div>
+        {% endfor %}
+      </div>
+      <div class="record glass">
+        <div>
+          <div class="big">{{ decisions }}</div><p>decisions, each with its reason</p>
+          <div class="big">{{ findings }}</div><p>findings, each with its measurement</p>
+        </div>
+        <a class="btn btn-quiet" href="{{ rel('docs/engineering-record/') }}">Start with eight findings</a>
+      </div>
+    </div>
+    <p class="after"><a href="{{ rel('built-on-llama-cpp/') }}">What Llama Bro adds to llama.cpp</a></p>
+  </section>
+
+  <section class="block" id="story">
+    <div class="story">
+      <div>
+        <div class="head"><h2>{{ home.story.title }}</h2></div>
+        <blockquote>{{ story | safe }}</blockquote>
+        <p><a href="{{ rel('story/') }}">The whole story</a></p>
+      </div>
+      <picture><source media="(prefers-color-scheme: dark)" srcset="{{ root }}assets/readme/story-dark.svg"><img src="{{ root }}assets/readme/story-light.svg" alt="A timeline of six dates: the first reply, version 1.2.3, stalled, an interview, rebuilt, and 2.0.0-alpha" loading="lazy"></picture>
+    </div>
+  </section>
+
+  <section class="close glass">
+    <h2>{{ home.close.title }}</h2>
+    <div class="install glass">
+      <code>implementation(<span class="s2">"io.github.whyisitworking:llamabro:{{ version }}"</span>)</code>
+      <button class="copy" type="button" data-copy='implementation("io.github.whyisitworking:llamabro:{{ version }}")'><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+    </div>
+    <p class="help">{{ home.close.html | safe }}</p>
+  </section>
+</div>
+{% endblock %}

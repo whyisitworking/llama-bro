@@ -1,0 +1,14 @@
+<div class="flow glass">
+  <div class="node"><h3>{{ diagram.app.title }}</h3><p>{{ diagram.app.html | safe }}</p></div>
+  <div class="arrow" aria-hidden="true"></div>
+  <div class="node"><h3>{{ diagram.sdk.title }}</h3><p>{{ diagram.sdk.html | safe }}</p></div>
+  <div class="arrow" aria-hidden="true"></div>
+  <div class="node core"><h3>{{ diagram.core.title }}</h3><p>{{ diagram.core.html | safe }} <span class="build">llama.cpp {{ llama_build }}</span></p></div>
+  <div class="arrow" aria-hidden="true"></div>
+  <div class="chips" role="group" aria-label="{{ diagram.chips.title }}">
+    <div class="hw"><b>NPU</b><span>Hexagon</span></div>
+    <div class="hw"><b>GPU</b><span>Adreno</span></div>
+    <div class="hw"><b>CPU</b><span>any arm64</span></div>
+  </div>
+</div>
+<p class="flow-foot">{{ diagram.chips.html | safe }}</p>

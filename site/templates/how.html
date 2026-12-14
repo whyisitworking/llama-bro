@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body_class %}prose-page{% endblock %}
+{% block main %}
+<article class="wrap prose wide">
+  <h1>{{ page.title }}</h1>
+  <div class="lead">{{ intro | safe }}</div>
+  {% include "_flow.html" %}
+  <div class="body narrow">{{ body | safe }}</div>
+  <p class="src">The text under the diagram is the SDK guide's "How it works". The full design is in the <a href="{{ repo }}/blob/main/docs/architecture.md">architecture</a>.</p>
+</article>
+{% endblock %}

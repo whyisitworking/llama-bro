@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body_class %}prose-page{% endblock %}
+{% block main %}
+<article class="wrap prose">
+  <h1>{{ page.title }}</h1>
+  <p class="lead">{{ intro }}</p>
+  <picture class="story-strip"><source media="(prefers-color-scheme: dark)" srcset="{{ root }}assets/readme/story-dark.svg"><img src="{{ root }}assets/readme/story-light.svg" alt="A timeline of six dates: the first reply, version 1.2.3, stalled, an interview, rebuilt, and 2.0.0-alpha"></picture>
+  <ol class="timeline">
+  {% for row in timeline %}<li><span class="when">{{ row.when }}</span><div>{{ row.html | safe }}</div></li>
+  {% endfor %}
+  </ol>
+  <p class="src">From <a href="{{ repo }}/blob/main/STORY.md">STORY.md</a>, in the maintainer's words.</p>
+</article>
+{% endblock %}

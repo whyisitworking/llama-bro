@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body_class %}docs{% endblock %}
+{% block main %}
+<div class="docs-grid">
+  <nav class="rail glass" aria-label="Docs">
+    {% for group, pages in groups %}
+    <h2>{{ group }}</h2>
+    {% for p in pages %}<a href="{{ rel(p.url) }}"{% if p.url == current or (current.startswith('docs/engineering-record/') and p.url == 'docs/engineering-record/') %} aria-current="page"{% endif %}>{{ p.nav }}</a>
+    {% endfor %}
+    {% endfor %}
+  </nav>
+  <article class="article">
+    {% if page.group == 'Engineering record' %}<p class="crumb"><a href="{{ rel('docs/engineering-record/') }}">Engineering record</a></p>{% endif %}
+    <h1>{{ page.title }}</h1>
+    {% if updated %}<p class="stamp">Updated <time datetime="{{ updated_iso }}">{{ updated }}</time> · Llama Bro {{ version }}</p>{% endif %}
+    <div class="body">{{ body | safe }}</div>
+    {% if prev_page or next_page %}
+    <nav class="pager" aria-label="Previous and next">
+      {% if prev_page %}<a class="glass" href="{{ rel(prev_page.url) }}"><small>Previous</small>{{ prev_page.nav }}</a>{% else %}<span></span>{% endif %}
+      {% if next_page %}<a class="glass" href="{{ rel(next_page.url) }}"><small>Next</small>{{ next_page.nav }}</a>{% endif %}
+    </nav>
+    {% endif %}
+  </article>
+  <aside class="toc" aria-label="On this page">
+    {% if toc %}<h2>On this page</h2>
+    {% for level, hid, text in toc %}<a href="#{{ hid }}"{% if level == 3 %} class="sub"{% endif %}>{{ text }}</a>
+    {% endfor %}{% endif %}
+    <p class="src">Generated from {% for name, url in source_links %}<a href="{{ url }}">{{ name }}</a>{% if not loop.last %} and {% endif %}{% endfor %}.{% if 'research/bench/results.json' in page.sources %} Numbers from the run of {{ bench_date }}.{% endif %}</p>
+  </aside>
+</div>
+{% endblock %}

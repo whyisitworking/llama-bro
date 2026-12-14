@@ -20,3 +20,6 @@ local_release.properties
 *.logcat
 # Python bytecode the scripts leave behind
 __pycache__/
+
+# the docs site build (site/build.py)
+site/_site/

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body_class %}prose-page{% endblock %}
+{% block main %}
+<div class="wrap">
+  <section class="demo app-hero">
+    <div>
+      <h1>{{ page.title }}</h1>
+      <p class="lede">{{ lede }}</p>
+      <p class="counts">{{ counts | safe }}</p>
+      <div class="store">
+        <a class="play" href="{{ play }}"><svg width="22" height="22" aria-hidden="true"><use href="#android"/></svg><span><small>GET IT ON</small>Google Play</span></a>
+        <a class="btn btn-quiet" href="{{ apk }}">Download the APK</a>
+      </div>
+    </div>
+    <div class="shots">
+      {% for name, alt in [('documents', 'The app answering a question from an imported document, with the passages it used'), ('photo', 'The app reading a photo of a café menu'), ('voice', 'Voice mode, listening')] %}
+      <picture><source media="(prefers-color-scheme: dark)" srcset="{{ root }}assets/readme/demo-{{ name }}.webp"><img src="{{ root }}assets/readme/demo-{{ name }}-light.webp" alt="{{ alt }}" width="540" height="1080" loading="lazy"></picture>
+      {% endfor %}
+    </div>
+  </section>
+  <article class="prose"><div class="body">{{ body | safe }}</div>
+  <p class="src">From the <a href="{{ repo }}/blob/main/demo/README.md">demo app's guide</a>{% if updated %}, updated <time datetime="{{ updated_iso }}">{{ updated }}</time>{% endif %}. Building it yourself: <a href="{{ repo }}/blob/main/demo/README.md#for-developers">for developers</a>.</p></article>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body_class %}prose-page{% endblock %}
+{% block main %}
+<article class="wrap prose wide">
+  <h1>{{ page.title }}</h1>
+  <div class="lead">{{ intro | safe }}</div>
+  <div class="cases">
+  {% for c in cases %}
+    <section class="case" id="{{ c.id }}">
+      <h2>{{ c.title }}</h2>
+      <div><p>{{ c.html | safe }}</p><div class="mods">{% for m in c.modules %}<span class="tag">{{ m }}</span>{% endfor %}</div></div>
+      <a class="more" href="{{ c.guide_url }}">{{ c.guide[0] }}</a>
+    </section>
+  {% endfor %}
+  </div>
+</article>
+{% endblock %}
