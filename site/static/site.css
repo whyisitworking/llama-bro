@@ -103,8 +103,6 @@ main { position: relative; z-index: 1; }
 .reply { font: 400 16px/1.6 var(--serif); color: var(--reply); margin-top: 18px; }
 .reply b { color: var(--ink); font-weight: 600; }
 .reply .cursor { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, var(--violet), var(--orange)); margin-left: 3px; vertical-align: middle; }
-.meta { font-size: 12px; color: var(--muted); margin-top: 10px; display: flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
-.meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
 .composer { margin: 10px 14px 14px; border-radius: 28px; padding: 12px 14px; }
 .composer .ph { color: var(--muted); font-size: 15px; padding: 2px 4px 12px; }
 .composer .row { display: flex; justify-content: space-between; }
@@ -373,7 +371,6 @@ footer .brand { margin-bottom: 8px; }
   .prose { margin-top: 40px; }
   .install { flex-wrap: wrap; padding: 12px; }
   .install code { white-space: normal; overflow-wrap: anywhere; flex-basis: 100%; }
-  .hero .meta { display: none; }
 }
 /* phones: the site's links behind a menu, the docs' behind a fold, the features as a strip over their code */
 /* an anchor's target lands below the floating bar */
