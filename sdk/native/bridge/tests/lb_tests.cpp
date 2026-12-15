@@ -1726,6 +1726,42 @@ static void attachment_adts_aac_refused() {
     lb_model_free(m);
 }
 
+// A clip of one sample: upstream asserted on it and aborted the app's process until #34578 (b13338, D289), and now
+// fails the request instead. The model stays usable after it.
+static std::vector<uint8_t> one_sample_wav() {
+    std::vector<uint8_t> w;
+    const auto put = [&w](uint32_t v, int n) {
+        for (int i = 0; i < n; i++) w.push_back(static_cast<uint8_t>(v >> (8 * i)));
+    };
+    const auto tag = [&w](const char * t) { w.insert(w.end(), t, t + 4); };
+    tag("RIFF");
+    put(36 + 2, 4);
+    tag("WAVE");
+    tag("fmt ");
+    put(16, 4);
+    put(1, 2);          // PCM
+    put(1, 2);          // mono
+    put(16000, 4);      // sample rate
+    put(16000 * 2, 4);  // byte rate
+    put(2, 2);          // block align
+    put(16, 2);         // bits per sample
+    tag("data");
+    put(2, 4);
+    put(0x1000, 2);
+    return w;
+}
+
+static void attachment_one_sample_audio_fails_the_request() {
+    lb_model * m = load_omni();
+    const auto r = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/wav", one_sample_wav())});
+    std::fprintf(stderr, "one sample: %d %s\n", r.first, r.second.dump().c_str());
+    LB_CHECK(r.first == 400);
+    LB_CHECK(r.second.at("error").at("message").get<std::string>().find("tokenize") != std::string::npos);
+    const auto ok = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_path("0", "audio/wav", test_clip())});
+    LB_CHECK(ok.first == 200);
+    lb_model_free(m);
+}
+
 static void attachment_read_errors_are_400() {
     lb_model * m = load_omni();
     const auto dir = std::filesystem::temp_directory_path() / ("lb-att-" + std::to_string(getpid()));
@@ -2902,6 +2938,7 @@ int main(int argc, char ** argv) {
         {"attachment_placeholder_without_attachment_refused", attachment_placeholder_without_attachment_refused},
         {"attachment_read_errors_are_400", attachment_read_errors_are_400},
         {"attachment_adts_aac_refused", attachment_adts_aac_refused},
+        {"attachment_one_sample_audio_fails_the_request", attachment_one_sample_audio_fails_the_request},
         {"attachment_fd_read_and_left_open", attachment_fd_read_and_left_open},
         {"transcription_path_fd_bytes_same_text", transcription_path_fd_bytes_same_text},
         {"attachment_buffers_freed_on_cancel", attachment_buffers_freed_on_cancel},
