@@ -163,6 +163,11 @@ metrics, LoRA adapters and more. `rawRequest` sends JSON only, so a transcriptio
 
 ## Pictures and speech
 
+A GGUF model with an image or audio encoder answers about pictures and voice notes on the phone, through llama.cpp's
+multimodal support. Llama Bro also writes speech down, from a recording or live as it is spoken, and holds a spoken
+conversation: with LFM3-Omni 2B on a OnePlus 13, a reply's first audio starts
+<!-- bench:voice.extra.firstAudioMs/1000 -->0.33<!-- /bench --> s after the user's turn ends ([BENCHMARKS.md](../BENCHMARKS.md)).
+
 Load a model with its encoder (`ModelSource.file(path) { mmproj = encoderPath }`); `model.info.supportsVision` and
 `supportsAudio` say what it takes. A picture or a clip comes from a `MediaSource`, however the app holds it:
 
@@ -338,6 +343,10 @@ throws `IllegalStateException` naming the task to load with. Per-token vectors (
 `Endpoint.EmbeddingsNative`.
 
 ## Typed output and tools
+
+Llama Bro holds a local model's reply to your Kotlin class: llama.cpp's grammar keeps the model to the class's JSON
+Schema, so `chat.ask<Review>()` returns a `Review`, or says why it couldn't (cut short, or failing your own checks).
+Typed tools work the same way, with each call's arguments decoded into a class.
 
 Typed replies and typed tools are an optional library over kotlinx.serialization:
 
@@ -681,6 +690,10 @@ near-zero scores move, so load it with `DevicePolicy.Only(DeviceKind.Cpu)` if th
 
 ## Downloading from Hugging Face
 
+`llamabro-hub` downloads GGUF models from Hugging Face by the reference llama-server's `-hf` takes, such as
+`unsloth/Qwen3.5-4B-GGUF:Q4_K_M`. It resumes a broken download after a restart, checks each file against its
+published digest, keeps the model in the app's private storage and loads it offline from then on.
+
 Add the optional Hub library to resolve and cache a model before loading it:
 
 ```kotlin
@@ -872,7 +885,10 @@ llama.loadModel(ModelSource.file(path)) { contextSize = ContextSize.Fixed(8192) 
 
 ## Faster chips
 
-Add a backend artifact and the SDK uses it; nothing else to configure:
+Llama Bro runs GGUF models on a Snapdragon phone's Hexagon NPU and Adreno GPU through llama.cpp's own backends. Add
+one artifact and a model loads on the fastest chip that works, with nothing else to configure. On a OnePlus 13 the
+NPU reads a Qwen3.5 4B prompt at <!-- bench:qwen-npu.promptTps -->1,701<!-- /bench --> tokens a second, against
+<!-- bench:qwen-cpu.promptTps -->47.4<!-- /bench --> on the CPU ([BENCHMARKS.md](../BENCHMARKS.md)).
 
 ```kotlin
 implementation("io.github.whyisitworking:llamabro-hexagon")   // the NPU on Snapdragon phones
