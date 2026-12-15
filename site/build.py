@@ -105,8 +105,11 @@ def slug(text):
 
 
 def plain(markdown_text):
-    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", markdown_text)
-    return html.unescape(TAG.sub("", re.sub(r"[`*_]", "", " ".join(text.split()))))
+    text = " ".join(re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", markdown_text).split())
+    # code spans stay as written (`ask<Review>()`, `Q4_K_M`); only prose loses its tags and emphasis marks
+    parts = re.split(r"`([^`]*)`", text)
+    return "".join(part if i % 2 else html.unescape(TAG.sub("", re.sub(r"\*|(?<!\w)_|_(?!\w)", "", part)))
+                   for i, part in enumerate(parts))
 
 
 def first_paragraph(markdown_text):

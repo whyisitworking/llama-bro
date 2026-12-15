@@ -105,5 +105,11 @@ class SiteCheck(unittest.TestCase):
         self.assertEqual(re.sub(r"<[^>]+>", "", lines[1][1]), 'g(&quot;x&quot;)')
 
 
+    def test_a_description_keeps_code_as_written(self):
+        # a meta description is plain text; code in it keeps its generics and underscores
+        text = "Ask with `chat.ask<Review>()` for `org/Model-GGUF:Q4_K_M`, **not** _this_ <b>tag</b> [link](x.md)."
+        self.assertEqual(build.plain(text),
+                         "Ask with chat.ask<Review>() for org/Model-GGUF:Q4_K_M, not this tag link.")
+
 if __name__ == "__main__":
     unittest.main()
