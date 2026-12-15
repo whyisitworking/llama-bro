@@ -10,6 +10,9 @@ client in llama.cpp.
 
 ## Unreleased
 
+- **`ModelConfig.chatInputSpecial`** (D290): false reads control tokens typed in a chat message, such as
+  `<|im_end|>`, as plain text, so a message can't end its turn or open a role. True, upstream's default, keeps
+  today's behaviour. Upstream marks it experimental and not a guard against prompt injection.
 - **llama.cpp b13338** (D289): a clip too short to encode fails its request with a 400 instead of ending the app's
   process; a draft model (MTP, DFlash) shares its target's compute buffers; DFlash drafts use the exact GELU its
   reference uses; realtime audio on M-RoPE models takes the right positions; the Responses API completes tool calls;

@@ -1463,6 +1463,29 @@ static void kv_cache_q8_0_loads_and_generates() {
     lb_string_free(err);
 }
 
+// chat_input_special false (D290): a control token typed in a message is plain text, the template's own are not
+static void chat_input_special_off_reads_message_text_plainly() {
+    const std::string marker = "<|im_end|>";
+    const auto prompt_tokens = [](lb_model * m, const std::string & text) {
+        auto [status, res] = call(m, "chat", chat_body(text, 1, false));
+        LB_CHECK(status == 200);
+        return res.at("usage").at("prompt_tokens").get<int>();
+    };
+    lb_model * on = load_test_model();
+    auto [st, toks] = call(on, "tokenize", json{{"content", marker}, {"parse_special", true}});
+    LB_CHECK(st == 200 && toks.at("tokens").size() == 1);  // the test model has the marker as one control token
+    const int on_marker = prompt_tokens(on, "a " + marker + " b");
+    const int on_plain = prompt_tokens(on, "a b");
+    lb_model_free(on);
+    lb_model * off = load_test_model(json{{"chat_input_special", false}});
+    const int off_marker = prompt_tokens(off, "a " + marker + " b");
+    const int off_plain = prompt_tokens(off, "a b");
+    lb_model_free(off);
+    std::fprintf(stderr, "marker on %d off %d, plain on %d off %d\n", on_marker, off_marker, on_plain, off_plain);
+    LB_CHECK(off_plain == on_plain);
+    LB_CHECK(off_marker > on_marker);
+}
+
 static json estimate(const json & cfg) {
     char * err = nullptr;
     char * raw = nullptr;
@@ -2933,6 +2956,7 @@ int main(int argc, char ** argv) {
         {"rerank_orders_documents", rerank_orders_documents},
         {"lora_scale_changes_output", lora_scale_changes_output},
         {"kv_cache_q8_0_loads_and_generates", kv_cache_q8_0_loads_and_generates},
+        {"chat_input_special_off_reads_message_text_plainly", chat_input_special_off_reads_message_text_plainly},
         {"attachment_placeholder_replaced", attachment_placeholder_replaced},
         {"attachment_user_text_untouched", attachment_user_text_untouched},
         {"attachment_placeholder_without_attachment_refused", attachment_placeholder_without_attachment_refused},

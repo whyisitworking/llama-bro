@@ -113,6 +113,16 @@ public class ModelConfig internal constructor(builder: Builder) {
      */
     public val loraAdapters: List<LoraAdapter> = builder.loraAdapters
 
+    /**
+     * Whether control tokens written in a chat message's text are read as control tokens
+     * (`--chat-input-special`, [D290](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d290)).
+     * True, upstream's default, reads text such as `<|im_end|>` in a message as the token itself; false keeps the
+     * messages' text as plain text, so typed text can't end a turn or open a role. The chat template's own tokens are
+     * read either way, and the raw completion endpoint is unchanged. Upstream marks it experimental and not a guard
+     * against prompt injection.
+     */
+    public val chatInputSpecial: Boolean = builder.chatInputSpecial
+
     init {
         // upstream's argument handlers take any int, so a bad value fails the load late or misbehaves (D203)
         require(threads == null || threads >= 1) { "threads must be null or at least 1, was $threads" }
@@ -143,7 +153,7 @@ public class ModelConfig internal constructor(builder: Builder) {
             "parallelSlots=$parallelSlots, ramCacheMib=$ramCacheMib, " +
             "memoryReserveMib=$memoryReserveMib, memoryCheck=$memoryCheck, " +
             "checkpointsPerSlot=$checkpointsPerSlot, task=$task, kvCacheType=$kvCacheType, " +
-            "loraAdapters=$loraAdapters)"
+            "loraAdapters=$loraAdapters, chatInputSpecial=$chatInputSpecial)"
 
     private fun parts(): List<Any?> =
         listOf(
@@ -163,6 +173,7 @@ public class ModelConfig internal constructor(builder: Builder) {
             task,
             kvCacheType,
             loraAdapters,
+            chatInputSpecial,
         )
 
     /**
@@ -188,6 +199,7 @@ public class ModelConfig internal constructor(builder: Builder) {
             task = from.task
             kvCacheType = from.kvCacheType
             loraAdapters = from.loraAdapters
+            chatInputSpecial = from.chatInputSpecial
         }
 
         /** As [ModelConfig.contextSize]. */
@@ -237,6 +249,9 @@ public class ModelConfig internal constructor(builder: Builder) {
 
         /** As [ModelConfig.loraAdapters]. */
         public var loraAdapters: List<LoraAdapter> = emptyList()
+
+        /** As [ModelConfig.chatInputSpecial]. */
+        public var chatInputSpecial: Boolean = true
 
         internal fun build(): ModelConfig = ModelConfig(this)
     }

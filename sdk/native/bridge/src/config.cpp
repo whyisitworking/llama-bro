@@ -73,9 +73,11 @@ std::string str_of(const std::string & key, const json & v) {
     return v.get<std::string>();
 }
 
-enum class Kind { Int, Str, Switch };
+// Switch: true applies the flag and false nothing; Bool: true applies the flag and false its negative (--no-…)
+enum class Kind { Int, Str, Switch, Bool };
 
-// a config key that is one llama-server flag (or two, when `flag2` is set: the same value goes to both)
+// a config key that is one llama-server flag (or two, when `flag2` is set: the same value goes to both; for a Bool,
+// `flag2` is the flag for false)
 struct ConfigOption {
     const char * key;
     Kind kind;
@@ -103,6 +105,9 @@ const ConfigOption kConfigOptions[] = {
     {"embeddings", Kind::Switch, "--embeddings"},
     {"pooling", Kind::Str, "--pooling"},
     {"reranking", Kind::Switch, "--reranking"},
+    // false reads control tokens in chat messages as plain text (D290); the bridge never turns off Jinja, which
+    // upstream's server_setup_features requires for it
+    {"chat_input_special", Kind::Bool, "--chat-input-special", "--no-chat-input-special"},
 };
 
 const ConfigOption * find_config_option(const std::string & key) {
@@ -113,9 +118,13 @@ const ConfigOption * find_config_option(const std::string & key) {
 }
 
 void apply_config_option(common_params_context & ctx, const ConfigOption & opt, const json & v) {
-    if (opt.kind == Kind::Switch) {
+    if (opt.kind == Kind::Switch || opt.kind == Kind::Bool) {
         if (!v.is_boolean()) throw std::invalid_argument(std::string(opt.key) + " must be a boolean");
-        if (v.get<bool>()) apply_switch(ctx, opt.flag);
+        if (v.get<bool>()) {
+            apply_switch(ctx, opt.flag);
+        } else if (opt.kind == Kind::Bool) {
+            apply_switch(ctx, opt.flag2);
+        }
         return;
     }
     const std::string value = opt.kind == Kind::Int ? int_of(opt.key, v) : str_of(opt.key, v);

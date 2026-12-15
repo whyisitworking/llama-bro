@@ -33,8 +33,10 @@ class ModelConfigTest {
         assertEquals(a.hashCode(), b.hashCode())
         assertEquals(a.toString(), b.toString())
         assertTrue(a.toString(), a.toString().contains("threads=4"))
-        assertTrue(a.toString(), a.toString().endsWith("loraAdapters=[])"))
+        assertTrue(a.toString(), a.toString().endsWith("loraAdapters=[], chatInputSpecial=true)"))
         assertFalse(a == a.copy { threads = 5 })
+        assertFalse(a == a.copy { chatInputSpecial = false })
+        assertEquals(false, a.copy { chatInputSpecial = false }.copy { threads = 2 }.chatInputSpecial)
     }
 
     @Test
@@ -204,14 +206,17 @@ class ModelConfigTest {
                 "pooling",
                 "reranking",
                 "lora",
+                "chat_input_special",
             ).forEach { assertFalse(it, plain.containsKey(it)) }
 
             testLlamaBro(engine).loadModel(ModelSource.file("/m.gguf")) {
                 kvCacheType = KvCacheType.Q8_0
                 task = ModelTask.Embedding(Pooling.Mean)
                 loraAdapters = listOf(LoraAdapter("/a.gguf", 0.5f), LoraAdapter("/b.gguf"))
+                chatInputSpecial = false
             }
             val set = Json.parseToJsonElement(engine.loadConfigs.last()).jsonObject
+            assertEquals("false", set["chat_input_special"].toString())
             assertEquals("q8_0", set["kv_cache_type"]!!.jsonPrimitive.content)
             assertEquals("true", set["embeddings"].toString())
             assertEquals("mean", set["pooling"]!!.jsonPrimitive.content)

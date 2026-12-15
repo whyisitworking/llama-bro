@@ -5370,3 +5370,16 @@ the graph and Hexagon still has no `ARANGE`. The bridge's copies of upstream hel
 client are unchanged upstream (`chat.service.ts` changed only its request URLs), so only their citations move.
 Consequences: Speed statements measured at b13151 stay as measured until retested.
 
+<a id="d290"></a>
+### D290. `ModelConfig.chatInputSpecial` is upstream's `--chat-input-special`
+
+Status: Decided (2026-12-16).
+
+Context: b13338 adds `--no-chat-input-special` (#32033): llama-server reads the text of chat messages as plain text,
+while the chat template's own control tokens stay special. Without it, a user who types `<|im_end|>` ends their turn
+in the prompt the model sees. Upstream keeps it on by default, marks it experimental and says it is not a security
+feature. It needs Jinja templates, which the bridge never turns off. The owner chose to expose it (2026-12-16).
+Decision: `ModelConfig.chatInputSpecial`, default true as upstream; false sends `chat_input_special: false`, which the
+bridge applies as `--no-chat-input-special` through upstream's own handler (a new `Bool` key kind in `config.cpp`).
+Tests: native `chat_input_special_off_reads_message_text_plainly` (the test model's `<|im_end|>` in a message counts
+as more prompt tokens with the option off, the same message without it counts the same); `ModelConfigTest`.
