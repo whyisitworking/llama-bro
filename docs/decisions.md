@@ -5350,3 +5350,23 @@ state in the arm's `state` list in `results.json`.
 Consequences: `results.json` gains a `state` list per arm at the next run; the README's numbers and charts don't read
 it. The serial is still never written.
 Test: `sdk/scripts/tests/bench-sh-test.sh`, `happy_two_rounds`.
+
+<a id="d289"></a>
+### D289. llama.cpp is pinned at b13338 (upstream master on 2026-12-15)
+
+Status: Decided (2026-12-16). Amends D270.
+
+Context: The owner asked for the newest upstream build and for the features it adds. Tag b13338 (`d316259b1`) is 187
+commits after b13151. For the SDK it brings a draft context that shares its target's compute buffers (#34202), erf
+GELU in DFlash drafts (#34431), an error instead of an abort for audio too short to encode (#34578), realtime audio
+positions for M-RoPE models (#34738), tool-call completion in the Responses API (#31638), `--no-chat-input-special`
+(#32033), Hexagon attention, matmul and fusion work and IQ4_XS on the NPU (#34650, #34467, #34280), OpenCL fixes
+(#28027, #34628, #34260), image decoding with Wuffs instead of stb (#34268), and new speech models (reverb-tts, phonon,
+cohere-transcribe-2.0, fish-audio realtime1-mini). The rest is backends we don't build, CI and the web client.
+Decision: The submodule moves to `d316259b1`, named b13338. Patches 0002, 0003, 0008 and 0009 apply unchanged; #30432
+and #30722 are still unmerged. Upstream #34349 now reads each LFM3 codebook's row from its own table, which was half of
+patch 0005; the patch keeps the other half, the depthformer's positions as an input, since `ggml_arange` is still in
+the graph and Hexagon still has no `ARANGE`. The bridge's copies of upstream helpers and the demo's ports of the web
+client are unchanged upstream (`chat.service.ts` changed only its request URLs), so only their citations move.
+Consequences: Speed statements measured at b13151 stay as measured until retested.
+

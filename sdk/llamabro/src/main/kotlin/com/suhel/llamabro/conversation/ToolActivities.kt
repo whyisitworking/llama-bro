@@ -6,7 +6,7 @@ import com.suhel.llamabro.chat.ToolCall
 
 /**
  * What a stretch of tool calls acted on, kept in code beside a compaction's summary so the summary need not list it.
- * Port of llama.cpp b13151 ui/lib/harness/src/trace: `activity.ts` and `collectToolActivity` in `phrasing.ts`, with
+ * Port of llama.cpp b13338 ui/lib/harness/src/trace: `activity.ts` and `collectToolActivity` in `phrasing.ts`, with
  * the harness's default resolver (llama-server's built-in tools by name). Checked case by case against upstream's
  * code by CompactionGoldenTest. Not ported: `pathUnder`, since a conversation here has no working directory and
  * upstream leaves a path as given without one.

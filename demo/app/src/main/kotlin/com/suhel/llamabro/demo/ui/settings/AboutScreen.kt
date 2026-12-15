@@ -28,8 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.suhel.llamabro.demo.designsystem.R as DesignR
 
-/** The pinned llama.cpp build (design: the submodule at b13151). */
-private const val LLAMA_CPP_BUILD = "b13151"
+/** The pinned llama.cpp build (design: the submodule at b13338). */
+private const val LLAMA_CPP_BUILD = "b13338"
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {

@@ -10,6 +10,12 @@ client in llama.cpp.
 
 ## Unreleased
 
+- **llama.cpp b13338** (D289): a clip too short to encode fails its request with a 400 instead of ending the app's
+  process; a draft model (MTP, DFlash) shares its target's compute buffers; DFlash drafts use the exact GELU its
+  reference uses; realtime audio on M-RoPE models takes the right positions; the Responses API completes tool calls;
+  images decode with Wuffs instead of stb. An encoder-decoder model (cohere-transcribe-2.0) serves one request at a
+  time, as upstream does. Patch 0005 is smaller: upstream now reads LFM3's codebook tables as it did.
+
 ## 2.4.0-alpha
 
 llama.cpp b13151. With `autoCompact` on, a conversation compacts before its context fills; a compaction keeps what
