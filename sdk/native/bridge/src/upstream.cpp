@@ -1,4 +1,4 @@
-// Copied word for word from tools/server/server.cpp:76 (b13338; unchanged since b12352), where both functions are static.
+// Copied word for word from tools/server/server.cpp:76 (b13458; unchanged since b12352), where both functions are static.
 // Same copies as the research harness research/p0/harness/lb-spike.cpp.
 #include "upstream.h"
 
@@ -42,9 +42,9 @@ server_http_context::handler_t ex_wrapper(server_http_context::handler_t func) {
     };
 }
 
-// From tools/server/server.cpp:131 (b13338; the encoder-decoder check since then, #34034), for role
-// SERVER_ROLE_INSTANCE; --service-sock, which needs router mode, is not a key the bridge takes. The --connect
-// branch is replaced by a refusal: server_connect lives in llama-server-impl, which we don't link.
+// From tools/server/server.cpp:131 (b13458; the encoder-decoder check since #34034, its empty-path guard since
+// #34879), for role SERVER_ROLE_INSTANCE; --service-sock, which needs router mode, is not a key the bridge takes. The
+// --connect branch is replaced by a refusal: server_connect lives in llama-server-impl, which we don't link.
 bool server_prepare_params(common_params & params) {
     {
         // validate batch size for embeddings
@@ -57,7 +57,10 @@ bool server_prepare_params(common_params & params) {
         }
 
         // TODO @ngxson : fix this after the refactoring of the mtmd_encode interface, so the slots can run in parallel
-        if (params.n_parallel != 1 && common_get_gguf_info(params.model.path).is_enc_dec) {
+        // TODO: handle the -hf case: model.path is empty until the model is downloaded, so enc-dec models
+        //       from the hub are only caught after loading, in server_context_impl::load_model()
+        if (!params.model.path.empty() && params.n_parallel != 1 &&
+            common_get_gguf_info(params.model.path).is_enc_dec) {
             SRV_WRN("%s", "encoder-decoder model, using n_parallel = 1\n");
             params.n_parallel = 1;
         }

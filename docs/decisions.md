@@ -5383,3 +5383,27 @@ Decision: `ModelConfig.chatInputSpecial`, default true as upstream; false sends 
 bridge applies as `--no-chat-input-special` through upstream's own handler (a new `Bool` key kind in `config.cpp`).
 Tests: native `chat_input_special_off_reads_message_text_plainly` (the test model's `<|im_end|>` in a message counts
 as more prompt tokens with the option off, the same message without it counts the same); `ModelConfigTest`.
+
+<a id="d292"></a>
+### D292. llama.cpp is pinned at b13458 (upstream master on 2026-12-18)
+
+Status: Decided (2026-12-18). Amends D290.
+
+Context: The owner asked to update upstream once more before the phone pass that D290 still owed. Tag b13458
+(`611fd6b58`) is 120 commits after b13338. For the SDK it brings: Hexagon's DSP loop retries a queue error instead of
+leaving, which left the host waiting for good (#34637, upstream issue #30309; the same shape as F240's hang, which was
+never reproduced, so the link is unverified); OpenCL defaults for Adreno 8xx, which `ggml-opencl.cpp:161` puts the 830
+in (#34528), and OpenCL event, MoE and flash-attention fixes (#34781, #34773, #34836); no crash on very short
+Qwen3-TTS clips (#34993) or very thin images on LFM2 and others (#34952); realtime text deltas that hold back a split
+UTF-8 character (#34676); quantized KV in the CPU's tiled flash attention (#33664) and BF16 for Qwen3.5's delta-net
+on the CPU (#34215). Upstream also adds a disk prompt cache (#32303), a shared prompt prefix across slots (#32358) and
+a MoE cache fit (#34318), all off by default, and now fetches Qualcomm's binary OpenCL kernels for Android at
+configure time (#34530), which `sdk/native/CMakeLists.txt` already turns off.
+Decision: The submodule moves to `611fd6b58`, named b13458. All five patches apply unchanged; #30432 and #30722 are
+still unmerged. The bridge's copy of `server_prepare_params` takes upstream's empty-path guard on the encoder-decoder
+probe (#34879); the bridge always has a path, so nothing changes in behaviour. The demo's ports of the web client and
+the SDK's compaction and tool-activity ports are unchanged upstream; only their citations move.
+Consequences: Upstream's `--fit` counts a draft model's compute buffers once since b13435, as the draft shares the
+target's; the bridge's own context estimate (`lb_measure_ctx`) still adds them, so with a draft it picks a smaller
+context than upstream would. Left as it is until the owner decides. Speed statements measured at b13151 stay as
+measured until the phone pass.

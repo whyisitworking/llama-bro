@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Reads a tool call's arguments the way llama.cpp's harness does: a lenient parse for JSON that was cut short, and a
  * read of one string field without parsing the rest, since write and edit tools carry whole files. Port of llama.cpp
- * b13338 ui/lib/harness/src/trace/args.ts and `stringArg` in `phrasing.ts`, checked through [ToolActivities] by
+ * b13458 ui/lib/harness/src/trace/args.ts and `stringArg` in `phrasing.ts`, checked through [ToolActivities] by
  * CompactionGoldenTest. JavaScript's `JSON.parse` and patterns decide what counts as JSON and as white space there,
  * so this follows them where kotlinx and Kotlin differ.
  */
