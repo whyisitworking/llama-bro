@@ -5984,3 +5984,43 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** D286 holds on the phone with room to spare. `seedTheApp`'s Back step can end a run before it starts on
   a fresh install. Fixing it, for example by waiting for the seed's layout before pressing Back, is a separate change.
 - **Feeds:** D286, F235, F247.
+
+<a id="f249"></a>
+### F249. b13458 on the phone: the SDK answers as upstream does, no arm is slower, and the GPU reads prompts faster
+
+- **Finding:**
+  - **The device checks pass.** The C API on the NPU answers all 78 contract requests as upstream llama-server
+    does; the device tests, the hub and resume tests and speech pass.
+  - **The DFlash reference moved, as upstream's did.** Upstream's greedy DFlash JSON reply on HTP0 is 628 characters
+    (632 at b13151), the same on two asks, draft_n 395; the SDK gives it. DFlash drafts use erf GELU since b13338
+    (#34431).
+  - **Speech** on the NPU is 1.81 times real time on a cool phone, inside F219's 1.76-1.83. Run straight after the
+    15-minute contract run, with the battery at 44 °C, it read 0.73: the check's 1.5 floor catches heat, not only a
+    slower build.
+  - **Speed, tokens/s, against F235's ranges.** Faster: Qwen3.5 4B on the GPU reads a prompt at 240 (140 to 187), and
+    LFM3-Omni 2B on the GPU at 470 to 626 (367 to 488; b13151 read 486 and 488 the same evening); LFM3-Omni on the NPU
+    at 4,800 and 5,172 (4,627 to 4,971). Inside: Qwen NPU prompt 1,986 and 2,007, reply 17.2 and 17.3; Qwen GPU reply
+    15.5 and 15.6; LFM NPU reply 42.2 and 42.3; LFM CPU prompt 157 and 165, reply 33.0 and 33.3. Two arms had one low
+    round each, Qwen CPU reply 3.5 and LFM GPU reply 32.4; measured again on both builds the same evening, b13458 read
+    12.2-12.6 and 36.6-36.8 against b13151's 10.9-12.9 and 36.2-36.7, so both were swings (F233).
+  - **The real-model run passes** every step: first open to first token 85.9 s (90.8 at b13151), the picture's colour
+    named, the download resumed with a ranged request, stop, edit, regenerate and share.
+  - **The demo's benchmarks:** 10 of 13 budgets met. Three frame budgets miss by small margins on both builds the same
+    evening, so the upgrade does not move them (the benchmarks drive the UI over a fake engine): a 300-message chat's
+    fling, CPU time P90 7.38 ms on b13458 and 7.41 on b13151 (budget 7); the model sheet opened and closed, overrun P90
+    0.16 and 0.28 ms (0); the layout switch, 0.66 and 0.45 ms (0). The streaming overrun missed once (0.06 ms) with the
+    battery at 41 °C and passed when cooler (-0.11). The heap kept while streaming is 26.0 MB (64).
+- **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-18, on AC power. b13458 at `1b1e4b77`, b13151 at
+  `9f63e46a` in a second worktree with `bench.sh`'s arm list narrowed to the two arms. `sdk/scripts/check.sh
+  --device`; the reference: the device tools' llama-server with the device contract's flags, `-md` the DFlash draft,
+  `--spec-type draft-dflash --spec-draft-n-max 15`, the test's request twice. Speed: `bench.sh speed`, two rounds,
+  each arm after thermal status 1 or lower and 40 °C or less; every arm ran at thermal status 0 with the battery at
+  39.4 to 40.0 °C and the CPU caps at 1,785 to 2,227 MHz (six cores) and 1,689 MHz (two) (F236). The demo:
+  `demo/scripts/check.sh --device --perf` and `--real`, and `PERF_CLASSES="ScrollBenchmark SheetAndLayoutBenchmark"`
+  on each build at 36.4 °C with the six-core cap at 2,400 MHz.
+- **Not measured:** more than two rounds an arm (four for the two re-measured); which upstream change makes the GPU
+  faster (#34528's Adreno 8xx defaults are the likely one, not isolated); the benchmark's `extras` and `ladder` modes;
+  speech on the CPU and GPU; why the three frame budgets miss on both builds (F235 met them on 2026-12-11).
+- **Means:** The upgrade is safe to ship on this phone. Replies on the NPU with DFlash differ from b13151's at the same
+  seed, as upstream's do. The README's benchmark numbers stay at b12979 until the bench is re-run in full.
+- **Feeds:** D292, D293, F219, F233, F235, F236.

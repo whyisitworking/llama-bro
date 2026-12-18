@@ -5408,8 +5408,8 @@ embedding or rerank input longer than the batch as an `invalid_request_error` (4
 `ErrorMappingTest.anInputPastTheBatchIsInputTooLong`).
 Consequences: Upstream's `--fit` counts a draft model's compute buffers once since b13435, as the draft shares the
 target's; the bridge's own context estimate (`lb_measure_ctx`) still adds them, so with a draft it picks a smaller
-context than upstream would; D293 changes that. Speed statements measured at b13151 stay as measured until the phone
-pass.
+context than upstream would; D293 changes that. The phone pass is F249: no arm slower than b13151, the GPU faster at
+reading prompts.
 
 <a id="d293"></a>
 ### D293. A draft's compute buffers count once in the context estimate, as upstream's fit counts them
