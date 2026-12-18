@@ -270,7 +270,7 @@ internal class FakeModel(
             }
         val mismatch = serverError("FakeLlamaBro: the next scripted answer isn't for $endpoint")
         when (next) {
-            is FakeLlamaBro.TaskAnswer.Error -> send(500, next.body)
+            is FakeLlamaBro.TaskAnswer.Error -> send(next.status, next.body)
 
             is FakeLlamaBro.TaskAnswer.Vectors -> {
                 if (endpoint == "embeddings") send(200, FakeWire.embeddingsJson(next.vectors)) else send(500, mismatch)
@@ -347,6 +347,9 @@ internal object FakeWire {
 
     fun notSupported(message: String) =
         """{"error":{"code":$NOT_SUPPORTED_STATUS,"message":${q(message)},"type":"not_supported_error"}}"""
+
+    fun invalidRequest(message: String) =
+        """{"error":{"code":400,"message":${q(message)},"type":"invalid_request_error"}}"""
 
     fun serverError(message: String) = """{"error":{"code":500,"message":${q(message)},"type":"server_error"}}"""
 

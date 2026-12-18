@@ -27,6 +27,19 @@ class ErrorMappingTest {
     }
 
     @Test
+    fun anInputPastTheBatchIsInputTooLong() {
+        // upstream's type for it: invalid_request_error since b13458 (#33987), server_error before
+        val message =
+            "input (602 tokens) is too large to process. increase the physical batch size " +
+                "(current batch size: 512)"
+        val e = ErrorMapping.fromBody(400, body("invalid_request_error", message))
+        assertTrue("$e", e is LlamaBroException.InputTooLong)
+        e as LlamaBroException.InputTooLong
+        assertEquals(602, e.tokens)
+        assertEquals(512, e.limit)
+    }
+
+    @Test
     fun exceedContextWithoutCountsIsNull() {
         val e = ErrorMapping.fromBody(400, body("exceed_context_size_error")) as LlamaBroException.ContextExceeded
         assertNull(e.promptTokens)

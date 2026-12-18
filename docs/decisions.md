@@ -5402,7 +5402,10 @@ configure time (#34530), which `sdk/native/CMakeLists.txt` already turns off.
 Decision: The submodule moves to `611fd6b58`, named b13458. All five patches apply unchanged; #30432 and #30722 are
 still unmerged. The bridge's copy of `server_prepare_params` takes upstream's empty-path guard on the encoder-decoder
 probe (#34879); the bridge always has a path, so nothing changes in behaviour. The demo's ports of the web client and
-the SDK's compaction and tool-activity ports are unchanged upstream; only their citations move.
+the SDK's compaction and tool-activity ports are unchanged upstream; only their citations move. Upstream now sends an
+embedding or rerank input longer than the batch as an `invalid_request_error` (400) instead of a `server_error`
+(#33987); `ErrorMapping` now looks for it under the new type, so it is `InputTooLong` again (test
+`ErrorMappingTest.anInputPastTheBatchIsInputTooLong`).
 Consequences: Upstream's `--fit` counts a draft model's compute buffers once since b13435, as the draft shares the
 target's; the bridge's own context estimate (`lb_measure_ctx`) still adds them, so with a draft it picks a smaller
 context than upstream would. Left as it is until the owner decides. Speed statements measured at b13151 stay as
