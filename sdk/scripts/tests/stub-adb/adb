@@ -7,7 +7,7 @@
 # STUB_INSTALLED_APK (a file) is the app pm path finds and pull copies, STUB_INSTALLED_CODE its version code;
 # STUB_NO_SLOTLOG leaves the slot-cache log unwritten. STUB_FAIL_ARM=all fails every arm. STUB_FAIL_PUSH makes every
 # push fail, with the serial in its message. After STUB_HOT_AFTER
-# instrumentation calls the thermal status becomes 3; STUB_BATTERY is the battery temperature in tenths of °C (default 300); after STUB_GONE_AFTER calls every command fails the way adb does
+# instrumentation calls the thermal status becomes 3; STUB_BATTERY is the battery temperature in tenths of °C (default 300); STUB_CAPS the CPU clusters' caps in kHz, one a line; after STUB_GONE_AFTER calls every command fails the way adb does
 # for a phone that dropped off, with the serial in its message.
 echo "adb $*" >> "${STUB_LOG:-/dev/null}"
 [ "$1" = -s ] && shift 2
@@ -27,6 +27,7 @@ case "$*" in
     "shell getprop ro.product.model") printf 'Stub Phone\r\n' ;;
     "shell getprop ro.soc.model") printf 'STUB8\r\n' ;;
     "shell getprop ro.build.version.release") printf '16\r\n' ;;
+    "shell cat /sys/devices/system/cpu/cpufreq/policy*/scaling_max_freq") printf '%b' "${STUB_CAPS:-3532800\r\n4320000\r\n}" ;;
     "shell cat /proc/meminfo") [ -n "${STUB_NO_MEMINFO:-}" ] || printf 'MemTotal:       15524012 kB\r\nMemFree:          412345 kB\r\n' ;;
     "shell pm list instrumentation") printf 'instrumentation:other.test/androidx.test.runner.AndroidJUnitRunner (target=other)\r\ninstrumentation:com.suhel.llamabro.sample.test/androidx.test.runner.AndroidJUnitRunner (target=com.suhel.llamabro.sample)\r\n' ;;
     "shell am force-stop "*) ;;

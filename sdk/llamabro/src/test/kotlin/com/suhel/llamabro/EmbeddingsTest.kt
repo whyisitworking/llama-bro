@@ -183,7 +183,7 @@ class EmbeddingsTest {
             val message =
                 "image input is not supported - hint: if this is unexpected, you may need to provide the mmproj"
             engine.model.onRequest = { r ->
-                r.chunk("""{"error":{"code":500,"message":"$message","type":"server_error"}}""", 500)
+                r.chunk("""{"error":{"code":400,"message":"$message","type":"invalid_request_error"}}""", 400)
                 r.done()
             }
             val m = model(engine, ModelTask.Embedding())
@@ -277,12 +277,12 @@ class EmbeddingsTest {
         runTest {
             for (task in listOf(ModelTask.Embedding(), ModelTask.Rerank)) {
                 val engine = FakeEngine()
-                // server-context.cpp's send_error for an input that can't be split, ERROR_TYPE_SERVER
+                // server-context.cpp's send_error for an input that can't be split (an invalid request since b13458)
                 val message =
                     "input (600 tokens) is too large to process. increase the physical batch size " +
                         "(current batch size: 512)"
                 engine.model.onRequest = { r ->
-                    r.chunk("""{"error":{"code":500,"message":"$message","type":"server_error"}}""", 500)
+                    r.chunk("""{"error":{"code":400,"message":"$message","type":"invalid_request_error"}}""", 400)
                     r.done()
                 }
                 val m = model(engine, task)

@@ -5,8 +5,8 @@ import com.suhel.llamabro.LlamaBro
 import com.suhel.llamabro.LlamaBroException
 import com.suhel.llamabro.spi.EngineAttachment
 import com.suhel.llamabro.spi.NativeError
+import com.suhel.llamabro.testing.FakeWire.invalidRequest
 import com.suhel.llamabro.testing.FakeWire.q
-import com.suhel.llamabro.testing.FakeWire.serverError
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Files
@@ -313,7 +313,8 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
         val message =
             "input ($tokens tokens) is too large to process. increase the physical batch size " +
                 "(current batch size: $limit)"
-        synchronized(lock) { taskQueue += TaskAnswer.Error(serverError(message)) }
+        // an invalid request since b13458 (#33987), as llama-server sends it
+        synchronized(lock) { taskQueue += TaskAnswer.Error(400, invalidRequest(message)) }
     }
 
     /** Queues llama-server's `exceed_context_size_error` (`LlamaBroException.ContextExceeded`). */
@@ -436,6 +437,6 @@ public class FakeLlamaBro(script: FakeLlamaBro.() -> Unit = {}) : AutoCloseable 
 
         class Transcript(val text: String, val cut: Boolean) : TaskAnswer
 
-        class Error(val body: String) : TaskAnswer
+        class Error(val status: Int, val body: String) : TaskAnswer
     }
 }

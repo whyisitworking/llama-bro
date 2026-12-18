@@ -190,6 +190,19 @@ check "happy_two_rounds: a line for every arm run" \
 check "happy_two_rounds: the closing message counts ok and failed runs and names the arm" \
     grep -q "^speed finished: 10 arm runs ok, 2 failed; failed in every round: lfm-gpu; wrote " "$S/stdout"
 check "happy_two_rounds: speed, no trap" no_trap
+check "happy_two_rounds: every line has the phone's state before its arm (CLAUDE.md, Devices)" python3 - "$S/work/speed.jsonl" << 'EOF'
+import json, sys
+rows = [json.loads(r) for r in open(sys.argv[1])]
+assert len(rows) == 12, len(rows)
+for r in rows:
+    assert r["state"] == {"batteryC": 30.0, "thermalStatus": 0, "cpuCapsMHz": [3532, 4320]}, r
+EOF
+check "happy_two_rounds: results.json keeps each round's state per arm" python3 - "$S/out/bench/results.json" << 'EOF'
+import json, sys
+arm = json.load(open(sys.argv[1]))["arms"]["qwen-npu"]
+assert [s["round"] for s in arm["state"]] == [1, 2], arm.get("state")
+assert arm["state"][0]["batteryC"] == 30.0 and arm["state"][0]["cpuCapsMHz"] == [3532, 4320], arm["state"]
+EOF
 sdk="$(git -C "$here" log -1 --format=%h -- ../../../sdk)"
 [ -z "$(git -C "$here" status --porcelain -- ../../../sdk)" ] || sdk="$sdk-dirty"
 check "happy_two_rounds: the META names the phone and build" python3 - "$S/work/META.json" "$sdk" << 'EOF'

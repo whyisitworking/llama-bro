@@ -5614,6 +5614,9 @@ pass before anything was built on it (D25, the PA plan).
 <a id="f235"></a>
 ### F235. b13151 on the phone: the SDK answers as upstream does and no arm is slower; one demo budget misses on both pins
 
+- **Heap miss answered by F247 (2026-12-13):** what the app keeps levels off at about 29 MB; the missed peaks are
+  garbage not yet collected.
+
 - **Finding:**
   - **The device checks pass.** The C API on the NPU answers all 76 contract requests as upstream llama-server does.
     The device tests, the hub and resume tests and speech pass.
@@ -5697,6 +5700,8 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The test is right and the SDK has a race after a cancelled speech request. It was already on the list
   of open items as an intermittent failure; it now has a rate and one cause ruled out. Until it is found, the e2e
   step can fail about once in several gates.
+- **Superseded by F244 (2026-12-13):** the empty reply is the test model's unseeded sampling, with or without a
+  cancel.
 
 <a id="f238"></a>
 ### F238. A Models row read before a pause lands says Downloading: the test asserted on the first state it got
@@ -5777,3 +5782,245 @@ pass before anything was built on it (D25, the PA plan).
   engine is still held).
 - **Feeds:** F9, F23, F162, F220, F239.
 
+<a id="f242"></a>
+### F242. On the OnePlus 13, `ModelRowBehaviourTest` fails StrictMode's activity count after `TallSheetDragTest`: a coroutine library's thread-local holds two of that class's finished activities
+
+- **Finding:** In the design system's device tests on the OnePlus 13, three or four of `ModelRowBehaviourTest`'s
+  four tests fail `StrictGuardRule` (D240) with `InstanceCountViolation`, `ComponentActivity`, instances 3, limit 2.
+  It happens only when `ComponentBehaviourTest` and then `TallSheetDragTest` ran before it in the same process. Two
+  activities that `TallSheetDragTest` finished are still strongly reachable, from stale entries in the main thread's
+  `ThreadLocalMap` that kotlinx.coroutines leaves there. Neither the test nor `DemoSheet` holds them.
+- **Evidence:** OnePlus 13 (CPH2649, Android 17, build 17.0.1.202), 2026-12-13, the design system's test APK run
+  with `am instrument`, class by class:
+
+  | Classes run before `ModelRowBehaviourTest` | Result |
+  |---|---|
+  | none | pass |
+  | `TallSheetDragTest` | pass |
+  | `ComponentBehaviourTest` | pass |
+  | `GlassShadersCompileTest` | pass |
+  | `ComponentBehaviourTest`, `TallSheetDragTest` | fail, 4 of 4 and 3 of 4 |
+  | the whole suite | fail, 3 of 4, three times out of three (and on 2026-12-07) |
+
+  A heap dump taken during the first failing test holds four `ComponentActivity` instances. Two are reachable from
+  the main thread's `ThreadLocalMap`, each through an entry whose weak key is already cleared. The path runs from that
+  entry's value, a `kotlin.Pair(CoroutineContext, Symbol)`, to a `ScopeCoroutine`, then to
+  `DefaultScrollableState.scroll`, then `ScrollingLogic.overscrollEffect`, then `EdgeEffectWrapper.context`, a
+  `ContextThemeWrapper`, its `PhoneLayoutInflater.mPrivateFactory`, and the activity. kotlinx-coroutines 1.10.2
+  (`CoroutineContext.kt:161-279`) explains the entry: when a `withContext` starts under a continuation without a
+  `CoroutineDispatcher`, as Compose's pointer-input coroutines are, `UndispatchedCoroutine` saves the
+  `Pair(context, state)` in its own `ThreadLocal`. Only `afterResume` or `afterCompletionUndispatched` removes it, so
+  a coroutine cancelled while suspended leaves the value in the thread's map until a later access expunges the stale
+  entry.
+  Two changes to `TallSheetDragTest` did not help, and both were reverted. Adding `StrictGuardRule`: the class passes
+  alone, and the sequence still fails 4 of 4. Also ending each drag with `up()` instead of `cancel()` and running the
+  clock to idle: the sequence still fails 3, 4 and 3 of 4, and the whole suite fails once in two runs.
+- **Not measured, unverified:** which Compose call in the sheet's scroll makes the `withContext`; what
+  `ComponentBehaviourTest` changes in the main thread's map that delays the expunge; whether the emulator shows it,
+  since the demo's device runs there pass, but that was not rerun for this; whether Compose or kotlinx.coroutines
+  have an open issue for it. The Compose BOM is 2026.02.01.
+- **Means:** The retention is real but temporary, and it is the library's, not the app's: the activities are freed
+  once the thread's map drops the stale entries. The guard counts them because the next class's activity happens to
+  be destroyed first. A fix in the test was not found. The options are a fix upstream, a narrower rule for this case
+  (the owner's decision under D240 and D242), or a known failure on this phone. Until then the design system's
+  `device` step fails on the OnePlus 13 for a reason that is not in the code under test.
+- **Feeds:** D240, D242, F216.
+
+<a id="f243"></a>
+### F243. On the OnePlus 13, the server journey sometimes fails on a `SurfaceControl` that Android's insets code never released
+
+- **Finding:** `ServerJourneys.startServingSeeTheAddressAndStop` fails the demo's StrictMode check (D240) with
+  `LeakedClosableViolation` and callsite `InsetsSourceControl`, reported from `SurfaceControl.finalize` on the
+  finalizer thread. Neither side of the report has a frame of the app. The allocation records only that callsite name,
+  with no stack, so `ForeignCode` (D242) cannot see whose it is and counts it as the app's.
+- **Evidence:** OnePlus 13 (CPH2649, Android 17), demo debug build and test APK from 2026-12-13. The full journey run
+  failed with it three times out of three (2026-12-07 and twice on 2026-12-13). Alone, the journey failed once in
+  nine runs: the first of three, then none of six more. `StrictViolations` charges a violation to whichever test is
+  running when the finalizer reports it, so in the full run the leak may come from an earlier test's window.
+- **Not measured, unverified:** which window's insets control leaked; whether the emulator or another phone shows
+  it; whether it is OnePlus's code or Android's own. The allocation site is not recorded.
+- **Means:** The app cannot release a leash that Android's insets code copies. Only the owner can decide, under D242,
+  whether a leak whose report and allocation hold no frame of the app is foreign. Until then the journey step fails on
+  the OnePlus 13 at random, for a reason outside the app.
+- **Feeds:** D240, D242.
+
+<a id="f244"></a>
+### F244. The empty speech after a cancel (F237) is the test model's own sampling: unseeded, it ends one reply in 250 at its first frame, with or without a cancel
+
+- **Finding:** `speak("Again.") { maxFrames = 40 }` without a seed, on upstream's tiny listening-and-talking test model,
+  sometimes ends at its first frame: the server sends the WAV header and the end of audio, and the flow emits nothing.
+  It does so without any cancel before it, at the rate seen with one. F237's 80 runs without a cancel were too few to
+  see it. The cancel leaves nothing behind: seeded, the request after a cancelled one gives the same samples as the
+  same request before it, every time.
+- **Evidence:** 2026-12-13, the host's real core at b13151 (`01762ec5`), one load per run, a scratch test that is not
+  committed.
+  - Without a cancel and without load: 6 empty of 1,500 requests (0.4%). The other replies run from 1 to 40 frames.
+  - With the cancelled request before each one and ten busy loops beside it: 1 empty of 300.
+  - In the native log both kinds of empty reply look the same: the prompt, then one generation step, then the end.
+    The server's TTS slot is reset on every release (`server_slot::reset` calls `tts.reset()`,
+    `server-context.cpp:480`), and the speech pipeline resets itself on every request (`set_input` calls `reset()`).
+  - Seeded (7) with the cancel between them and ten busy loops beside it, `before` and `after` were identical,
+    76,800 samples each, 300 times of 300.
+- **Not measured:** why F237's runs failed more often (2 in about 39 class runs, against one test in 250 here); the
+  phone.
+- **Means:** The SDK has no speech-cancel race; the test relied on an unseeded reply having audio. The test now speaks
+  the same seeded request before and after the cancel and expects the same samples, which checks the cancel more
+  closely than a count of channel layouts did.
+- **Feeds:** F237.
+
+<a id="f245"></a>
+### F245. The heap held while streaming climbs round by round on the emulator too, from 15 to 33 MB, where the phone reaches 145; whether it is kept or garbage is not measured
+
+- **Answered by F247 (2026-12-13):** on the phone, after a forced collection, the climb is kept and levels off at
+  about 29 MB; the high peaks are garbage.
+
+- **Finding:** `StreamingBenchmark.memoryWhileStreaming` on the emulator reads a Java heap peak that rises with each
+  round of the same warm process: by about 2.4 MB a round for seven rounds, then more slowly. It stays far under the
+  64 MB budget, which the phone misses at 116 to 124 MB (F235) with the same climb to about 145 MB. A reading 8 s after
+  each round sits just under that round's peak and climbs the same way, but it was not taken after a collection, so
+  it doesn't say whether the climb is kept or not yet collected.
+- **Evidence:** 2026-12-13, emulator (Pixel 10 image, Android 37.1, 2 GB), the benchmark build at `4bf8f710`, the
+  method alone with `suppressErrors=EMULATOR,UNLOCKED`, 11 rounds. Peaks: 14.7, 17.1, 19.8, 21.8, 24.3, 28.8, 29.4,
+  29.7, 32.5, 31.2 and 33.3 MB. Eight seconds later: 14.6, 16.9, 19.3, 21.5, 23.9, 26.0, 28.2, 28.5, 28.6, 28.6 and
+  29.1 MB. The collection was to come from `am dumpheap` before the second reading; every dump file was empty
+  (0 bytes). The benchmark build is profileable, not debuggable, which is the likely reason; unverified.
+  The sampler's change for this run was not committed.
+- **Not measured:** the heap after a forced collection on either device, so whether the climb is kept (a cache
+  filling, or the chat growing by a question and a reply every round) or garbage; what the phone's collector does
+  differently (its heap is larger and it collects later); a heap dump.
+- **Means:** The climb is the app's or Compose's, not the phone's alone: it shows wherever the benchmark runs. The
+  phone's larger figure fits a collector that lets garbage pile up on a phone with memory to spare, which F212 saw
+  as noise, but that is unverified. To settle it, the benchmark build needs a way to collect before a reading, such
+  as a receiver in its own source set that runs a collection and reports the heap.
+- **Feeds:** F212, F226, F235.
+
+<a id="f246"></a>
+### F246. F242 and F243 don't show on the emulator, and F242's `withContext` is Compose's fling, not the app's
+
+- **Fixed under D287 (2026-12-13):** with stale thread-locals dropped before each test and the insets leak let off,
+  the design system's suite (35 of 35, `ModelRowBehaviourTest` included) and the demo's journey step
+  (`startServingSeeTheAddressAndStop` included) pass on the OnePlus 13.
+
+- **Finding:**
+  - **F242's coroutine is Compose's fling.** The heap path F242 found runs through `DefaultScrollableState.scroll`.
+    The only `withContext` on that path in Compose Foundation 1.10.4's gestures is `DefaultFlingBehavior.performFling`
+    (`Scrollable.kt:1041`, `withContext(motionDurationScale)`), the fling that follows a drag. The design system
+    doesn't call it: `DemoSheet` is Material 3's `ModalBottomSheet` around a scrolling column.
+  - **Newer libraries don't change it.** kotlinx.coroutines 1.11.0 (2026-05-08, the latest) has the same
+    `UndispatchedCoroutine` as 1.10.2, which the app uses. The library's issue
+    [#4296](https://github.com/Kotlin/kotlinx.coroutines/issues/4296) (closed 2024-12-19) fixed a different case of
+    the same thread-local: a continuation that never suspends. F242's coroutine suspends and is cancelled.
+  - **Neither shows on the emulator.** The design system's whole device suite passed three times of three, with
+    `ModelRowBehaviourTest`'s four tests each time. The demo's journey step passed three times of three, with
+    `startServingSeeTheAddressAndStop` each time.
+- **Evidence:** 2026-12-13, emulator (Pixel 10 image, Android 37.1), at `4bf8f710`:
+  `./gradlew :demo:designsystem:connectedDebugAndroidTest` three times, and `demo/scripts/check.sh --device --only
+  journey` three times. The sources: `foundation-android-1.10.4-sources.jar` from Gradle's cache (the 2026.02.01 BOM),
+  and `kotlinx-coroutines-core/jvm/src/CoroutineContext.kt` at the 1.10.2 and 1.11.0 tags, compared.
+- **Not measured:** whether the phone's runs execute the classes in the same order as the emulator's; another phone;
+  which window's insets control F243 leaks. The journey types into a text field, which raises the keyboard, a likely
+  source of an insets control; unverified.
+- **On the phone again (2026-12-13, same commit):** both come back unchanged. The design system's suite runs
+  `ComponentBehaviourTest`, `TallSheetDragTest`, `GlassShadersCompileTest`, then `ModelRowBehaviourTest`, whose
+  `capabilityIconsReadCapabilitiesThenTheFact` and `aLongPressOnTheFitSymbolShowsNothing` fail on 3 instances of
+  `ComponentActivity` against a limit of 2; the other 33 pass. In the journey step, `startServingSeeTheAddressAndStop`
+  fails on the `LeakedClosableViolation` with callsite `InsetsSourceControl`, reported from `SurfaceControl.finalize`
+  on the finalizer thread with no app frame; the other 31 pass, eight of them skipped as before. The phone was on its
+  charger, battery 38 °C, thermal status 0.
+- **Means:** Both failures are the OnePlus 13's alone, and neither has a cause in the app's code. They stay waiting
+  on the owner's decision under D240 and D242.
+- **Feeds:** F242, F243, D240, D242.
+
+<a id="f247"></a>
+### F247. The heap the app keeps while streaming levels off at about 29 MB on the phone; F235's 116 to 124 MB peaks were garbage not yet collected
+
+- **Finding:** After each round of `StreamingBenchmark.memoryWhileStreaming`, a collection forced in the app leaves
+  14.6 MB in use after the first round, rising by about 2.4 MB a round for six rounds, then holding at 29.0 to
+  29.4 MB for the last five. A climb that levels off fits the chat growing by a question and a reply each round, not
+  a leak. The peak during a round sits close to that, except when the collector lets garbage pile
+  up: one round of eleven peaked at 89.9 MB and was back to 26.6 MB after the collection. F235's misses (116 to
+  124 MB) are that case, more often. In this run the budget passed: the median of the round peaks was 29.4 MB
+  against 64.
+- **Evidence:** 2026-12-13, OnePlus 13, the benchmark build at `75a42988` with an uncommitted probe: a receiver the
+  benchmark build registers, which `HeapSampler` broadcasts to after each round. It runs `Runtime.gc()`,
+  `System.runFinalization()` and `Runtime.gc()` again, then answers with the heap in use; `dumpsys meminfo`'s Heap Alloc
+  read straight after agrees within 32 KB every round. Round peaks (KB): 15372, 17824, 20544, 26956, 27880, 89864,
+  30084, 33500, 32564, 34020, 32504. After the collection: 14616, 16996, 19524, 21856, 24220, 26568, 28936, 29012,
+  29276, 29364, 29444. The other StreamingBenchmark budgets passed. Phone state: on its charger, battery 34.1 °C before
+  and 36.3 °C after, thermal status 0, CPU caps 3.07 and 3.51 GHz before, 2.40 and 1.69 GHz after.
+- **Not measured:** why the climb levels off after six rounds; how often a round's peak catches uncollected garbage, over more runs; whether the phone's charger
+  or clock caps change that; F245's emulator readings had no real collection, but they match these closely.
+- **Means:** The app keeps what it should, and the budget's misses come from when the collector runs, not from what
+  the app holds. The budget reads a peak, which can include garbage, so it can still fail on the phone without any
+  change in the app. Reading the heap after a forced collection instead, as the probe does, would measure what the
+  app keeps; whether to change the check that way is the owner's decision. Supersedes F245's open question.
+- **Feeds:** F212, F226, F235, F245.
+
+<a id="f248"></a>
+### F248. The streaming heap budget, read after a collection, passes on the phone at 26 MB; the benchmarks' first seed can lose a race and close the app
+
+- **Race fixed (2026-12-13):** `seedTheApp` starts the app again instead of pressing Back while the list is not on
+  screen. From a fresh install on the phone, the next StreamingBenchmark run seeded and passed every budget (26.0 MB
+  kept).
+
+- **Finding:**
+  - **The budget passes.** With D286 in place, `StreamingBenchmark.memoryWhileStreaming` reads a median of 26.0 MB
+    kept against the 64 MB budget. The kept heap climbs from 14.7 MB to 29.5 MB over eleven rounds and levels off, as
+    in F247. The median peak was 31.8 MB, and one round peaked at 88.7 MB. The class's other three budgets pass.
+  - **The first seed can fail.** Two runs failed before any test, with "the app never finished seeding". In the
+    first, the phone was locked. In the second it was unlocked, and the app was not slow: started by hand, the same
+    build had seeded its chats within a minute. On a first launch the app opens on a new chat, and `seedTheApp`
+    presses Back to reach the Chat list. On this phone, Back from that screen closed the app, observed by hand
+    once, so the wait could never see the list. An earlier run the same day passed, so it is a race between
+    the seed choosing the Chat list layout and the first screen, not a constant failure.
+- **Evidence:** 2026-12-13, OnePlus 13, at `db2eece7`, `PERF_CLASSES=StreamingBenchmark
+  demo/scripts/check.sh --device --perf --only perf`. Kept (KB): 14656, 17212, 19384, 21904, 24092, 26608, 28780,
+  28836, 29324, 29404, 29496. Peaks (KB): 15080, 18608, 20364, 24792, 26732, 88708, 32612, 36828, 38316, 33312, 32696.
+  The passing run started with the app already installed and seeded from the hand launch, so its seed found the
+  Chat list at once. Phone state: on its charger, battery 36.8 °C before and 38.4 °C after, thermal status 0, CPU caps
+  3.07 and 3.80 GHz before, 2.23 and 1.69 GHz after.
+- **Not measured:** why Back closes the app from the first-launch new chat; how often the race is lost; whether the
+  emulator loses it too.
+- **Means:** D286 holds on the phone with room to spare. `seedTheApp`'s Back step can end a run before it starts on
+  a fresh install. Fixing it, for example by waiting for the seed's layout before pressing Back, is a separate change.
+- **Feeds:** D286, F235, F247.
+
+<a id="f249"></a>
+### F249. b13458 on the phone: the SDK answers as upstream does, no arm is slower, and the GPU reads prompts faster
+
+- **Finding:**
+  - **The device checks pass.** The C API on the NPU answers all 78 contract requests as upstream llama-server
+    does; the device tests, the hub and resume tests and speech pass.
+  - **The DFlash reference moved, as upstream's did.** Upstream's greedy DFlash JSON reply on HTP0 is 628 characters
+    (632 at b13151), the same on two asks, draft_n 395; the SDK gives it. DFlash drafts use erf GELU since b13338
+    (#34431).
+  - **Speech** on the NPU is 1.81 times real time on a cool phone, inside F219's 1.76-1.83. Run straight after the
+    15-minute contract run, with the battery at 44 °C, it read 0.73: the check's 1.5 floor catches heat, not only a
+    slower build.
+  - **Speed, tokens/s, against F235's ranges.** Faster: Qwen3.5 4B on the GPU reads a prompt at 240 (140 to 187), and
+    LFM3-Omni 2B on the GPU at 470 to 626 (367 to 488; b13151 read 486 and 488 the same evening); LFM3-Omni on the NPU
+    at 4,800 and 5,172 (4,627 to 4,971). Inside: Qwen NPU prompt 1,986 and 2,007, reply 17.2 and 17.3; Qwen GPU reply
+    15.5 and 15.6; LFM NPU reply 42.2 and 42.3; LFM CPU prompt 157 and 165, reply 33.0 and 33.3. Two arms had one low
+    round each, Qwen CPU reply 3.5 and LFM GPU reply 32.4; measured again on both builds the same evening, b13458 read
+    12.2-12.6 and 36.6-36.8 against b13151's 10.9-12.9 and 36.2-36.7, so both were swings (F233).
+  - **The real-model run passes** every step: first open to first token 85.9 s (90.8 at b13151), the picture's colour
+    named, the download resumed with a ranged request, stop, edit, regenerate and share.
+  - **The demo's benchmarks:** 10 of 13 budgets met. Three frame budgets miss by small margins on both builds the same
+    evening, so the upgrade does not move them (the benchmarks drive the UI over a fake engine): a 300-message chat's
+    fling, CPU time P90 7.38 ms on b13458 and 7.41 on b13151 (budget 7); the model sheet opened and closed, overrun P90
+    0.16 and 0.28 ms (0); the layout switch, 0.66 and 0.45 ms (0). The streaming overrun missed once (0.06 ms) with the
+    battery at 41 °C and passed when cooler (-0.11). The heap kept while streaming is 26.0 MB (64).
+- **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-18, on AC power. b13458 at `1b1e4b77`, b13151 at
+  `9f63e46a` in a second worktree with `bench.sh`'s arm list narrowed to the two arms. `sdk/scripts/check.sh
+  --device`; the reference: the device tools' llama-server with the device contract's flags, `-md` the DFlash draft,
+  `--spec-type draft-dflash --spec-draft-n-max 15`, the test's request twice. Speed: `bench.sh speed`, two rounds,
+  each arm after thermal status 1 or lower and 40 °C or less; every arm ran at thermal status 0 with the battery at
+  39.4 to 40.0 °C and the CPU caps at 1,785 to 2,227 MHz (six cores) and 1,689 MHz (two) (F236). The demo:
+  `demo/scripts/check.sh --device --perf` and `--real`, and `PERF_CLASSES="ScrollBenchmark SheetAndLayoutBenchmark"`
+  on each build at 36.4 °C with the six-core cap at 2,400 MHz.
+- **Not measured:** more than two rounds an arm (four for the two re-measured); which upstream change makes the GPU
+  faster (#34528's Adreno 8xx defaults are the likely one, not isolated); the benchmark's `extras` and `ladder` modes;
+  speech on the CPU and GPU; why the three frame budgets miss on both builds (F235 met them on 2026-12-11).
+- **Means:** The upgrade is safe to ship on this phone. Replies on the NPU with DFlash differ from b13151's at the same
+  seed, as upstream's do. The README's benchmark numbers stay at b12979 until the bench is re-run in full.
+- **Feeds:** D292, D293, F219, F233, F235, F236.

@@ -14,7 +14,7 @@ pid=$!
 trap 'kill $pid 2> /dev/null || true; rm -f "$log"' EXIT
 port=""
 for _ in $(seq 1 120); do
-    port="$(grep -Eo 'listening on http://127.0.0.1:[0-9]+' "$log" | grep -Eo '[0-9]+$' | head -1 || true)"
+    port="$(grep -Eo 'listening on http://(127.0.0.1|localhost):[0-9]+' "$log" | grep -Eo '[0-9]+$' | head -1 || true)"
     [ -n "$port" ] && curl -fs "http://127.0.0.1:$port/health" > /dev/null 2>&1 && break
     kill -0 $pid 2> /dev/null || { echo "FAIL: llama-server exited"; tail -20 "$log"; exit 1; }
     sleep 0.5

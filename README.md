@@ -16,7 +16,7 @@
   <a href="https://central.sonatype.com/namespace/io.github.whyisitworking"><img src="https://img.shields.io/maven-central/v/io.github.whyisitworking/llamabro?color=7B44F6&label=Maven%20Central" alt="Maven Central"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-7B44F6" alt="License: Apache-2.0"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Android-10%2B%20%C2%B7%20arm64-7B44F6" alt="Android 10 and up, arm64"></a>
-  <a href="docs/decisions.md#d270"><img src="https://img.shields.io/badge/llama.cpp-b13151-7B44F6" alt="llama.cpp build b13151"></a>
+  <a href="docs/decisions.md#d292"><img src="https://img.shields.io/badge/llama.cpp-b13458-7B44F6" alt="llama.cpp build b13458"></a>
 </p>
 
 <p align="center">
@@ -181,8 +181,8 @@ Modules. Size is each module's release AAR in MB, excluding transitive dependenc
 | Dependency | Purpose | Size (MB) | As |
 |---|---|--:|---|
 | `llamabro-bom` | Aligns module versions. | | `platform` |
-| `llamabro` | Engine: chat, tools, media, voice, embeddings. Required. | <!-- size:llamabro -->9.8<!-- /size --> | `implementation` |
-| `llamabro-hexagon` | Snapdragon Hexagon NPU backend. | <!-- size:llamabro-hexagon -->6.1<!-- /size --> | `implementation` |
+| `llamabro` | Engine: chat, tools, media, voice, embeddings. Required. | <!-- size:llamabro -->10.3<!-- /size --> | `implementation` |
+| `llamabro-hexagon` | Snapdragon Hexagon NPU backend. | <!-- size:llamabro-hexagon -->6.3<!-- /size --> | `implementation` |
 | `llamabro-opencl` | Adreno GPU backend (OpenCL). | <!-- size:llamabro-opencl -->1.1<!-- /size --> | `implementation` |
 | `llamabro-hub` | Hugging Face search and downloads. | <!-- size:llamabro-hub -->0.41<!-- /size --> | `implementation` |
 | `llamabro-hub-work` | Background downloads, through WorkManager. | <!-- size:llamabro-hub-work -->0.04<!-- /size --> | `implementation` |
@@ -398,7 +398,7 @@ Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a 
 | Phone | <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, <!-- bench:meta.soc -->Snapdragon 8 Elite<!-- /bench -->, <!-- bench:meta.ramGb -->16<!-- /bench --> GB RAM |
 | Chips | Hexagon v79 NPU, Adreno 830 GPU |
 | System | Android <!-- bench:meta.android -->17<!-- /bench --> |
-| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13151, where no benchmark measured slower and the NPU read prompts faster ([F235](docs/research/findings.md#f235)) |
+| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13458 ([D292](docs/decisions.md#d292)): on the phone no arm is slower than the build before it, and the GPU reads prompts faster ([F249](docs/research/findings.md#f249)) |
 | Model | Qwen3.5 4B, Q4_K_M |
 | Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds, whose [lowest and highest](BENCHMARKS.md#two-models-on-each-chip) are listed |
 | Drafting | A code edit, up to 256 tokens out; one run with it, one without |
@@ -468,7 +468,7 @@ Alpha. Functional and benchmarked; the API may change between releases.
 
 ## FAQ
 
-**Which models work?** Any GGUF that llama.cpp b13151 loads. See
+**Which models work?** Any GGUF that llama.cpp b13458 loads. See
 [Models](#models).
 
 **Is it ready for production?** Not yet: it is an alpha, tested on one phone. See [Status](#status).

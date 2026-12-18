@@ -105,6 +105,8 @@ private fun JsonObjectBuilder.putBatching(config: ModelConfig, slotSavePath: Str
     put("n_ctx_checkpoints", config.checkpointsPerSlot)
     put("slot_save_path", slotSavePath)
     if (config.kvCacheType != KvCacheType.F16) put("kv_cache_type", config.kvCacheType.nativeName)
+    // upstream's default (true) sends nothing
+    if (!config.chatInputSpecial) put("chat_input_special", false)
 }
 
 private fun JsonObjectBuilder.putTask(config: ModelConfig) {

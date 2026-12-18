@@ -694,7 +694,7 @@ Budgets are for the test phone with the release build and the Baseline Profile a
 | A reply streaming at 60 tokens a second for 20 s, frame overrun P90 | 0 ms | -1.4 ms |
 | `ChatEngine.onDelta` and `Markdown.parse`, per call (median) | 0.5 ms each | 5 microseconds and 0.18 ms |
 | Model sheet Basic and Advanced, layout switch, frame overrun P90 | 0 ms | -6.0 ms and -4.5 ms |
-| Java heap held while streaming in a 300-message chat | 64 MB | 21.2 MB |
+| Java heap kept while streaming in a 300-message chat, after a collection (D286) | 64 MB | 26.0 MB |
 
 `Markdown.parse` was measured on the phone with the hand-written parser. Its replacement by commonmark-java (D74) was measured on the host only (`MarkdownStreamingTest`, four characters per append), and the phone is not re-measured:
 

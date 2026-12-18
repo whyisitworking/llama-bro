@@ -8,7 +8,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
-/** Compaction constants, verbatim from llama.cpp b13151 ui/apps/chat/src/lib/constants/compaction.constants.ts. */
+/** Compaction constants, verbatim from llama.cpp b13458 ui/apps/chat/src/lib/constants/compaction.constants.ts. */
 public object Compaction {
     /**
      * The instruction appended to the summary request. It leaves the files, searches and commands to the list a
@@ -77,7 +77,7 @@ public object Compaction {
  */
 internal fun unansweredToolCalls(history: List<Message>): List<ToolCall> = ToolBatch.of(history)?.unanswered.orEmpty()
 
-/** Port of llama.cpp b13151 ui/apps/chat/src/lib/utils/compaction.ts, checked case by case by CompactionGoldenTest. */
+/** Port of llama.cpp b13458 ui/apps/chat/src/lib/utils/compaction.ts, checked case by case by CompactionGoldenTest. */
 internal object CompactionPlanner {
     /** ui/apps/chat `isPrefix`: what every request keeps first. */
     private fun isPrefix(m: Message) = m is Message.System

@@ -6,7 +6,7 @@
 server_port() {
     local log="$1" pid="$2" port
     for _ in $(seq 1 240); do
-        port="$(sed -n 's|.*listening on http://127\.0\.0\.1:\([0-9][0-9]*\).*|\1|p' "$log" 2> /dev/null | head -1)"
+        port="$(sed -En 's#.*listening on http://(127\.0\.0\.1|localhost):([0-9]+).*#\2#p' "$log" 2> /dev/null | head -1)"
         [ -n "$port" ] && { echo "$port"; return 0; }
         kill -0 "$pid" 2> /dev/null || return 1
         sleep 0.5

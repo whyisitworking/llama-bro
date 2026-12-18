@@ -10,6 +10,19 @@ client in llama.cpp.
 
 ## Unreleased
 
+- **A draft model's memory** (D293): the estimate counts the compute buffers a draft shares with its model once, as
+  upstream's fit does, so a DFlash load's automatic context is larger by up to the draft's compute buffers.
+- **`ModelConfig.chatInputSpecial`** (D291): false reads control tokens typed in a chat message, such as
+  `<|im_end|>`, as plain text, so a message can't end its turn or open a role. True, upstream's default, keeps
+  today's behaviour. Upstream marks it experimental and not a guard against prompt injection.
+- **llama.cpp b13458** (D290, D292): the NPU no longer leaves its work loop on a queue error, which left a request
+  waiting for good; the OpenCL defaults upstream measured faster on the Adreno 840 now also apply to the 830; a clip too
+  short to encode fails its request with a 400 instead of ending the app's process, and very short Qwen3-TTS clips and
+  very thin images no longer crash; a draft model (MTP, DFlash) shares its target's compute buffers; DFlash drafts use
+  the exact GELU its reference uses; realtime audio on M-RoPE models takes the right positions; the Responses API
+  completes tool calls; images decode with Wuffs instead of stb. An encoder-decoder model (cohere-transcribe-2.0) serves
+  one request at a time, as upstream does. Patch 0005 is smaller: upstream now reads LFM3's codebook tables as it did.
+
 ## 2.4.0-alpha
 
 llama.cpp b13151. With `autoCompact` on, a conversation compacts before its context fills; a compaction keeps what

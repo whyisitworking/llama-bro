@@ -507,6 +507,7 @@ public final class com/suhel/llamabro/ModelConfig {
 	public final fun copy (Lkotlin/jvm/functions/Function1;)Lcom/suhel/llamabro/ModelConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBatchSize ()I
+	public final fun getChatInputSpecial ()Z
 	public final fun getCheckpointsPerSlot ()I
 	public final fun getContextSize ()Lcom/suhel/llamabro/ContextSize;
 	public final fun getDevicePolicy ()Lcom/suhel/llamabro/DevicePolicy;
@@ -528,6 +529,7 @@ public final class com/suhel/llamabro/ModelConfig {
 
 public final class com/suhel/llamabro/ModelConfig$Builder {
 	public final fun getBatchSize ()I
+	public final fun getChatInputSpecial ()Z
 	public final fun getCheckpointsPerSlot ()I
 	public final fun getContextSize ()Lcom/suhel/llamabro/ContextSize;
 	public final fun getDevicePolicy ()Lcom/suhel/llamabro/DevicePolicy;
@@ -544,6 +546,7 @@ public final class com/suhel/llamabro/ModelConfig$Builder {
 	public final fun getTask ()Lcom/suhel/llamabro/ModelTask;
 	public final fun getThreads ()Ljava/lang/Integer;
 	public final fun setBatchSize (I)V
+	public final fun setChatInputSpecial (Z)V
 	public final fun setCheckpointsPerSlot (I)V
 	public final fun setContextSize (Lcom/suhel/llamabro/ContextSize;)V
 	public final fun setDevicePolicy (Lcom/suhel/llamabro/DevicePolicy;)V

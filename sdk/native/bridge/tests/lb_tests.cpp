@@ -5,6 +5,8 @@
 
 #include "chat.h"
 #include "common.h"
+#include "fit.h"
+#include "speculative.h"
 #include "ggml-backend.h"
 #include "gguf.h"
 #include "server-queue.h"
@@ -1213,6 +1215,46 @@ static void fit_counts_the_draft() {
                  (long long) draft_report.at("draft_mib_min").get<int64_t>());
 }
 
+// D293: a DFlash draft shares its target's compute buffers on the CPU, so the estimate counts them once, as upstream's
+// fit does; before, it added the draft's own compute buffers as well. The old count is rebuilt here from upstream's
+// measurement of the draft alone, paired with a target probe as the bridge pairs it.
+static void fit_counts_shared_draft_compute_once() {
+    init_runtime();
+    constexpr uint32_t n_ctx = 4096;
+    common_params p;
+    LB_CHECK(lb_parse_model_config(dflash_config(), p).ok());
+    int64_t draft_bytes = 0;
+    lb_measure_ctx(p, n_ctx, nullptr, &draft_bytes);
+
+    llama_model_params mparams = common_model_params_to_llama(p);
+    mparams.no_alloc = true;
+    mparams.load_mode = LLAMA_LOAD_MODE_NONE;
+    llama_context_params cparams = common_context_params_to_llama(p);
+    cparams.n_ctx = n_ctx;
+    llama_model_ptr target(llama_model_load_from_file(p.model.path.c_str(), mparams));
+    LB_CHECK(target != nullptr);
+    llama_context_ptr target_ctx(llama_init_from_model(target.get(), cparams));
+    LB_CHECK(target_ctx != nullptr);
+    common_params p_dft = common_base_params_to_speculative(p);
+    llama_model_params dft_mparams = common_model_params_to_llama(p_dft);
+    llama_context_params dft_cparams = common_context_params_to_llama(p_dft);
+    dft_cparams.n_ctx = n_ctx;
+    dft_cparams.n_rs_seq = 0;
+    dft_cparams.ctx_other = target_ctx.get();
+    int64_t alone = 0;
+    int64_t alone_compute = 0;
+    for (const auto & row : common_fit_measure(p_dft.model.get_paths(), &dft_mparams, &dft_cparams, nullptr, nullptr,
+                                               GGML_LOG_LEVEL_ERROR)) {
+        alone += static_cast<int64_t>(row.model + row.context + row.compute);
+        alone_compute += static_cast<int64_t>(row.compute);
+    }
+    std::fprintf(stderr, "draft at %u: counted %lld bytes, alone %lld, its compute %lld\n", n_ctx,
+                 (long long) draft_bytes, (long long) alone, (long long) alone_compute);
+    LB_CHECK(alone_compute > 0);
+    LB_CHECK(draft_bytes < alone);
+    LB_CHECK(draft_bytes >= alone - alone_compute);
+}
+
 // The process's peak memory in MiB, and the peak compressed: the most of it the host's compressor ever held at once
 // (task_vm_info's compressed_peak, a lifetime peak, not the amount at the footprint's peak). On macOS the footprint
 // ledger's peak, not ru_maxrss: macOS compresses resident pages when the host is short of memory, and they leave the
@@ -1246,8 +1288,9 @@ static peak_memory measure_peak_memory() {
 // the DFlash draft at 4096 tokens and answering once. Measured 5,793 projected vs 5,587-5,770 MiB peak footprint
 // at b12352 (1.00-1.04, F160; F90's lb-run run peaked at 5,576 RSS). Since b12479 the load's staging buffer gives
 // its pages back on Apple as soon as it is freed, so the peak is 5,150 MiB (1.125, F164). The target's recurrent
-// state counted twice (+754 MiB) would give about 1.27, above the bound. Under heavy host pressure the footprint
-// can still drop (F160). Runs alone in its process.
+// state counted twice (+754 MiB) would give about 1.27, above the bound. Since D293 the draft's compute buffers, which
+// share the target's, count once: 4,565 projected against a 4,390 MiB peak at b13458 (1.04). Under heavy host
+// pressure the footprint can still drop (F160). Runs alone in its process.
 static void dflash_fit_matches_load_rss() {
     init_runtime();
     common_params draft;
@@ -1461,6 +1504,29 @@ static void kv_cache_q8_0_loads_and_generates() {
     LB_CHECK(lb_model_load(cfg.dump().c_str(), nullptr, nullptr, &bad, &err) != LB_OK);
     LB_CHECK(err && std::strstr(err, "does not divide n_embd_head_k"));
     lb_string_free(err);
+}
+
+// chat_input_special false (D291): a control token typed in a message is plain text, the template's own are not
+static void chat_input_special_off_reads_message_text_plainly() {
+    const std::string marker = "<|im_end|>";
+    const auto prompt_tokens = [](lb_model * m, const std::string & text) {
+        auto [status, res] = call(m, "chat", chat_body(text, 1, false));
+        LB_CHECK(status == 200);
+        return res.at("usage").at("prompt_tokens").get<int>();
+    };
+    lb_model * on = load_test_model();
+    auto [st, toks] = call(on, "tokenize", json{{"content", marker}, {"parse_special", true}});
+    LB_CHECK(st == 200 && toks.at("tokens").size() == 1);  // the test model has the marker as one control token
+    const int on_marker = prompt_tokens(on, "a " + marker + " b");
+    const int on_plain = prompt_tokens(on, "a b");
+    lb_model_free(on);
+    lb_model * off = load_test_model(json{{"chat_input_special", false}});
+    const int off_marker = prompt_tokens(off, "a " + marker + " b");
+    const int off_plain = prompt_tokens(off, "a b");
+    lb_model_free(off);
+    std::fprintf(stderr, "marker on %d off %d, plain on %d off %d\n", on_marker, off_marker, on_plain, off_plain);
+    LB_CHECK(off_plain == on_plain);
+    LB_CHECK(off_marker > on_marker);
 }
 
 static json estimate(const json & cfg) {
@@ -1723,6 +1789,42 @@ static void attachment_adts_aac_refused() {
               "WAV, MP3 or FLAC");
     check_400(call_with(m, "transcriptions", transcription_form(), {att_bytes("file", "audio/wav", adts)}),
               "WAV, MP3 or FLAC");
+    lb_model_free(m);
+}
+
+// A clip of one sample: upstream asserted on it and aborted the app's process until #34578 (b13338, D290), and now
+// fails the request instead. The model stays usable after it.
+static std::vector<uint8_t> one_sample_wav() {
+    std::vector<uint8_t> w;
+    const auto put = [&w](uint32_t v, int n) {
+        for (int i = 0; i < n; i++) w.push_back(static_cast<uint8_t>(v >> (8 * i)));
+    };
+    const auto tag = [&w](const char * t) { w.insert(w.end(), t, t + 4); };
+    tag("RIFF");
+    put(36 + 2, 4);
+    tag("WAVE");
+    tag("fmt ");
+    put(16, 4);
+    put(1, 2);          // PCM
+    put(1, 2);          // mono
+    put(16000, 4);      // sample rate
+    put(16000 * 2, 4);  // byte rate
+    put(2, 2);          // block align
+    put(16, 2);         // bits per sample
+    tag("data");
+    put(2, 4);
+    put(0x1000, 2);
+    return w;
+}
+
+static void attachment_one_sample_audio_fails_the_request() {
+    lb_model * m = load_omni();
+    const auto r = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_bytes("0", "audio/wav", one_sample_wav())});
+    std::fprintf(stderr, "one sample: %d %s\n", r.first, r.second.dump().c_str());
+    LB_CHECK(r.first == 400);
+    LB_CHECK(r.second.at("error").at("message").get<std::string>().find("tokenize") != std::string::npos);
+    const auto ok = call_with(m, "chat", audio_chat("lb-attachment:0"), {att_path("0", "audio/wav", test_clip())});
+    LB_CHECK(ok.first == 200);
     lb_model_free(m);
 }
 
@@ -2851,6 +2953,7 @@ int main(int argc, char ** argv) {
         {"dflash_missing_file_is_file_not_found", dflash_missing_file_is_file_not_found},
         {"dflash_loads_and_drafts", dflash_loads_and_drafts},
         {"fit_counts_the_draft", fit_counts_the_draft},
+        {"fit_counts_shared_draft_compute_once", fit_counts_shared_draft_compute_once},
         {"dflash_fit_matches_load_rss", dflash_fit_matches_load_rss},
         {"runtime_init_different_config_fails", runtime_init_different_config_fails},
         {"devices_lists_cpu", devices_lists_cpu},
@@ -2897,11 +3000,13 @@ int main(int argc, char ** argv) {
         {"rerank_orders_documents", rerank_orders_documents},
         {"lora_scale_changes_output", lora_scale_changes_output},
         {"kv_cache_q8_0_loads_and_generates", kv_cache_q8_0_loads_and_generates},
+        {"chat_input_special_off_reads_message_text_plainly", chat_input_special_off_reads_message_text_plainly},
         {"attachment_placeholder_replaced", attachment_placeholder_replaced},
         {"attachment_user_text_untouched", attachment_user_text_untouched},
         {"attachment_placeholder_without_attachment_refused", attachment_placeholder_without_attachment_refused},
         {"attachment_read_errors_are_400", attachment_read_errors_are_400},
         {"attachment_adts_aac_refused", attachment_adts_aac_refused},
+        {"attachment_one_sample_audio_fails_the_request", attachment_one_sample_audio_fails_the_request},
         {"attachment_fd_read_and_left_open", attachment_fd_read_and_left_open},
         {"transcription_path_fd_bytes_same_text", transcription_path_fd_bytes_same_text},
         {"attachment_buffers_freed_on_cancel", attachment_buffers_freed_on_cancel},

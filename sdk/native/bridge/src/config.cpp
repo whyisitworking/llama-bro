@@ -7,6 +7,7 @@
 #include "arg.h"
 #include "gguf.h"
 #include "fit.h"
+#include "src/llama-ext.h"
 #include "speculative.h"
 #include "ggml-backend.h"
 #include "ggml-cpp.h"
@@ -73,9 +74,11 @@ std::string str_of(const std::string & key, const json & v) {
     return v.get<std::string>();
 }
 
-enum class Kind { Int, Str, Switch };
+// Switch: true applies the flag and false nothing; Bool: true applies the flag and false its negative (--no-…)
+enum class Kind { Int, Str, Switch, Bool };
 
-// a config key that is one llama-server flag (or two, when `flag2` is set: the same value goes to both)
+// a config key that is one llama-server flag (or two, when `flag2` is set: the same value goes to both; for a Bool,
+// `flag2` is the flag for false)
 struct ConfigOption {
     const char * key;
     Kind kind;
@@ -103,6 +106,9 @@ const ConfigOption kConfigOptions[] = {
     {"embeddings", Kind::Switch, "--embeddings"},
     {"pooling", Kind::Str, "--pooling"},
     {"reranking", Kind::Switch, "--reranking"},
+    // false reads control tokens in chat messages as plain text (D291); the bridge never turns off Jinja, which
+    // upstream's server_setup_features requires for it
+    {"chat_input_special", Kind::Bool, "--chat-input-special", "--no-chat-input-special"},
 };
 
 const ConfigOption * find_config_option(const std::string & key) {
@@ -113,9 +119,13 @@ const ConfigOption * find_config_option(const std::string & key) {
 }
 
 void apply_config_option(common_params_context & ctx, const ConfigOption & opt, const json & v) {
-    if (opt.kind == Kind::Switch) {
+    if (opt.kind == Kind::Switch || opt.kind == Kind::Bool) {
         if (!v.is_boolean()) throw std::invalid_argument(std::string(opt.key) + " must be a boolean");
-        if (v.get<bool>()) apply_switch(ctx, opt.flag);
+        if (v.get<bool>()) {
+            apply_switch(ctx, opt.flag);
+        } else if (opt.kind == Kind::Bool) {
+            apply_switch(ctx, opt.flag2);
+        }
         return;
     }
     const std::string value = opt.kind == Kind::Int ? int_of(opt.key, v) : str_of(opt.key, v);
@@ -372,8 +382,9 @@ int64_t lb_measure_ctx(common_params & params, uint32_t n_ctx, uint32_t * n_ctx_
         for (const auto & row : rows) bytes += static_cast<int64_t>(row.model + row.context + row.compute);
         return bytes;
     };
-    int64_t sum = measured_bytes(
-        common_fit_measure(params.model.get_paths(), &mparams, &cparams, n_ctx_train, nullptr, GGML_LOG_LEVEL_ERROR));
+    const std::vector<common_memory_breakdown_row> target_rows =
+        common_fit_measure(params.model.get_paths(), &mparams, &cparams, n_ctx_train, nullptr, GGML_LOG_LEVEL_ERROR);
+    int64_t sum = measured_bytes(target_rows);
     if (!params.speculative.draft.mparams.path.empty()) {
         common_params p_dft = common_base_params_to_speculative(params);
         llama_model_params dft_mparams = common_model_params_to_llama(p_dft);
@@ -390,8 +401,37 @@ int64_t lb_measure_ctx(common_params & params, uint32_t n_ctx, uint32_t * n_ctx_
         dft_cparams.n_ctx = n_ctx;
         dft_cparams.n_rs_seq = 0;
         dft_cparams.ctx_other = target_ctx.get();
-        const int64_t draft = measured_bytes(common_fit_measure(p_dft.model.get_paths(), &dft_mparams, &dft_cparams,
-                                                                nullptr, nullptr, GGML_LOG_LEVEL_ERROR));
+        dft_mparams.no_alloc = true;
+        dft_mparams.load_mode = LLAMA_LOAD_MODE_NONE;
+        llama_model_ptr draft_model(llama_model_load_from_file(p_dft.model.path.c_str(), dft_mparams));
+        if (!draft_model) throw std::runtime_error("failed to load draft model for fit");
+        llama_context_ptr draft_ctx(llama_init_from_model(draft_model.get(), dft_cparams));
+        if (!draft_ctx) throw std::runtime_error("failed to create draft context for fit");
+        // A draft context paired with its target allocates its graphs in the target's compute buffers when both
+        // allow it, so only the larger of the two is held; a no-allocation probe still reports each one's own size.
+        // As upstream's fit since b13435 (common.cpp, common_measure_memory): on a device both use, the draft adds
+        // only what its compute needs beyond the target's (D293).
+        const std::vector<common_memory_breakdown_row> draft_rows = common_memory_breakdown_rows(draft_ctx.get());
+        const auto devices = [](const std::vector<common_memory_breakdown_row> & rows) {
+            std::vector<std::string> names;
+            for (const auto & row : rows) {
+                if (row.kind == common_memory_breakdown_row::DEVICE) names.push_back(row.name);
+            }
+            return names;
+        };
+        const bool shared = devices(draft_rows) == devices(target_rows) &&
+                            llama_get_compute_shareable(target_ctx.get()) &&
+                            llama_get_compute_shareable(draft_ctx.get());
+        int64_t draft = 0;
+        for (const common_memory_breakdown_row & row : draft_rows) {
+            int64_t compute = static_cast<int64_t>(row.compute);
+            const auto same = std::find_if(target_rows.begin(), target_rows.end(),
+                                           [&](const auto & t) { return t.kind == row.kind && t.name == row.name; });
+            if (shared && same != target_rows.end()) {
+                compute = std::max<int64_t>(0, compute - static_cast<int64_t>(same->compute));
+            }
+            draft += static_cast<int64_t>(row.model + row.context) + compute;
+        }
         sum += draft;
         if (draft_bytes) *draft_bytes = draft;
     }

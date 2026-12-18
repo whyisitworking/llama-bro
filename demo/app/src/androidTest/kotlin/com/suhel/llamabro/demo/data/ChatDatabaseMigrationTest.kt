@@ -26,7 +26,7 @@ class ChatDatabaseMigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(name, 2, true)
+        helper.runMigrationsAndValidate(name, 2, true).close()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, ChatDatabase::class.java, name).build()
@@ -58,7 +58,7 @@ class ChatDatabaseMigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(name, 5, true)
+        helper.runMigrationsAndValidate(name, 5, true).close()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, ChatDatabase::class.java, name).build()
@@ -100,7 +100,7 @@ class ChatDatabaseMigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(name, 6, true)
+        helper.runMigrationsAndValidate(name, 6, true).close()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, ChatDatabase::class.java, name).build()
@@ -194,7 +194,7 @@ class ChatDatabaseMigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(name, 8, true)
+        helper.runMigrationsAndValidate(name, 8, true).close()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, ChatDatabase::class.java, name).build()
@@ -231,7 +231,7 @@ class ChatDatabaseMigrationTest {
             execSQL("$message (5, 0, 'user', 'Hi', '', 2, 'done')")
             close()
         }
-        helper.runMigrationsAndValidate(name, 9, true)
+        helper.runMigrationsAndValidate(name, 9, true).close()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, ChatDatabase::class.java, name).build()

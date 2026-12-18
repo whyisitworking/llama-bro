@@ -5296,6 +5296,61 @@ strings, the release notes of past versions, the findings and the decisions are 
 third screenshot still says "Reasoning you can read" until it is redrawn and uploaded again.
 Test: `readme-structure-test.py` `test_one_name_per_thing`.
 
+<a id="d286"></a>
+### D286. The streaming heap budget reads what the app keeps, after a collection
+
+Status: Decided (2026-12-13, the owner's choice).
+
+Context: the demo's budget on the Java heap while streaming (64 MB) read the highest Heap Alloc of each run. On the
+phone that peak varied from 30 to 124 MB over the same work and missed the budget on b13151 (F235). After a collection
+forced at the end of each run, the same runs kept 14.6 to 29.4 MB, levelling off; one round's 89.9 MB peak fell to
+26.6 MB (F247). The peak measures when the collector runs as much as what the app holds.
+Decision: the benchmark build registers a receiver, `HeapCollector`, that runs a collection when the benchmark
+broadcasts to it. `HeapSampler` asks for it after each run, fails the run if the app doesn't answer, and reads Heap
+Alloc then. `perf.py` gates the median of those readings at 64 MB and reports the median peak beside it, not gated.
+Consequences: the budget no longer fails on garbage the collector hasn't reached, and a leak still shows, since a
+leak survives a collection. A large short-lived allocation during a stream no longer counts against the budget; the
+peak line shows it. The budget's value is unchanged. Older `heap-alloc.json` files have no kept heap and are reported
+missing, not scored.
+Test: `demo/scripts/tests/perf-test.sh`.
+
+<a id="d287"></a>
+### D287. Two library and system holds that StrictMode charged to the app are let off: a stale thread-local, the insets' surface
+
+Status: Decided (2026-12-13, the owner's choice). Amends D240 and D242.
+
+Context: Two device failures on the OnePlus 13 had no cause in the app (F246). In the design system's tests,
+StrictMode's activity count charged `ModelRowBehaviourTest` with two activities an earlier class had finished, held
+only by stale entries kotlinx.coroutines leaves in the main thread's map of thread-locals (F242). In the demo's journey
+step, a `LeakedClosableViolation` with callsite `InsetsSourceControl` came from a surface handle Android's insets code
+opened and never released, reported by its finalizer with no frame of the app (F243).
+Decision:
+- **Before each test the main thread drops its stale thread-local entries**, through `StaleThreadLocals` in
+  `sdk/device-testing`: it fills the map until it rehashes, which drops every stale entry, then removes the fill.
+  `StrictGuardRule` and the demo's `TestAppRule` call it. Public API only.
+- **A leaked closeable opened by Android's insets code is the system's**, when no frame of the app is in the report:
+  `ForeignCode` reads the violation's callsite, and `InsetsSourceControl` is the one on its list.
+Consequences: an activity held by anything else, or still held after the stale entries are gone, still fails the
+count. Any other callsite, and this one under a frame of the app, still fails. A new callsite joins the list only with
+a device run that shows it and a finding.
+Test: `StrictModeGateTest` `aStaleThreadLocalIsDroppedBeforeTheNextTest` and `onlyTheKnownForeignSourcesAreExempt`;
+the design system's and the demo's device runs on the OnePlus 13.
+
+<a id="d288"></a>
+### D288. `bench.sh` records the phone's state with every arm
+
+Status: Decided (2026-12-13, the owner's choice).
+
+Context: Every speed result is recorded with the phone's state: battery temperature, thermal status and each CPU
+cluster's cap (CLAUDE.md, Devices; F236). `bench.sh` waited for a cool phone but did not record the state; a logger
+beside it did.
+Decision: once the phone is cool and before each arm, `bench.sh` reads the battery temperature, the thermal status and
+every CPU cluster's `scaling_max_freq`, and adds them to that arm's line as `state`. `bench.py merge` keeps each round's
+state in the arm's `state` list in `results.json`.
+Consequences: `results.json` gains a `state` list per arm at the next run; the README's numbers and charts don't read
+it. The serial is still never written.
+Test: `sdk/scripts/tests/bench-sh-test.sh`, `happy_two_rounds`.
+
 <a id="d289"></a>
 ### D289. The docs site is built from the repository's files by a small Python generator, in the app's Glass
 
@@ -5337,3 +5392,83 @@ and a number that differs from the run. GitHub Pages must be turned on, with Git
 first deploy.
 Test: `site/test_build.py`: `test_a_broken_link_fails`, `test_a_missing_anchor_fails`,
 `test_a_number_that_differs_from_the_run_fails`, `test_a_guide_section_with_no_page_fails`.
+
+<a id="d290"></a>
+### D290. llama.cpp is pinned at b13338 (upstream master on 2026-12-15)
+
+Status: Decided (2026-12-16). Amends D270.
+
+Context: The owner asked for the newest upstream build and for the features it adds. Tag b13338 (`d316259b1`) is 187
+commits after b13151. For the SDK it brings a draft context that shares its target's compute buffers (#34202), erf
+GELU in DFlash drafts (#34431), an error instead of an abort for audio too short to encode (#34578), realtime audio
+positions for M-RoPE models (#34738), tool-call completion in the Responses API (#31638), `--no-chat-input-special`
+(#32033), Hexagon attention, matmul and fusion work and IQ4_XS on the NPU (#34650, #34467, #34280), OpenCL fixes
+(#28027, #34628, #34260), image decoding with Wuffs instead of stb (#34268), and new speech models (reverb-tts, phonon,
+cohere-transcribe-2.0, fish-audio realtime1-mini). The rest is backends we don't build, CI and the web client.
+Decision: The submodule moves to `d316259b1`, named b13338. Patches 0002, 0003, 0008 and 0009 apply unchanged; #30432
+and #30722 are still unmerged. Upstream #34349 now reads each LFM3 codebook's row from its own table, which was half of
+patch 0005; the patch keeps the other half, the depthformer's positions as an input, since `ggml_arange` is still in
+the graph and Hexagon still has no `ARANGE`. The bridge's copies of upstream helpers and the demo's ports of the web
+client are unchanged upstream (`chat.service.ts` changed only its request URLs), so only their citations move.
+Consequences: Speed statements measured at b13151 stay as measured until retested.
+
+<a id="d291"></a>
+### D291. `ModelConfig.chatInputSpecial` is upstream's `--chat-input-special`
+
+Status: Decided (2026-12-16).
+
+Context: b13338 adds `--no-chat-input-special` (#32033): llama-server reads the text of chat messages as plain text,
+while the chat template's own control tokens stay special. Without it, a user who types `<|im_end|>` ends their turn
+in the prompt the model sees. Upstream keeps it on by default, marks it experimental and says it is not a security
+feature. It needs Jinja templates, which the bridge never turns off. The owner chose to expose it (2026-12-16).
+Decision: `ModelConfig.chatInputSpecial`, default true as upstream; false sends `chat_input_special: false`, which the
+bridge applies as `--no-chat-input-special` through upstream's own handler (a new `Bool` key kind in `config.cpp`).
+Tests: native `chat_input_special_off_reads_message_text_plainly` (the test model's `<|im_end|>` in a message counts
+as more prompt tokens with the option off, the same message without it counts the same); `ModelConfigTest`.
+
+<a id="d292"></a>
+### D292. llama.cpp is pinned at b13458 (upstream master on 2026-12-18)
+
+Status: Decided (2026-12-18). Amends D290.
+
+Context: The owner asked to update upstream once more before the phone pass that D290 still owed. Tag b13458
+(`611fd6b58`) is 120 commits after b13338. For the SDK it brings: Hexagon's DSP loop retries a queue error instead of
+leaving, which left the host waiting for good (#34637, upstream issue #30309; the same shape as F240's hang, which was
+never reproduced, so the link is unverified); OpenCL defaults for Adreno 8xx, which `ggml-opencl.cpp:161` puts the 830
+in (#34528), and OpenCL event, MoE and flash-attention fixes (#34781, #34773, #34836); no crash on very short
+Qwen3-TTS clips (#34993) or very thin images on LFM2 and others (#34952); realtime text deltas that hold back a split
+UTF-8 character (#34676); quantized KV in the CPU's tiled flash attention (#33664) and BF16 for Qwen3.5's delta-net
+on the CPU (#34215). Upstream also adds a disk prompt cache (#32303), a shared prompt prefix across slots (#32358) and
+a MoE cache fit (#34318), all off by default, and now fetches Qualcomm's binary OpenCL kernels for Android at
+configure time (#34530), which `sdk/native/CMakeLists.txt` already turns off.
+Decision: The submodule moves to `611fd6b58`, named b13458. All five patches apply unchanged; #30432 and #30722 are
+still unmerged. The bridge's copy of `server_prepare_params` takes upstream's empty-path guard on the encoder-decoder
+probe (#34879); the bridge always has a path, so nothing changes in behaviour. The demo's ports of the web client and
+the SDK's compaction and tool-activity ports are unchanged upstream; only their citations move. Upstream now sends an
+embedding or rerank input longer than the batch as an `invalid_request_error` (400) instead of a `server_error`
+(#33987); `ErrorMapping` now looks for it under the new type, so it is `InputTooLong` again (test
+`ErrorMappingTest.anInputPastTheBatchIsInputTooLong`).
+Consequences: Upstream's `--fit` counts a draft model's compute buffers once since b13435, as the draft shares the
+target's; the bridge's own context estimate (`lb_measure_ctx`) still adds them, so with a draft it picks a smaller
+context than upstream would; D293 changes that. The phone pass is F249: no arm slower than b13151, the GPU faster at
+reading prompts.
+
+<a id="d293"></a>
+### D293. A draft's compute buffers count once in the context estimate, as upstream's fit counts them
+
+Status: Decided (2026-12-18, the owner: "match upstream's fit for draft compute"). Amends D290.
+
+Context: Since b13338 (#34202) a draft context paired with its target allocates its graphs in the target's compute
+buffers when both allow it (`llama_context::sched_shared_parent`), and since b13435 (#34318) upstream's fit counts
+the larger of the two, not their sum (`common_measure_memory`). A no-allocation probe still reports each context's own
+compute size (`llama_context::memory_breakdown`), so the bridge's `lb_measure_ctx` added the draft's on top of the
+target's. With Qwen3.5 4B and its DFlash draft at 4,096 tokens on the host that was 495 MiB too many: the draft
+counted 1,234 MiB, and the estimate was 1.15 times the load's peak.
+Decision: `lb_measure_ctx` builds the draft's probe context itself, paired with the target's probe, and when both
+contexts report their compute shareable (`llama_get_compute_shareable`) on the same devices, the draft adds only what
+its compute needs beyond the target's on each row. Otherwise both are counted, as upstream does.
+Consequences: With the draft the estimate falls by up to the draft's compute buffers, so the automatic context grows
+by that much memory: 739 MiB for the draft on the host, 4,565 MiB in all against a 4,390 MiB peak (1.04). The
+bridge still does not count an MTP context, which upstream's fit adds with the target's weights; that is not changed
+here. Test: native `fit_counts_shared_draft_compute_once` (fails without the change: the draft counted its whole
+standalone size); `dflash_fit_matches_load_rss` still holds within its bounds.

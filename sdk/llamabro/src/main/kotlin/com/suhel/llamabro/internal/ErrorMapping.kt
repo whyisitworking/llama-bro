@@ -44,7 +44,8 @@ internal object ErrorMapping {
                 )
             }
 
-            "invalid_request_error" -> LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"))
+            "invalid_request_error" ->
+                inputTooLong(message) ?: LlamaBroException.InvalidRequest(message, code = error.stringOrNull("lb_code"))
 
             // each type has one status upstream (format_error_response, D205), so a "not found" isn't a bad request
             "not_found_error" ->
@@ -72,9 +73,7 @@ internal object ErrorMapping {
 
             "unavailable_error" -> LlamaBroException.Unavailable(message)
 
-            else ->
-                inputTooLong(message) ?: undecodable(status, message)
-                    ?: LlamaBroException.ServerError(status, message)
+            else -> undecodable(status, message) ?: LlamaBroException.ServerError(status, message)
         }
     }
 
@@ -133,8 +132,9 @@ internal object ErrorMapping {
     private const val MAX_CAUSES = 8
 
     /**
-     * An input that can't be split (embeddings, rerank) and is longer than the batch: upstream sends it as a plain
-     * `server_error` whose message alone has the numbers (server-context.cpp, "is too large to process").
+     * An input that can't be split (embeddings, rerank) and is longer than the batch: upstream sends it as an
+     * `invalid_request_error` (a `server_error` before b13458, #33987) whose message alone has the numbers
+     * (server-context.cpp, "is too large to process").
      */
     private val tooLarge =
         Regex("^input \\((\\d+) tokens\\) ${Regex.escape(TOO_LARGE)}.*${Regex.escape(BATCH_SIZE)}(\\d+)")

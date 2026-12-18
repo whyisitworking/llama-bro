@@ -2,12 +2,16 @@ package com.suhel.llamabro.demo.testing
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suhel.llamabro.devicetest.ForeignCode
+import com.suhel.llamabro.devicetest.StaleThreadLocals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.lang.ref.WeakReference
 
 /** The StrictMode gate must catch what it claims to: a test that never fails proves nothing. */
 class StrictModeGateTest {
@@ -25,6 +29,27 @@ class StrictModeGateTest {
         }
         assertTrue("a main-thread write by test code of ours is recorded", StrictViolations.count() > before)
         StrictViolations.reset() // this test caused them on purpose
+    }
+
+    @Test fun aStaleThreadLocalIsDroppedBeforeTheNextTest() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var value: WeakReference<Any>
+        // a thread-local set on the main thread and then forgotten, as a cancelled coroutine leaves one (F242)
+        instrumentation.runOnMainSync { value = WeakReference(Any().also { ThreadLocal<Any>().set(it) }) }
+        collectGarbage { false }
+        assertNotNull("the main thread's map still holds the value of a thread-local that is gone", value.get())
+        instrumentation.runOnMainSync { StaleThreadLocals.drop() }
+        collectGarbage { value.get() == null }
+        assertNull("once dropped, nothing holds it", value.get())
+    }
+
+    /** Collects up to [ROUNDS] times, until [done]. */
+    private fun collectGarbage(done: () -> Boolean) {
+        repeat(ROUNDS) {
+            Runtime.getRuntime().gc()
+            System.runFinalization()
+            if (done()) return
+        }
     }
 
     @Test fun onlyTheKnownForeignSourcesAreExempt() {
@@ -86,6 +111,31 @@ class StrictModeGateTest {
                 listOf("java.io.File.exists", "com.suhel.llamabro.demo.X", "com.oplus.uifirst.Utils"),
             ),
         )
+        assertTrue(
+            "a closeable Android's insets code leaked, with no frame of ours, is the system's (F243, D287)",
+            ForeignCode.isForeign(
+                listOf(
+                    "android.os.StrictMode\$AndroidCloseGuardReporter.report",
+                    "android.view.SurfaceControl.finalize",
+                ),
+                callsite = "InsetsSourceControl",
+            ),
+        )
+        assertFalse(
+            "the same callsite under a frame of ours is ours",
+            ForeignCode.isForeign(
+                listOf("android.view.SurfaceControl.finalize", "com.suhel.llamabro.demo.X"),
+                callsite = "InsetsSourceControl",
+            ),
+        )
+        assertFalse(
+            "any other leaked closeable with no frame of ours is still ours",
+            ForeignCode.isForeign(listOf("java.lang.Daemons\$FinalizerDaemon.run"), callsite = "FileInputStream"),
+        )
         assertEquals(0, StrictViolations.count())
+    }
+
+    private companion object {
+        const val ROUNDS = 5
     }
 }

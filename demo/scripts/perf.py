@@ -13,6 +13,7 @@ import sys
 
 # (class, test, label, how to read the value, budget: "<=" a limit)
 # reads: ("metric", name, "median") | ("sampled", name, "P90") | ("per_call", sum_metric, count_metric)
+#        | ("heap_file_mb", key, None): the median of a list in heap-alloc.json
 BUDGETS = [
     ("StartupBenchmark", "coldWithTheBaselineProfile", "cold start, time to initial display (median)", ("metric", "timeToInitialDisplayMs", "median"), 450),
     ("StartupBenchmark", "coldWithTheBaselineProfile", "cold start, time to full display (median)", ("metric", "timeToFullDisplayMs", "median"), 700),
@@ -27,10 +28,12 @@ BUDGETS = [
     ("SheetAndLayoutBenchmark", "switchTheSizeInTheModelSheet", "model sheet size switched x10, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
     ("SheetAndLayoutBenchmark", "openAndCloseTheModelSheet", "model sheet opened and closed x5, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
     ("SheetAndLayoutBenchmark", "switchTheLayoutBackAndForth", "layout switch x10, frameOverrunMs P90", ("sampled", "frameOverrunMs", "P90"), 0),
-    ("StreamingBenchmark", "memoryWhileStreaming", "Java heap held while streaming in 300 messages (median of the run peaks, MB)", ("heap_alloc_mb", None, None), 64),
+    # on what the app keeps, read after each run's collection; a run's peak includes garbage not yet collected (D286)
+    ("StreamingBenchmark", "memoryWhileStreaming", "Java heap kept while streaming in 300 messages (median after each run's collection, MB)", ("heap_file_mb", "javaHeapKeptKb", None), 64),
 ]
 INFO = [
     ("SheetAndLayoutBenchmark", "openAndCloseTheModelSheet", "model sheet opened and closed x5, frameDurationCpuMs P90", ("sampled", "frameDurationCpuMs", "P90")),
+    ("StreamingBenchmark", "memoryWhileStreaming", "Java heap peak while streaming, garbage included (median of the run peaks, MB)", ("heap_file_mb", "javaHeapAllocatedPeakKb", None)),
     ("StreamingBenchmark", "memoryWhileStreaming", "Java heap footprint ART set aside while streaming (median, MB)", ("heap_mb", "memoryHeapSizeMaxKb", None)),
     ("StartupBenchmark", "coldWithoutTheBaselineProfile", "cold start without the profile, time to initial display (median)", ("metric", "timeToInitialDisplayMs", "median")),
     ("StartupBenchmark", "coldWithoutTheBaselineProfile", "cold start without the profile, time to full display (median)", ("metric", "timeToFullDisplayMs", "median")),
@@ -43,7 +46,7 @@ def load(paths):
         with open(path) as source:
             data = json.load(source)
         if "javaHeapAllocatedPeakKb" in data:  # written by HeapSampler, beside the benchmark's own results
-            found["heap_alloc"] = data["javaHeapAllocatedPeakKb"]
+            found["heap_file"] = data
             continue
         for b in data["benchmarks"]:
             found[(b["className"].split(".")[-1], b["name"])] = b
@@ -61,6 +64,8 @@ def read(b, how):
         return statistics.median(runs)
     if kind == "heap_mb":
         return statistics.median(b["metrics"][a]["runs"]) / 1024
+    if kind == "heap_file_mb":  # a list of KB, one a run, in HeapSampler's heap-alloc.json
+        return statistics.median(b[a]) / 1024
 
 
 def main(args):
@@ -80,17 +85,10 @@ def main(args):
         if only is not None and cls not in only:
             lines.append(f"NOT RUN  {label}: {cls} was not run in this partial run")
             continue
-        b = found.get((cls, test))
-        if how[0] == "heap_alloc_mb":
-            peaks = found.get("heap_alloc")
-            if not peaks:
-                lines.append(f"MISSING  {label}: no heap-alloc.json")
-                missed += 1
-                continue
-            value = statistics.median(peaks) / 1024
-            ok = value <= limit
-            missed += not ok
-            lines.append(f"{'PASS' if ok else 'MISS':8} {label}: {value:.3f} (budget <= {limit})")
+        b = found.get("heap_file") if how[0] == "heap_file_mb" else found.get((cls, test))
+        if how[0] == "heap_file_mb" and (b is None or not b.get(how[1])):
+            lines.append(f"MISSING  {label}: no {how[1]} in heap-alloc.json")
+            missed += 1
             continue
         if b is None:
             lines.append(f"MISSING  {label}: no result for {cls}.{test}")
@@ -101,8 +99,8 @@ def main(args):
         missed += not ok
         lines.append(f"{'PASS' if ok else 'MISS':8} {label}: {value:.3f} (budget <= {limit})")
     for cls, test, label, how in INFO:
-        b = found.get((cls, test))
-        if b is not None:
+        b = found.get("heap_file") if how[0] == "heap_file_mb" else found.get((cls, test))
+        if b is not None and (how[0] != "heap_file_mb" or b.get(how[1])):
             lines.append(f"INFO     {label}: {read(b, how):.1f}")
     text = "\n".join(lines)
     print(text)

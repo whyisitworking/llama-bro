@@ -64,10 +64,11 @@ fun seedTheApp() {
         seeded = device.wait(Until.hasObject(By.text(BIG_CHAT_TITLE)), SEED_POLL_MILLIS)
         if (seeded) break
         // the first launch decides its start screen before the seed has chosen the Chat list layout, so it opens on a
-        // new chat: Back goes to the list. Once there, keep pulling it to the top while chats arrive.
+        // new chat, and Back there closes the app (F248): start it again, which opens on the list once the seed has
+        // chosen it; the seed goes on in the same process. On the list, keep pulling it to the top while chats arrive.
         val list = device.findObject(By.res("chat_list"))
         // (UI Automator names a fling by where the content goes: UP reveals the top)
-        if (list == null) device.findObject(By.desc("Back"))?.click() else list.fling(Direction.UP)
+        if (list == null) instrumentation.context.startActivity(launch) else list.fling(Direction.UP)
     }
     check(seeded) { "the app never finished seeding" }
     device.pressHome()
