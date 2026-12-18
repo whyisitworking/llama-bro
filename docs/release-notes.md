@@ -10,6 +10,8 @@ client in llama.cpp.
 
 ## Unreleased
 
+- **A draft model's memory** (D293): the estimate counts the compute buffers a draft shares with its model once, as
+  upstream's fit does, so a DFlash load's automatic context is larger by up to the draft's compute buffers.
 - **`ModelConfig.chatInputSpecial`** (D291): false reads control tokens typed in a chat message, such as
   `<|im_end|>`, as plain text, so a message can't end its turn or open a role. True, upstream's default, keeps
   today's behaviour. Upstream marks it experimental and not a guard against prompt injection.

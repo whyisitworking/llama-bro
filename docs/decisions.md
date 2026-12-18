@@ -5408,5 +5408,25 @@ embedding or rerank input longer than the batch as an `invalid_request_error` (4
 `ErrorMappingTest.anInputPastTheBatchIsInputTooLong`).
 Consequences: Upstream's `--fit` counts a draft model's compute buffers once since b13435, as the draft shares the
 target's; the bridge's own context estimate (`lb_measure_ctx`) still adds them, so with a draft it picks a smaller
-context than upstream would. Left as it is until the owner decides. Speed statements measured at b13151 stay as
-measured until the phone pass.
+context than upstream would; D293 changes that. Speed statements measured at b13151 stay as measured until the phone
+pass.
+
+<a id="d293"></a>
+### D293. A draft's compute buffers count once in the context estimate, as upstream's fit counts them
+
+Status: Decided (2026-12-18, the owner: "match upstream's fit for draft compute"). Amends D290.
+
+Context: Since b13338 (#34202) a draft context paired with its target allocates its graphs in the target's compute
+buffers when both allow it (`llama_context::sched_shared_parent`), and since b13435 (#34318) upstream's fit counts
+the larger of the two, not their sum (`common_measure_memory`). A no-allocation probe still reports each context's own
+compute size (`llama_context::memory_breakdown`), so the bridge's `lb_measure_ctx` added the draft's on top of the
+target's. With Qwen3.5 4B and its DFlash draft at 4,096 tokens on the host that was 495 MiB too many: the draft
+counted 1,234 MiB, and the estimate was 1.15 times the load's peak.
+Decision: `lb_measure_ctx` builds the draft's probe context itself, paired with the target's probe, and when both
+contexts report their compute shareable (`llama_get_compute_shareable`) on the same devices, the draft adds only what
+its compute needs beyond the target's on each row. Otherwise both are counted, as upstream does.
+Consequences: With the draft the estimate falls by up to the draft's compute buffers, so the automatic context grows
+by that much memory: 739 MiB for the draft on the host, 4,565 MiB in all against a 4,390 MiB peak (1.04). The
+bridge still does not count an MTP context, which upstream's fit adds with the target's weights; that is not changed
+here. Test: native `fit_counts_shared_draft_compute_once` (fails without the change: the draft counted its whole
+standalone size); `dflash_fit_matches_load_rss` still holds within its bounds.

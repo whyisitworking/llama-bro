@@ -5,6 +5,8 @@
 
 #include "chat.h"
 #include "common.h"
+#include "fit.h"
+#include "speculative.h"
 #include "ggml-backend.h"
 #include "gguf.h"
 #include "server-queue.h"
@@ -1213,6 +1215,46 @@ static void fit_counts_the_draft() {
                  (long long) draft_report.at("draft_mib_min").get<int64_t>());
 }
 
+// D293: a DFlash draft shares its target's compute buffers on the CPU, so the estimate counts them once, as upstream's
+// fit does; before, it added the draft's own compute buffers as well. The old count is rebuilt here from upstream's
+// measurement of the draft alone, paired with a target probe as the bridge pairs it.
+static void fit_counts_shared_draft_compute_once() {
+    init_runtime();
+    constexpr uint32_t n_ctx = 4096;
+    common_params p;
+    LB_CHECK(lb_parse_model_config(dflash_config(), p).ok());
+    int64_t draft_bytes = 0;
+    lb_measure_ctx(p, n_ctx, nullptr, &draft_bytes);
+
+    llama_model_params mparams = common_model_params_to_llama(p);
+    mparams.no_alloc = true;
+    mparams.load_mode = LLAMA_LOAD_MODE_NONE;
+    llama_context_params cparams = common_context_params_to_llama(p);
+    cparams.n_ctx = n_ctx;
+    llama_model_ptr target(llama_model_load_from_file(p.model.path.c_str(), mparams));
+    LB_CHECK(target != nullptr);
+    llama_context_ptr target_ctx(llama_init_from_model(target.get(), cparams));
+    LB_CHECK(target_ctx != nullptr);
+    common_params p_dft = common_base_params_to_speculative(p);
+    llama_model_params dft_mparams = common_model_params_to_llama(p_dft);
+    llama_context_params dft_cparams = common_context_params_to_llama(p_dft);
+    dft_cparams.n_ctx = n_ctx;
+    dft_cparams.n_rs_seq = 0;
+    dft_cparams.ctx_other = target_ctx.get();
+    int64_t alone = 0;
+    int64_t alone_compute = 0;
+    for (const auto & row : common_fit_measure(p_dft.model.get_paths(), &dft_mparams, &dft_cparams, nullptr, nullptr,
+                                               GGML_LOG_LEVEL_ERROR)) {
+        alone += static_cast<int64_t>(row.model + row.context + row.compute);
+        alone_compute += static_cast<int64_t>(row.compute);
+    }
+    std::fprintf(stderr, "draft at %u: counted %lld bytes, alone %lld, its compute %lld\n", n_ctx,
+                 (long long) draft_bytes, (long long) alone, (long long) alone_compute);
+    LB_CHECK(alone_compute > 0);
+    LB_CHECK(draft_bytes < alone);
+    LB_CHECK(draft_bytes >= alone - alone_compute);
+}
+
 // The process's peak memory in MiB, and the peak compressed: the most of it the host's compressor ever held at once
 // (task_vm_info's compressed_peak, a lifetime peak, not the amount at the footprint's peak). On macOS the footprint
 // ledger's peak, not ru_maxrss: macOS compresses resident pages when the host is short of memory, and they leave the
@@ -1246,8 +1288,9 @@ static peak_memory measure_peak_memory() {
 // the DFlash draft at 4096 tokens and answering once. Measured 5,793 projected vs 5,587-5,770 MiB peak footprint
 // at b12352 (1.00-1.04, F160; F90's lb-run run peaked at 5,576 RSS). Since b12479 the load's staging buffer gives
 // its pages back on Apple as soon as it is freed, so the peak is 5,150 MiB (1.125, F164). The target's recurrent
-// state counted twice (+754 MiB) would give about 1.27, above the bound. Under heavy host pressure the footprint
-// can still drop (F160). Runs alone in its process.
+// state counted twice (+754 MiB) would give about 1.27, above the bound. Since D293 the draft's compute buffers, which
+// share the target's, count once: 4,565 projected against a 4,390 MiB peak at b13458 (1.04). Under heavy host
+// pressure the footprint can still drop (F160). Runs alone in its process.
 static void dflash_fit_matches_load_rss() {
     init_runtime();
     common_params draft;
@@ -2910,6 +2953,7 @@ int main(int argc, char ** argv) {
         {"dflash_missing_file_is_file_not_found", dflash_missing_file_is_file_not_found},
         {"dflash_loads_and_drafts", dflash_loads_and_drafts},
         {"fit_counts_the_draft", fit_counts_the_draft},
+        {"fit_counts_shared_draft_compute_once", fit_counts_shared_draft_compute_once},
         {"dflash_fit_matches_load_rss", dflash_fit_matches_load_rss},
         {"runtime_init_different_config_fails", runtime_init_different_config_fails},
         {"devices_lists_cpu", devices_lists_cpu},
