@@ -5,7 +5,7 @@ templates, tool calls, thinking, prompt cache and sampling as `llama-server`, wi
 (coroutines and `Flow`). Package `com.suhel.llamabro`.
 
 ```kotlin
-implementation(platform("io.github.whyisitworking:llamabro-bom:2.4.0-alpha"))   // the BOM: one version for every module
+implementation(platform("io.github.whyisitworking:llamabro-bom:2.5.0-alpha"))   // the BOM: one version for every module
 
 implementation("io.github.whyisitworking:llamabro")
 implementation("io.github.whyisitworking:llamabro-hexagon")   // optional: the Snapdragon NPU
@@ -455,7 +455,7 @@ plugins {
 
 dependencies {
     implementation("io.github.whyisitworking:llamabro-typed")
-    ksp(platform("io.github.whyisitworking:llamabro-bom:2.4.0-alpha"))   // ksp doesn't see the BOM on implementation
+    ksp(platform("io.github.whyisitworking:llamabro-bom:2.5.0-alpha"))   // ksp doesn't see the BOM on implementation
     ksp("io.github.whyisitworking:llamabro-typed-ksp")
 }
 ```

@@ -10,6 +10,11 @@ client in llama.cpp.
 
 ## Unreleased
 
+## 2.5.0-alpha
+
+llama.cpp moves to b13458, which reads prompts faster on the Adreno GPU, and a DFlash draft now leaves room for a
+larger context. A new `ModelConfig` option reads control tokens typed in a message as plain text.
+
 - **A draft model's memory** (D293): the estimate counts the compute buffers a draft shares with its model once, as
   upstream's fit does, so a DFlash load's automatic context is larger by up to the draft's compute buffers.
 - **`ModelConfig.chatInputSpecial`** (D291): false reads control tokens typed in a chat message, such as

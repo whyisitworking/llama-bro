@@ -105,10 +105,10 @@ Full feature list: [demo app guide](demo/README.md) · [privacy policy](PRIVACY.
 
 | Version | Date | What you get |
 |---|---|---|
+| **2.5.0-alpha** | Dec 18 | llama.cpp b13458; prompts read faster on the GPU; DFlash fits a larger context. |
 | **2.4.0-alpha** | Dec 11 | llama.cpp b13151; chats compact before the context fills; a breakdown of what fills it. |
 | **2.3.0-alpha** | Dec 6 | Demo app in eight more languages; in-app reply reports. |
 | **2.2.1-alpha** | Dec 5 | llama.cpp b12979; the NPU reads prompts about 70% faster. |
-| **2.1.1-alpha**, **2.1.0-alpha** | Nov 26 | HTTP server and document retrieval modules. |
 
 Full history: [release notes](docs/release-notes.md).
 
@@ -119,7 +119,7 @@ Maven Central. Requires Android 10+ on arm64-v8a and Kotlin 2.2+.
 ```toml
 # gradle/libs.versions.toml
 [versions]
-llamabro = "2.4.0-alpha"
+llamabro = "2.5.0-alpha"
 
 [libraries]
 llamabro-bom        = { module = "io.github.whyisitworking:llamabro-bom", version.ref = "llamabro" }
@@ -151,14 +151,14 @@ dependencies {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation(platform("io.github.whyisitworking:llamabro-bom:2.4.0-alpha"))
+    implementation(platform("io.github.whyisitworking:llamabro-bom:2.5.0-alpha"))
     implementation("io.github.whyisitworking:llamabro")       // engine
     implementation("io.github.whyisitworking:llamabro-hub")   // Hugging Face downloads
 }
 ```
 
 Or omit the BOM and give every module the same version:
-`implementation("io.github.whyisitworking:llamabro:2.4.0-alpha")`.
+`implementation("io.github.whyisitworking:llamabro:2.5.0-alpha")`.
 
 </details>
 
