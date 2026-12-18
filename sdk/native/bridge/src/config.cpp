@@ -105,7 +105,7 @@ const ConfigOption kConfigOptions[] = {
     {"embeddings", Kind::Switch, "--embeddings"},
     {"pooling", Kind::Str, "--pooling"},
     {"reranking", Kind::Switch, "--reranking"},
-    // false reads control tokens in chat messages as plain text (D290); the bridge never turns off Jinja, which
+    // false reads control tokens in chat messages as plain text (D291); the bridge never turns off Jinja, which
     // upstream's server_setup_features requires for it
     {"chat_input_special", Kind::Bool, "--chat-input-special", "--no-chat-input-special"},
 };

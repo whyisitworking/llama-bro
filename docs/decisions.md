@@ -5351,8 +5351,8 @@ Consequences: `results.json` gains a `state` list per arm at the next run; the R
 it. The serial is still never written.
 Test: `sdk/scripts/tests/bench-sh-test.sh`, `happy_two_rounds`.
 
-<a id="d289"></a>
-### D289. llama.cpp is pinned at b13338 (upstream master on 2026-12-15)
+<a id="d290"></a>
+### D290. llama.cpp is pinned at b13338 (upstream master on 2026-12-15)
 
 Status: Decided (2026-12-16). Amends D270.
 
@@ -5370,8 +5370,8 @@ the graph and Hexagon still has no `ARANGE`. The bridge's copies of upstream hel
 client are unchanged upstream (`chat.service.ts` changed only its request URLs), so only their citations move.
 Consequences: Speed statements measured at b13151 stay as measured until retested.
 
-<a id="d290"></a>
-### D290. `ModelConfig.chatInputSpecial` is upstream's `--chat-input-special`
+<a id="d291"></a>
+### D291. `ModelConfig.chatInputSpecial` is upstream's `--chat-input-special`
 
 Status: Decided (2026-12-16).
 

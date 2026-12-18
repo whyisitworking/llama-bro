@@ -16,7 +16,7 @@
   <a href="https://central.sonatype.com/namespace/io.github.whyisitworking"><img src="https://img.shields.io/maven-central/v/io.github.whyisitworking/llamabro?color=7B44F6&label=Maven%20Central" alt="Maven Central"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-7B44F6" alt="License: Apache-2.0"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Android-10%2B%20%C2%B7%20arm64-7B44F6" alt="Android 10 and up, arm64"></a>
-  <a href="docs/decisions.md#d289"><img src="https://img.shields.io/badge/llama.cpp-b13338-7B44F6" alt="llama.cpp build b13338"></a>
+  <a href="docs/decisions.md#d290"><img src="https://img.shields.io/badge/llama.cpp-b13338-7B44F6" alt="llama.cpp build b13338"></a>
 </p>
 
 <p align="center">
@@ -398,7 +398,7 @@ Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a 
 | Phone | <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, <!-- bench:meta.soc -->Snapdragon 8 Elite<!-- /bench -->, <!-- bench:meta.ramGb -->16<!-- /bench --> GB RAM |
 | Chips | Hexagon v79 NPU, Adreno 830 GPU |
 | System | Android <!-- bench:meta.android -->17<!-- /bench --> |
-| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13338 ([D289](docs/decisions.md#d289)), not benchmarked yet; the build before it measured no slower and the NPU read prompts faster ([F235](docs/research/findings.md#f235)) |
+| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13338 ([D290](docs/decisions.md#d290)), not benchmarked yet; the build before it measured no slower and the NPU read prompts faster ([F235](docs/research/findings.md#f235)) |
 | Model | Qwen3.5 4B, Q4_K_M |
 | Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds, whose [lowest and highest](BENCHMARKS.md#two-models-on-each-chip) are listed |
 | Drafting | A code edit, up to 256 tokens out; one run with it, one without |

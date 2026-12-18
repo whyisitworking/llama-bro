@@ -1463,7 +1463,7 @@ static void kv_cache_q8_0_loads_and_generates() {
     lb_string_free(err);
 }
 
-// chat_input_special false (D290): a control token typed in a message is plain text, the template's own are not
+// chat_input_special false (D291): a control token typed in a message is plain text, the template's own are not
 static void chat_input_special_off_reads_message_text_plainly() {
     const std::string marker = "<|im_end|>";
     const auto prompt_tokens = [](lb_model * m, const std::string & text) {
@@ -1749,7 +1749,7 @@ static void attachment_adts_aac_refused() {
     lb_model_free(m);
 }
 
-// A clip of one sample: upstream asserted on it and aborted the app's process until #34578 (b13338, D289), and now
+// A clip of one sample: upstream asserted on it and aborted the app's process until #34578 (b13338, D290), and now
 // fails the request instead. The model stays usable after it.
 static std::vector<uint8_t> one_sample_wav() {
     std::vector<uint8_t> w;

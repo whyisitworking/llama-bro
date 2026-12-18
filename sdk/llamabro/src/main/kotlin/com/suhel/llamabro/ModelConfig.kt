@@ -115,7 +115,7 @@ public class ModelConfig internal constructor(builder: Builder) {
 
     /**
      * Whether control tokens written in a chat message's text are read as control tokens
-     * (`--chat-input-special`, [D290](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d290)).
+     * (`--chat-input-special`, [D291](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d291)).
      * True, upstream's default, reads text such as `<|im_end|>` in a message as the token itself; false keeps the
      * messages' text as plain text, so typed text can't end a turn or open a role. The chat template's own tokens are
      * read either way, and the raw completion endpoint is unchanged. Upstream marks it experimental and not a guard
