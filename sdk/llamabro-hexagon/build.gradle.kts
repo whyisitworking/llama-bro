@@ -11,6 +11,7 @@ description = "The optional Qualcomm Hexagon NPU backend for Llama Bro."
 // by sdk/native/scripts/build-backends.sh. Being on the classpath is enough: the core finds it through the manifest.
 android {
     namespace = "com.suhel.llamabro.hexagon"
+    defaultConfig { testInstrumentationRunner = "com.suhel.llamabro.hexagon.StallTestRunner" }
 }
 
 llamabroBackend {

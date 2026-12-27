@@ -546,11 +546,11 @@ Two kinds, as in Kotlin itself:
 
 - **Something failed at run time**: a `LlamaBroException`, sealed, with the underlying error as its `cause`.
   `InvalidRequest` (a picture, clip, file or request body that can't be sent), `ContextExceeded` (prompt and context
-  sizes), `InputTooLong` (an embedding or rerank input past the batch), `NotSupported`, `Unavailable`, `ServerError`
-  (also a reply the SDK couldn't read, with status 200), `ModelLoadFailed` (`reason` `FileNotFound`,
-  `InsufficientMemory` or `Other`, with llama.cpp's own reason in the message), `DeviceUnavailable`
-  (`DevicePolicy.Only` couldn't be met), `ModelClosed`, `CompactionTruncated`, and `Busy` (a second operation on a busy
-  conversation). Catch these.
+  sizes), `InputTooLong` (an embedding or rerank input past the batch), `NotSupported`, `Unavailable`, `DeviceStalled`
+  (the chip stopped answering and was reset: send the request again), `ServerError` (also a reply the SDK couldn't
+  read, with status 200), `ModelLoadFailed` (`reason` `FileNotFound`, `InsufficientMemory` or `Other`, with
+  llama.cpp's own reason in the message), `DeviceUnavailable` (`DevicePolicy.Only` couldn't be met), `ModelClosed`,
+  `CompactionTruncated`, and `Busy` (a second operation on a busy conversation). Catch these.
 - **The API used wrongly**: `IllegalArgumentException` for a bad argument (a negative `memoryReserveMib`,
   `Speculative.DFlash` with no draft file, a voice the model doesn't have) and `IllegalStateException` for the wrong
   state (`LlamaBro.create` with another config than the first one, `embed` on a chat model, `compact` with nothing to

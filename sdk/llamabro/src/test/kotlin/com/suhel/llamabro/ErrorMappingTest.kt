@@ -93,6 +93,13 @@ class ErrorMappingTest {
     }
 
     @Test
+    fun aDeviceThatStoppedAnsweringIsDeviceStalled() {
+        val e = ErrorMapping.fromBody(500, body("device_error"))
+        assertTrue("$e", e is LlamaBroException.DeviceStalled)
+        assertEquals("m", e.message)
+    }
+
+    @Test
     fun otherTypesAreServerErrorWithStatus() {
         val e = ErrorMapping.fromBody(500, """{"error":{"code":500,"message":"boom","type":"server_error"}}""")
         e as LlamaBroException.ServerError

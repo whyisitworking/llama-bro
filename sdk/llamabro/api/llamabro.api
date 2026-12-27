@@ -323,6 +323,9 @@ public final class com/suhel/llamabro/LlamaBroException$ContextExceeded : com/su
 	public final fun getPromptTokens ()Ljava/lang/Integer;
 }
 
+public final class com/suhel/llamabro/LlamaBroException$DeviceStalled : com/suhel/llamabro/LlamaBroException {
+}
+
 public final class com/suhel/llamabro/LlamaBroException$DeviceUnavailable : com/suhel/llamabro/LlamaBroException {
 	public final fun getKind ()Lcom/suhel/llamabro/DeviceKind;
 }

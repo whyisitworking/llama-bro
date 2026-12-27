@@ -48,6 +48,14 @@ public sealed class LlamaBroException(message: String, cause: Throwable?) : Exce
     /** The server can't take the request now (`unavailable_error`). */
     public class Unavailable internal constructor(message: String) : LlamaBroException(message, null)
 
+    /**
+     * The chip that runs the model stopped answering in the middle of the request, and was reset (`device_error`,
+     * [D296](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d296)). The message names the
+     * device, `HTP0` for the NPU. The model stays loaded: send the request again. Every request running on the model
+     * fails with it, and what was cached of earlier prompts is read again.
+     */
+    public class DeviceStalled internal constructor(message: String) : LlamaBroException(message, null)
+
     /** Any other llama-server error, with its HTTP status; or a reply the SDK couldn't read (status 200). */
     public class ServerError internal constructor(
         /** The HTTP status llama-server answered with; 200 for a reply the SDK couldn't read. */

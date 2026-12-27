@@ -73,6 +73,9 @@ internal object ErrorMapping {
 
             "unavailable_error" -> LlamaBroException.Unavailable(message)
 
+            // ours, not upstream's: sdk/native/patches/0011
+            "device_error" -> LlamaBroException.DeviceStalled(message)
+
             else -> undecodable(status, message) ?: LlamaBroException.ServerError(status, message)
         }
     }
