@@ -1,0 +1,429 @@
+From: ours (F240, F250, F251, D296), unposted
+Subject: hexagon : give up on an NPU that stops answering after 10 s, and open its session again
+
+diff --git a/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
+index 39d5660..2515220 100644
+--- a/ggml/src/ggml-hexagon/ggml-hexagon.cpp
++++ b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
+@@ -304,6 +304,32 @@ struct ggml_hexagon_event {
+     uint32_t               seq          = 0;
+ };
+ 
++// How long the host waits for one response before it gives the NPU up. The longest normal wait measured is 188 ms.
++static constexpr int64_t HTP_RSP_LIMIT_MS = 10000;
++
++// How long an event's fence is polled before the responses are read for it
++static constexpr int64_t HTP_EVENT_SPIN_MS = 1000;
++
++// Responses given up on since the backend was loaded, for ggml_backend_stall_count
++static std::atomic<uint64_t>     g_stall_count{0};
++static std::atomic<const char *> g_stall_device{nullptr};
++
++// For tests: with GGML_HEXAGON_TEST_STALL set when the backend loads, setting it to 1 at any time keeps the next
++// response from the host, once. Not looked at again otherwise.
++static bool opt_test_stall = false;
++
++static bool take_test_stall() {
++    if (!opt_test_stall) {
++        return false;
++    }
++    const char * v = getenv("GGML_HEXAGON_TEST_STALL");
++    if (!v || strcmp(v, "1") != 0) {
++        return false;
++    }
++    setenv("GGML_HEXAGON_TEST_STALL", "0", 1);
++    return true;
++}
++
+ struct ggml_hexagon_session {
+     std::string      name;
+     remote_handle64  handle;
+@@ -317,6 +343,7 @@ struct ggml_hexagon_session {
+     bool             valid_handle;
+     bool             valid_queue;
+     bool             valid_iface;
++    bool             lost = false;  // the NPU stopped answering and its process was killed, until recover()
+ 
+     ggml_hexagon_opbatch* op_batch;
+     ggml_hexagon_opqueue* op_queue;
+@@ -352,7 +379,11 @@ struct ggml_hexagon_session {
+     const char* c_name() const { return name.c_str(); }
+ 
+     void allocate(const ggml_hexagon_device_config & config) noexcept(false);
+-    void release() noexcept(true);
++    void release(bool keep_shm = false) noexcept(true);
++    void give_up(int64_t waited_ms);
++    void drop_mappings();
++    void recover() noexcept(false);
++    bool try_recover();
+ 
+     uint8_t *   alloc_fence(uint32_t n_slots = 1);
+     void        free_fence(void * ptr, uint32_t n_slots = 1);
+@@ -621,6 +652,14 @@ struct ggml_hexagon_fence_buffer : public ggml_hexagon_shared_buffer {
+         return ptr;
+     }
+ 
++    void complete_all(uint32_t seq) {
++        for (uint32_t i = 0; i < slot_head; i++) {
++            auto * fence = reinterpret_cast<volatile std::atomic<uint32_t> *>(data + (size_t) i * HTP_FENCE_SLOT_SIZE);
++            fence[1].store(HTP_STATUS_OK, std::memory_order_relaxed);
++            fence[0].store(seq, std::memory_order_release);
++        }
++    }
++
+     void free_slot(void * ptr, uint32_t n_slots = 1) {
+         if (!ptr) return;
+         uint32_t slot = ((uint8_t *) ptr - data) / HTP_FENCE_SLOT_SIZE;
+@@ -662,6 +701,10 @@ inline ggml_tensor ggml_hexagon_session::make_fence_tensor(const volatile void *
+ 
+ static void ggml_backend_hexagon_buffer_free_buffer(ggml_backend_buffer_t buffer) {
+     auto sbuf = static_cast<ggml_hexagon_shared_buffer *>(buffer->context);
++    // the driver keeps the memory a killed session had mapped until a new one opens
++    if (sbuf->sess->lost) {
++        sbuf->sess->try_recover();
++    }
+     sbuf->sess->buffers.erase(sbuf);
+     sbuf->sess->unclone_buffer(sbuf);
+     delete sbuf;
+@@ -1917,6 +1960,10 @@ void ggml_hexagon_session::flush_pending(bool all) {
+         }
+     }
+ 
++    if (this->lost) {
++        return; // nothing is pending: give_up() dropped it
++    }
++
+     while (this->batch_rsp_seq < this->batch_req_seq) {
+         struct htp_opbatch_rsp rsp;
+         uint32_t               rsp_size;
+@@ -1930,15 +1977,34 @@ void ggml_hexagon_session::flush_pending(bool all) {
+             ? std::chrono::steady_clock::now() + std::chrono::milliseconds(opt_oppoll)
+             : std::chrono::steady_clock::time_point::max();
+ 
++        // a group's sessions wait for each other on the NPU, so one of them can't be reset alone
++        const bool    limited   = this->mdev.count <= 1;
++        const int64_t t_start   = ggml_time_ms();
++        const bool    withheld  = limited && take_test_stall();
++        bool          last_read = false;
++
+         int err = 0;
+         for (;;) {
+             const uint32_t timeo = (opt_oppoll == 1 || (opt_oppoll > 1 && std::chrono::steady_clock::now() < poll_deadline))
+                 ? 0 : DSPQUEUE_TIMEOUT;
+ 
+-            err = dspqueue_read(this->queue, &flags, 1, &n_dbufs, &dbuf, sizeof(rsp), &rsp_size, (uint8_t *) &rsp, timeo);
++            if (withheld) {
++                std::this_thread::sleep_for(std::chrono::milliseconds(100));
++                err = AEE_EEXPIRED;
++            } else {
++                err = dspqueue_read(this->queue, &flags, 1, &n_dbufs, &dbuf, sizeof(rsp), &rsp_size, (uint8_t *) &rsp, timeo);
++            }
+             if (err != AEE_EEXPIRED && err != AEE_EWOULDBLOCK) {
+                 break;
+             }
++            if (const int64_t waited = ggml_time_ms() - t_start; limited && waited > HTP_RSP_LIMIT_MS) {
++                // Android may have frozen the process meanwhile, and the response be there: read once more
++                if (last_read) {
++                    give_up(waited);
++                    return;
++                }
++                last_read = true;
++            }
+         }
+ 
+         if (err != 0) {
+@@ -1978,7 +2044,74 @@ void ggml_hexagon_session::start_batch() {
+     }
+ }
+ 
++// The NPU owes a response and does not send it. Its side may be stuck in an op, so a normal stop, which joins its
++// thread, could wait as well: kill its process. The buffers are host memory and stay; only their mappings are gone.
++void ggml_hexagon_session::give_up(int64_t waited_ms) {
++    remote_rpc_process_clean_params params{};
++    params.domain = (int) this->domain_id;
++    const int err = remote_session_control(FASTRPC_REMOTE_PROCESS_KILL, (void *) &params, sizeof(params));
++
++    GGML_LOG_ERROR("ggml-hex: %s stopped answering : batch %llu of %llu, waited %lld ms, kill 0x%x\n", this->c_name(),
++                   (unsigned long long) this->batch_rsp_seq + 1, (unsigned long long) this->batch_req_seq,
++                   (long long) waited_ms, (unsigned) err);
++
++    drop_mappings();
++
++    this->lost          = true;
++    this->valid_iface   = false;
++    this->last_error    = HTP_STATUS_INTERNAL_ERR;
++    this->batch_rsp_seq = this->batch_req_seq.load();
++    g_stall_device = ggml_backend_dev_name(this->dev);
++    g_stall_count++;
++}
++
++void ggml_hexagon_session::drop_mappings() {
++    auto drop = [&](ggml_hexagon_shared_buffer * sbuf) {
++        if (sbuf->mapped) {
++            fastrpc_munmap(this->domain_id, sbuf->fd(), (void *) sbuf->base(), sbuf->size());
++            sbuf->mapped = false;
++        }
++    };
++    for (auto * sbuf : this->buffers) {
++        drop(sbuf);
++    }
++    for (auto & [fd, clone] : this->cloned_buffers) {
++        drop(clone.get());
++    }
++    drop(this->shm_buf);
++}
++
++// Opens the session again after give_up(); the buffers are mapped again as batches use them.
++void ggml_hexagon_session::recover() noexcept(false) {
++    drop_mappings(); // an earlier try may have failed halfway
++    release(/* keep_shm = */ true);
++    this->cached_uid = 0;
++    this->cached_nodes.clear();
++    allocate(this->dev_ctx->config);
++    // what the fences stood for was dropped with its batch: nobody must wait for it, here or on the NPU
++    this->fence_buf->complete_all(this->fence_seq);
++    this->lost = false;
++    GGML_LOG_WARN("ggml-hex: %s answers again in a new session\n", this->c_name());
++}
++
++bool ggml_hexagon_session::try_recover() {
++    try {
++        recover();
++        return true;
++    } catch (const std::exception & exc) {
++        GGML_LOG_ERROR("ggml-hex: %s could not open a new session: %s\n", this->c_name(), exc.what());
++        this->last_error = HTP_STATUS_INTERNAL_ERR;
++        return false;
++    }
++}
++
+ void ggml_hexagon_session::flush_batch(size_t min_ops) {
++    if (this->lost) {
++        if (op_batch) {
++            op_batch->reset();
++        }
++        return;
++    }
+     if (op_batch->n_ops < min_ops) { return; }
+ 
+     op_batch->sort_buffers();
+@@ -1993,6 +2126,10 @@ void ggml_hexagon_session::flush_batch(size_t min_ops) {
+ 
+     if (!op_queue->push(req, dbuf, op_batch, seq)) {
+         flush_pending(false);
++        if (this->lost) {
++            op_batch->reset();
++            return;
++        }
+         op_queue->push(req, dbuf, op_batch, seq);
+     }
+ 
+@@ -2516,11 +2653,18 @@ void ggml_hexagon_session::allocate(const ggml_hexagon_device_config & config) n
+     const size_t fence_offset = GGML_PAD(opq_size, HEX_L2_LINE_SIZE);
+     const size_t fence_size   = ggml_hexagon_fence_buffer::size_of(n_fences);
+ 
+-    this->shm_buf   = new ggml_hexagon_shared_buffer(this, fence_offset + fence_size, true /* pinned */);
+-    this->op_queue  = new ggml_hexagon_opqueue(this->shm_buf, 0, opt_opbatch, opt_opqueue);
+-    this->fence_buf = new ggml_hexagon_fence_buffer(this->shm_buf, &dev_ctx->fence_buffer_type, fence_offset, n_fences);
+-    if (this->mdev.count > 1) {
+-        this->mdev_fence_slot = this->alloc_fence(this->mdev.count);
++    const bool keep_shm = this->shm_buf != nullptr; // see recover()
++    if (keep_shm) {
++        this->shm_buf->mmap();
++    } else {
++        this->shm_buf = new ggml_hexagon_shared_buffer(this, fence_offset + fence_size, true /* pinned */);
++    }
++    this->op_queue = new ggml_hexagon_opqueue(this->shm_buf, 0, opt_opbatch, opt_opqueue);
++    if (!keep_shm) {
++        this->fence_buf = new ggml_hexagon_fence_buffer(this->shm_buf, &dev_ctx->fence_buffer_type, fence_offset, n_fences);
++        if (this->mdev.count > 1) {
++            this->mdev_fence_slot = this->alloc_fence(this->mdev.count);
++        }
+     }
+ 
+     if (!opt_vmem) {
+@@ -2553,7 +2697,8 @@ void ggml_hexagon_session::allocate(const ggml_hexagon_device_config & config) n
+     }
+ }
+ 
+-void ggml_hexagon_session::release() noexcept(true) {
++// keep_shm: for recover(), as the events of live contexts point into the fences
++void ggml_hexagon_session::release(bool keep_shm) noexcept(true) {
+     GGML_LOG_INFO("ggml-hex: releasing session: %s\n", this->name.c_str());
+ 
+     this->mdev.sessions.clear();
+@@ -2568,23 +2713,26 @@ void ggml_hexagon_session::release() noexcept(true) {
+         }
+     }
+ 
+-    for (auto & it : this->cpy_fence_slots) {
+-        free_fence((void *) it.second, 1);
+-    }
+-    this->cpy_fence_slots.clear();
+-
+-    if (this->fence_buf) {
+-        unclone_buffer(this->fence_buf);
+-        delete this->fence_buf;
+-        this->fence_buf = nullptr;
+-    }
+-
+     delete this->op_batch;
+     delete this->op_queue;
+-    delete this->shm_buf;
+     this->op_batch = nullptr;
+     this->op_queue = nullptr;
+-    this->shm_buf  = nullptr;
++
++    if (!keep_shm) {
++        for (auto & it : this->cpy_fence_slots) {
++            free_fence((void *) it.second, 1);
++        }
++        this->cpy_fence_slots.clear();
++
++        if (this->fence_buf) {
++            unclone_buffer(this->fence_buf);
++            delete this->fence_buf;
++            this->fence_buf = nullptr;
++        }
++
++        delete this->shm_buf;
++        this->shm_buf = nullptr;
++    }
+ 
+     while (!this->cloned_buffers.empty()) {
+         release_buffer(this->cloned_buffers.begin()->second.get());
+@@ -2607,7 +2755,9 @@ void ggml_hexagon_session::release() noexcept(true) {
+ 
+     if (this->valid_queue) {
+         err = dspqueue_close(queue);
+-        if (err != 0) {
++        if (err != 0 && this->lost) {
++            GGML_LOG_WARN("ggml-hex: %s dspqueue_close after a kill: 0x%08x\n", this->c_name(), (unsigned) err);
++        } else if (err != 0) {
+             GGML_ABORT("ggml-hex: dspqueue_close failed: 0x%08x\n", (unsigned) err);
+         }
+     }
+@@ -2615,6 +2765,10 @@ void ggml_hexagon_session::release() noexcept(true) {
+     if (this->valid_handle) {
+         htp_iface_close(this->handle);
+     }
++
++    // recover() may call this again if the new session could not be opened
++    this->valid_queue  = false;
++    this->valid_handle = false;
+ }
+ 
+ ggml_hexagon_session::ggml_hexagon_session(const ggml_hexagon_device_config & config, ggml_backend_dev_t dev, uint32_t mdev_idx, uint32_t mdev_count) noexcept(false) {
+@@ -2713,6 +2867,10 @@ static void ggml_hexagon_graph_append_opnode(
+ static ggml_status ggml_backend_hexagon_graph_compute(ggml_backend_t backend, ggml_cgraph * graph) {
+     auto sess = static_cast<ggml_hexagon_session *>(backend->context);
+ 
++    if (sess->lost && !sess->try_recover()) {
++        return GGML_STATUS_FAILED;
++    }
++
+     if (sess->last_error > HTP_STATUS_OK) {
+         return GGML_STATUS_FAILED;
+     }
+@@ -2775,7 +2933,7 @@ static void ggml_backend_hexagon_synchronize(ggml_backend_t backend) {
+ 
+     // Wait until all pending ops complete
+     sess->flush_sync();
+-    if (sess->last_error > HTP_STATUS_OK) {
++    if (sess->last_error > HTP_STATUS_OK && !sess->lost) {
+         GGML_ABORT("ggml-hex: %s synchronize failed : dsp-error %s\n", sess->c_name(), status_to_str(sess->last_error));
+     }
+ }
+@@ -3091,7 +3249,18 @@ static void ggml_hexagon_event_synchronize(ggml_backend_dev_t dev, ggml_hexagon_
+         hex_event->sess->flush_async();
+     }
+ 
++    const int64_t t_start = ggml_time_ms();
+     while (true) {
++        // far past a normal wait: read the responses instead, as flush_pending() has the limit
++        if (const int64_t waited = ggml_time_ms() - t_start; waited > HTP_EVENT_SPIN_MS) {
++            hex_event->sess->flush_pending();
++            if (!hex_event->sess->lost && (int32_t)(fence[0].load(std::memory_order_acquire) - hex_event->seq) < 0) {
++                hex_event->sess->give_up(waited); // every response is here, so the fence will not come
++            }
++        }
++        if (hex_event->sess->lost) {
++            return;
++        }
+         if ((int32_t)(fence[0].load(std::memory_order_acquire) - hex_event->seq) >= 0) {
+             uint32_t status = fence[1].load(std::memory_order_acquire);
+             if (status > HTP_STATUS_OK) {
+@@ -3166,7 +3335,7 @@ static void ggml_backend_hexagon_get_tensor_async(ggml_backend_t backend, const
+     HEX_VERBOSE("ggml-hex: %s get-tensor-async %s : data %p offset %zu size %zu usage %d\n",
+                 sess->c_name(), tensor->name, data, offset, size, tensor->buffer ? (int) tensor->buffer->usage : -1);
+     sess->flush_sync();
+-    if (sess->last_error > HTP_STATUS_OK) {
++    if (sess->last_error > HTP_STATUS_OK && !sess->lost) {
+         GGML_ABORT("ggml-hex: %s get-tensor-async failed : dsp-error %s\n", sess->c_name(), status_to_str(sess->last_error));
+     }
+     ggml_backend_tensor_get(tensor, data, offset, size);
+@@ -3198,7 +3367,7 @@ static void ggml_backend_hexagon_get_tensor_2d_async(ggml_backend_t backend,
+     HEX_VERBOSE("ggml-hex: %s get-tensor-2d-async %s : data %p offset %zu size %zu n_copies %zu stride_tensor %zu stride_data %zu usage %d\n",
+                 sess->c_name(), tensor->name, data, offset, size, n_copies, stride_tensor, stride_data, tensor->buffer ? (int) tensor->buffer->usage : -1);
+     sess->flush_sync();
+-    if (sess->last_error > HTP_STATUS_OK) {
++    if (sess->last_error > HTP_STATUS_OK && !sess->lost) {
+         GGML_ABORT("ggml-hex: %s get-tensor-2d-async failed : dsp-error %s\n", sess->c_name(), status_to_str(sess->last_error));
+     }
+     ggml_backend_tensor_get_2d(tensor, data, offset, size, n_copies, stride_tensor, stride_data);
+@@ -3558,6 +3727,14 @@ static ggml_backend_buffer_type_t ggml_backend_hexagon_split_buffer_type(int mai
+     return &dev_ctx->buffer_type;
+ }
+ 
++// How many times a device was given up on since the backend was loaded. The pass that was running got no result, and
++// ggml_backend_synchronize can't say so: a caller compares this before and after. *device is the last
++// one's name, or NULL.
++static uint64_t ggml_backend_hexagon_stall_count(const char ** device) {
++    *device = g_stall_device;
++    return g_stall_count;
++}
++
+ static void * ggml_backend_hexagon_get_proc_address(ggml_backend_reg_t reg, const char * name) {
+     GGML_UNUSED(reg);
+     if (strcmp(name, "ggml_backend_split_buffer_type") == 0) {
+@@ -3572,6 +3749,9 @@ static void * ggml_backend_hexagon_get_proc_address(ggml_backend_reg_t reg, cons
+     if (strcmp(name, "ggml_backend_comm_allreduce_tensor") == 0) {
+         return (void *) ggml_backend_hexagon_comm_allreduce_tensor;
+     }
++    if (strcmp(name, "ggml_backend_stall_count") == 0) {
++        return (void *) ggml_backend_hexagon_stall_count;
++    }
+     return NULL;
+ }
+ 
+@@ -3795,6 +3975,7 @@ static void ggml_hexagon_init(ggml_backend_reg * reg) {
+     opt_opbatch   = str_opbatch  ? strtoul(str_opbatch, NULL, 0)          : opt_opbatch;
+     opt_opqueue   = str_opqueue  ? strtoul(str_opqueue, NULL, 0)          : opt_opqueue;
+     opt_optrace   = str_optrace  ? strtoul(str_optrace, NULL, 0)          : (opt_opbatch * HTP_TRACE_MAX_EVENTS + 131072);
++    opt_test_stall = getenv("GGML_HEXAGON_TEST_STALL") != NULL;
+     opt_oppoll    = str_oppoll   ? strtoul(str_oppoll,  NULL, 0)          : (htpdrv_has_read_noblock() ? 50 : 0);
+     opt_opfusion  = str_opfusion ? atoi(str_opfusion)                     : opt_opfusion;
+     opt_oplower   = str_oplower  ? (atoi(str_oplower) != 0 ? 1 : 0)       : opt_oplower;
+diff --git a/ggml/src/ggml-hexagon/stub/remote.h b/ggml/src/ggml-hexagon/stub/remote.h
+index 932b3b4..e804206 100644
+--- a/ggml/src/ggml-hexagon/stub/remote.h
++++ b/ggml/src/ggml-hexagon/stub/remote.h
+@@ -40,6 +40,7 @@ enum fastrpc_map_flags {
+ #define DSPRPC_GET_DSP_INFO             1
+ #define DSPRPC_CONTROL_LATENCY          1
+ #define DSPRPC_CONTROL_UNSIGNED_MODULE  8
++#define FASTRPC_REMOTE_PROCESS_KILL     6
+ #define FASTRPC_RESERVE_NEW_SESSION     14
+ #define FASTRPC_GET_EFFECTIVE_DOMAIN_ID 15
+ #define FASTRPC_GET_URI                 16
+@@ -63,6 +64,10 @@ struct remote_rpc_control_unsigned_module {
+     int enable;
+ };
+ 
++struct remote_rpc_process_clean_params {
++    int domain;
++};
++
+ struct remote_rpc_reserve_new_session {
+     char *   domain_name;
+     uint32_t domain_name_len;

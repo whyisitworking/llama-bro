@@ -5472,3 +5472,33 @@ by that much memory: 739 MiB for the draft on the host, 4,565 MiB in all against
 bridge still does not count an MTP context, which upstream's fit adds with the target's weights; that is not changed
 here. Test: native `fit_counts_shared_draft_compute_once` (fails without the change: the draft counted its whole
 standalone size); `dflash_fit_matches_load_rss` still holds within its bounds.
+
+<a id="d296"></a>
+### D296. An NPU that stops answering is given up after 10 s and reset; its request fails and the model stays loaded
+
+Status: Decided (2026-12-28, the owner: "Yes build it").
+
+Context: Twice an NPU batch was never answered, and the app waited until it was closed (F240, F250). The wait in
+ggml-hexagon has no limit, at b13458 and at b13729. The cause on the NPU's side is unknown. F251 showed that the NPU's
+process can be killed and its session opened again with the model still loaded, and that the stalled pass reports
+success, so a limit alone would give a wrong answer. The other ways were to abort the app at the limit, to have the app
+restart itself, and to run the engine in a process of its own (against D5).
+Decision: Patch 0010 limits one wait to 10 s, about 50 times the longest normal one measured, then kills the NPU's
+process and opens a new session when the next graph runs, or when a buffer is freed first: the driver keeps a killed
+session's memory until a new one opens, so closing the stalled model would otherwise free nothing (F252). A draft
+model's passes also wait on events: that wait has the same limit, and the fences the events point to live on through
+the reset. Patch 0011 has llama-server fail every
+running task with the error type `device_error` and clear every cached prompt, since which of them the lost pass had
+touched isn't known. A stall noticed while nothing runs only clears them: the next request isn't failed for it.
+The SDK raises it as `LlamaBroException.DeviceStalled`, whose message names the device. The SDK neither sends the
+request again nor moves the model to another device: that is the app's choice. The demo changes nothing: a failed reply
+already has Try again, and the loaded model answers it.
+Consequences: `LlamaBroException` has one more subclass, which an exhaustive `when` must name. Two more patches to
+carry at each llama.cpp upgrade. Two models on the NPU in one app share the session, so a stall in one also fails what
+the other is running. As upstream, the backend has no lock between them, so a reset while the other computes isn't
+covered, and no test runs it. The prompt cache on disk, which the SDK doesn't offer, isn't cleared. In a live voice session up to one audio frame computed from
+the lost pass can play before the error. A session group over several NPUs, which the SDK never makes, keeps upstream's
+unlimited wait.
+Tests: native `device_stall_fails_the_reply`, `device_stall_between_requests_is_not_reused`,
+`device_stall_before_a_slot_save` and `device_stall_while_loading_fails_the_load` (all fail without patch 0011); `ErrorMappingTest`; on the phone
+`StallDeviceTest`; the demo's `aStalledChipFailsTheReplyAndTryAgainUsesTheLoadedModel`.

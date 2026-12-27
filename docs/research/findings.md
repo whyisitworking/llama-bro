@@ -6083,3 +6083,25 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** A limit on the wait with a reset is workable, and the model can stay loaded. 10 s would be about 50 times
   the longest normal wait. The pass that stalled has to be failed explicitly, where the server synchronizes.
 - **Feeds:** F240, F250.
+
+<a id="f252"></a>
+### F252. The NPU's reset works in an app's process, with a draft model too; the driver keeps the killed session's memory until a new session opens
+
+- **Finding:** With the limit and the reset of D296 in the backend, an app's process gives a silent NPU up after 10.1 s
+  and the loaded model answers as before. The last run made 8 stalls: 3 in the replies of Qwen3.5 4B, 4 with its DFlash
+  draft and 1 while loading. After each of the 6 stalls that a reply on the same model followed, it was the same as
+  before the stall. F251 had shown this only from the adb shell.
+- **Closing a stalled model freed nothing at first:** the driver keeps the buffers a killed session had mapped until a
+  new session opens. With the draft model, a normal close gave back 5.7 GB of available memory within 3 s, one after a
+  stall 0.24 and 0.43 GB. It stayed held for the 40 s watched, and came back with the next session. Closing the
+  session's queue, handle and device file right after the kill changed nothing (0.35 GB). Opening the new session when
+  a buffer is freed gives it back: 6.1 GB. The next load took 9.1 and 9.5 s while the memory was held, 5.7 and 6.1 s
+  otherwise.
+- **No files leak in an app:** 153 open files before 3 resets, 152 after. The 2 that F251 saw per reset did not show.
+- **Evidence:** `StallDeviceTest`, whose switch withholds one response so that the real limit runs; its draft model test
+  fails without the reopening ("only 352 MiB came back"). OnePlus 13, 2026-12-28, b13458 with patches 0010 and 0011,
+  battery 38.2 to 38.4 °C, thermal status 0, CPU caps 1.36 and 1.21 GHz at the start of the last run.
+- **Not measured, unverified:** a real stall. Whether a stall was met in an event's wait: every one was logged from the
+  wait for responses. Two models on the NPU at once. A new session that fails to open. Speech and pictures on the NPU.
+  Other phones.
+- **Feeds:** F250, F251, D296.
