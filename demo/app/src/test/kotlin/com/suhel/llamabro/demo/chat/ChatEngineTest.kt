@@ -16,6 +16,7 @@ import com.suhel.llamabro.demo.models.FakeScheduler
 import com.suhel.llamabro.demo.models.ModelRepository
 import com.suhel.llamabro.demo.models.TestHub
 import com.suhel.llamabro.demo.models.installedModel
+import com.suhel.llamabro.demo.runtime.HostState
 import com.suhel.llamabro.demo.runtime.Limit
 import com.suhel.llamabro.demo.runtime.LimitAction
 import com.suhel.llamabro.demo.runtime.Limits
@@ -40,6 +41,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -529,6 +531,22 @@ class ChatEngineTest {
                 }
             }
             assertEquals(2, rows(chat).size)
+        }
+
+    /** The NPU stalled and was reset (SDK D296): the loaded model answers the retry, and nothing loads again. */
+    @Test fun aStalledChipFailsTheReplyAndTryAgainUsesTheLoadedModel() =
+        runBlocking {
+            fake.error(500, "device_error", "HTP0 stopped answering and was reset")
+            reply("recovered")
+            val chat = newChat()
+            chat.send("hi", emptyList())
+            eventually("failed") { rows(chat).any { it.state == MessageState.Failed } }
+            val loaded = (host.state.value as HostState.Ready).model
+            chat.regenerate(1)
+            eventually("recovered") {
+                rows(chat).last().let { it.text == "recovered" && it.state == MessageState.Done }
+            }
+            assertSame(loaded, (host.state.value as HostState.Ready).model)
         }
 
     @Test fun regenerateWhileStreamingStopsFirst() =
