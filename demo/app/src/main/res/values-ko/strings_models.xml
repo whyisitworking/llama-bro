@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">모델은 질문에 답하는 두뇌예요. 이 휴대전화에 저장된 파일이라서, 나눈 대화는 여기에만 남아요.\n\n큰 모델일수록 더 잘 생각하지만 공간이 더 필요하고 답하는 데 시간이 더 걸려요. 각 모델의 표시는 여기서 얼마나 잘 실행되는지 알려 줘요:</string>
     <string name="models_got_it">확인</string>
 
-    <string name="models_intro">대화할 모델을 고르세요. 이 휴대전화에서 비공개로, 오프라인으로 실행돼요.</string>
+    <string name="models_intro">대화할 모델을 고르세요. 한 번만 다운로드하면 이 휴대전화에서 비공개로, 오프라인으로 실행돼요.</string>
     <string name="models_no_chat_models">이 휴대전화에 아직 채팅 모델이 없어요.</string>
     <string name="models_no_matches">일치하는 모델이 없어요. 더 짧은 이름으로 검색해 보세요.</string>
     <string name="models_search_failed">지금은 Hugging Face를 검색할 수 없어요.</string>

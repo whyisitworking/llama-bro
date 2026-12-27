@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">मॉडल वह दिमाग है जो आपको जवाब देता है। यह एक फ़ाइल है जो इसी फ़ोन पर रहती है, इसलिए आप जो कहते हैं, वह यहीं रहता है।\n\nबड़े मॉडल बेहतर सोचते हैं, पर उन्हें ज़्यादा जगह चाहिए और जवाब देने में ज़्यादा समय लगता है। हर मॉडल पर बने निशान बताते हैं कि वह यहाँ कैसा चलेगा:</string>
     <string name="models_got_it">ठीक है</string>
 
-    <string name="models_intro">बात करने के लिए कोई मॉडल चुनें। यह इसी फ़ोन पर, निजी तौर पर और ऑफ़लाइन चलता है।</string>
+    <string name="models_intro">बात करने के लिए कोई मॉडल चुनें। इसे एक बार डाउनलोड करें, फिर यह इसी फ़ोन पर, निजी तौर पर और ऑफ़लाइन चलता है।</string>
     <string name="models_no_chat_models">इस फ़ोन पर अभी कोई चैट मॉडल नहीं है।</string>
     <string name="models_no_matches">कोई मॉडल मेल नहीं खाता। छोटा नाम आज़माएँ।</string>
     <string name="models_search_failed">अभी Hugging Face पर खोज नहीं हो सकी।</string>

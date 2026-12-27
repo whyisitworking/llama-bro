@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">Model adalah otak yang menjawab Anda. Model berupa file yang tersimpan di ponsel ini, jadi apa yang Anda katakan tetap di sini.\n\nModel yang lebih besar berpikir lebih baik, tetapi butuh lebih banyak ruang dan lebih lama menjawab. Tanda di setiap model menunjukkan cara model itu berjalan di sini:</string>
     <string name="models_got_it">Mengerti</string>
 
-    <string name="models_intro">Pilih model untuk diajak bicara. Model berjalan di ponsel ini, privat dan offline.</string>
+    <string name="models_intro">Pilih model untuk diajak bicara. Unduh sekali, lalu model berjalan di ponsel ini, privat dan offline.</string>
     <string name="models_no_chat_models">Belum ada model obrolan di ponsel ini.</string>
     <string name="models_no_matches">Tidak ada model yang cocok. Coba nama yang lebih pendek.</string>
     <string name="models_search_failed">Tidak dapat mencari di Hugging Face saat ini.</string>

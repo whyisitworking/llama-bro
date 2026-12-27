@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">Un modèle est l\'esprit qui vous répond. C\'est un fichier qui vit sur ce téléphone, donc ce que vous dites reste ici.\n\nLes plus gros réfléchissent mieux, mais prennent plus de place et répondent plus lentement. Les repères sur chaque modèle indiquent comment il tourne ici :</string>
     <string name="models_got_it">J\'ai compris</string>
 
-    <string name="models_intro">Choisissez un modèle avec qui parler. Il tourne sur ce téléphone, en privé et hors ligne.</string>
+    <string name="models_intro">Choisissez un modèle avec qui parler. Vous le téléchargez une fois, puis il tourne sur ce téléphone, en privé et hors ligne.</string>
     <string name="models_no_chat_models">Aucun modèle de discussion sur ce téléphone pour l\'instant.</string>
     <string name="models_no_matches">Aucun modèle ne correspond. Essayez un nom plus court.</string>
     <string name="models_search_failed">Impossible de rechercher sur Hugging Face pour le moment.</string>

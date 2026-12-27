@@ -165,7 +165,7 @@ departures made while building are D117-D129. It shows what the phone already kn
 a fresh answer from Hugging Face changes words in place, never the layout (F177).
 
 - **A fresh install** (first run). While first run hasn't been seen and no chat model is on the phone, the app starts on Models, in either layout;
-  a model that can't chat is listed there and can be removed. An introduction stands at the top of the list, "Pick a model to talk to. It runs on this phone,
+  a model that can't chat is listed there and can be removed. An introduction stands at the top of the list, "Pick a model to talk to. You download it once, then it runs on this phone,
   private and offline.", with **What's a model?**: two plain lines and the five fit symbols with their words. The first
   Get of a chat model then starts the download and opens a new chat on that model at once (not stored until its first message, D220), and first run is seen; searching doesn't
   mark it seen, and every later Get stays on the page. In that chat the download is a ring with a percentage beside the

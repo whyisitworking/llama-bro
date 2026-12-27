@@ -102,7 +102,7 @@
     <string name="models_got_it">Got it</string>
 
     <!-- the Models page (ui/models/ModelsScreen.kt) -->
-    <string name="models_intro">Pick a model to talk to. It runs on this phone, private and offline.</string>
+    <string name="models_intro">Pick a model to talk to. You download it once, then it runs on this phone, private and offline.</string>
     <string name="models_no_chat_models">No chat models on this phone yet.</string>
     <string name="models_no_matches">No models match. Try a shorter name.</string>
     <string name="models_search_failed">Couldn\'t search Hugging Face just now.</string>

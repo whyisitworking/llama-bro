@@ -127,8 +127,8 @@ page has two modes on one surface.
 
 1. Top bar "Models" (Back when something is under it, in search too; with nothing under it, search adds none, and the
    field's clear ✕ leaves search as the system's Back does, D222).
-2. On a fresh install only: an introduction, "Pick a model to talk to. It runs on this phone, private and offline.", and
-   "What's a model?".
+2. On a fresh install only: an introduction, "Pick a model to talk to. You download it once, then it runs on this phone,
+   private and offline.", and "What's a model?".
 3. The search field.
 4. **Downloading** (when any), **On this phone** (when any), **Suggested for this phone**. Storage is the "On this phone"
    section's trailing note ("6.1 GB · 120 GB free"), not a bar under the field; no storage with no models.

@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">Ein Modell ist der Kopf, der dir antwortet. Es ist eine Datei auf diesem Telefon, daher bleibt, was du sagst, hier.\n\nGrößere Modelle denken besser, brauchen aber mehr Platz und länger für eine Antwort. Die Zeichen an jedem Modell zeigen, wie es hier läuft:</string>
     <string name="models_got_it">Verstanden</string>
 
-    <string name="models_intro">Wähle ein Modell zum Reden. Es läuft auf diesem Telefon, privat und offline.</string>
+    <string name="models_intro">Wähle ein Modell zum Reden. Du lädst es einmal herunter, dann läuft es auf diesem Telefon, privat und offline.</string>
     <string name="models_no_chat_models">Noch keine Chat-Modelle auf diesem Telefon.</string>
     <string name="models_no_matches">Keine passenden Modelle. Versuch einen kürzeren Namen.</string>
     <string name="models_search_failed">Hugging Face konnte gerade nicht durchsucht werden.</string>

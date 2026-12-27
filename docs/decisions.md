@@ -5472,3 +5472,17 @@ by that much memory: 739 MiB for the draft on the host, 4,565 MiB in all against
 bridge still does not count an MTP context, which upstream's fit adds with the target's weights; that is not changed
 here. Test: native `fit_counts_shared_draft_compute_once` (fails without the change: the draft counted its whole
 standalone size); `dflash_fit_matches_load_rss` still holds within its bounds.
+
+<a id="d294"></a>
+### D294. The Models page's introduction says a model is downloaded once
+
+Status: Decided (2026-12-27, the owner's choice).
+
+Context: The app's first Play review (one star, 2.5.0-alpha) complained that its models have to be downloaded. The
+introduction a fresh install shows said a model "runs on this phone, private and offline" and did not mention the
+download.
+Decision: The line reads "Pick a model to talk to. You download it once, then it runs on this phone, private and
+offline.", in all nine languages. It names no size, as each model shows its own.
+Consequences: The line is longer: three lines in English and German and four in Japanese at the screenshots' width. The
+eight translations were not checked by native speakers. Tests: the screens that show it are re-recorded
+(`ModelsScreenshotsTest`, `DownloadsScreenshotsTest`, `LanguageScreenshotsTest`).
