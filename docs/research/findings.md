@@ -6057,3 +6057,29 @@ pass before anything was built on it (D25, the PA plan).
   Whatever stops the NPU answering, the host's wait has no end, so the next step is F240's second question: a limit on
   the wait, an error the SDK reports, and a way back without closing the app.
 - **Feeds:** F240, F9, F23, F162, D292.
+
+<a id="f251"></a>
+### F251. A stalled NPU session can be reset in the running process: 52 of 52 tries answered the same afterwards, with the model still loaded or loaded again
+
+- **Finding:** When the NPU never answers a batch, `FASTRPC_REMOTE_PROCESS_KILL`, which Qualcomm's SDK documents for
+  "when a remote invocation does not return" (`remote.h`), ends the NPU's side of the session, and a new session opens
+  in the same process. The kill took 4 to 6 ms and the new session 66 to 92 ms. The next greedy answer was the same as
+  before the stall in 52 of 52 tries: when the NPU stopped answering and when an op never returned; with the loaded
+  model kept (32) and freed and loaded again (20). The weights and the KV cache are in the host's memory, so a stall
+  costs the request, not the model.
+- **A normal wait is short:** the longest wait for one response was 188 ms (Qwen3.5 4B reading a picture), 117 ms for
+  text and 31 ms for LFM3 Omni's speech, on a cool phone.
+- **A stall doesn't show as an error by itself:** `llama_decode` returned 0 for every pass the NPU never answered. The
+  wait ends in the synchronize after it, which returns nothing, so llama-server would go on from old logits. A limit
+  alone would turn a hang into a wrong answer.
+- **F250, narrower:** when one response is lost and a later one arrives, the backend's sequence check aborts the app
+  (`ggml-hexagon.cpp`, `rsp.seq == batch_rsp_seq + 1`). F240 and F250 hung instead, so the NPU either stopped
+  answering altogether or lost the last response of a run.
+- **Evidence:** [results-2026-12-28.md](../../research/ph/npu-stall/results-2026-12-28.md) with the patch, the driver
+  and the scripts; OnePlus 13, 2026-12-28, b13458, Qwen3.5 4B, thermal status 0, battery 34.3 to 41.9 °C.
+- **Not measured, unverified:** the same from an app's process: these runs were from the adb shell, whose permissions
+  differ. A real stall, as both faults were made. Other phones and Hexagon versions. Waits on a hot phone. What the 2
+  open files and 1 mapping left by each reset are; the process's memory did not grow over 12 resets.
+- **Means:** A limit on the wait with a reset is workable, and the model can stay loaded. 10 s would be about 50 times
+  the longest normal wait. The pass that stalled has to be failed explicitly, where the server synchronizes.
+- **Feeds:** F240, F250.

@@ -1,0 +1,226 @@
+--- a/ggml/src/ggml-hexagon/ggml-hexagon.cpp
++++ b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
+@@ -304,7 +304,19 @@
+     uint32_t               seq          = 0;
+ };
+ 
++// spike: what the driver reads and sets
++static std::atomic<int>      spike_fault{0};      // the next batch: 1 withholds its response, 2 never returns
++static std::atomic<int>      spike_limit_ms{3000};
++static std::atomic<int>      spike_lost{0};
++static std::atomic<int64_t>  spike_max_wait_us{0};
++#define SPIKE_API extern "C" __attribute__((visibility("default")))
++SPIKE_API void    spike_set_fault(int f)   { spike_fault = f; }
++SPIKE_API void    spike_set_limit(int ms)  { spike_limit_ms = ms; }
++SPIKE_API int     spike_lost_count(void)   { return spike_lost; }
++SPIKE_API int64_t spike_take_max_wait(void) { return spike_max_wait_us.exchange(0); }
++
+ struct ggml_hexagon_session {
++    bool             lost = false;  // the NPU side was killed; recover() opens it again
+     std::string      name;
+     remote_handle64  handle;
+     dspqueue_t       queue;
+@@ -353,6 +365,8 @@
+ 
+     void allocate(const ggml_hexagon_device_config & config) noexcept(false);
+     void release() noexcept(true);
++    void on_stall(int64_t waited_us);
++    void recover();
+ 
+     uint8_t *   alloc_fence(uint32_t n_slots = 1);
+     void        free_fence(void * ptr, uint32_t n_slots = 1);
+@@ -1917,6 +1931,11 @@
+         }
+     }
+ 
++    if (this->lost) {
++        this->batch_rsp_seq = this->batch_req_seq.load();
++        return;
++    }
++
+     while (this->batch_rsp_seq < this->batch_req_seq) {
+         struct htp_opbatch_rsp rsp;
+         uint32_t               rsp_size;
+@@ -1930,6 +1949,11 @@
+             ? std::chrono::steady_clock::now() + std::chrono::milliseconds(opt_oppoll)
+             : std::chrono::steady_clock::time_point::max();
+ 
++        const auto t_wait = std::chrono::steady_clock::now();
++        auto waited_us = [&] {
++            return (int64_t) std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t_wait).count();
++        };
++
+         int err = 0;
+         for (;;) {
+             const uint32_t timeo = (opt_oppoll == 1 || (opt_oppoll > 1 && std::chrono::steady_clock::now() < poll_deadline))
+@@ -1939,6 +1963,14 @@
+             if (err != AEE_EEXPIRED && err != AEE_EWOULDBLOCK) {
+                 break;
+             }
++            if (waited_us() > (int64_t) spike_limit_ms * 1000) {
++                on_stall(waited_us());
++                return;
++            }
++        }
++        if (const int64_t w = waited_us(); w > spike_max_wait_us) {
++            spike_max_wait_us = w;
++            if (getenv("SPIKE_LOG_WAITS")) GGML_LOG_ERROR("SPIKE longest wait %.1f ms, batch of %u ops, DSP %.1f ms\n", w / 1000.0, rsp.n_ops, rsp.usecs / 1000.0);
+         }
+ 
+         if (err != 0) {
+@@ -1978,7 +2010,51 @@
+     }
+ }
+ 
++void ggml_hexagon_session::on_stall(int64_t waited_us) {
++    const auto t0 = std::chrono::steady_clock::now();
++    remote_rpc_process_clean_params p{};
++    p.domain = (int) this->domain_id;
++    const int err = remote_session_control(FASTRPC_REMOTE_PROCESS_KILL, (void *) &p, sizeof(p));
++    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
++    GGML_LOG_ERROR("SPIKE stall: batch %llu of %llu, waited %lld ms; kill domain %u -> 0x%x in %lld us\n",
++                   (unsigned long long) batch_rsp_seq + 1, (unsigned long long) batch_req_seq, (long long) waited_us / 1000,
++                   domain_id, (unsigned) err, (long long) us);
++    this->lost          = true;
++    this->last_error    = HTP_STATUS_INTERNAL_ERR;
++    this->batch_rsp_seq = this->batch_req_seq.load();
++    spike_lost++;
++}
++
++void ggml_hexagon_session::recover() {
++    const auto t0 = std::chrono::steady_clock::now();
++    int n = 0, bad = 0, last = 0;
++    auto drop = [&](ggml_hexagon_shared_buffer * b) {
++        if (!b || !b->mapped) return;
++        const int e = fastrpc_munmap(this->domain_id, b->fd(), (void *) b->base(), b->size());
++        n++;
++        if (e) { bad++; last = e; }
++        b->mapped = false;
++    };
++    for (auto * b : this->buffers) drop(b);
++    for (auto & [fd, c] : this->cloned_buffers) drop(c.get());
++    drop(this->shm_buf);
++    this->valid_iface = false;  // its stop would join a thread that is gone
++    ggml_hexagon_device_config config = this->dev_ctx->config;
++    release();
++    this->cached_uid = 0;
++    this->cached_nodes.clear();
++    this->mdev_fence_slot = nullptr;
++    allocate(config);
++    this->lost = false;
++    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
++    GGML_LOG_ERROR("SPIKE recovered: unmapped %d (%d failed, last 0x%x), new session in %lld ms\n", n, bad, (unsigned) last, (long long) us / 1000);
++}
++
+ void ggml_hexagon_session::flush_batch(size_t min_ops) {
++    if (this->lost) {
++        op_batch->reset();
++        return;
++    }
+     if (op_batch->n_ops < min_ops) { return; }
+ 
+     op_batch->sort_buffers();
+@@ -1993,6 +2069,10 @@
+ 
+     if (!op_queue->push(req, dbuf, op_batch, seq)) {
+         flush_pending(false);
++        if (this->lost) {
++            op_batch->reset();
++            return;
++        }
+         op_queue->push(req, dbuf, op_batch, seq);
+     }
+ 
+@@ -2017,6 +2097,8 @@
+     }
+ 
+     HEX_VERBOSE("ggml-hex: %s queue-opbatch: %p size %u\n", this->c_name(), dbuf.ptr, dbuf.size);
++
++    req.n_traces |= (uint32_t) spike_fault.exchange(0) << 30;
+ 
+     int err = dspqueue_write(this->queue, 0, 1, &dbuf, sizeof(req), (const uint8_t*) &req, DSPQUEUE_TIMEOUT);
+     if (err != 0) {
+@@ -2608,7 +2690,7 @@
+     if (this->valid_queue) {
+         err = dspqueue_close(queue);
+         if (err != 0) {
+-            GGML_ABORT("ggml-hex: dspqueue_close failed: 0x%08x\n", (unsigned) err);
++            GGML_LOG_ERROR("SPIKE dspqueue_close: 0x%08x\n", (unsigned) err);
+         }
+     }
+ 
+@@ -2713,6 +2795,15 @@
+ static ggml_status ggml_backend_hexagon_graph_compute(ggml_backend_t backend, ggml_cgraph * graph) {
+     auto sess = static_cast<ggml_hexagon_session *>(backend->context);
+ 
++    if (sess->lost) {
++        try {
++            sess->recover();
++        } catch (const std::exception & e) {
++            GGML_LOG_ERROR("SPIKE recover failed: %s\n", e.what());
++            return GGML_STATUS_FAILED;
++        }
++    }
++
+     if (sess->last_error > HTP_STATUS_OK) {
+         return GGML_STATUS_FAILED;
+     }
+@@ -2775,7 +2866,7 @@
+ 
+     // Wait until all pending ops complete
+     sess->flush_sync();
+-    if (sess->last_error > HTP_STATUS_OK) {
++    if (sess->last_error > HTP_STATUS_OK && !sess->lost) {
+         GGML_ABORT("ggml-hex: %s synchronize failed : dsp-error %s\n", sess->c_name(), status_to_str(sess->last_error));
+     }
+ }
+@@ -3166,7 +3257,7 @@
+     HEX_VERBOSE("ggml-hex: %s get-tensor-async %s : data %p offset %zu size %zu usage %d\n",
+                 sess->c_name(), tensor->name, data, offset, size, tensor->buffer ? (int) tensor->buffer->usage : -1);
+     sess->flush_sync();
+-    if (sess->last_error > HTP_STATUS_OK) {
++    if (sess->last_error > HTP_STATUS_OK && !sess->lost) {
+         GGML_ABORT("ggml-hex: %s get-tensor-async failed : dsp-error %s\n", sess->c_name(), status_to_str(sess->last_error));
+     }
+     ggml_backend_tensor_get(tensor, data, offset, size);
+@@ -3198,7 +3289,7 @@
+     HEX_VERBOSE("ggml-hex: %s get-tensor-2d-async %s : data %p offset %zu size %zu n_copies %zu stride_tensor %zu stride_data %zu usage %d\n",
+                 sess->c_name(), tensor->name, data, offset, size, n_copies, stride_tensor, stride_data, tensor->buffer ? (int) tensor->buffer->usage : -1);
+     sess->flush_sync();
+-    if (sess->last_error > HTP_STATUS_OK) {
++    if (sess->last_error > HTP_STATUS_OK && !sess->lost) {
+         GGML_ABORT("ggml-hex: %s get-tensor-2d-async failed : dsp-error %s\n", sess->c_name(), status_to_str(sess->last_error));
+     }
+     ggml_backend_tensor_get_2d(tensor, data, offset, size, n_copies, stride_tensor, stride_data);
+--- a/ggml/src/ggml-hexagon/htp/main.c
++++ b/ggml/src/ggml-hexagon/htp/main.c
+@@ -1329,6 +1329,8 @@
+     return octx->status;
+ }
+ 
++static uint32_t spike_fault = 0;
++
+ static void process_opbatch(struct htp_context * ctx, const struct htp_opbatch_req * req, const struct dspqueue_buffer * dbuf) {
+     dspqueue_t queue = ctx->dsp_queue;
+     int err;
+@@ -1455,6 +1457,7 @@
+     struct dspqueue_buffer write_dbuf = *dbuf;
+     write_dbuf.flags = DSPQUEUE_BUFFER_FLAG_FLUSH_SENDER | DSPQUEUE_BUFFER_FLAG_INVALIDATE_RECIPIENT;
+ 
++    if (spike_fault == 1) { return; }  // spike: the response is withheld
+     err = dspqueue_write(queue, 0, 1, &write_dbuf, sizeof(rsp), (const uint8_t *) &rsp, DSPQUEUE_TIMEOUT_NONE);
+     if (err != 0) {
+         FARF(ERROR, "dspqueue_write failed: 0x%08x", (unsigned) err);
+@@ -1503,6 +1506,12 @@
+         // Reset poll count for valid requests
+         poll_count = DSPQUEUE_POLL_COUNT;
+ 
++        if (req.n_traces >> 30) spike_fault = req.n_traces >> 30;  // stays: no later batch is answered either
++        req.n_traces &= 0x3fffffff;
++        if (spike_fault == 2) {  // spike: an op that never returns, with the VTCM held
++            volatile uint32_t spin = 0;
++            for (;;) spin++;
++        }
+         process_opbatch(ctx, &req, &dbuf);
+     }
+ 

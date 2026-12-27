@@ -11,6 +11,7 @@ byte-for-byte checks) at llama.cpp b12352, with b12479 where a note says so. Raw
 | [media-path](media-path/) | Is a chat's media faster as a `file://` link than as base64? (`media-ab.sh`, `results-2026-11-17.md`) | F157, D87 |
 | [speech-output](speech-output/) | Can LFM3-Omni speak on the NPU, and how fast? (`tts-*.sh`, `stages-research.patch`; patch 0005; the dropped keep-flat and text-head patches, kept here; `upstream-issue-hexagon.md`) | F154, F155, F156, F165, D86, D94, D111 |
 | [upstream](upstream/) | What changed upstream since the b12352 pin, and is it worth the upgrade? (`review-2026-11-17.md`) | D90, D93, F163 |
+| [npu-stall](npu-stall/) | Can a stalled NPU session be reset without closing the app, and how long is a normal wait? (`stall-spike.cpp`, `stall-spike.patch`, `run.sh`, `waits.sh`, `results-2026-12-28.md`; at b13458) | F250, F251 |
 
 The upstream notes are facts, numbers and citations for whoever writes an issue or a pull request upstream; llama.cpp
 asks for those to be written by a person, so none of them is meant to be pasted (see each note's header). Nothing here
