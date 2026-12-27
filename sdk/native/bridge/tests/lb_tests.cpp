@@ -900,6 +900,145 @@ static void backend_env_set_before_load() {
     dlclose(h);
 }
 
+// ---------------------------------------------------------------------------------------------
+// A device that stops answering (F250, F251; patches 0010 and 0011)
+// ---------------------------------------------------------------------------------------------
+
+// The test backend, loaded; what it returns reports one stall, as the NPU's backend does after its reset
+static void (*init_with_stalling_device())() {
+    char * err = nullptr;
+    LB_CHECK(init_with_backends(one(backend_entry("test", LB_TEST_BACKEND_FILE)), &err) == LB_OK);
+    void * h = dlopen((env_or("LB_BACKEND_DIR", "") + "/" + LB_TEST_BACKEND_FILE).c_str(), RTLD_NOW | RTLD_NOLOAD);
+    LB_CHECK(h != nullptr);
+    auto stall = reinterpret_cast<void (*)()>(dlsym(h, "lb_test_backend_stall"));
+    LB_CHECK(stall != nullptr);
+    dlclose(h);  // ggml's registry holds it
+    return stall;
+}
+
+static lb_status load_on_initialized(lb_progress_cb cb, void * user, lb_model ** out, std::string & error,
+                                     json config = json::object()) {
+    char * err = nullptr;
+    config["model_path"] = test_model();
+    const lb_status st = lb_model_load(config.dump().c_str(), cb, user, out, &err);
+    error = err ? json::parse(err).at("error").get<std::string>() : "";
+    lb_string_free(err);
+    return st;
+}
+
+static json last_error(const collector & c) {
+    LB_CHECK(!c.chunks.empty());
+    const std::string & last = c.chunks.back();
+    const size_t at = last.find('{');
+    LB_CHECK(at != std::string::npos);
+    const json j = json::parse(last.substr(at, last.rfind('}') + 1 - at));
+    LB_CHECK(j.contains("error"));
+    return j.at("error");
+}
+
+static json chat_reply(lb_model * m, const json & body) {
+    collector c;
+    lb_request * req = start(m, "chat", body, c);
+    c.wait_terminal();
+    LB_CHECK(c.terminal == LB_EVENT_DONE && c.statuses[0] == 200);
+    lb_request_free(req);
+    return json::parse(c.chunks.at(0));
+}
+
+static std::string reply_text(const json & reply) {
+    return reply.at("choices").at((size_t) 0).at("message").value("content", "");
+}
+
+// The reply that was running ends with an error naming the device, and the same model answers the next request as it
+// did before, from nothing the stalled pass left behind.
+static void device_stall_fails_the_reply() {
+    auto stall = init_with_stalling_device();
+    lb_model * m = nullptr;
+    std::string error;
+    LB_CHECK(load_on_initialized(nullptr, nullptr, &m, error) == LB_OK);
+    const json question = chat_body("Name three colors.", 24, false);
+    const std::string before = reply_text(chat_reply(m, question));
+    LB_CHECK(!before.empty());
+
+    collector c;
+    lb_request * req = start(m, "chat", chat_body("Write a long story about a dragon.", 512, true), c);
+    c.wait_chunks(8);
+    stall();
+    c.wait_terminal();
+    const json e = last_error(c);
+    LB_CHECK(e.value("type", "") == "device_error");
+    LB_CHECK(e.value("message", "") == "LBTEST0 stopped answering and was reset");
+    lb_request_free(req);
+
+    const json after = chat_reply(m, question);
+    LB_CHECK(reply_text(after) == before);
+    LB_CHECK(after.at("timings").at("cache_n").get<int>() == 0);
+    lb_model_free(m);
+}
+
+// The wait for a prompt batch can happen after its request has gone: the next request isn't failed for it, and what it
+// left in the slot isn't reused.
+static void device_stall_between_requests_is_not_reused() {
+    auto stall = init_with_stalling_device();
+    lb_model * m = nullptr;
+    std::string error;
+    LB_CHECK(load_on_initialized(nullptr, nullptr, &m, error) == LB_OK);
+    const json question = chat_body("Name three colors.", 24, false);
+    const std::string before = reply_text(chat_reply(m, question));
+    stall();
+    const json after = chat_reply(m, question);
+    LB_CHECK(reply_text(after) == before);
+    LB_CHECK(after.at("timings").at("cache_n").get<int>() == 0);
+    lb_model_free(m);
+}
+
+// A slot whose prompt the device never finished is saved as empty, not with a state that isn't its tokens'.
+static void device_stall_before_a_slot_save() {
+    auto stall = init_with_stalling_device();
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("lb-stall-" + std::to_string(getpid()));
+    std::filesystem::create_directories(dir);
+    lb_model * m = nullptr;
+    std::string error;
+    LB_CHECK(load_on_initialized(nullptr, nullptr, &m, error, {{"slot_save_path", dir.string() + "/"}}) == LB_OK);
+    const auto save = [&]() -> json {
+        collector c;
+        lb_request * req = nullptr;
+        const std::string body = json{{"filename", "slot.bin"}}.dump();
+        LB_CHECK(lb_model_request(m, "slots_action", R"({"id_slot":"0","action":"save"})", body.data(), body.size(),
+                                  collector::cb, &c, &req, nullptr) == LB_OK);
+        c.wait_terminal();
+        lb_request_free(req);
+        LB_CHECK(c.statuses.back() == 200);
+        return json::parse(c.chunks.back());
+    };
+    LB_CHECK(!reply_text(chat_reply(m, chat_body("Name three colors.", 24, false))).empty());
+    LB_CHECK(save().at("n_saved").get<int>() > 0);
+    stall();
+    LB_CHECK(save().at("n_saved").get<int>() == 0);
+    lb_model_free(m);
+    std::filesystem::remove_all(dir);
+}
+
+// The warm-up's result isn't read, so only the count says it never came; the next load works.
+static void device_stall_while_loading_fails_the_load() {
+    static void (*stall)() = nullptr;
+    static bool stalled = false;
+    stall = init_with_stalling_device();
+    lb_model * m = nullptr;
+    std::string error;
+    const lb_progress_cb cb = [](void *, float) -> bool {
+        if (!stalled) stall();
+        stalled = true;
+        return true;
+    };
+    LB_CHECK(load_on_initialized(cb, nullptr, &m, error) == LB_ERR_LOAD_FAILED);
+    LB_CHECK(m == nullptr && stalled);
+    LB_CHECK(error.find("LBTEST0 stopped answering") != std::string::npos);
+    LB_CHECK(load_on_initialized(nullptr, nullptr, &m, error) == LB_OK);
+    LB_CHECK(!reply_text(chat_reply(m, chat_body("Say hi", 8, false))).empty());
+    lb_model_free(m);
+}
+
 static void runtime_init_twice_same_config_with_backends_ok() {
     char * err = nullptr;
     const json backends = one(backend_entry("test", LB_TEST_BACKEND_FILE));
@@ -2935,6 +3074,10 @@ int main(int argc, char ** argv) {
         {"optional_backend_failure_is_reported", optional_backend_failure_is_reported},
         {"backend_init_failure_is_reported", backend_init_failure_is_reported},
         {"backend_env_set_before_load", backend_env_set_before_load},
+        {"device_stall_fails_the_reply", device_stall_fails_the_reply},
+        {"device_stall_between_requests_is_not_reused", device_stall_between_requests_is_not_reused},
+        {"device_stall_before_a_slot_save", device_stall_before_a_slot_save},
+        {"device_stall_while_loading_fails_the_load", device_stall_while_loading_fails_the_load},
         {"runtime_init_twice_same_config_with_backends_ok", runtime_init_twice_same_config_with_backends_ok},
         {"backends_config_invalid", backends_config_invalid},
         {"model_devices_default_is_cpu", model_devices_default_is_cpu},

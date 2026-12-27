@@ -210,6 +210,7 @@ if(LB_BUILD_TESTS)
     # a device-less ggml backend for the backend-loading tests, next to the CPU variants
     add_library(lb-test-backend MODULE bridge/tests/lb_test_backend.cpp)
     target_include_directories(lb-test-backend SYSTEM PRIVATE ${LB_LLAMA_DIR}/ggml/src ${LB_LLAMA_DIR}/ggml/include)
+    target_link_libraries(lb-test-backend PRIVATE ggml-base)  # its log
     set_target_properties(lb-test-backend PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     add_dependencies(lb-tests lb-test-backend)
     target_compile_definitions(lb-tests PRIVATE "LB_TEST_BACKEND_FILE=\"$<TARGET_FILE_NAME:lb-test-backend>\"")
