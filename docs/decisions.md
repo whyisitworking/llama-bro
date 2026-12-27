@@ -5099,7 +5099,8 @@ The time of the two counts on a phone is not measured.
 <a id="d275"></a>
 ### D275. A new build's speed is measured first and compared with the recorded range; the old build is re-measured only where they differ
 
-Status: Decided (2026-12-11). Amends the device rule in `CLAUDE.md` ("never against an old baseline").
+Status: Decided (2026-12-11). Its re-measuring of the old build is withdrawn by D298. Amends the device rule in
+`CLAUDE.md` ("never against an old baseline").
 
 Context: The rule was to compare two builds on one phone on one day, never against an old baseline, since F233's CPU
 arm ran from 1.2 to 12.2 tokens/s on one build in one evening. That costs a second build and a second run of every
@@ -5531,3 +5532,20 @@ dot product (#33543) rounds differently. Unpatched upstream gives the same WAV a
 Consequences: Not measured on the phone yet, so no speed is claimed and the pass that D292 had is owed: the device
 checks, the speed arms against b13458 and `--real`. D261 asks for drafting on the GPU to be measured again at this
 upgrade; that and #34784 on the Adreno 830 are for the same pass.
+
+<a id="d298"></a>
+### D298. An earlier version is never built again; a new build is compared only with saved values
+
+Status: Decided (2026-12-28, the owner's rule: "Never ever build the previous version. Ever. No matter what."). Amends
+D275.
+
+Context: D275 measured the old build again for an arm outside its recorded range or in another state, and always for
+`qwen-cpu`. At b13729 the old build was prepared before anything had been measured. It costs a second build, phone
+time and heat.
+Decision: No earlier version of the SDK, the demo or llama.cpp is built or run, for speed or for any other reason. The
+saved values are in `research/bench/speed-record.md`, the only thing a new build's speed is compared with. Each phone
+run adds its values and the phone's state there. An arm outside its range is measured again on the new build and
+reported with its state. The rest of D275 stands. `CLAUDE.md` and `AGENTS.md` carry the rule.
+Consequences: When an arm differs, the record can't say whether the build or the phone's state moved it, and the report
+says so. `qwen-cpu`'s prompt speed at b13458 was not saved, so b13151's is the last known one.
+Tests: none; it is a method.

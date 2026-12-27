@@ -63,9 +63,11 @@ change only when the owner says so, by an edit there. The owner's stages add the
 - Device numbers depend on the device's state: refresh rate (the phone runs at 120 Hz), heat, free memory, system
   services, and the CPU clock caps the phone lowers as it warms, which thermal status does not show (F236). Record
   every speed result with that state: battery temperature, thermal status and each CPU cluster's cap.
-- Measure a new build first and compare it arm by arm with the last recorded range, one change at a time. Measure
-  the old build again, the same day, for an arm outside that range or whose recorded state differs, and always for
-  `qwen-cpu` until its swings are fixed (D275, F233).
+- **Never build or run an earlier version, ever, for any reason** (D298, the owner's rule): not for a speed
+  comparison, not for an arm outside its range, not to find a cause. Compare a new build only with the saved values in
+  [research/bench/speed-record.md](research/bench/speed-record.md), arm by arm, and add its own values there. An arm
+  outside its range is measured again on the new build and reported with the phone's state. A value that was never
+  saved is reported as missing.
 - Heat: before each phone measurement wait for thermal status 1 or lower and a battery at 40 °C or less; use single
   requests or short bursts, never a sustained multi-minute load without the owner's yes. A Wi-Fi adb drop during a run
   is a heat signal: stop and check.
