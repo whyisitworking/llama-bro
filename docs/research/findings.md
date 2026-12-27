@@ -6024,3 +6024,36 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The upgrade is safe to ship on this phone. Replies on the NPU with DFlash differ from b13151's at the same
   seed, as upstream's do. The README's benchmark numbers stay at b12979 until the bench is re-run in full.
 - **Feeds:** D292, D293, F219, F233, F235, F236.
+
+<a id="f250"></a>
+### F250. The NPU wait of F240 came back at b13458, the build with upstream's queue-error fix: voice mode stayed on "Starting" until the app was force-stopped
+
+- **Finding:** In the demo app's Play build of 2.5.0-alpha (code 1038, llama.cpp b13458), the switch from Qwen3.5 4B to
+  LFM3 Omni 2B on the NPU was followed by voice mode, which showed "Starting" for about two minutes and never
+  listened. One app thread logged the lines of F240 throughout. The app had to be force-stopped; reopened, voice mode
+  with the same model listened within seconds and answered.
+- **Evidence:** OnePlus 13 (CPH2649), 2026-12-27, thermal status 0, battery 35.6 °C, about 8 GB of memory available.
+  - Before it, in one process: several Qwen3.5 4B chats on the NPU (text, a photo, a library search, thinking on
+    Quick), a Gemma 3 4B download started and cancelled, the switch to LFM3 Omni 2B in a new chat, then voice mode at
+    about 14:14:50.
+  - The app's log: one thread logged Qualcomm's three `dspqueue_cpu.c` lines (`:1047`, `:1098`, `:1864`, error 0xc,
+    `DSPQUEUE_SIGNAL_RESP_PACKET`) 77 times from 14:15:21 to 14:16:39, every 1.02 s, all for one queue. 14:15:21 is
+    where the kept log begins, not where the wait does.
+- **The mechanism, read in the code at b13458:**
+  - The host's wait is as F240 describes it: `flush_pending` reads the response in a `for (;;)` that goes round again on
+    every expiry (`ggml-hexagon.cpp:1934-1942`), with no limit and no cancel check. b13729 (D294, on its branch) has the
+    same `ggml-hexagon.cpp` and `htp/main.c`, byte for byte, so that upgrade does not change it.
+  - #34637 changed only the DSP's main loop, and only for errors of `dspqueue_peek`. The DSP can still leave a batch
+    without a response: the loop exits at once on three error codes and after 1,000 errors in a row
+    (`htp/main.c:1540-1543`); a response whose write fails is logged and dropped (`:1458-1461`); a request that reads
+    as malformed is logged and skipped (`:1498-1501`). An op that never returns would do the same.
+- **Not measured, unverified:** which of these happened, or whether it was another. The saved log holds only the app's
+  process, so nothing the DSP logged. Which call waited: the close of the model before, the new model's load and
+  warm-up, or the voice session's first pass; "Starting" covers all three. Whether the DSP was computing, spinning or
+  idle. Seen once, not reproduced. That F240 and this are one fault: both followed model switches between Qwen3.5 and
+  LFM3 Omni in one process, with a library in use, but neither was tested.
+- **Means:** D292 left open whether #34637 fixes F240's cause. That stays unproven, and the fix is at best incomplete:
+  a wait with the same signature happens with it. Heat is not needed for it (35.6 °C here, 39.9 to 41.5 °C in F240).
+  Whatever stops the NPU answering, the host's wait has no end, so the next step is F240's second question: a limit on
+  the wait, an error the SDK reports, and a way back without closing the app.
+- **Feeds:** F240, F9, F23, F162, D292.
