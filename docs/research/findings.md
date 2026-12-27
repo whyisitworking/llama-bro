@@ -6041,7 +6041,7 @@ pass before anything was built on it (D25, the PA plan).
     where the kept log begins, not where the wait does.
 - **The mechanism, read in the code at b13458:**
   - The host's wait is as F240 describes it: `flush_pending` reads the response in a `for (;;)` that goes round again on
-    every expiry (`ggml-hexagon.cpp:1934-1942`), with no limit and no cancel check. b13729 (D294, on its branch) has the
+    every expiry (`ggml-hexagon.cpp:1934-1942`), with no limit and no cancel check. b13729 (D297, on its branch) has the
     same `ggml-hexagon.cpp` and `htp/main.c`, byte for byte, so that upgrade does not change it.
   - #34637 changed only the DSP's main loop, and only for errors of `dspqueue_peek`. The DSP can still leave a batch
     without a response: the loop exits at once on three error codes and after 1,000 errors in a row
