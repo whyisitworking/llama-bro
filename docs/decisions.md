@@ -5486,3 +5486,18 @@ offline.", in all nine languages. It names no size, as each model shows its own.
 Consequences: The line is longer: three lines in English and German and four in Japanese at the screenshots' width. The
 eight translations were not checked by native speakers. Tests: the screens that show it are re-recorded
 (`ModelsScreenshotsTest`, `DownloadsScreenshotsTest`, `LanguageScreenshotsTest`).
+
+<a id="d295"></a>
+### D295. The Play listing's screenshots open with a chat and the one-time download
+
+Status: Decided (2026-12-27, the owner's choice). Amends D282.
+
+Context: D282's order opened with documents and showed the models seventh. The app's first review (D294) was from
+someone surprised by the download, which no headline mentioned.
+Decision: Eight screenshots in this order: "A private AI chat on your phone", "Download once, chat offline", "Ask about
+a photo", "Answers from your documents", "Talk to it, hands-free", "Thinks before it answers", "Runs on the phone's
+NPU", "A server on your Wi-Fi". D282's framing and ground stay.
+Consequences: Seven are new phone shots of the Play build 2.5.0-alpha with the models' own replies; the server's is
+D281's docked shot. The photo's answer was regenerated with thinking on, after two wrong answers without it. Uploaded
+to the default listing (en-IN) on 2026-12-27; the listing's text, icon and cover were not changed. The files are kept
+outside the repository.
