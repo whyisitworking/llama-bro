@@ -10,6 +10,11 @@ client in llama.cpp.
 
 ## Unreleased
 
+- **llama.cpp b13729** (D297): with `ToolChoice.None` or `ToolChoice.Function`, llama-server now tells the model so at
+  the end of the last user message, so a model asked not to call tools answers in words instead of writing the call as
+  text (`prompt_hints: false` in a request turns it off); very long input no longer risks a stack overflow in the
+  tokenizer; the OpenCL backend starts on older Android drivers; the Adreno 830 no longer aborts on batched Q6_K.
+
 ## 2.5.0-alpha
 
 llama.cpp moves to b13458, which reads prompts faster on the Adreno GPU, and a DFlash draft now leaves room for a

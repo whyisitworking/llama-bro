@@ -5501,3 +5501,33 @@ Consequences: Seven are new phone shots of the Play build 2.5.0-alpha with the m
 D281's docked shot. The photo's answer was regenerated with thinking on, after two wrong answers without it. Uploaded
 to the default listing (en-IN) on 2026-12-27; the listing's text, icon and cover were not changed. The files are kept
 outside the repository.
+
+<a id="d297"></a>
+### D297. llama.cpp is pinned at b13729 (upstream master on 2026-12-27)
+
+Status: Decided (2026-12-27). Amends D292.
+
+Context: The owner asked to update upstream and look for new features. Tag b13729 (`a7309679f`) is 271 commits after
+b13458. For the SDK it brings: OpenCL's chunked delta-net prefill, on by default for the Adreno 8xx except the 850
+(#30183; upstream measured Qwen3.5 0.8B prompts 9% faster on an 840), the Adreno 830's fix for the abort on batched
+Q6_K (#31485, F222) with kernels for the widths drafting verifies (#35161), a start on older Android drivers (#35515)
+and flash-attention programs cached on disk (#31484); attention in the Adreno's on-chip memory, off by default
+(#34784); a pre-tokenizer that no longer uses `std::regex`, which could overflow the stack on long input (#35021);
+one embedding per group of ranges on `/embeddings` (`pool_groups`, #34451); and a pause instead of a failure when
+parallel requests fill a unified KV cache (#33562).
+Decision: The submodule moves to `a7309679f`, named b13729. Four patches apply unchanged; 0002's test cases move to
+`tests/test-backend-ops/gemm.cpp`, since upstream split that file (#35075), and its kernel is the same. #30432 and
+#30722 are still unmerged. The bridge's copies of `ex_wrapper` and `server_prepare_params`, and the demo's and the
+SDK's ports of the web client, are unchanged upstream; only their citations move.
+Upstream's new defaults are followed. The one an app can see is `prompt_hints` (#33394): when tools are passed with
+`tool_choice` `none` or a named function, llama-server ends the last user message, as the model reads it, with a
+sentence saying so. On Qwen3.5 4B (Q4_K_M, greedy, this machine's CPU, one question, "What's the weather in Oslo?"),
+`none` without the hint wrote a raw `<tool_call>` block as the reply, with thinking on and off; with the hint it
+answered in words. A named function with thinking off was called twice without the hint and once with it. A request can
+turn it off with `prompt_hints: false`.
+The speech reference in `omni_tts_same_audio_as_upstream` is re-taken: upstream's fused multiply-add in the NEON Q4_K
+dot product (#33543) rounds differently. Unpatched upstream gives the same WAV as the bridge (fnv1a
+`96d154f08c6e29d7`), and reverting #33543 alone gives the old one (`8208b204b9c01943`).
+Consequences: Not measured on the phone yet, so no speed is claimed and the pass that D292 had is owed: the device
+checks, the speed arms against b13458 and `--real`. D261 asks for drafting on the GPU to be measured again at this
+upgrade; that and #34784 on the Adreno 830 are for the same pass.

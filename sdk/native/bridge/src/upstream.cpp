@@ -1,4 +1,4 @@
-// Copied word for word from tools/server/server.cpp:76 (b13458; unchanged since b12352), where both functions are static.
+// Copied word for word from tools/server/server.cpp:77 (b13729; unchanged since b12352), where both functions are static.
 // Same copies as the research harness research/p0/harness/lb-spike.cpp.
 #include "upstream.h"
 
@@ -42,7 +42,7 @@ server_http_context::handler_t ex_wrapper(server_http_context::handler_t func) {
     };
 }
 
-// From tools/server/server.cpp:131 (b13458; the encoder-decoder check since #34034, its empty-path guard since
+// From tools/server/server.cpp:132 (b13729; the encoder-decoder check since #34034, its empty-path guard since
 // #34879), for role SERVER_ROLE_INSTANCE; --service-sock, which needs router mode, is not a key the bridge takes. The
 // --connect branch is replaced by a refusal: server_connect lives in llama-server-impl, which we don't link.
 bool server_prepare_params(common_params & params) {
