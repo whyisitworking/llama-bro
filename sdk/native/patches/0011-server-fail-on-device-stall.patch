@@ -2,10 +2,10 @@ From: ours (F251, D296), unposted
 Subject: server : fail the running tasks when a device stopped answering
 
 diff --git a/tools/server/server-common.cpp b/tools/server/server-common.cpp
-index 6ccf520..7db5c1a 100644
+index 0181946..0ab91e3 100644
 --- a/tools/server/server-common.cpp
 +++ b/tools/server/server-common.cpp
-@@ -134,6 +134,10 @@ json format_error_response(const std::string & message, const enum error_type ty
+@@ -136,6 +136,10 @@ json format_error_response(const std::string & message, const enum error_type ty
              type_str = "exceed_context_size_error";
              code = 400;
              break;
@@ -17,7 +17,7 @@ index 6ccf520..7db5c1a 100644
      return json {
          {"code", code},
 diff --git a/tools/server/server-common.h b/tools/server/server-common.h
-index 146beba..aa5d2da 100644
+index db012dc..f3dec03 100644
 --- a/tools/server/server-common.h
 +++ b/tools/server/server-common.h
 @@ -67,6 +67,7 @@ enum error_type {
@@ -29,10 +29,10 @@ index 146beba..aa5d2da 100644
  
  // thin wrapper around common_grammar_trigger with (de)serialization functions
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 454d303..3385883 100644
+index 6d5f181..eccf83c 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -1198,6 +1198,8 @@ private:
+@@ -1225,6 +1225,8 @@ private:
  
      std::unique_ptr<server_prompt_cache> prompt_cache;
  
@@ -41,7 +41,7 @@ index 454d303..3385883 100644
      server_metrics metrics;
  
      // queued prompt stats - llama_decode() is async, so the timing is only valid after a sync
-@@ -1314,6 +1316,9 @@ private:
+@@ -1341,6 +1343,9 @@ private:
  
          const bool is_resume = sleeping;
  
@@ -51,7 +51,7 @@ index 454d303..3385883 100644
          params_base = params;
          const auto output_limits = server_output_limits(params_base);
          params_base.n_outputs_max = output_limits.total;
-@@ -1801,6 +1806,12 @@ private:
+@@ -1829,6 +1834,12 @@ private:
          model_aliases = params_base.model_alias;
          model_tags    = params_base.model_tags;
  
@@ -64,7 +64,7 @@ index 454d303..3385883 100644
          // propagate new defaults back to caller
          params = params_base;
  
-@@ -2566,6 +2577,12 @@ private:
+@@ -2602,6 +2613,12 @@ private:
      }
  
      void send_error(const server_slot & slot, const std::string & error, const enum error_type type = ERROR_TYPE_SERVER) {
@@ -77,7 +77,7 @@ index 454d303..3385883 100644
          send_error(slot.task->id, error, type, slot.task->n_tokens(), slot.n_ctx);
      }
  
-@@ -3253,6 +3270,12 @@ private:
+@@ -3328,6 +3345,12 @@ private:
              return false;
          }
  
@@ -90,7 +90,7 @@ index 454d303..3385883 100644
          switch (task.type) {
              case SERVER_TASK_TYPE_COMPLETION:
              case SERVER_TASK_TYPE_INFILL:
-@@ -3522,6 +3545,12 @@ private:
+@@ -3597,6 +3620,12 @@ private:
                          break;
                      }
  
@@ -103,7 +103,7 @@ index 454d303..3385883 100644
                      const int64_t t_end = ggml_time_us();
                      const double t_save_ms = (t_end - t_start) / 1000.0;
  
-@@ -3704,6 +3733,60 @@ private:
+@@ -3779,6 +3808,60 @@ private:
          }
      }
  
@@ -164,7 +164,7 @@ index 454d303..3385883 100644
      void abort_all_slots(const std::string & reason) {
          for (auto & slot : slots) {
              if (slot.is_processing()) {
-@@ -3853,6 +3936,7 @@ private:
+@@ -3928,6 +4011,7 @@ private:
          try {
              scoped_timer t(t_pre_decode, n_pre_decode);
              pre_decode();
@@ -172,7 +172,7 @@ index 454d303..3385883 100644
          } catch (const std::exception & e) {
              SRV_ERR("pre_decode() failed: %s\n", e.what());
              abort_all_slots("pre_decode() failed: " + std::string(e.what()));
-@@ -3864,6 +3948,7 @@ private:
+@@ -3939,6 +4023,7 @@ private:
          // note: TTS slots bypass the shared batch entirely
          try {
              process_tts_slots();
@@ -180,7 +180,7 @@ index 454d303..3385883 100644
          } catch (const std::exception & e) {
              SRV_ERR("process_tts_slots() failed: %s\n", e.what());
              abort_all_slots("process_tts_slots() failed: " + std::string(e.what()));
-@@ -3872,6 +3957,7 @@ private:
+@@ -3947,6 +4032,7 @@ private:
          // so do the realtime conversations
          try {
              process_realtime_slots();
@@ -188,7 +188,7 @@ index 454d303..3385883 100644
          } catch (const std::exception & e) {
              SRV_ERR("process_realtime_slots() failed: %s\n", e.what());
              abort_all_slots("process_realtime_slots() failed: " + std::string(e.what()));
-@@ -3988,6 +4074,7 @@ private:
+@@ -4063,6 +4149,7 @@ private:
                  if (slot.tts.ctx.flush() != 0 || slot.tts.ctx.get_output(&sample_rate, &data, &data_len) != 0) {
                      send_error(slot, "failed to finalize TTS output", ERROR_TYPE_SERVER);
                  } else {
@@ -196,7 +196,7 @@ index 454d303..3385883 100644
                      send_tts_result(slot, sample_rate, data, data_len, true);
                  }
                  slot.release();
-@@ -4023,6 +4110,7 @@ private:
+@@ -4098,6 +4185,7 @@ private:
                      send_error(slot, "TTS streaming output failed", ERROR_TYPE_SERVER);
                      slot.release();
                  } else if (data_len > 0) {
@@ -204,16 +204,16 @@ index 454d303..3385883 100644
                      send_tts_result(slot, sample_rate, data, data_len, false);
                  }
              }
-@@ -4971,6 +5059,8 @@ private:
+@@ -5148,6 +5236,8 @@ private:
              }
          });
  
 +        check_devices();
 +
          if (ret != 0) {
-             {
-                 std::string err;
-@@ -5033,6 +5123,8 @@ private:
+             // a failing batch is retried in halves, so with a single token the one at `off` is the one that cannot
+             // get a cell and no smaller batch can fit: make room by pausing a request.
+@@ -5222,6 +5312,8 @@ private:
                  ok = common_speculative_process(spec.get(), batch.view);
              });
  

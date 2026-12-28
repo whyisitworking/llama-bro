@@ -16,7 +16,9 @@ parallel note.
 - Before a long test, say what decision it settles. If reasoning or upstream's default settles it, skip the test.
 - Time-box an investigation at about 30 minutes. Then bring the measurements and a choice: fix now, with an estimate,
   or defer, with the risk.
-- Measure one change at a time, on the same device, the same day, in the same state. Keep every measurement.
+- Measure one change at a time, on the same device, in the same state. Keep every measurement.
+- Never build or run an earlier version, ever, for any reason (D298). Compare a new build only with the saved values in
+  [research/bench/speed-record.md](research/bench/speed-record.md), and save its own there.
 
 ## Plan
 

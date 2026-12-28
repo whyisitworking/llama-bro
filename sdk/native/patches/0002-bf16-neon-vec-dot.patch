@@ -2,10 +2,10 @@ From: upstream PR https://github.com/ggml-org/llama.cpp/pull/30432 (head cde3115
 Subject: ggml : add AArch64 NEON path for BF16 matrix operations (#29917)
 
 diff --git a/ggml/src/ggml-cpu/vec.cpp b/ggml/src/ggml-cpu/vec.cpp
-index 9ff7335b8f7b..cc18a60a47bf 100644
+index 8bd70673b1f3..615158d53ae4 100644
 --- a/ggml/src/ggml-cpu/vec.cpp
 +++ b/ggml/src/ggml-cpu/vec.cpp
-@@ -195,6 +195,21 @@ void ggml_vec_dot_bf16(int n, float * GGML_RESTRICT s, size_t bs, ggml_bf16_t *
+@@ -193,6 +193,21 @@ void ggml_vec_dot_bf16(int n, float * GGML_RESTRICT s, size_t bs, ggml_bf16_t *
      sumf += (ggml_float)_mm_cvtss_f32(g);
  
  #undef LOAD
@@ -27,11 +27,11 @@ index 9ff7335b8f7b..cc18a60a47bf 100644
  #elif defined(__riscv_v) && defined(__riscv_zvfbfwma)
      size_t vl = __riscv_vsetvlmax_e32m4();
  
-diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
-index 3abdff5fd0da..406bfb488bd2 100644
---- a/tests/test-backend-ops.cpp
-+++ b/tests/test-backend-ops.cpp
-@@ -12036,6 +12036,10 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+diff --git a/tests/test-backend-ops/gemm.cpp b/tests/test-backend-ops/gemm.cpp
+index 3d9732ec7ba0..af4977deb962 100644
+--- a/tests/test-backend-ops/gemm.cpp
++++ b/tests/test-backend-ops/gemm.cpp
+@@ -1573,6 +1573,10 @@ void add_eval_cases_gemm(std::vector<std::unique_ptr<test_case>> & test_cases) {
      test_cases.emplace_back(new test_mul_mat(GGML_TYPE_BF16, GGML_TYPE_F32, 16, 16, 256, {2, 3}, {1, 1}, {0, 1, 3, 2}));
      test_cases.emplace_back(new test_mul_mat(GGML_TYPE_BF16, GGML_TYPE_F32, 16, 16, 256, {2, 3}, {1, 1}, {0, 3, 2, 1}));
  

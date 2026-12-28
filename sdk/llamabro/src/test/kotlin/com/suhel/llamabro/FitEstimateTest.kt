@@ -60,8 +60,9 @@ class FitEstimateTest {
                     devicePolicy = DevicePolicy.Prefer(DeviceKind.Gpu)
                     speculative = Speculative.DFlash()
                 }
-            assertEquals(DeviceKind.Npu, estimate.device)
-            assertEquals("HTP0", estimate.deviceName)
+            // the preferred GPU, drafting or not (D299)
+            assertEquals(DeviceKind.Gpu, estimate.device)
+            assertEquals("GPUOpenCL", estimate.deviceName)
             assertEquals(true, estimate.fits)
             assertEquals(8192, estimate.contextTokens)
             assertEquals(4096, estimate.minContextTokens)
@@ -69,7 +70,7 @@ class FitEstimateTest {
             assertEquals(4300L * 1024 * 1024, estimate.bytesAtCeiling)
             assertEquals(5632L * 1024 * 1024, estimate.budgetBytes)
             val config = Json.parseToJsonElement(requireNotNull(sent)).jsonObject
-            assertEquals(listOf("HTP0"), config.getValue("devices").jsonArray.map { it.jsonPrimitive.content })
+            assertEquals(listOf("GPUOpenCL"), config.getValue("devices").jsonArray.map { it.jsonPrimitive.content })
             assertEquals("5632", config.getValue("memory_budget_mib").jsonPrimitive.content)
             assertEquals("/draft.gguf", config.getValue("draft_path").jsonPrimitive.content)
             assertTrue(fake.loadConfigs.isEmpty())
@@ -212,27 +213,27 @@ class FitEstimateTest {
     private val cpu = """{"name":"cpu","loaded":true,"error":null,"devices":["CPU"]}"""
     private val opencl = """{"name":"opencl","loaded":true,"error":null,"devices":["GPUOpenCL"]}"""
 
-    @Test fun estimateSkipsTheGpuWhenDraftingAndNamesWhy() {
+    @Test fun estimateWhenDraftingNamesTheGpuTheLoadWouldUse() {
         for (spec in listOf(Speculative.Mtp(4), Speculative.Ngram(), Speculative.Ngram(then = Speculative.Mtp(4)))) {
             val fake = FakeEngine().apply { backendsJson = "[$cpu,$opencl]" }
             val estimate =
                 runBlocking { testLlamaBro(fake).estimateFit(ModelSource.file("/m.gguf")) { speculative = spec } }
-            assertEquals(spec.toString(), DeviceKind.Cpu, estimate.device)
-            val plain = runBlocking { testLlamaBro(fake).estimateFit(ModelSource.file("/m.gguf")) }
-            assertEquals(DeviceKind.Gpu, plain.device)
-            try {
-                runBlocking {
-                    testLlamaBro(fake).estimateFit(ModelSource.file("/m.gguf")) {
-                        speculative = spec
-                        devicePolicy = DevicePolicy.Only(DeviceKind.Gpu)
-                    }
+            assertEquals(spec.toString(), DeviceKind.Gpu, estimate.device)
+        }
+    }
+
+    @Test fun estimateOnAMissingDeviceNamesWhy() {
+        val fake = FakeEngine().apply { backendsJson = "[$cpu]" }
+        try {
+            runBlocking {
+                testLlamaBro(fake).estimateFit(ModelSource.file("/m.gguf")) {
+                    devicePolicy = DevicePolicy.Only(DeviceKind.Gpu)
                 }
-                fail("Only(Gpu) with $spec estimated")
-            } catch (x: LlamaBroException.DeviceUnavailable) {
-                assertEquals(DeviceKind.Gpu, x.kind)
-                assertTrue(x.message, x.message!!.startsWith("no Gpu device could estimate the model: "))
-                assertTrue(x.message, x.message!!.contains("OpenCL"))
             }
+            fail("Only(Gpu) estimated with no GPU")
+        } catch (x: LlamaBroException.DeviceUnavailable) {
+            assertEquals(DeviceKind.Gpu, x.kind)
+            assertTrue(x.message, x.message!!.startsWith("no Gpu device could estimate the model: "))
         }
     }
 
@@ -247,10 +248,10 @@ class FitEstimateTest {
         assertEquals(DeviceKind.Npu, estimate.device)
     }
 
-    @Test fun estimateWithDFlashSkipsTheGpu() {
+    @Test fun estimateWithDFlashNamesTheGpu() {
         val fake = FakeEngine().apply { backendsJson = "[$cpu,$opencl]" }
         val source = ModelSource.file("/m.gguf") { draft = "/d.gguf" }
         val estimate = runBlocking { testLlamaBro(fake).estimateFit(source) { speculative = Speculative.DFlash() } }
-        assertEquals(DeviceKind.Cpu, estimate.device)
+        assertEquals(DeviceKind.Gpu, estimate.device)
     }
 }

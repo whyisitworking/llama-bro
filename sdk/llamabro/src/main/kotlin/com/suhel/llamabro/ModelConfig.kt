@@ -345,12 +345,9 @@ public sealed interface Speculative {
      * it per request). Worth it on [DeviceKind.Npu] when replies are mostly structured output
      * ([F68](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f68)). On the NPU a greedy
      * reply can differ slightly from one without it
-     * ([F72](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f72)). Never on
-     * [DeviceKind.Gpu]: ggml-opencl aborts the process on the first drafted batch
-     * ([F67](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f67),
-     * [F80](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f80)), so
-     * [DevicePolicy.Auto] and [DevicePolicy.Prefer] skip the GPU, with that reason in [Model.loadReport], and
-     * `DevicePolicy.Only(DeviceKind.Gpu)` throws [LlamaBroException.DeviceUnavailable].
+     * ([F72](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f72)). On
+     * [DeviceKind.Gpu] it was slower than none, for prose and for JSON
+     * ([F253](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f253)).
      *
      * @property draftMax tokens drafted per step (`--spec-draft-n-max`), at least 1.
      */
@@ -368,9 +365,7 @@ public sealed interface Speculative {
      * drafts nothing, so it is unaffected; output that only partly repeats was 10-15% slower on the CPU
      * ([F72](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f72),
      * [D35](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d35)). For the whole load, like
-     * [Mtp]. The pool is shared across requests, so a reply can draft from an earlier one. Never on the GPU, as for
-     * [Mtp]: drafted batches abort ggml-opencl
-     * ([F80](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f80)).
+     * [Mtp]. The pool is shared across requests, so a reply can draft from an earlier one.
      *
      * @property then the MTP head to draft with when n-grams have nothing to offer (`--spec-type ngram-mod,draft-mtp`);
      * the model needs an MTP head ([ModelInfo]). On the NPU this was the fastest for code, quoting and JSON
@@ -381,8 +376,9 @@ public sealed interface Speculative {
     /**
      * Drafts with a separate local GGUF supplied by `ModelSource.file(path) { draft = … }`.
      * Structured replies on the NPU benefit from DFlash
-     * ([D41](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d41)); drafted batches cannot run
-     * on the GPU ([F80](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f80)). The
+     * ([D41](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d41)). On the
+     * GPU it wrote JSON about 1.2 times as fast as none, and prose half as fast
+     * ([F253](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f253)). The
      * draft retains upstream's F16 KV cache even when [ModelConfig.kvCacheType] differs.
      *
      * @property draftMax tokens drafted per step (`--spec-draft-n-max`), at least 1.

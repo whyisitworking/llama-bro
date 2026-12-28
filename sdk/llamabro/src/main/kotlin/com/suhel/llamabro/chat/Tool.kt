@@ -18,7 +18,9 @@ public data class Tool(public val name: String, public val description: String, 
  * OpenAI's `tool_choice`, passed to llama-server as it is. How far it is enforced depends on the model's chat
  * format: at llama.cpp b12979, Qwen3.5 with thinking on can reply without a call under [Required] or [Function], and
  * with thinking off [Function] doesn't keep it from calling the other tools
- * ([F218](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f218)).
+ * ([F218](https://github.com/whyisitworking/llama-bro/blob/main/docs/research/findings.md#f218)). Since b13729
+ * llama-server also ends the last user message, as the model reads it, with a sentence saying so for [None] and
+ * [Function] ([D297](https://github.com/whyisitworking/llama-bro/blob/main/docs/decisions.md#d297)).
  */
 public sealed interface ToolChoice {
     /** The model decides. */

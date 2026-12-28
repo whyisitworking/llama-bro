@@ -140,58 +140,34 @@ class DevicePolicyTest {
     }
 
     @Test
-    fun draftingNeverLoadsOnTheGpu() { // drafted batches abort ggml-opencl, which no try can catch (F67, F80)
+    fun draftingLoadsOnTheGpuWhenTheAppAsks() { // it aborted ggml-opencl until b13729 (D299, F253)
         for (spec in listOf(Speculative.Mtp(4), Speculative.Ngram(), Speculative.Ngram(then = Speculative.Mtp(4)))) {
             val e = engine(cpu, opencl, hexagon)
             e.loadError = failOn("HTP0")
-            val model = load(e) { speculative = spec }
-            // GPU never tried
-            assertEquals(spec.toString(), listOf(listOf("HTP0"), emptyList()), e.loadConfigs.map(::devicesOf))
-            assertEquals(DeviceKind.Cpu, model.loadReport.device)
-            val gpu = model.loadReport.attempts.single { it.kind == DeviceKind.Gpu }
-            assertEquals("GPUOpenCL", gpu.deviceName)
-            assertTrue(gpu.reason, gpu.reason.contains("OpenCL"))
-            try {
+            val report = load(e) { speculative = spec }.loadReport
+            assertEquals(spec.toString(), listOf(listOf("HTP0"), listOf("GPUOpenCL")), e.loadConfigs.map(::devicesOf))
+            assertEquals(DeviceKind.Gpu, report.device)
+            assertEquals(spec, report.speculative)
+            assertEquals(listOf(DeviceKind.Npu), report.attempts.map { it.kind })
+
+            val only =
                 load(engine(cpu, opencl)) {
                     speculative = spec
                     devicePolicy = DevicePolicy.Only(DeviceKind.Gpu)
                 }
-                fail("Only(Gpu) with $spec loaded")
-            } catch (x: LlamaBroException.DeviceUnavailable) {
-                assertEquals(DeviceKind.Gpu, x.kind)
-                assertTrue(x.message, x.message!!.contains("OpenCL"))
-            }
+            assertEquals(DeviceKind.Gpu, only.loadReport.device)
         }
-        // without drafting the GPU is tried as before
-        val plain = engine(cpu, opencl)
-        assertEquals(DeviceKind.Gpu, load(plain).loadReport.device)
     }
 
     @Test
-    fun dflashSkipsGpu() {
+    fun dflashLoadsOnTheGpuWhenTheAppAsks() {
         val source = ModelSource.file("/m.gguf") { draft = "/draft.gguf" }
         val e = engine(cpu, opencl, hexagon).apply { loadError = failOn("HTP0") }
-        val model = runBlocking { testLlamaBro(e).loadModel(source) { speculative = Speculative.DFlash() } }
-        assertEquals(listOf(listOf("HTP0"), emptyList<String>()), e.loadConfigs.map(::devicesOf))
-        assertEquals(DeviceKind.Cpu, model.loadReport.device)
-        assertTrue(
-            model.loadReport.attempts
-                .single { it.kind == DeviceKind.Gpu }
-                .reason
-                .contains("DFlash"),
-        )
-        try {
-            runBlocking {
-                testLlamaBro(engine(cpu, opencl)).loadModel(source) {
-                    speculative = Speculative.DFlash()
-                    devicePolicy = DevicePolicy.Only(DeviceKind.Gpu)
-                }
-            }
-            fail("DFlash loaded on GPU")
-        } catch (error: LlamaBroException.DeviceUnavailable) {
-            assertEquals(DeviceKind.Gpu, error.kind)
-            assertTrue(error.message!!.contains("DFlash"))
-        }
+        val report =
+            runBlocking { testLlamaBro(e).loadModel(source) { speculative = Speculative.DFlash() } }.loadReport
+        assertEquals(listOf(listOf("HTP0"), listOf("GPUOpenCL")), e.loadConfigs.map(::devicesOf))
+        assertEquals(DeviceKind.Gpu, report.device)
+        assertEquals(Speculative.DFlash(), report.speculative)
     }
 
     @Test

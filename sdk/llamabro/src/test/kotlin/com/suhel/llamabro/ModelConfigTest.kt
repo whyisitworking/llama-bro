@@ -246,8 +246,9 @@ class ModelConfigTest {
             )
             // on the NPU it names the side that loses F67's rule: at b12979 MTP decodes faster, prefills slower (F221)
             assertTrue(MtpPolicy.reason(DeviceKind.Npu), "slower to prefill" in MtpPolicy.reason(DeviceKind.Npu))
-            // on the GPU: still aborts, and slower than plain even with upstream's fix (F222)
+            // on the GPU drafting runs since b13729, slower for prose (F253)
             assertTrue(MtpPolicy.reason(DeviceKind.Gpu), "measured slower" in MtpPolicy.reason(DeviceKind.Gpu))
+            assertFalse(MtpPolicy.reason(DeviceKind.Gpu), "abort" in MtpPolicy.reason(DeviceKind.Gpu))
             // the reason reaches apps through LoadReport: it says why, with no internal finding ID
             DeviceKind.entries.forEach {
                 assertFalse(

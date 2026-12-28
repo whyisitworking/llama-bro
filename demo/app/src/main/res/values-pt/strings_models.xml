@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">Um modelo é a mente que responde a você. É um arquivo que fica neste celular, então o que você diz fica aqui.\n\nOs maiores pensam melhor, mas precisam de mais espaço e demoram mais para responder. As marcas em cada modelo mostram como ele roda aqui:</string>
     <string name="models_got_it">Entendi</string>
 
-    <string name="models_intro">Escolha um modelo para conversar. Ele roda neste celular, com privacidade e offline.</string>
+    <string name="models_intro">Escolha um modelo para conversar. Você baixa uma vez e depois ele roda neste celular, com privacidade e offline.</string>
     <string name="models_no_chat_models">Ainda não há modelos de conversa neste celular.</string>
     <string name="models_no_matches">Nenhum modelo encontrado. Tente um nome mais curto.</string>
     <string name="models_search_failed">Não foi possível pesquisar no Hugging Face agora.</string>

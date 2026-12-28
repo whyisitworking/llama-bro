@@ -38,7 +38,7 @@ The SDK adds two kinds of things on top of llama-server:
 
 ### 1.2 The baseline is upstream
 
-The baseline for every behaviour and default is upstream llama.cpp at the pinned build `b13458` (D292): llama-server (`tools/server`) and its web client, Llama Chat (`ui/apps/chat`; `tools/ui` before b12479, and still called `tools/ui` in this document). A behaviour or default that differs from upstream must win an A/B test on a device against the upstream behaviour. Ideas are judged by measured results, not by where they came from (D10, D18). Examples of where upstream won: the sampler order and penalty behaviour (D18, F12-F15), and the sleep mode, which the SDK keeps off because a failed reload aborts the process.
+The baseline for every behaviour and default is upstream llama.cpp at the pinned build `b13729` (D297): llama-server (`tools/server`) and its web client, Llama Chat (`ui/apps/chat`; `tools/ui` before b12479, and still called `tools/ui` in this document). A behaviour or default that differs from upstream must win an A/B test on a device against the upstream behaviour. Ideas are judged by measured results, not by where they came from (D10, D18). Examples of where upstream won: the sampler order and penalty behaviour (D18, F12-F15), and the sleep mode, which the SDK keeps off because a failed reload aborts the process.
 
 The SDK deviates from upstream in these places, each justified by a measurement or a decision:
 
@@ -82,7 +82,7 @@ The engine runs in the application's process (D5). Core opens no socket (an app 
  |  C++ bridge              |        also: llamabro-typed (+ -ksp), llamabro-hub-work,
  |                          |              llamabro-server, llamabro-rag
  |                          |        test-only: llamabro-testing, llamabro-hub-testing
- |  llama.cpp b13458        |
+ |  llama.cpp b13729        |
  +--------------------------+
 ```
 
@@ -196,7 +196,7 @@ The alternative, a custom pipeline over `libllama`, would give full control but 
 ## 4. Request path
 
 ```
- Kotlin                               native                                 llama.cpp b13458
+ Kotlin                               native                                 llama.cpp b13729
  ------                               ------                                 ----------------
  model.chat(request)
    |  ChatRequest -> JSON body
@@ -705,7 +705,7 @@ Every value except those marked as not exposed can be overridden in `ModelConfig
 Measured behaviour that shaped the defaults:
 
 - **n-gram** decodes code edits about 7 times faster on the NPU and 2.3 times faster on the CPU with byte-identical replies, but partly repeating output is 10-15% slower on the CPU, so it stays off by default (F72).
-- **DFlash** decodes structured output about 1.5 times faster than MTP and 2.3 times faster than no speculation on the NPU, but loses on prose and on the CPU, needs about 2.9 GB more memory, and is never used on the GPU (F73, F80).
+- **DFlash** decodes structured output about 1.5 times faster than MTP and 2.3 times faster than no speculation on the NPU, but loses on prose and on the CPU, needs about 2.9 GB more memory (F73). On the GPU one run each had it 1.2 times faster than no speculation for JSON and half as fast for prose (F253).
 - **MTP** is the opt-in for structured output on the NPU (F67, F68).
 - EAGLE-3 and DSpark are not supported: they lost everywhere with the checkpoints that exist (D36).
 
@@ -871,7 +871,7 @@ Models are independent handles. Several can be loaded at once, for example a cha
 - **Closing.** `close()` returns immediately and frees the model in the background; `closeAndJoin()` waits for the memory. `loadModel` first waits for pending closes, so switching models never holds both in memory at once. `lb_model_free` cancels in-flight requests, waits for their terminal events and joins the worker thread.
 - **Cancellation.** Cancelling the collecting coroutine sets the request's `should_stop`. In `Conversation`, it also cancels a running tool handler.
 - **Cancelling a load.** `DeviceFallback` runs the native load under `NonCancellable` and answers each progress tick with whether the caller's job, read before entering it, is still active. A `false` stops llama.cpp's weight reading (the model's, a draft's, an image encoder's) at the next tick plus one tensor, through a carried patch (F145); the bridge frees what was read and returns `LB_ERR_CANCELLED`, which JNI throws as `NativeError` with that status and the runtime turns into `CancellationException`, with no device fallback. Nothing asks after the last tick, so context creation, warm-up, GPU kernels and an NPU session finish first (with an image encoder or a draft, the text model's context and warm-up come before their stages and a cancel then lands at the next stage's first tick); the runtime then frees the model they produced before rethrowing the cancellation. A `MemoryCheck.Warn` retry and the next device are not started once the caller is cancelled (D67).
-- **Shape of the runtime (internal).** `LlamaBroRuntime` keeps native init (once, with `NativeError.ALREADY_INITIALIZED` marking a second config), logging, the close bookkeeping and memory settling, and wires the rest. `LoadPlanner` turns the device policy into the ordered candidates and decides, once, which are skipped (drafting never runs on the GPU, F67, F80) with the reason the report carries, and refuses an `Only` encoder with no device (D53); `DeviceFallback` loads on the first usable candidate (a `LoadAttempt` carries one try's source, config, device, encoder and the running record of failed attempts), with the encoder fallback, the `MemoryCheck.Warn` retry and the cancellation handling above; `FitEstimator` projects the first usable candidate of the same plan with the same budget, so an estimate names the device a load would use; `MediaFolders` owns `llamabro/media/<pid>-<random>/` and removes the folders of ended processes at init.
+- **Shape of the runtime (internal).** `LlamaBroRuntime` keeps native init (once, with `NativeError.ALREADY_INITIALIZED` marking a second config), logging, the close bookkeeping and memory settling, and wires the rest. `LoadPlanner` turns the device policy into the ordered candidates, once, with the reason the report carries for a device ruled out, and refuses an `Only` encoder with no device (D53); `DeviceFallback` loads on the first candidate that works (a `LoadAttempt` carries one try's source, config, device, encoder and the running record of failed attempts), with the encoder fallback, the `MemoryCheck.Warn` retry and the cancellation handling above; `FitEstimator` projects the first candidate of the same plan with the same budget, so an estimate names the device a load would use; `MediaFolders` owns `llamabro/media/<pid>-<random>/` and removes the folders of ended processes at init.
 - **Conversation concurrency.** One operation at a time, enforced with `Busy` at collection.
 - **Sleep mode is off.** Idle models are not put to sleep, because a failed reload aborts the process; the SDK unloads models explicitly.
 - **Memory pressure.** A model that the check says doesn't fit loads at the smallest context with a warning, or fails with `InsufficientMemory` under `MemoryCheck.Refuse` (D57). Once loaded, the memory reserve (section 9.3) is the margin for growth; running out ends the app through Android's low-memory killer rather than through an exception.

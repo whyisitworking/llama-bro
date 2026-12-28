@@ -4730,7 +4730,7 @@ Consequences: A check or benchmark on a phone with a warm battery waits up to te
 <a id="d261"></a>
 ### D261. Drafting on the GPU stays skipped; upstream's fix for its abort is not carried
 
-Status: Decided (2026-12-04)
+Status: Decided (2026-12-04). Superseded by D299.
 
 Context: At b12979 every drafting mode still aborts ggml-opencl; upstream's open PR #31485, ported, stops the abort, but
 every mode then decodes slower than plain on the GPU, for prose and for JSON (F222). The owner was asked whether an
@@ -5099,7 +5099,8 @@ The time of the two counts on a phone is not measured.
 <a id="d275"></a>
 ### D275. A new build's speed is measured first and compared with the recorded range; the old build is re-measured only where they differ
 
-Status: Decided (2026-12-11). Amends the device rule in `CLAUDE.md` ("never against an old baseline").
+Status: Decided (2026-12-11). Its re-measuring of the old build is withdrawn by D298. Amends the device rule in
+`CLAUDE.md` ("never against an old baseline").
 
 Context: The rule was to compare two builds on one phone on one day, never against an old baseline, since F233's CPU
 arm ran from 1.2 to 12.2 tokens/s on one build in one evening. That costs a second build and a second run of every
@@ -5473,6 +5474,35 @@ bridge still does not count an MTP context, which upstream's fit adds with the t
 here. Test: native `fit_counts_shared_draft_compute_once` (fails without the change: the draft counted its whole
 standalone size); `dflash_fit_matches_load_rss` still holds within its bounds.
 
+<a id="d294"></a>
+### D294. The Models page's introduction says a model is downloaded once
+
+Status: Decided (2026-12-27, the owner's choice).
+
+Context: The app's first Play review (one star, 2.5.0-alpha) complained that its models have to be downloaded. The
+introduction a fresh install shows said a model "runs on this phone, private and offline" and did not mention the
+download.
+Decision: The line reads "Pick a model to talk to. You download it once, then it runs on this phone, private and
+offline.", in all nine languages. It names no size, as each model shows its own.
+Consequences: The line is longer: three lines in English and German and four in Japanese at the screenshots' width. The
+eight translations were not checked by native speakers. Tests: the screens that show it are re-recorded
+(`ModelsScreenshotsTest`, `DownloadsScreenshotsTest`, `LanguageScreenshotsTest`).
+
+<a id="d295"></a>
+### D295. The Play listing's screenshots open with a chat and the one-time download
+
+Status: Decided (2026-12-27, the owner's choice). Amends D282.
+
+Context: D282's order opened with documents and showed the models seventh. The app's first review (D294) was from
+someone surprised by the download, which no headline mentioned.
+Decision: Eight screenshots in this order: "A private AI chat on your phone", "Download once, chat offline", "Ask about
+a photo", "Answers from your documents", "Talk to it, hands-free", "Thinks before it answers", "Runs on the phone's
+NPU", "A server on your Wi-Fi". D282's framing and ground stay.
+Consequences: Seven are new phone shots of the Play build 2.5.0-alpha with the models' own replies; the server's is
+D281's docked shot. The photo's answer was regenerated with thinking on, after two wrong answers without it. Uploaded
+to the default listing (en-IN) on 2026-12-27; the listing's text, icon and cover were not changed. The files are kept
+outside the repository.
+
 <a id="d296"></a>
 ### D296. An NPU that stops answering is given up after 10 s and reset; its request fails and the model stays loaded
 
@@ -5503,3 +5533,69 @@ Tests: native `device_stall_fails_the_reply`, `device_stall_between_requests_is_
 `device_stall_before_a_slot_save` and `device_stall_while_loading_fails_the_load` (all fail without patch 0011); `ErrorMappingTest`; on the phone
 `StallDeviceTest`; the demo's `aStalledChipFailsTheReplyAndTryAgainUsesTheLoadedModel`.
 Checked on the phone: F254.
+
+<a id="d297"></a>
+### D297. llama.cpp is pinned at b13729 (upstream master on 2026-12-27)
+
+Status: Decided (2026-12-27). Amends D292.
+
+Context: The owner asked to update upstream and look for new features. Tag b13729 (`a7309679f`) is 271 commits after
+b13458. For the SDK it brings: OpenCL's chunked delta-net prefill, on by default for the Adreno 8xx except the 850
+(#30183; upstream measured Qwen3.5 0.8B prompts 9% faster on an 840), the Adreno 830's fix for the abort on batched
+Q6_K (#31485, F222) with kernels for the widths drafting verifies (#35161), a start on older Android drivers (#35515)
+and flash-attention programs cached on disk (#31484); attention in the Adreno's on-chip memory, off by default
+(#34784); a pre-tokenizer that no longer uses `std::regex`, which could overflow the stack on long input (#35021);
+one embedding per group of ranges on `/embeddings` (`pool_groups`, #34451); and a pause instead of a failure when
+parallel requests fill a unified KV cache (#33562).
+Decision: The submodule moves to `a7309679f`, named b13729. Four patches apply unchanged; 0002's test cases move to
+`tests/test-backend-ops/gemm.cpp`, since upstream split that file (#35075), and its kernel is the same. #30432 and
+#30722 are still unmerged. The bridge's copies of `ex_wrapper` and `server_prepare_params`, and the demo's and the
+SDK's ports of the web client, are unchanged upstream; only their citations move.
+Upstream's new defaults are followed. The one an app can see is `prompt_hints` (#33394): when tools are passed with
+`tool_choice` `none` or a named function, llama-server ends the last user message, as the model reads it, with a
+sentence saying so. On Qwen3.5 4B (Q4_K_M, greedy, this machine's CPU, one question, "What's the weather in Oslo?"),
+`none` without the hint wrote a raw `<tool_call>` block as the reply, with thinking on and off; with the hint it
+answered in words. A named function with thinking off was called twice without the hint and once with it. A request can
+turn it off with `prompt_hints: false`.
+The speech reference in `omni_tts_same_audio_as_upstream` is re-taken: upstream's fused multiply-add in the NEON Q4_K
+dot product (#33543) rounds differently. Unpatched upstream gives the same WAV as the bridge (fnv1a
+`96d154f08c6e29d7`), and reverting #33543 alone gives the old one (`8208b204b9c01943`).
+Consequences: F253 has the phone pass: the device checks pass, and no arm is slower than the values saved at b13458 while
+the six-core CPU cap is at 2,227 MHz; at a lower cap the GPU arms had rounds below them. Attention in the on-chip memory stays off, as upstream has it: it reads long prompts slower here.
+Drafting on the GPU no longer aborts, which was one of D261's two reasons for skipping it; D299 lets it run. The owner
+chose to skip the demo's `sendAnImage` journey and `--real` for this upgrade.
+
+<a id="d298"></a>
+### D298. An earlier version is never built again; a new build is compared only with saved values
+
+Status: Decided (2026-12-28, the owner's rule: "Never ever build the previous version. Ever. No matter what."). Amends
+D275.
+
+Context: D275 measured the old build again for an arm outside its recorded range or in another state, and always for
+`qwen-cpu`. At b13729 the old build was prepared before anything had been measured. It costs a second build, phone
+time and heat.
+Decision: No earlier version of the SDK, the demo or llama.cpp is built or run, for speed or for any other reason. The
+saved values are in `research/bench/speed-record.md`, the only thing a new build's speed is compared with. Each phone
+run adds its values and the phone's state there. An arm outside its range is measured again on the new build and
+reported with its state. The rest of D275 stands. `CLAUDE.md` and `AGENTS.md` carry the rule.
+Consequences: When an arm differs, the record can't say whether the build or the phone's state moved it, and the report
+says so. `qwen-cpu`'s prompt speed at b13458 was not saved, so b13151's is the last known one.
+Tests: none; it is a method.
+
+<a id="d299"></a>
+### D299. An app's choice to draft runs on the GPU
+
+Status: Decided (2026-12-28, the owner's choice). Supersedes D261.
+
+Context: The SDK skipped the GPU whenever an app set `Speculative.Mtp`, `Ngram` or `DFlash`, because the first drafted
+batch aborted ggml-opencl and the app's process with it (F67, F80, F222). llama.cpp b13729 has upstream's fix (#31485),
+and no mode aborts (F253). Speed depends on the text: with Qwen3.5 4B, one run each, DFlash wrote JSON at 19.7 tokens a
+second against 16.4 plain, MTP at 10.0; for prose both wrote at about half of plain.
+Decision: Drafting no longer rules a device out. `LoadPlanner` offers the policy's devices as they are, and the load and
+the estimate both follow it. The default stays `Speculative.Off` on every chip, with the measured reason in `LoadReport`.
+Consequences: With a drafting model `Auto` tries the GPU after the NPU, where it went to the CPU before,
+`Prefer(DeviceKind.Gpu)` uses it, and `Only(DeviceKind.Gpu)` loads instead of throwing. An app that drafts prose there writes slower; its `devicePolicy` is how
+it says otherwise.
+Tests: `DevicePolicyTest.draftingLoadsOnTheGpuWhenTheAppAsks`, `dflashLoadsOnTheGpuWhenTheAppAsks`,
+`FitEstimateTest.estimateWhenDraftingNamesTheGpuTheLoadWouldUse`; on the phone, `GpuDraftingDeviceTest`
+(MTP and n-gram, passed 2026-12-28; DFlash on the GPU has run through llama-server only, F253).

@@ -69,7 +69,7 @@
     <string name="models_whats_a_model_text">モデルは、あなたに答える頭脳です。このスマートフォンに保存されたファイルなので、話した内容はここから出ません。\n\n大きいモデルほど賢く考えますが、より多くの容量が必要で、回答にも時間がかかります。各モデルのマークは、ここでの動作状況を示します：</string>
     <string name="models_got_it">OK</string>
 
-    <string name="models_intro">話し相手のモデルを選びましょう。このスマートフォン上で、プライベートかつオフラインで動作します。</string>
+    <string name="models_intro">話し相手のモデルを選びましょう。一度ダウンロードすれば、このスマートフォン上で、プライベートかつオフラインで動作します。</string>
     <string name="models_no_chat_models">このスマートフォンにはまだチャットモデルがありません。</string>
     <string name="models_no_matches">一致するモデルはありません。短い名前でお試しください。</string>
     <string name="models_search_failed">現在Hugging Faceを検索できません。</string>

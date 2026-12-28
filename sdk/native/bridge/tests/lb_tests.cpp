@@ -2555,8 +2555,8 @@ static void media_dir_caller_file_url_reaches_only_the_media_dir() {
 }
 
 // F156: on the CPU, /tts with a fixed seed gives the WAV upstream's graph gives, byte for byte. The hash was recorded
-// from the build with patches 0001-0004 only, so it guards the carried patches against changing speech; the speech
-// patches on branch voice/speech-npu (D90) must keep it too.
+// from upstream's llama-server with no patches, so it guards the carried patches against changing speech. Re-taken at
+// b13729: upstream's fused multiply-add in the Q4_K dot product (#33543) rounds differently (D297).
 static void omni_tts_same_audio_as_upstream() {
     lb_model * m = load_omni();
     collector c;
@@ -2577,7 +2577,7 @@ static void omni_tts_same_audio_as_upstream() {
         h *= 1099511628211ull;
     }
     std::fprintf(stderr, "tts: %zu bytes, fnv1a %016llx\n", wav.size(), (unsigned long long) h);
-    LB_CHECK(h == 0x8208b204b9c01943ull);
+    LB_CHECK(h == 0x96d154f08c6e29d7ull);
     lb_model_free(m);
 }
 
