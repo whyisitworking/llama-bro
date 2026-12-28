@@ -398,7 +398,7 @@ Qwen3.5 4B on a <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, in tokens a 
 | Phone | <!-- bench:meta.phone -->OnePlus 13<!-- /bench -->, <!-- bench:meta.soc -->Snapdragon 8 Elite<!-- /bench -->, <!-- bench:meta.ramGb -->16<!-- /bench --> GB RAM |
 | Chips | Hexagon v79 NPU, Adreno 830 GPU |
 | System | Android <!-- bench:meta.android -->17<!-- /bench --> |
-| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13729 ([D297](docs/decisions.md#d297)), not yet benchmarked; the build before it was no slower on any arm and read prompts faster on the GPU ([F249](docs/research/findings.md#f249)) |
+| Engine | llama.cpp <!-- bench:meta.llamaCppBuild -->b12979<!-- /bench -->, Llama Bro at commit <!-- bench:meta.sdkCommit -->20345348<!-- /bench -->. The SDK now ships b13729 ([D297](docs/decisions.md#d297)), which read Qwen3.5 4B prompts about 8% faster on the NPU than the build before it ([F253](docs/research/findings.md#f253)); its full benchmark run is still to come |
 | Model | Qwen3.5 4B, Q4_K_M |
 | Reading and writing | About 2,000 tokens in, up to 128 out; median of three rounds, whose [lowest and highest](BENCHMARKS.md#two-models-on-each-chip) are listed |
 | Drafting | A code edit, up to 256 tokens out; one run with it, one without |

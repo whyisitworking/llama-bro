@@ -6024,3 +6024,42 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The upgrade is safe to ship on this phone. Replies on the NPU with DFlash differ from b13151's at the same
   seed, as upstream's do. The README's benchmark numbers stay at b12979 until the bench is re-run in full.
 - **Feeds:** D292, D293, F219, F233, F235, F236.
+
+<a id="f253"></a>
+### F253. b13729 on the phone: the SDK answers as upstream does, the NPU is faster, and drafting on the GPU no longer aborts
+
+- **Finding:**
+  - **The device checks pass.** The C API on the NPU answers all 76 contract requests as upstream llama-server does.
+    The device, hub and resume tests pass; Llama 3.2 3B's tool loop fails as F27 records.
+  - **The DFlash reference moved, as upstream's did.** Upstream's greedy DFlash JSON reply on HTP0 is 623 characters
+    (628 at b13458), the same on two asks, draft_n 471; the SDK gives it.
+  - **Speech** on the NPU is 1.94 times real time (1.81 at b13458).
+  - **Speed, tokens/s, against the saved b13458 values.** Faster: Qwen3.5 4B on the NPU, prompt 2,166 and 2,174 (1,986
+    to 2,007) and reply 18.0 (17.2 to 17.3); LFM3-Omni 2B's NPU reply 44.2 and 44.4 (42.2 to 42.3). LFM3-Omni on the
+    CPU, prompt 168 and 170 (157 to 165), reply 34.1 and 35.0 (33.0 to 33.3). Inside: LFM3-Omni's NPU prompt 4,979 and
+    4,998. Qwen on the CPU: prompt 57.4 and 57.9 (none saved), reply 12.5 and 12.8 (12.2 to 12.6).
+  - **The GPU arms follow the CPU cap.** Five rounds each. At a six-core cap of 2,227 MHz: Qwen prompt 243, reply 16.2 to
+    16.4 (saved 240, 15.5 to 15.6); LFM prompt 623 to 626, reply 38.4 to 38.5 (saved 470 to 626, 36.6 to 36.8). At
+    1,785 MHz: Qwen 183 and 14.7; LFM 474 and 34.0 to 34.3. At 1,997 MHz Qwen read 243 and replied at 15.0.
+  - **Drafting on the GPU no longer aborts**, with no patch of ours (#31485 is merged). One request a case: DFlash wrote
+    the JSON at 19.7 against 16.4 plain, the first mode to beat plain there; MTP wrote it at 10.0. For prose MTP (7.8)
+    and DFlash (7.4) ran at half of plain (15.2).
+  - **Attention in the on-chip memory (#34784) is not worth turning on here.** At the same cap, a 6,144-token prompt read
+    at 188 against 238 and the reply after it ran at 16.0 against 14.7; at 1,024 tokens, 229 against 238 and 16.9 to
+    17.1 against 16.8. The replies are the same text.
+  - **The demo's benchmarks:** 11 of 13 budgets met. A 300-message chat's fling, CPU time P90, reads 7.01 ms (budget 7;
+    7.38 at b13458). The streaming overrun P90 reads 1.53 ms (budget 0; 0.06 and -0.11 at b13458). The sheet and the
+    layout switch, which missed at b13458, pass.
+- **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-28, on AC power, thermal status 0. b13729 at
+  `6270b77a`, the reference at `63fb3cf9`. `sdk/scripts/check.sh --device`; `bench.sh speed`, two rounds, then three
+  more of the GPU arms through the same instrumentation, each after 40 °C or less. The values and the phone's state:
+  [speed-record.md](../../research/bench/speed-record.md). The GPU's two trials, with their scripts:
+  [gpu-gmem-attention](../../research/ph/gpu-gmem-attention/results-2026-12-28.md),
+  [gpu-drafting](../../research/ph/gpu-drafting/results-2026-12-28.md).
+- **Not measured, unverified:** the real-model run and the demo's `sendAnImage` journey. That the CPU cap causes the
+  slow GPU rounds: they only go together, and the saved b13458 values have the caps as one range, not per round.
+  More than one request a drafting case. Why the streaming overrun is higher: the benchmark drives the UI over a fake
+  engine. The benchmark's `extras` and `ladder` modes.
+- **Means:** Nothing measured speaks against shipping it on this phone but the streaming overrun, which is open. A GPU number needs its CPU cap beside it. The SDK's text
+  that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`, `sdk/README.md`, the README's Status) is out of date.
+- **Feeds:** D297, D261, F222, F236, F249.

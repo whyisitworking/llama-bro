@@ -15,3 +15,4 @@ byte-for-byte checks) at llama.cpp b12352, with b12479 where a note says so. Raw
 The upstream notes are facts, numbers and citations for whoever writes an issue or a pull request upstream; llama.cpp
 asks for those to be written by a person, so none of them is meant to be pasted (see each note's header). Nothing here
 has been posted.
+| [gpu-gmem-attention](gpu-gmem-attention/) | Does attention in the Adreno's on-chip memory make long chats faster? (`ab.sh`, `results-2026-12-28.md`) | F253 |

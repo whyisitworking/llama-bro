@@ -6,7 +6,38 @@ A value that was not recorded reads "not recorded" and stays so.
 
 Tokens per second, from `sdk/scripts/bench.sh speed`, on the OnePlus 13 (CPH2649, SM8750, Android 17).
 
-## b13458, 2026-12-18 (F249), the values to compare with
+## b13729, 2026-12-28 (F253), the values to compare with
+
+Two rounds an arm, five for the GPU arms.
+
+| Arm | Prompt | Reply |
+|---|---|---|
+| `qwen-npu` | 2,166 to 2,174 | 18.0 |
+| `qwen-gpu` | 243, one low round 183 | 16.2 to 16.4, two low rounds 14.7 and 15.0 |
+| `qwen-cpu` | 57.4 to 57.9 | 12.5 to 12.8 |
+| `lfm-npu` | 4,979 to 4,998 | 44.2 to 44.4 |
+| `lfm-gpu` | 623 to 626, two low rounds 474 | 38.4 to 38.5, two low rounds 34.0 and 34.3 |
+| `lfm-cpu` | 168 to 170 | 34.1 to 35.0 |
+
+State: on AC power, thermal status 0, battery 39.7 to 40.0 °C, CPU caps 1,785 to 2,227 MHz (six cores) and 1,689 MHz
+(two). Every low GPU round started at a six-core cap of 1,785 or 1,997 MHz and every other GPU round at 2,227: compare
+GPU arms at the same cap.
+
+| Other measurement | Value | State |
+|---|---|---|
+| Speech on the NPU, times real time | 1.94 | battery 40.0 °C or less |
+| Cold start, to first and to full display (budgets 450, 700 ms) | 343 ms, 376 ms | see below |
+| 300-chat list's fling, overrun P90, P99 (budgets 0, 4 ms) | -1.21 ms, 0.16 ms | |
+| 300-message chat's fling, overrun P90 (budget 0 ms) | -0.83 ms | |
+| 300-message chat's fling, CPU time P90 (budget 7 ms) | 7.01 ms | |
+| Model sheet, overrun P90 (budget 0 ms) | -0.39 ms | |
+| Layout switch, overrun P90 (budget 0 ms) | -0.33 ms | |
+| Streaming, overrun P90 (budget 0 ms) | 1.53 ms, one run | |
+| Heap kept while streaming (budget 64 MB) | 26.0 MB | |
+
+The demo's benchmarks each began with the battery at 40 °C or less; the CPU caps were not recorded while they ran.
+
+## b13458, 2026-12-18 (F249)
 
 | Arm | Prompt | Reply |
 |---|---|---|

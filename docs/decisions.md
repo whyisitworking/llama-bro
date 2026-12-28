@@ -5529,9 +5529,10 @@ turn it off with `prompt_hints: false`.
 The speech reference in `omni_tts_same_audio_as_upstream` is re-taken: upstream's fused multiply-add in the NEON Q4_K
 dot product (#33543) rounds differently. Unpatched upstream gives the same WAV as the bridge (fnv1a
 `96d154f08c6e29d7`), and reverting #33543 alone gives the old one (`8208b204b9c01943`).
-Consequences: Not measured on the phone yet, so no speed is claimed and the pass that D292 had is owed: the device
-checks, the speed arms against b13458 and `--real`. D261 asks for drafting on the GPU to be measured again at this
-upgrade; that and #34784 on the Adreno 830 are for the same pass.
+Consequences: F253 has the phone pass: the device checks pass, and no arm is slower than the values saved at b13458 while
+the six-core CPU cap is at 2,227 MHz; at a lower cap the GPU arms had rounds below them. Attention in the on-chip memory stays off, as upstream has it: it reads long prompts slower here.
+Drafting on the GPU no longer aborts, which was one of D261's two reasons for skipping it; D261 stands until the owner
+decides again. The demo's `sendAnImage` journey and `--real` are still owed.
 
 <a id="d298"></a>
 ### D298. An earlier version is never built again; a new build is compared only with saved values
