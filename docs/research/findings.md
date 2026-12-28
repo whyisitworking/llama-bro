@@ -6133,15 +6133,19 @@ pass before anything was built on it (D25, the PA plan).
 
     At temperature 0 every arm answers blue. Both misses deny seeing a picture, with the encoder on either chip, so
     F120's fault, the encoder on the NPU, is not the cause.
+  - **Step 3 now asks in a new chat, and passes:** the maintainer chose this on 2026-12-28. Rerun alone on the same
+    installed build, the reply named blue (one run).
 - **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-28, on AC power, b13458 with patches 0010 and 0011
   at `fa7b72a2`. `sdk/scripts/check.sh --device`: battery 38.0 to 39.7 °C. `bench.sh speed`: 34.0 to 37.3 °C, thermal
   status 0, six-core cap 1,996 to 3,072 MHz, two-core 1,689 to 3,513; F249's arms ran warmer, at 39.4 to 40.0 °C.
   `demo/scripts/check.sh --device --perf`: 35.8 to 36.2 °C. `--real`: 36.1 to 40.3 °C.
+  Step 3's rerun (`real_model_e2e.py --only 3`): 37.2 to 37.9 °C, thermal status 0.
 - **Not measured, unverified:** whether the wrong answer also comes without the patches, as no earlier version is built
   or run again. Whether continuing from the cache causes it: 2 misses in 40 against none in 40 read afresh are too few
   to tell. The app's log for step 3 had rolled off. The picture-sending journey (`sendAnImage`), skipped
-  on the emulator, was not run on the phone.
+  on the emulator, was not run on the phone. The other seven steps were not rerun after step 3's change; no check now
+  covers a picture sent after a long chat.
 - **Means:** The fix costs the NPU no measurable speed. The higher readings are not its doing, as the phone was cooler.
-  Nothing ties the wrong answer to the fix, but it is not ruled out. Step 3 judges one sampled answer that follows a
-  long chat, so it can fail by chance. The model sheet and step 3 stay failures of this run.
+  Nothing ties the wrong answer to the fix, but it is not ruled out. In the run, step 3 judged one sampled answer that
+  followed a long chat, so it could fail by chance. The model sheet's budget stays missed.
 - **Feeds:** D296, F120, F249, F252.

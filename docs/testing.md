@@ -125,7 +125,7 @@ They cannot show what only a real model shows, and they cannot kill the app's pr
 
 1. First open, choose Qwen3.5 0.8B, Get, send a message before the download ends; a reply arrives. The seconds from first open to the first token are recorded.
 2. Think it through at Quick and at Deep; the fold "Thought for N s" appears.
-3. Send a solid blue picture to Qwen3.5 0.8B; the reply must name the colour (F119, F120: a reply alone passed while the model could not see the picture).
+3. Send a solid blue picture to Qwen3.5 0.8B in a new chat (F254); the reply must name the colour (F119, F120: a reply alone passed while the model could not see the picture).
 4. Get Gemma 3 4B, force-stop during the download, relaunch; the download resumes with a 206 and finishes.
 5. Switch to Gemma 3 4B mid-chat (the divider and a reply), edit the first message, regenerate.
 6. Switch to the Chat list layout, find the chat by search, share a reply (the share sheet appears).

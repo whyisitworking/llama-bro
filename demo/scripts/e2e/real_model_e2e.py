@@ -6,7 +6,7 @@ usage: real_model_e2e.py [--serial S] [--only 1,2,3] [--out DIR] [--fresh APK]
 Steps (each timed, screenshotted, and asserted on structure, not on the model's words):
   1  first open -> Qwen3.5 0.8B -> Get -> send before the download ends -> a reply; seconds from first open to the first token
   2  think it through at Quick and at Deep: the fold "Thought for <n> s"
-  3  an image to Qwen3.5 0.8B: the reply names its colour
+  3  an image to Qwen3.5 0.8B, in a new chat: the reply names its colour
   4  get Gemma 3 4B; force-stop during the download; relaunch: it resumes (the hub's log shows a 206) and finishes
   5  switch to Gemma 3 4B mid-chat (the divider and a reply); edit the first message; regenerate
   6  Chat list layout; find the chat by search; share a reply (the share sheet appears)
@@ -352,19 +352,25 @@ def make_png(path: Path, w=640, h=480, rgb=(30, 90, 200)):
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 
-def ensure_chat(p: Phone):
-    """A chat screen to type in: the open one, else a new chat (a step may start from the Chat list)."""
+def new_chat(p: Phone, model: str):
+    """A new, empty chat on [model]. New chat is in the Sidebar layout's chat header, and on the Chat list's page."""
     hide_keyboard(p)
-    if not p.find(tag="chat_screen"):
-        node = p.find(text="New chat", exact=True) or p.find(desc="New chat")
-        if node:
-            p.tap(node)
-            p.wait(15, what="a new chat", tag="chat_screen")
+    if p.find(tag="chat_screen") and not p.find(desc="New chat"):
+        p.back()  # the Chat list layout's chat: its list has New chat
+        p.wait(15, what="the Chat list", tag="chat_list")
+    p.tap(p.find(desc="New chat") or p.wait(15, text="New chat", exact=True))
+    p.wait(15, what="a new chat", tag="chat_screen")
+    assert p.gone(15, tag="reply_message"), "the new chat still shows an earlier chat's replies"
+    if not p.find(text=model, exact=True):
+        p.tap(p.wait(20, tag="model_title"))
+        p.tap(p.wait(20, text=model, exact=True))
+        p.wait(15, what=f"{model} in the chat's header", text=model, exact=True)
 
 
 def step3(p: Phone, out: Path):
-    say("step 3: an image to Qwen3.5 0.8B")
-    ensure_chat(p)
+    say("step 3: an image to Qwen3.5 0.8B, in a new chat")
+    # a chat of its own: after a long chat this small model now and then denies seeing the picture (F254)
+    new_chat(p, "Qwen3.5 0.8B")
     set_think(p, "Off")
     png = out / "e2e-blue.png"
     make_png(png)
