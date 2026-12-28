@@ -20,10 +20,19 @@ import com.suhel.llamabro.demo.testing.TestAppRule
 import com.suhel.llamabro.demo.testing.demoRules
 import com.suhel.llamabro.hub.HfModel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.RuleChain
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * What the screen's coroutines run on in a journey: a queue that the test empties on the main thread. The rule's own
+ * default is unconfined: when a background thread sets a state, such as the microphone's level, just as the test moves
+ * the clock on, that thread can draw the frame, which a view refuses (F256).
+ */
+fun journeyClock(): CoroutineContext = StandardTestDispatcher()
 
 /**
  * A journey starts the real activity over a fresh [World] and drives it as a person would: by what is on the screen
@@ -38,7 +47,7 @@ abstract class Journey(
 ) {
     val world = World(realDownloads)
     val app = TestAppRule(config = { world.config(asksForNotifications) }, seenFirstRun = seenFirstRun)
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createAndroidComposeRule<MainActivity>(journeyClock())
     val shots = ScreenshotRule(compose)
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(demoRules(app)).around(compose).around(shots)

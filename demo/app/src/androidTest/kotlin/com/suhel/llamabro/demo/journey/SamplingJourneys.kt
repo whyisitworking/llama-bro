@@ -90,6 +90,7 @@ class SamplingJourneys : Journey() {
         tap("Short")
         shot("1-reply-length")
         robot.pressBack()
+        seeTag("settings_home")
         robot.pressBack()
 
         send("again")

@@ -6219,3 +6219,25 @@ pass before anything was built on it (D25, the PA plan).
 - **Means:** The fix costs the NPU nothing that shows. It is not a likely cause of the slow CPU rounds: on the CPU it
   adds a few name lookups to a step that takes about 30 ms, and Qwen, which runs the same code, reached its saved range.
 - **Feeds:** D296, D298, F233, F236, F253, F254.
+
+<a id="f256"></a>
+### F256. A journey could draw a frame on a background thread: a race in Compose's default test clock
+
+- **Finding:** `tappingTheLlamaStopsTheReply` failed once on the emulator with `CalledFromWrongThreadException`: the
+  microphone's level was set on a worker thread, and that thread drew the frame.
+  - **Cause:** the Compose test rule's default dispatcher (ui-test 1.10.4) is unconfined, so a state set on a background
+    thread resumes the recomposer there, and that thread asks the test clock for a frame through `delay`. When the main
+    thread moves the clock on before that `delay` has suspended, the background thread carries on and draws the frame.
+  - **Fix:** the journeys give the rule a `StandardTestDispatcher`, a queue that only the main thread empties. In the
+    app, frames come from the main thread's Choreographer, so app code doesn't change.
+  - **Two journeys then failed**, the only two that pressed Back twice with nothing in between. They now wait for the
+    Settings page before the second press.
+- **Evidence:** emulator, API 35, 2026-12-28. `JourneyClockTest` sets a new level from the background each time one is
+  drawn, over 5,000 frames: with the default clock it fails, as a thread other than main drew; with the journeys' clock
+  it passed three times of three. Every journey passed in two full runs with the new clock (`sendAnImage` skipped, as the
+  emulator has no photo picker), and the voice, memory and sampling journeys in three more.
+- **Not measured, unverified:** how often the journey failed before. That the second Back came too early was not seen
+  directly; the wait between the presses fixed both journeys. The journeys on the phone with the new clock. The other
+  instrumented tests keep the default clock, and may have the same race where a background thread sets a state.
+- **Means:** A journey that sets state from a background thread needs `journeyClock()`.
+- **Feeds:** F255.

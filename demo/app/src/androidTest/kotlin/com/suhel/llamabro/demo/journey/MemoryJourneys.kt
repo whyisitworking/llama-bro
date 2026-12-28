@@ -118,6 +118,7 @@ class MemoryJourneys : Journey() {
         tap("Memory")
         see("Nothing loaded.", substring = true)
         robot.pressBack()
+        seeTag("settings_home")
         robot.pressBack()
 
         send("again")
