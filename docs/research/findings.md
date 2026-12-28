@@ -6047,9 +6047,9 @@ pass before anything was built on it (D25, the PA plan).
   - **Attention in the on-chip memory (#34784) is not worth turning on here.** At the same cap, a 6,144-token prompt read
     at 188 against 238 and the reply after it ran at 16.0 against 14.7; at 1,024 tokens, 229 against 238 and 16.9 to
     17.1 against 16.8. The replies are the same text.
-  - **The demo's benchmarks:** 11 of 13 budgets met. A 300-message chat's fling, CPU time P90, reads 7.01 ms (budget 7;
-    7.38 at b13458). The streaming overrun P90 reads 1.53 ms (budget 0; 0.06 and -0.11 at b13458). The sheet and the
-    layout switch, which missed at b13458, pass.
+  - **The demo's benchmarks:** 11 of 13 budgets met. A 300-message chat's fling, CPU time P90, reads 7.01 ms, and
+    7.12 in a rerun (budget 7; 7.38 at b13458). The streaming overrun P90 missed once, at 1.53 ms, and passed the
+    rerun at -0.97 (budget 0; 0.06 and -0.11 at b13458). The sheet and the layout switch, which missed at b13458, pass.
 - **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-28, on AC power, thermal status 0. b13729 at
   `6270b77a`, the reference at `63fb3cf9`. `sdk/scripts/check.sh --device`; `bench.sh speed`, two rounds, then three
   more of the GPU arms through the same instrumentation, each after 40 °C or less. The values and the phone's state:
@@ -6058,9 +6058,10 @@ pass before anything was built on it (D25, the PA plan).
   [gpu-drafting](../../research/ph/gpu-drafting/results-2026-12-28.md).
 - **Not measured, unverified:** the real-model run and the demo's `sendAnImage` journey. That the CPU cap causes the
   slow GPU rounds: they only go together, and the saved b13458 values have the caps as one range, not per round.
-  More than one request a drafting case. Why the streaming overrun is higher: the benchmark drives the UI over a fake
-  engine. The benchmark's `extras` and `ladder` modes.
-- **Means:** Nothing measured speaks against shipping it on this phone but the streaming overrun, which is open.
-  A GPU number needs its CPU cap beside it. The SDK's text that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`,
-  `sdk/README.md`, the README's Status) is out of date.
+  More than one request a drafting case. Why the streaming overrun missed once: the CPU caps were not recorded during
+  that run. The benchmark's `extras` and `ladder` modes.
+- **Means:** Nothing measured speaks against shipping it on this phone. The streaming overrun swings from run to run on
+  the same code (+0.01 to +2.9 ms in F212, F226), so one miss doesn't show a regression. A GPU number needs its CPU cap
+  beside it. The SDK's text that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`, `sdk/README.md`, the README's
+  Status) is out of date.
 - **Feeds:** D297, D261, F222, F236, F249.

@@ -27,15 +27,17 @@ GPU arms at the same cap.
 |---|---|---|
 | Speech on the NPU, times real time | 1.94 | battery 40.0 °C or less |
 | Cold start, to first and to full display (budgets 450, 700 ms) | 343 ms, 376 ms | see below |
-| 300-chat list's fling, overrun P90, P99 (budgets 0, 4 ms) | -1.21 ms, 0.16 ms | |
-| 300-message chat's fling, overrun P90 (budget 0 ms) | -0.83 ms | |
-| 300-message chat's fling, CPU time P90 (budget 7 ms) | 7.01 ms | |
+| 300-chat list's fling, overrun P90, P99 (budgets 0, 4 ms) | -1.21 and -1.11 ms, 0.16 and 0.25 ms | |
+| 300-message chat's fling, overrun P90 (budget 0 ms) | -0.83, -0.80 ms | |
+| 300-message chat's fling, CPU time P90 (budget 7 ms) | 7.01, 7.12 ms | |
 | Model sheet, overrun P90 (budget 0 ms) | -0.39 ms | |
 | Layout switch, overrun P90 (budget 0 ms) | -0.33 ms | |
-| Streaming, overrun P90 (budget 0 ms) | 1.53 ms, one run | |
-| Heap kept while streaming (budget 64 MB) | 26.0 MB | |
+| Streaming, overrun P90 (budget 0 ms) | 1.53, -0.97 ms | |
+| Heap kept while streaming (budget 64 MB) | 26.0, 26.1 MB | |
 
 The demo's benchmarks each began with the battery at 40 °C or less; the CPU caps were not recorded while they ran.
+Where a row has two values, the second is a rerun of the scrolling and streaming benchmarks the same day; it ended at
+35.6 °C with the caps at 2,400 and 3,802 MHz.
 
 ## b13458, 2026-12-18 (F249)
 
