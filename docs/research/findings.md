@@ -6060,6 +6060,7 @@ pass before anything was built on it (D25, the PA plan).
   slow GPU rounds: they only go together, and the saved b13458 values have the caps as one range, not per round.
   More than one request a drafting case. Why the streaming overrun is higher: the benchmark drives the UI over a fake
   engine. The benchmark's `extras` and `ladder` modes.
-- **Means:** Nothing measured speaks against shipping it on this phone but the streaming overrun, which is open. A GPU number needs its CPU cap beside it. The SDK's text
-  that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`, `sdk/README.md`, the README's Status) is out of date.
+- **Means:** Nothing measured speaks against shipping it on this phone but the streaming overrun, which is open.
+  A GPU number needs its CPU cap beside it. The SDK's text that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`,
+  `sdk/README.md`, the README's Status) is out of date.
 - **Feeds:** D297, D261, F222, F236, F249.

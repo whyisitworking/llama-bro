@@ -11,8 +11,9 @@ byte-for-byte checks) at llama.cpp b12352, with b12479 where a note says so. Raw
 | [media-path](media-path/) | Is a chat's media faster as a `file://` link than as base64? (`media-ab.sh`, `results-2026-11-17.md`) | F157, D87 |
 | [speech-output](speech-output/) | Can LFM3-Omni speak on the NPU, and how fast? (`tts-*.sh`, `stages-research.patch`; patch 0005; the dropped keep-flat and text-head patches, kept here; `upstream-issue-hexagon.md`) | F154, F155, F156, F165, D86, D94, D111 |
 | [upstream](upstream/) | What changed upstream since the b12352 pin, and is it worth the upgrade? (`review-2026-11-17.md`) | D90, D93, F163 |
+| [gpu-drafting](gpu-drafting/) | Does drafting on the GPU still abort, and is it faster? (`abort.sh`, `results-2026-12-04.md`, `results-2026-12-28.md`) | F222, F253, D261 |
+| [gpu-gmem-attention](gpu-gmem-attention/) | Does attention in the Adreno's on-chip memory make long chats faster? (`ab.sh`, `results-2026-12-28.md`) | F253 |
 
 The upstream notes are facts, numbers and citations for whoever writes an issue or a pull request upstream; llama.cpp
 asks for those to be written by a person, so none of them is meant to be pasted (see each note's header). Nothing here
 has been posted.
-| [gpu-gmem-attention](gpu-gmem-attention/) | Does attention in the Adreno's on-chip memory make long chats faster? (`ab.sh`, `results-2026-12-28.md`) | F253 |
