@@ -6105,3 +6105,43 @@ pass before anything was built on it (D25, the PA plan).
   wait for responses. Two models on the NPU at once. A new session that fails to open. Speech and pictures on the NPU.
   Other phones.
 - **Feeds:** F250, F251, D296.
+
+<a id="f254"></a>
+### F254. The checks of the NPU stall fix on the phone: the NPU is not slower; the demo misses one frame budget by 0.10 ms, and the real-model run fails its picture step on one wrong answer
+
+- **Finding:** (F253 is taken by the llama.cpp b13729 branch.)
+  - **The device checks pass:** `device` (with `StallDeviceTest`'s three tests), `hub-device`, `hub-resume`,
+    `device-contract` and `device-speech`.
+  - **Speed, tokens/s, two rounds, against b13458's ranges in F249:** Qwen3.5 4B on the NPU reads a prompt at 2,137 and
+    2,225 (1,986 to 2,007) and replies at 17.9 and 18.0 (17.2 to 17.3); LFM3-Omni 2B on the NPU 4,937 and 4,963 (4,800
+    to 5,172) and 43.6 and 43.9 (42.2 to 42.3). GPU: Qwen 241 both rounds and 16.0; LFM 627 both rounds, 37.6 and 38.3.
+    CPU: Qwen 47.2 and 66.3, 11.1 and 13.8 (12.2 to 12.6); LFM 167 both rounds, 32.6 and 34.7 (33.0 to 33.3).
+  - **The demo's benchmarks:** 12 of 13 budgets met. The model sheet opened and closed has an overrun P90 of 0.10 ms
+    (budget 0). F249 has 0.16 for b13458 without the fix. The benchmark runs a fake engine, so no NPU code runs in it.
+  - **The real-model run:** 7 of 8 steps pass; first open to first token 92.3 s (F249: 85.9). Step 3 fails: asked for
+    the colour of the blue picture after two long replies, Qwen3.5 0.8B said it lacked the detail to tell. The reply
+    ended 1.4 s after the question, so no wait reached the 10 s limit.
+  - **The same wrong answer comes from llama-server.** The step's chat and picture (5,076 prompt tokens, as in the app)
+    were sent to llama-server from this build, at its default sampling with a seed per try:
+
+    | Where | Chat read afresh | Chat continued from the cache | New chat |
+    |---|---|---|---|
+    | Phone, NPU, picture read on the NPU | 20 of 20 right | 19 of 20 | 20 of 20 |
+    | Phone, NPU, picture read on the CPU | 20 of 20 | 19 of 20 | 20 of 20 |
+    | Phone, CPU only | 6 of 6 | 6 of 6 | 6 of 6 |
+    | Mac | 1 of 1, temperature 0 | 40 of 40, the picture itself cached too | 40 of 40 |
+
+    At temperature 0 every arm answers blue. Both misses deny seeing a picture, with the encoder on either chip, so
+    F120's fault, the encoder on the NPU, is not the cause.
+- **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-28, on AC power, b13458 with patches 0010 and 0011
+  at `fa7b72a2`. `sdk/scripts/check.sh --device`: battery 38.0 to 39.7 °C. `bench.sh speed`: 34.0 to 37.3 °C, thermal
+  status 0, six-core cap 1,996 to 3,072 MHz, two-core 1,689 to 3,513; F249's arms ran warmer, at 39.4 to 40.0 °C.
+  `demo/scripts/check.sh --device --perf`: 35.8 to 36.2 °C. `--real`: 36.1 to 40.3 °C.
+- **Not measured, unverified:** whether the wrong answer also comes without the patches, as no earlier version is built
+  or run again. Whether continuing from the cache causes it: 2 misses in 40 against none in 40 read afresh are too few
+  to tell. The app's log for step 3 had rolled off. The picture-sending journey (`sendAnImage`), skipped
+  on the emulator, was not run on the phone.
+- **Means:** The fix costs the NPU no measurable speed. The higher readings are not its doing, as the phone was cooler.
+  Nothing ties the wrong answer to the fix, but it is not ruled out. Step 3 judges one sampled answer that follows a
+  long chat, so it can fail by chance. The model sheet and step 3 stay failures of this run.
+- **Feeds:** D296, F120, F249, F252.

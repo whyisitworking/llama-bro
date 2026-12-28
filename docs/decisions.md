@@ -5502,3 +5502,4 @@ unlimited wait.
 Tests: native `device_stall_fails_the_reply`, `device_stall_between_requests_is_not_reused`,
 `device_stall_before_a_slot_save` and `device_stall_while_loading_fails_the_load` (all fail without patch 0011); `ErrorMappingTest`; on the phone
 `StallDeviceTest`; the demo's `aStalledChipFailsTheReplyAndTryAgainUsesTheLoadedModel`.
+Checked on the phone: F254.
