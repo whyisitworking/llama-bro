@@ -5567,4 +5567,4 @@ Consequences: With a drafting model `Auto` tries the GPU after the NPU, where it
 it says otherwise.
 Tests: `DevicePolicyTest.draftingLoadsOnTheGpuWhenTheAppAsks`, `dflashLoadsOnTheGpuWhenTheAppAsks`,
 `FitEstimateTest.estimateWhenDraftingNamesTheGpuTheLoadWouldUse`; on the phone, `GpuDraftingDeviceTest`
-(not run yet).
+(MTP and n-gram, passed 2026-12-28; DFlash on the GPU has run through llama-server only, F253).
