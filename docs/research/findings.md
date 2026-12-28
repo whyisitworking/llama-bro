@@ -6062,6 +6062,5 @@ pass before anything was built on it (D25, the PA plan).
   caps were not recorded during that run. The benchmark's `extras` and `ladder` modes.
 - **Means:** Nothing measured speaks against shipping it on this phone. The streaming overrun swings from run to run on
   the same code (+0.01 to +2.9 ms in F212, F226), so one miss doesn't show a regression. A GPU number needs its CPU cap
-  beside it. The SDK's text that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`, `sdk/README.md`, the README's
-  Status) is out of date.
-- **Feeds:** D297, D261, F222, F236, F249.
+  beside it. Drafting on the GPU can be the app's choice (D299).
+- **Feeds:** D297, D299, D261, F222, F236, F249.

@@ -4730,7 +4730,7 @@ Consequences: A check or benchmark on a phone with a warm battery waits up to te
 <a id="d261"></a>
 ### D261. Drafting on the GPU stays skipped; upstream's fix for its abort is not carried
 
-Status: Decided (2026-12-04)
+Status: Decided (2026-12-04). Superseded by D299.
 
 Context: At b12979 every drafting mode still aborts ggml-opencl; upstream's open PR #31485, ported, stops the abort, but
 every mode then decodes slower than plain on the GPU, for prose and for JSON (F222). The owner was asked whether an
@@ -5531,8 +5531,8 @@ dot product (#33543) rounds differently. Unpatched upstream gives the same WAV a
 `96d154f08c6e29d7`), and reverting #33543 alone gives the old one (`8208b204b9c01943`).
 Consequences: F253 has the phone pass: the device checks pass, and no arm is slower than the values saved at b13458 while
 the six-core CPU cap is at 2,227 MHz; at a lower cap the GPU arms had rounds below them. Attention in the on-chip memory stays off, as upstream has it: it reads long prompts slower here.
-Drafting on the GPU no longer aborts, which was one of D261's two reasons for skipping it; D261 stands until the owner
-decides again. The demo's `sendAnImage` journey and `--real` are still owed.
+Drafting on the GPU no longer aborts, which was one of D261's two reasons for skipping it; D299 lets it run. The owner
+chose to skip the demo's `sendAnImage` journey and `--real` for this upgrade.
 
 <a id="d298"></a>
 ### D298. An earlier version is never built again; a new build is compared only with saved values
@@ -5550,3 +5550,21 @@ reported with its state. The rest of D275 stands. `CLAUDE.md` and `AGENTS.md` ca
 Consequences: When an arm differs, the record can't say whether the build or the phone's state moved it, and the report
 says so. `qwen-cpu`'s prompt speed at b13458 was not saved, so b13151's is the last known one.
 Tests: none; it is a method.
+
+<a id="d299"></a>
+### D299. An app's choice to draft runs on the GPU
+
+Status: Decided (2026-12-28, the owner's choice). Supersedes D261.
+
+Context: The SDK skipped the GPU whenever an app set `Speculative.Mtp`, `Ngram` or `DFlash`, because the first drafted
+batch aborted ggml-opencl and the app's process with it (F67, F80, F222). llama.cpp b13729 has upstream's fix (#31485),
+and no mode aborts (F253). Speed depends on the text: with Qwen3.5 4B, one run each, DFlash wrote JSON at 19.7 tokens a
+second against 16.4 plain, MTP at 10.0; for prose both wrote at about half of plain.
+Decision: Drafting no longer rules a device out. `LoadPlanner` offers the policy's devices as they are, and the load and
+the estimate both follow it. The default stays `Speculative.Off` on every chip, with the measured reason in `LoadReport`.
+Consequences: With a drafting model `Auto` tries the GPU after the NPU, where it went to the CPU before,
+`Prefer(DeviceKind.Gpu)` uses it, and `Only(DeviceKind.Gpu)` loads instead of throwing. An app that drafts prose there writes slower; its `devicePolicy` is how
+it says otherwise.
+Tests: `DevicePolicyTest.draftingLoadsOnTheGpuWhenTheAppAsks`, `dflashLoadsOnTheGpuWhenTheAppAsks`,
+`FitEstimateTest.estimateWhenDraftingNamesTheGpuTheLoadWouldUse`; on the phone, `GpuDraftingDeviceTest`
+(not run yet).

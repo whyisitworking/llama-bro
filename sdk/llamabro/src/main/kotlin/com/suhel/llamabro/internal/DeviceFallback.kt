@@ -81,13 +81,8 @@ internal class DeviceFallback(
         val plan = LoadPlanner.plan(source, config, backends)
         val attempts = plan.skipped.toMutableList()
         var lastError: LlamaBroException.ModelLoadFailed? = null
-        for (step in plan.steps) {
+        for (candidate in plan.candidates) {
             currentCoroutineContext().ensureActive()
-            if (step.skip != null) {
-                attempts += step.skip
-                continue
-            }
-            val candidate = step.candidate
             try {
                 val encoder =
                     if (source is FileSource && source.mmproj != null) {

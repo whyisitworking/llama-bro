@@ -930,9 +930,9 @@ your app mostly produces structured output (an agent, tool calls, JSON), turn it
 llama.loadModel(ModelSource.file(path)) { speculative = Speculative.Mtp(draftMax = 4) }
 ```
 
-It is a load setting (llama-server can't switch it per request). Not worth it on the CPU (no gain). Never on the
-GPU: any drafting, MTP or n-gram, aborts llama.cpp's OpenCL backend, so with either set `DevicePolicy.Auto` skips the
-GPU (`loadReport` says why) and `DevicePolicy.Only(DeviceKind.Gpu)` throws `DeviceUnavailable`.
+It is a load setting (llama-server can't switch it per request). Not worth it on the CPU (no gain) or the GPU, where it
+was slower for both prose and JSON. A DFlash draft was faster for JSON there and half as fast for prose
+([F253](../docs/research/findings.md#f253)). To keep a drafting model off the GPU, set the `devicePolicy`.
 On the NPU it changes replies slightly: a greedy reply with MTP isn't always word for word the one without it (the
 NPU checks drafted tokens in a batch, with a little different rounding), though it reads just as well. n-gram
 drafting, below, keeps replies identical.

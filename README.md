@@ -458,7 +458,8 @@ Alpha. Functional and benchmarked; the API may change between releases.
 **Known issues**
 
 - Llama 3.2 3B repeats a tool call until the turn limit, as it does on upstream ([F27](docs/research/findings.md#f27)).
-- Drafting is disabled on the GPU: it aborts the OpenCL backend ([F80](docs/research/findings.md#f80)).
+- Drafting on the GPU writes prose at about half the speed, though DFlash writes JSON faster
+  ([F253](docs/research/findings.md#f253)).
 - Vulkan is not built: it is slower than the CPU on the Adreno 830 ([F174](docs/research/findings.md#f174)).
 
 **Next**

@@ -20,7 +20,7 @@ import kotlinx.serialization.json.longOrNull
 import java.io.File
 
 /**
- * Projects the first device a load would attempt, without opening model weights: the [LoadPlanner]'s first usable
+ * Projects the first device a load would attempt, without opening model weights: the [LoadPlanner]'s first
  * candidate, with the same memory budget the load would use. It owns the projection and its mapping to a
  * [FitEstimate]; choosing the device is the planner's, so the estimate names the device the load would use.
  * Blocking: call it on the IO dispatcher.
@@ -34,10 +34,10 @@ internal class FitEstimator(
     fun estimate(source: ModelSource, config: ModelConfig, backends: List<Backend>): FitEstimate {
         val plan = LoadPlanner.plan(source, config, backends)
         val candidate =
-            plan.steps.firstOrNull { it.skip == null }?.candidate
+            plan.candidates.firstOrNull()
                 ?: run {
                     val kind = (config.devicePolicy as? DevicePolicy.Only)?.kind ?: DeviceKind.Cpu
-                    val reasons = plan.skipped.map { it.reason } + plan.steps.mapNotNull { it.skip?.reason }
+                    val reasons = plan.skipped.map { it.reason }
                     throw LlamaBroException.DeviceUnavailable(
                         kind,
                         "no ${kind.name} device could estimate the model: ${reasons.joinToString("; ")}",
