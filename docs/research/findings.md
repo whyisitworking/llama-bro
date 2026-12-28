@@ -6189,3 +6189,33 @@ pass before anything was built on it (D25, the PA plan).
   Nothing ties the wrong answer to the fix, but it is not ruled out. In the run, step 3 judged one sampled answer that
   followed a long chat, so it could fail by chance. The model sheet's budget stays missed.
 - **Feeds:** D296, F120, F249, F252.
+
+<a id="f255"></a>
+### F255. The NPU stall fix on b13729: every device check passes, and the NPU is as fast as without it
+
+- **Finding:** F254 checked the fix on b13458. This is the same fix merged with b13729 (F253).
+  - **The device checks pass:** `device`, with `StallDeviceTest`'s three tests; `hub-device`; `hub-resume`;
+    `device-speech`; and `device-contract`, 76 of 76 compared replies identical. Llama 3.2 3B's tool loop fails as F27
+    records. `device-contract` first stopped at 40.4 °C, when its ten minutes to cool to 40 °C ran out; it passed in a
+    second run that allowed 30 minutes, at the same limit.
+  - **Speed, tokens/s, on the NPU, first pass, against b13729 without the fix:** Qwen3.5 4B reads a prompt at 2,161 and
+    2,166 (2,166 to 2,174) and replies at 18.0 and 17.9 (18.0); LFM3-Omni 2B 4,950 and 4,968 (4,979 to 4,998) and 44.3
+    and 44.1 (44.2 to 44.4). The largest gap is 0.6%.
+  - **The CPU arms swung.** LFM3-Omni read a prompt at 153 in both rounds (168 to 170), so all six arms were measured
+    again: 170, then 103. Its replies ran at 33.2, 28.1, 11.9 and 7.4 (34.1 to 35.0) and never reached the saved range.
+    Qwen's best round is above its range, at 62.0 and 13.1 (57.4 to 57.9, 12.5 to 12.8), and its worst is 40.3 and 4.2.
+  - **The second pass ran on a busy phone.** In its second round every chip slowed, with the six-core cap as low as
+    1,152 MHz. Just after it, processes other than ours used 2.7 to 2.9 of the eight cores.
+  - **The host checks pass** on the merged code. On the emulator every check passes but one journey,
+    `tappingTheLlamaStopsTheReply`: a frame was drawn on a background thread, by a race in the journeys' test clock.
+    No code in that path is the fix's or the merge's. With a changed clock every journey passes; that repair is separate.
+- **Evidence:** OnePlus 13 (CPH2649, SM8750, Android 17), 2026-12-28, on AC power, at `35d29309`.
+  `sdk/scripts/check.sh --device`; `bench.sh speed`, two passes of two rounds. Every round with its CPU caps:
+  [speed-record.md](../../research/bench/speed-record.md). `results.json` names the build b13458, because this checkout
+  lacks the b13729 tag; the installed test apps contain the string `b13729`.
+- **Not measured, unverified:** what else ran on the phone, and its load during the rounds. That the load slowed the CPU
+  arms: F233 showed it for Qwen, not for LFM3-Omni. A real stall, and two models on the NPU at once. The demo's
+  benchmarks and the real-model run were not repeated on b13729 with the fix; F254 has them on b13458.
+- **Means:** The fix costs the NPU nothing that shows. It is not a likely cause of the slow CPU rounds: on the CPU it
+  adds a few name lookups to a step that takes about 30 ms, and Qwen, which runs the same code, reached its saved range.
+- **Feeds:** D296, D298, F233, F236, F253, F254.

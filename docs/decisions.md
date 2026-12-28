@@ -5532,7 +5532,7 @@ unlimited wait.
 Tests: native `device_stall_fails_the_reply`, `device_stall_between_requests_is_not_reused`,
 `device_stall_before_a_slot_save` and `device_stall_while_loading_fails_the_load` (all fail without patch 0011); `ErrorMappingTest`; on the phone
 `StallDeviceTest`; the demo's `aStalledChipFailsTheReplyAndTryAgainUsesTheLoadedModel`.
-Checked on the phone: F254.
+Checked on the phone: F254 (b13458), F255 (b13729).
 
 <a id="d297"></a>
 ### D297. llama.cpp is pinned at b13729 (upstream master on 2026-12-27)

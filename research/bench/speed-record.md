@@ -6,6 +6,23 @@ A value that was not recorded reads "not recorded" and stays so.
 
 Tokens per second, from `sdk/scripts/bench.sh speed`, on the OnePlus 13 (CPH2649, SM8750, Android 17).
 
+## b13729 with the NPU stall fix, 2026-12-28 (F255)
+
+Two passes of two rounds an arm; every round is given, in the order it ran, with the six-core and two-core CPU caps in
+MHz as the round began. Compare a new build with the section below: this phone was busier (F255).
+
+| Arm | Prompt | Reply | Caps |
+|---|---|---|---|
+| `qwen-npu` | 2,161; 2,166; 2,203; 1,940 | 18.0; 17.9; 17.7; 15.9 | 2,400/1,689; 1,785/1,689; 2,400/1,958; 1,152/1,209 |
+| `qwen-gpu` | 243; 182; 241; 166 | 16.2; 14.7; 16.3; 13.1 | 2,400/1,689; 1,785/1,689; 2,400/1,958; 1,363/1,209 |
+| `qwen-cpu` | 62.0; 53.7; 52.9; 40.3 | 13.1; 12.3; 11.7; 4.2 | 2,227/1,689; 1,996/1,689; 2,745/2,438; 1,152/1,209 |
+| `lfm-npu` | 4,950; 4,968; 4,978; 4,749 | 44.3; 44.1; 44.5; 39.1 | 1,996/1,689; 1,996/1,689; 2,400/1,689; 1,996/1,958 |
+| `lfm-gpu` | 622; 627; 627; 632 | 37.9; 38.3; 38.1; 34.3 | 1,996/1,689; 1,996/1,689; 2,400/1,689; 1,152/1,209 |
+| `lfm-cpu` | 153; 153; 170; 103 | 33.2; 28.1; 11.9; 7.4 | 1,996/1,689; 1,996/1,689; 2,400/1,689; 3,532/4,320 |
+
+State: on AC power. First pass: battery 36.7 to 39.5 °C, thermal status 0. Second pass: 33.2 to 39.6 °C, thermal status
+0, but 1 before `qwen-cpu` and `qwen-npu` in round 2, and 2 after the last arm.
+
 ## b13729, 2026-12-28 (F253), the values to compare with
 
 Two rounds an arm, five for the GPU arms.
