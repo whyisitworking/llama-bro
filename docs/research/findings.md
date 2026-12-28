@@ -6056,10 +6056,10 @@ pass before anything was built on it (D25, the PA plan).
   [speed-record.md](../../research/bench/speed-record.md). The GPU's two trials, with their scripts:
   [gpu-gmem-attention](../../research/ph/gpu-gmem-attention/results-2026-12-28.md),
   [gpu-drafting](../../research/ph/gpu-drafting/results-2026-12-28.md).
-- **Not measured, unverified:** the real-model run and the demo's `sendAnImage` journey. That the CPU cap causes the
-  slow GPU rounds: they only go together, and the saved b13458 values have the caps as one range, not per round.
-  More than one request a drafting case. Why the streaming overrun missed once: the CPU caps were not recorded during
-  that run. The benchmark's `extras` and `ladder` modes.
+- **Not measured, unverified:** the real-model run and the demo's `sendAnImage` journey, skipped by the maintainer's
+  choice. That the CPU cap causes the slow GPU rounds: they only go together, and the saved b13458 values have the caps
+  as one range, not per round. More than one request a drafting case. Why the streaming overrun missed once: the CPU
+  caps were not recorded during that run. The benchmark's `extras` and `ladder` modes.
 - **Means:** Nothing measured speaks against shipping it on this phone. The streaming overrun swings from run to run on
   the same code (+0.01 to +2.9 ms in F212, F226), so one miss doesn't show a regression. A GPU number needs its CPU cap
   beside it. The SDK's text that drafting aborts the GPU (`MtpPolicy`, `ModelConfig`, `sdk/README.md`, the README's
