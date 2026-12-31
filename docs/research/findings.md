@@ -6241,3 +6241,17 @@ pass before anything was built on it (D25, the PA plan).
   instrumented tests keep the default clock, and may have the same race where a background thread sets a state.
 - **Means:** A journey that sets state from a background thread needs `journeyClock()`.
 - **Feeds:** F255.
+
+<a id="f257"></a>
+### F257. The contract check took llama-server's keep-alive for a different reply
+
+- **Finding:** On a very busy Mac the host contract reported 74 of 76 identical at b13876, with two tool requests
+  different. The replies were the same. Ours began with a line `:`, a comment in the event stream, which llama-server
+  sends when a reply takes longer than `sse_ping_interval` (30 s) to start; `compare.py` took a stream that doesn't begin
+  with `data:` for a plain body and compared it whole.
+- **Evidence:** 2027-01-01, Qwen3.5 4B Q4_K_M, load average about 400 from other sessions. The line came 30.1 s into both
+  requests, whose prompts took 47 s to read. With the fix the same saved replies are 76 of 76 identical. An hour earlier,
+  on the same build with less load, the check passed, with unsloth's Qwen3.5 4B file without MTP. Upstream's keep-alive code has no change between b13729 and b13876.
+- **Fix:** `compare.py` leaves out the stream's comments. `sdk/scripts/tests/contract-compare-test.py`, in the `scripts`
+  step, fails without it, and checks that a different reply after a keep-alive still fails.
+- **Means:** The SDK isn't affected: `SseParser` skips comments (`SseParserTest`).

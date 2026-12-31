@@ -27,11 +27,13 @@ def sse_events(path):
     with open(path) as f:
         for line in f:
             buf += json.loads(line)["data"]
-    if not buf.lstrip().startswith("data:") and not buf.lstrip().startswith("error:"):
+    # a line that starts with ":" is a stream's comment: llama-server sends one when a reply takes over 30 s to start
+    # (sse_ping_interval), so a busy machine gets it on one side only
+    lines = [part.strip() for part in buf.split("\n") if part.strip() and not part.startswith(":")]
+    if not lines or not lines[0].startswith(("data:", "error:")):
         return None, buf  # not a stream
     events = []
-    for part in buf.split("\n"):
-        part = part.strip()
+    for part in lines:
         if part.startswith("data: "):
             payload = part[6:]
             if payload != "[DONE]":

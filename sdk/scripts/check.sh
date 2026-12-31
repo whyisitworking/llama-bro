@@ -33,7 +33,8 @@
 #                  (tests/bench-test.py), the committed chart images against the run (bench.py check-images), and that
 #                  every decision or finding link in the sources has its anchor
 #                  (tests/anchor-links-test.py), that every resource is loaded by its name from the root
-#                  (tests/resource-paths-test.py, F213), and every benchmark number in README.md and BENCHMARKS.md against
+#                  (tests/resource-paths-test.py, F213), that the contract's comparison takes a keep-alive for no
+#                  difference (tests/contract-compare-test.py, F257), and every benchmark number in README.md and BENCHMARKS.md against
 #                  research/bench/results.json (bench.py check-readme), and dep-sizes.py's measuring (tests/dep-sizes-test.py)
 #   site           the docs site (site/build.py, D289) builds from the sources, every link and anchor on it resolves,
 #                  every source section has its page and every number in site/content matches the run (--check); and
@@ -190,6 +191,7 @@ step_scripts() {
         bash "$sdk/scripts/tests/bench-sh-test.sh" &&
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&
         python3 "$sdk/scripts/tests/resource-paths-test.py" &&
+        python3 "$sdk/scripts/tests/contract-compare-test.py" &&
         python3 "$sdk/scripts/tests/story-test.py" && python3 "$sdk/scripts/tests/dep-sizes-test.py" &&
         python3 "$sdk/scripts/tests/readme-structure-test.py" &&
         python3 "$sdk/scripts/tests/release-page-test.py" &&
