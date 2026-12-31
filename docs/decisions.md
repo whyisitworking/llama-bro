@@ -322,6 +322,7 @@ its amendments to know what holds now.
 | [D274](#d274) `Conversation.contextBreakdown()` says what fills the context | 2026-12-10 | |
 | [D275](#d275) A new build's speed is measured first and compared with the recorded range; the old build is re-measured only where they differ | 2026-12-11 | |
 | [D289](#d289) The docs site is built from the repository's files by a small Python generator, in the app's Glass | 2026-12-14 | |
+| [D300](#d300) llama.cpp is pinned at b13876 (upstream master on 2027-01-01) | 2027-01-01 | |
 
 ---
 
@@ -5599,3 +5600,36 @@ it says otherwise.
 Tests: `DevicePolicyTest.draftingLoadsOnTheGpuWhenTheAppAsks`, `dflashLoadsOnTheGpuWhenTheAppAsks`,
 `FitEstimateTest.estimateWhenDraftingNamesTheGpuTheLoadWouldUse`; on the phone, `GpuDraftingDeviceTest`
 (MTP and n-gram, passed 2026-12-28; DFlash on the GPU has run through llama-server only, F253).
+
+<a id="d300"></a>
+### D300. llama.cpp is pinned at b13876 (upstream master on 2027-01-01)
+
+Status: Decided (2027-01-01). Amends D297.
+
+Context: The owner asked to update upstream. Tag b13876 (`6ea86e841`) is 147 commits after b13729. For the SDK it
+brings: the outgoing chat saved to the prompt cache when the next one shares a long system prompt with it (#35898); a
+server loop that no longer wakes its helper thread three times in each drafting round (#36248); top-k candidates taken
+straight from the logits (#32458); draft graphs that reserve less memory (#33537); no repeated buffer allocation after
+an image (#36083), and images of different shapes no longer encoded in one batch (#35838); user-message marks for LFM2,
+LFM2.5 (#36220) and Ministral 3 (#35511), which llama-server places prompt checkpoints by; reasoning found in EXAONE
+4.0 and EXAONE Deep templates (#35104); content blocks opened and closed in order on a streamed `/v1/messages`
+(#35853); fixes in the Jinja engine; and Hexagon's binary operations on permuted tensors, with stricter fusion
+(#35758).
+Decision: The submodule moves to `6ea86e841`, named b13876. All seven patches apply unchanged; #30432 and #30722 are
+still unmerged. Read against the new code:
+- Patch 0011 and the rewritten yield worker (#36248): while a pass runs, the worker still takes only metrics and slot
+  reads, and the end of a yield still waits for the task in its hands, so the running tasks are failed on the server's
+  own thread, after the yield. A cancel is still put back in the queue, and a stop still ends both threads.
+- Patch 0010 and #35758: upstream changed only `htp-fusion.cpp` and `htp-kparams.cpp`, which the patch doesn't touch.
+- A new value in the middle of `common_speculative_type` (DFly2, #35929): the bridge uses the names and passes JSON
+  strings to Kotlin, so no number crosses. DFly2 isn't offered by `Speculative`.
+- The bridge's copies of `ex_wrapper` and `server_prepare_params` and the SDK's ports of the web client are unchanged
+  upstream, and their citations move. Upstream's dictation can now replace selected text (#36114); the demo writes what
+  was said after what was typed and never ported the part that changed, so it stays as it is.
+Upstream's defaults are followed; activations in BF16 (`--act-type`, #33975) stay off, as upstream has them.
+Consequences: The prompt cache is filled more often, never past `ramCacheMib`, which the automatic context already sets
+aside (D45); with -1, no limit, it can grow faster. An edit of the last message that drops 256 tokens or more now also
+saves the old version. An image over 64 megapixels is refused before it is decoded (#35120); upstream's error is the one
+for a file it can't read, so `LlamaBroException.InvalidRequest` speaks of the format, not the size. The demo scales
+pictures down first.
+Checks: still to be run at this pin: the host checks, the demo's, the emulator's and the phone's.

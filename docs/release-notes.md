@@ -13,6 +13,11 @@ client in llama.cpp.
 - **An NPU that stops answering no longer hangs the app** (D296, F250). A request that waits 10 seconds for the chip
   fails with the new `LlamaBroException.DeviceStalled`, whose message names the device. The NPU is reset, the model
   stays loaded, and the same request can be sent again. A `when` over every `LlamaBroException` needs a branch for it.
+- **llama.cpp b13876** (D300): switching between chats that share a long system prompt or tool list keeps the one you
+  leave in the prompt cache, so coming back to it reads less again; EXAONE 4.0 and EXAONE Deep replies have their
+  thinking separated from the answer; pictures of different shapes in one message are encoded separately; a
+  streamed `/v1/messages` reply (Anthropic's API) opens and closes its content blocks in order. A picture over 64
+  megapixels is now refused with `InvalidRequest`: scale it down first.
 - **llama.cpp b13729** (D297): with `ToolChoice.None` or `ToolChoice.Function`, llama-server now tells the model so at
   the end of the last user message, so a model asked not to call tools answers in words instead of writing the call as
   text (`prompt_hints: false` in a request turns it off); very long input no longer risks a stack overflow in the

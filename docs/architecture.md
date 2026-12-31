@@ -38,7 +38,7 @@ The SDK adds two kinds of things on top of llama-server:
 
 ### 1.2 The baseline is upstream
 
-The baseline for every behaviour and default is upstream llama.cpp at the pinned build `b13729` (D297): llama-server (`tools/server`) and its web client, Llama Chat (`ui/apps/chat`; `tools/ui` before b12479, and still called `tools/ui` in this document). A behaviour or default that differs from upstream must win an A/B test on a device against the upstream behaviour. Ideas are judged by measured results, not by where they came from (D10, D18). Examples of where upstream won: the sampler order and penalty behaviour (D18, F12-F15), and the sleep mode, which the SDK keeps off because a failed reload aborts the process.
+The baseline for every behaviour and default is upstream llama.cpp at the pinned build `b13876` (D300): llama-server (`tools/server`) and its web client, Llama Chat (`ui/apps/chat`; `tools/ui` before b12479, and still called `tools/ui` in this document). A behaviour or default that differs from upstream must win an A/B test on a device against the upstream behaviour. Ideas are judged by measured results, not by where they came from (D10, D18). Examples of where upstream won: the sampler order and penalty behaviour (D18, F12-F15), and the sleep mode, which the SDK keeps off because a failed reload aborts the process.
 
 The SDK deviates from upstream in these places, each justified by a measurement or a decision:
 
@@ -82,7 +82,7 @@ The engine runs in the application's process (D5). Core opens no socket (an app 
  |  C++ bridge              |        also: llamabro-typed (+ -ksp), llamabro-hub-work,
  |                          |              llamabro-server, llamabro-rag
  |                          |        test-only: llamabro-testing, llamabro-hub-testing
- |  llama.cpp b13729        |
+ |  llama.cpp b13876        |
  +--------------------------+
 ```
 
@@ -196,7 +196,7 @@ The alternative, a custom pipeline over `libllama`, would give full control but 
 ## 4. Request path
 
 ```
- Kotlin                               native                                 llama.cpp b13729
+ Kotlin                               native                                 llama.cpp b13876
  ------                               ------                                 ----------------
  model.chat(request)
    |  ChatRequest -> JSON body
@@ -531,7 +531,7 @@ llama-server's cache works at several levels, all of which the SDK inherits:
 1. **Within a slot:** the new prompt is compared with what the slot holds and only the part after the common prefix is processed.
 2. **Images:** matched by the SHA-256 of the image bytes and the token count.
 3. **Hybrid, recurrent and sliding-window models** cannot be cut back to an arbitrary position, so the server restores the newest checkpoint before the point of difference, or reprocesses everything. Checkpoints are taken at user-message starts and near the end of the prompt, at most `checkpointsPerSlot` per slot.
-4. **RAM cache across conversations** (`ramCacheMib`): when a slot switches prompts, its state is saved in RAM, and a later request restores the best match if it keeps at least a quarter of its tokens. With one slot (D17), switching between chats always takes this path.
+4. **RAM cache across conversations** (`ramCacheMib`): when a slot switches prompts, its state is saved in RAM, and a later request restores the best match if it keeps at least a quarter of its tokens. Since b13876 (#35898) that includes a switch between chats that share a long system prompt or tool list, when the new prompt lacks the old one's last user message and at least 256 tokens would be lost; before, a prompt that kept half or more of the slot was not saved. With one slot (D17), switching between chats always takes this path.
 5. **Disk:** slot save and restore under an application-private path.
 
 ### 6.4 When the context fills up

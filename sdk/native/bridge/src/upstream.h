@@ -1,11 +1,11 @@
-// Copies of static helpers from llama.cpp b13729 tools/server/server.cpp, which server-context doesn't export.
+// Copies of static helpers from llama.cpp b13876 tools/server/server.cpp, which server-context doesn't export.
 #pragma once
 
 #include "server-http.h"
 
 #include "common.h"
 
-// tools/server/server.cpp:76 (word for word)
+// tools/server/server.cpp:77 (word for word)
 server_http_context::handler_t ex_wrapper(server_http_context::handler_t func);
 
 // tools/server/server.cpp:132, role SERVER_ROLE_INSTANCE; --connect is refused (it lives in llama-server-impl)

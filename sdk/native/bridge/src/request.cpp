@@ -203,7 +203,7 @@ lb_result<raw_buffer> read_path(const char * path) {
     return out;
 }
 
-// WAV, MP3 or FLAC by their first bytes: the formats llama.cpp decodes (b13729 tools/mtmd/mtmd-helper.cpp
+// WAV, MP3 or FLAC by their first bytes: the formats llama.cpp decodes (b13876 tools/mtmd/mtmd-helper.cpp
 // audio_helpers::is_audio_file); anything else it would try as an image. One addition, as Kotlin's Media.isAudio: an
 // MPEG sync word must also be layer I-III, since an ADTS AAC header has the sync word with layer bits 00, passes
 // upstream's check, then fails to decode.
@@ -460,7 +460,7 @@ void run_request(request_job job) {
         }
         cancelled = r->stop.load();  // requested before the stream ended
 
-        // destroying the response is what sends the cancel to the server loop (server-queue.cpp:603)
+        // destroying the response is what sends the cancel to the server loop (server-queue.cpp:614)
         res->on_complete();
         res.reset();
         job.read.atts.clear();  // with req's files, freed at the end of this scope: before the terminal event
