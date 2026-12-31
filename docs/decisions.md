@@ -5632,7 +5632,11 @@ aside (D45); with -1, no limit, it can grow faster. An edit of the last message 
 saves the old version. An image over 64 megapixels is refused before it is decoded (#35120); upstream's error is the one
 for a file it can't read, so `LlamaBroException.InvalidRequest` speaks of the format, not the size. The demo scales
 pictures down first.
-Checks: still to be run at this pin: the host checks, the demo's, the emulator's and the phone's.
+Checks (2027-01-01): on the Mac every SDK step passes, with llama-server's replies identical on both models (F257), and
+so do the demo's host checks. Two results came from a rerun of the one test that a busy machine had failed: the n-gram
+drafting test and the cancelled load. On the phone the NPU's replies are identical to llama-server's, 76 of 76. On the
+emulator six demo tests failed, with an emulator started without the GPU; they weren't repeated, as they use a fake
+engine (D301). Not run: the phone's other checks and the speeds.
 
 <a id="d301"></a>
 ### D301. A change runs only the checks it can break, and no benchmarks by default

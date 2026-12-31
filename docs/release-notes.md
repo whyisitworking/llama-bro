@@ -10,6 +10,11 @@ client in llama.cpp.
 
 ## Unreleased
 
+## 2.6.0-alpha
+
+llama.cpp moves to b13876. An NPU that stops answering now fails the request instead of hanging the app, and drafting
+runs on the GPU when an app asks for it.
+
 - **An NPU that stops answering no longer hangs the app** (D296, F250). A request that waits 10 seconds for the chip
   fails with the new `LlamaBroException.DeviceStalled`, whose message names the device. The NPU is reset, the model
   stays loaded, and the same request can be sent again. A `when` over every `LlamaBroException` needs a branch for it.
