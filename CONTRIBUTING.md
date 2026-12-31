@@ -107,22 +107,29 @@ Most coding agents read it on their own; if you work with one that doesn't, poin
 
 ## Checks
 
-Run the check for the area you changed. A change is ready when it prints `ALL PASS`.
+Run what your change can break, once, and nothing else (D301). A change is ready when its row prints `ALL PASS`. When
+it falls in two rows, run both; when it's in none, run the closest one. No step runs just to be safe.
 
-| You changed | Run |
-|---|---|
-| Anything under `sdk/` | `sdk/scripts/check.sh` |
-| Native code, JNI, packaging or the backends | `ANDROID_SERIAL=<serial> sdk/scripts/check.sh --device` |
-| The demo app or its design system | `demo/scripts/check.sh`, plus `DEMO_DEVICE=<serial> demo/scripts/check.sh --device` for the instrumented tests and journeys |
-| The README or `BENCHMARKS.md` | `sdk/scripts/check.sh --only scripts`, which checks every benchmark number and link anchor |
-| Other docs | Re-read every link you touched |
+| You changed | Run | Leave out |
+|---|---|---|
+| The llama.cpp version, native code or patches | `LB_CONTRACT_MODELS= sdk/scripts/check.sh --only build,native,hub-golden,contract,server-contract,tools-ui,cformat,jvm,e2e,aar,scripts,site`; on the phone `sdk/scripts/check.sh --device --only device-contract` | Benchmarks, the other phone steps, the demo, the emulator, lint and code style, unless their files changed |
+| The SDK's Kotlin | `sdk/scripts/check.sh --only build,hub-golden,api,quality,lint,jvm,e2e,aar`; the phone steps only for JNI, packaging, backend or Hub device code | The llama-server comparison, the demo, benchmarks |
+| The demo app or its design system | `demo/scripts/check.sh`, and on the emulator the test classes of the screens you touched; all of `--device` when navigation, the database or a shared component changed | Everything native, the phone, benchmarks |
+| The README or `BENCHMARKS.md` | `sdk/scripts/check.sh --only scripts`, which checks every benchmark number and link anchor | The rest |
+| Other docs | `sdk/scripts/check.sh --only site` | The rest |
+| A release | The rows its changes fall in, if they haven't passed already; then install the release build and get one reply | Everything else |
 
-While you iterate, `--only step1,step2` runs single steps. It isn't the final check. Run the full check once, after the
-fix, rather than over and over. [Testing](docs/testing.md) explains what each step proves and what it needs.
+Both scripts first run `sdk/scripts/ready.sh`, which names everything the run lacks (a model, an emulator setting, a
+machine too busy for the time limits) in seconds. After a failure, rerun only the test that failed. What passed isn't
+run again unless the fix touched it. [Testing](docs/testing.md) explains what each step proves and what it needs.
+
+Benchmarks are off by default, at a release and a llama.cpp upgrade too (D301). One runs only when the change was made to
+alter a speed, or the maintainer asks, and then only the part it touches, one round: the one chip of `bench.sh speed`, or
+the one class of the demo's `--perf`. The numbers the README publishes are measured again only when the maintainer wants
+new ones.
 
 Two rules for real models: never run inference on an emulator (the demo's journeys use a fake engine and run anywhere),
-and keep phone runs short and attended. Benchmarks (`demo/scripts/check.sh --device --perf`, `sdk/scripts/bench.sh`)
-only run when a change could move a budget.
+and keep phone runs short and attended.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the checks that need no model and no device. The rest
 are yours to run, and the pull request says which ones you ran.

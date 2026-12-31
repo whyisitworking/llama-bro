@@ -46,16 +46,21 @@ change only when the owner says so, by an edit there. The owner's stages add the
 
 1. Scope: agree the list with the owner, with two-part estimates. Visible changes get pictures and a yes first.
 2. Build in small, whole slices; after each slice run only the checks of what it touched.
-3. Verify once, everything: the host gates, the emulator's device checks, the phone pass. Collect every failure.
+3. Verify once, what the stage's changes can break: their rows in CONTRIBUTING.md, "Checks" (D301). Collect every
+   failure.
 4. Triage by cause. Batch every question for the owner into one ask. Fix each cause once, with its test.
-5. Rerun what the fixes touched, then one final full gate; commit. Record decisions (`D<n>`), findings (`F<n>`) and
+5. Rerun only the tests that failed and what the fixes touched; commit. Record decisions (`D<n>`), findings (`F<n>`) and
    what's left, then stop.
 
 **Devices**
 
-- A stage ends only when it is verified everywhere it can break: the host checks, the emulator's device checks, and on
-  the phone the benchmarks (`--perf`) and the real-model run (`--real`), about an hour. No stage leaves device checks
-  for later.
+- A stage ends when every row of CONTRIBUTING.md's "Checks" table that its changes fall in has passed, device steps
+  included; what the table leaves out isn't run, and the report says so. There is no full pass, not even at a
+  release (D301).
+- No benchmarks by default, upgrades and releases included (D301, the owner's rule). When a change is meant to alter a
+  speed, or the owner asks: one round of the part it touches, never the whole set.
+- Keep the time spent on checks low. The library has hardly any users: a small risk is accepted, a check that
+  finds nothing useful is dropped, and one is added only for a fault that has happened.
 - The Gradle checkout, the phone and the emulator take one run at a time. While one runs, do `adb`-only or Docker work,
   reading or writing.
 - Look with the device's own tools: a screen dump (`uiautomator dump`), a Perfetto trace (the benchmark library's

@@ -5633,3 +5633,29 @@ saves the old version. An image over 64 megapixels is refused before it is decod
 for a file it can't read, so `LlamaBroException.InvalidRequest` speaks of the format, not the size. The demo scales
 pictures down first.
 Checks: still to be run at this pin: the host checks, the demo's, the emulator's and the phone's.
+
+<a id="d301"></a>
+### D301. A change runs only the checks it can break, and no benchmarks by default
+
+Status: Decided (2027-01-01, the owner asked for it). Replaces the rule that every stage ends with all host, emulator and
+phone checks, `--perf` and `--real`.
+
+Context: Testing had become the slowest part of every piece of work. At b13876 one full pass on the Mac and the emulator
+took 50 minutes, 23 of them on the emulator, whose tests use a fake engine that a llama.cpp version hardly reaches. More
+time went to repeats: a Qwen file without MTP, a Gemma file that was gone, an emulator without the GPU, and a machine at a
+load of 400 (F257). Test cases aren't the cost: the demo's 2,173 unit tests take 2.4 minutes. Benchmarks were the other
+part: about an hour of `--perf` and `--real` a stage, and five speed rounds for some arms at b13729 (F253).
+Decision:
+- Benchmarks are off by default, at upgrades and releases too. One runs when a change is meant to alter a speed or the
+  owner asks: one round, only the part the change touches. The owner's reason: the library has hardly any
+  users, so checks that would suit a widely used one are wasted here. This is permanent.
+- `CONTRIBUTING.md`, "Checks", says what each kind of change runs. A failure reruns the failed test, not the step's
+  neighbours. A release runs the rows its changes fall in and one reply on the release build; there is no full pass. An
+  upgrade's only phone step is the comparison with llama-server on the NPU.
+- `sdk/scripts/ready.sh` runs before the steps of both check scripts and lists everything missing at once: models, the
+  MTP layers in the Qwen file, `hub-golden`'s output for `jvm`, the emulator's renderer and density, and the load.
+- An empty `LB_CONTRACT_MODELS` leaves out the second model's comparison with llama-server.
+- No test is removed and no limit is raised.
+Consequences: a fault in an area the table leaves out shows only when someone meets it. A slowdown that nobody measures
+shows only when someone notices it, or at the next measurement; `speed-record.md` then has a gap.
+Tests: `sdk/scripts/tests/ready-test.sh`, in the `scripts` step.

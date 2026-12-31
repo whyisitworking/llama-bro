@@ -28,8 +28,7 @@ Write the plan before the code when the work is more than one commit. It contain
    move.
 2. **Steps ordered by risk and impact.** Each step is one change with an exit condition. If a step fails its exit
    condition, stop and report.
-3. **Which checks cover which area:** a table from area changed to the `check.sh` steps (`--only`) and device steps
-   that cover it.
+3. **Which checks it needs:** its rows in [CONTRIBUTING.md](CONTRIBUTING.md), "Checks", and what is left out.
 4. **An estimate in two parts,** building and verifying, as ranges. Verifying has cost as much as building. At 1.5
    times the estimate, or when the scope grows, stop and report what's done, what's left and the new estimate.
 5. **Risks**, with the unverified ones named.
@@ -62,8 +61,9 @@ could, ask.
 - Every fix ships with a test whose assertion fails without the fix. Show it failing. A timeout or a hang is not
   proof. A demo fix's test goes in the requirement map (`demo/requirements.md`, checked by
   `demo/scripts/map_check.py`). An SDK fix's test is named in its commit and in its `D<n>` or `F<n>`.
-- Iterate on the smallest slice: one test, one step, one screen. Run the full gate once per batch of fixes, never once
-  per fix. After the fixes, rerun what they touched, then one final full gate before the work is called done.
+- Iterate on the smallest slice: one test, one step, one screen. Before the work is called done, run once what it can
+  break: its rows in [CONTRIBUTING.md](CONTRIBUTING.md), "Checks" (D301). After a failure, rerun only the failed tests
+  and what the fix touched. There is no full pass.
 - Ratchets only tighten. Budgets, coverage floors and test counts never drop. A skipped test is never left skipped.
   Every benchmark result is recorded with its date, commit and device state.
 - Run every check all the way through, collect every failure, group them by cause, and fix them together. No script,

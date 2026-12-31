@@ -34,7 +34,8 @@
 #                  every decision or finding link in the sources has its anchor
 #                  (tests/anchor-links-test.py), that every resource is loaded by its name from the root
 #                  (tests/resource-paths-test.py, F213), that the contract's comparison takes a keep-alive for no
-#                  difference (tests/contract-compare-test.py, F257), and every benchmark number in README.md and BENCHMARKS.md against
+#                  difference (tests/contract-compare-test.py, F257), that ready.sh, which runs before the steps, names
+#                  what a run lacks (tests/ready-test.sh, D301), and every benchmark number in README.md and BENCHMARKS.md against
 #                  research/bench/results.json (bench.py check-readme), and dep-sizes.py's measuring (tests/dep-sizes-test.py)
 #   site           the docs site (site/build.py, D289) builds from the sources, every link and anchor on it resolves,
 #                  every source section has its page and every number in site/content matches the run (--check); and
@@ -51,7 +52,8 @@
 # env:   LB_MODELS_DIR where the large GGUFs are (default ~/Downloads); in it by default:
 #        LB_TEST_MODEL (Qwen3.5-4B-Q4_K_M.gguf), LB_TEST_MMPROJ (mmproj-F16.gguf),
 #        LB_TEST_DFLASH (default ~/llamabro-models/Qwen3.5-4B-DFlash-Q8_0.gguf),
-#        LB_CONTRACT_MODELS extra GGUFs for the contract test, comma-separated (default: Llama 3.2 3B if present),
+#        LB_CONTRACT_MODELS extra GGUFs for the contract test, comma-separated (default: Llama 3.2 3B if
+#        present; empty: none),
 #        LB_DEVICE_MODELS file names in the acceptance app's filesDir (default: the three acceptance models),
 #        LB_VISION_MODEL, LB_VISION_MMPROJ a small vision model and its projector in the same filesDir, for VisionTest on
 #        the NPU (default: Qwen3.5 0.8B Q4_K_M and its BF16 projector, the demo's files; F120),
@@ -76,7 +78,7 @@ draft_model="${LB_TEST_DFLASH:-$HOME/llamabro-models/Qwen3.5-4B-DFlash-Q8_0.gguf
 mmproj="${LB_TEST_MMPROJ:-$models_dir/mmproj-F16.gguf}"
 [ -f "$mmproj" ] || mmproj=""
 default_extra="$models_dir/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
-contract_models="${LB_CONTRACT_MODELS:-$( [ -f "$default_extra" ] && echo "$default_extra")}"
+contract_models="${LB_CONTRACT_MODELS-$( [ -f "$default_extra" ] && echo "$default_extra")}"
 device_models="${LB_DEVICE_MODELS:-Qwen3.5-4B-Q4_K_M.gguf,gemma-3-4b-it-qat-UD-Q4_K_XL.gguf,Llama-3.2-3B-Instruct-Q4_K_M.gguf}"
 
 vision_model="${LB_VISION_MODEL:-Qwen3.5-0.8B-Q4_K_M.gguf}"
@@ -127,6 +129,11 @@ export LB_TEST_MODELS_DIR="${LB_TEST_MODELS_DIR:-$HOME/Downloads/llamabro-test}"
 
 omni="$LB_TEST_MODELS_DIR/tinyLFM3-Omni-for-testing-Q2_K.gguf"
 omni_mmproj="$LB_TEST_MODELS_DIR/mmproj-tinyLFM3-Omni-for-testing-Q2_K.gguf"
+
+# what the run needs, checked in seconds and all at once (D301)
+ready_steps="${only:-${steps%% device *}}"
+[ $device -eq 1 ] && [ -z "$only" ] && ready_steps="$steps"
+"$sdk/scripts/ready.sh" --steps "$ready_steps" || exit 2
 
 # the steps that read no model: a check of only these needs none on disk
 model_free="build tools-ui api quality cformat lint aar scripts site"
@@ -192,6 +199,7 @@ step_scripts() {
         python3 "$sdk/scripts/tests/bench-test.py" && python3 "$sdk/scripts/tests/anchor-links-test.py" &&
         python3 "$sdk/scripts/tests/resource-paths-test.py" &&
         python3 "$sdk/scripts/tests/contract-compare-test.py" &&
+        bash "$sdk/scripts/tests/ready-test.sh" &&
         python3 "$sdk/scripts/tests/story-test.py" && python3 "$sdk/scripts/tests/dep-sizes-test.py" &&
         python3 "$sdk/scripts/tests/readme-structure-test.py" &&
         python3 "$sdk/scripts/tests/release-page-test.py" &&

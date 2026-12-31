@@ -343,6 +343,11 @@ step_real() {
         --fresh "$root/demo/app/build/outputs/apk/debug/app-debug.apk"
 }
 
+# what the emulator needs, checked in seconds and all at once (D301)
+if [ $device -eq 1 ] && [[ "${DEMO_DEVICE:-}" == emulator-* ]]; then
+    "$root/sdk/scripts/ready.sh" --steps "${only:-device,journey}" --emulator "$DEMO_DEVICE" || exit 2
+fi
+
 run unit     gradle :demo:designsystem:verifyRoborazziDebug :demo:app:verifyRoborazziDebug
 run lint     gradle :demo:app:lintDebug :demo:designsystem:lintDebug
 run assemble gradle :demo:app:assembleDebug :demo:app:assembleRelease :demo:designsystem:assembleDebugAndroidTest :demo:app:assembleDebugAndroidTest

@@ -7,6 +7,7 @@ The guiding rule for the SDK is that upstream is the baseline: wherever llama.cp
 ## Conventions
 
 - **A gate runs once.** A failed gate is debugged on the narrowest slice that reproduces the failure (one step, one test, one screen) with `--only` or a Gradle test filter; the whole gate runs again only after the fix.
+- **A change runs what it can break.** The table in [CONTRIBUTING.md](../CONTRIBUTING.md#checks) gives the steps and the benchmarks for each kind of change; there is no full pass, not even at a release (D301). `sdk/scripts/ready.sh` runs before the steps and names every model, emulator setting or load that would fail them.
 - **Routine runs stay short.** Anything slower than a few minutes is made faster (a slice, a smaller model, an emulator) before it becomes routine.
 - **Benchmarks are optional.** They run after a major phase completes, not on every change, and they record the best the build can do and the headroom under each budget rather than a pass or a fail.
 - **Never run model inference on an emulator.** The emulator proves UI flows with the fake engine. Real models run only on a physical phone, and only for what only a real model shows: download and resume, the first token, a reply. A step that has passed once on the final build is not repeated.
@@ -14,7 +15,7 @@ The guiding rule for the SDK is that upstream is the baseline: wherever llama.cp
 - **Device tests are started through the check scripts**, or with `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`. Otherwise Gradle uninstalls the test app, and the models pushed into it, when the run ends (F57). With more than one device on adb, `ANDROID_SERIAL` (SDK) or `DEMO_DEVICE` (demo) names the target.
 - **Tests wait on signals, not clocks.** A test waits for the state that proves the code got there (the demo's `eventually`, a latch, a stream event), never for a fixed time. A check that something did not happen first waits for the point where it would start, then gives the wrong action a short grace to land (`letAWrongActionLand`); where nothing marks that point the grace stands alone, with a comment naming the missing signal. A timeout bounds a hang; a latency check is bounded by the work's own pace (native cancel tests: a few token or prefill-pass gaps), not by milliseconds. Host suites are stressed under load before they are called CI-safe (F182).
 - **Tests exist where a decision needs them.** A test that can only measure noise is not written (F12, F13).
-- **Every SDK change passes `sdk/scripts/check.sh`**, with `--device` when native, JNI or packaging code changed. After a llama.cpp upgrade a failing contract case or `tools/ui` golden is the list of upstream behaviour to review and port (F31).
+- After a llama.cpp upgrade a failing contract case or `tools/ui` golden is the list of upstream behaviour to review and port (F31).
 
 ## SDK checks: `sdk/scripts/check.sh`
 
