@@ -13,8 +13,10 @@ import com.suhel.llamabro.demo.data.settings.LoadConfig
 import com.suhel.llamabro.demo.text.english
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -46,7 +48,8 @@ class LengthSettingsTest {
             assertEquals(ReplyLength.Automatic, first.settings.first().replyLength)
             first.setContext(ContextChoice.UpTo32k)
             first.setReplyLength(ReplyLength.NoLimit)
-            scopes.forEach { it.cancel() }
+            // DataStore allows one instance per file until the first one's scope has completed, not only been cancelled
+            scopes.forEach { checkNotNull(it.coroutineContext[Job]).cancelAndJoin() }
             val again = repository().settings.first()
             assertEquals(ContextChoice.UpTo32k, again.context)
             assertEquals(ReplyLength.NoLimit, again.replyLength)
